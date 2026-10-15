@@ -46,6 +46,7 @@ import {
   Sparkles,
   AlignLeft,
   CircleDot,
+  Hash,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -204,6 +205,7 @@ const MOBILE_TABS: { id: string; label: string; icon: ElementType }[] = [
   { id: 'spacing', label: 'Spacing', icon: AlignLeft },
   { id: 'opacity', label: 'Opacity', icon: CircleDot },
   { id: 'rotation', label: 'Rotate', icon: RotateCw },
+  { id: 'symbols', label: 'Symbols', icon: Hash },
   // Last tab = the apply action (not a setting section). Tapping it runs
   // handleAddText (the same handler the desktop action button uses). This
   // replaces the separate sticky "Add Text to PDF" bar on mobile so the
@@ -1090,7 +1092,12 @@ export default function PdfAddTextClient() {
                       .pdf-add-text-mobile-options-first [data-active-tab="size"] [data-mobile-tab="size"],
                       .pdf-add-text-mobile-options-first [data-active-tab="spacing"] [data-mobile-tab="spacing"],
                       .pdf-add-text-mobile-options-first [data-active-tab="opacity"] [data-mobile-tab="opacity"],
-                      .pdf-add-text-mobile-options-first [data-active-tab="rotation"] [data-mobile-tab="rotation"] { display: block !important; }
+                      .pdf-add-text-mobile-options-first [data-active-tab="rotation"] [data-mobile-tab="rotation"],
+                      .pdf-add-text-mobile-options-first [data-active-tab="symbols"] [data-mobile-tab="symbols"] { display: block !important; }
+                      /* Tab bar is position:fixed at the viewport bottom —
+                         reserve space below the settings content so the
+                         last setting is not hidden behind the fixed bar. */
+                      .pdf-add-text-mobile-options-first [data-active-tab] { padding-bottom: 88px !important; }
                       /* Hide the separate sticky "Add Text to PDF" action bar
                          on mobile — the apply action lives in the last tab
                          (id="apply") of the horizontal tab bar instead, so
@@ -1310,23 +1317,29 @@ export default function PdfAddTextClient() {
                             maxLength={200}
                             autoComplete="off"
                           />
-                          {/* Quick symbol picker — appends the symbol at cursor end */}
-                          <div className="mt-2">
-                            <div className="text-[10px] text-muted-foreground mb-1">Insert symbol:</div>
-                            <div className="flex flex-wrap gap-1 max-h-16 overflow-y-auto">
-                              {QUICK_SYMBOLS.map((sym) => (
-                                <button
-                                  key={sym.label}
-                                  type="button"
-                                  onClick={() => insertSymbol(sym.char)}
-                                  className="h-6 min-w-6 px-1 text-xs leading-none border border-border/60 hover:bg-primary/10 hover:border-primary/60 transition-colors"
-                                  title={sym.label}
-                                  aria-label={`Insert ${sym.label} symbol`}
-                                >
-                                  {sym.char}
-                                </button>
-                              ))}
-                            </div>
+                        </div>
+                        {/* ─── SYMBOLS (own tab — moved out of the text section
+                            so the text input is clean and the symbol picker has
+                            room for bigger, easier-to-tap buttons). Tapping a
+                            symbol appends it to the text at the cursor end. */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="symbols">
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <Hash className="h-3 w-3 text-primary" />
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Insert symbol</span>
+                          </div>
+                          <div className="grid grid-cols-6 gap-1.5">
+                            {QUICK_SYMBOLS.map((sym) => (
+                              <button
+                                key={sym.label}
+                                type="button"
+                                onClick={() => insertSymbol(sym.char)}
+                                className="h-10 flex items-center justify-center text-base leading-none border border-border/60 hover:bg-primary/10 hover:border-primary/60 transition-colors"
+                                title={sym.label}
+                                aria-label={`Insert ${sym.label} symbol`}
+                              >
+                                {sym.char}
+                              </button>
+                            ))}
                           </div>
                         </div>
                         {/* ─── QUICK PRESETS ───
@@ -1806,8 +1819,8 @@ export default function PdfAddTextClient() {
                             the settings panel — each tab = one setting. Tap to
                             show only that setting (editing-app style). Desktop
                             (lg+) hides this via lg:hidden — all sections show. */}
-                        <div className="lg:hidden sticky bottom-0 z-20 flex gap-1 overflow-x-auto bg-background/95 backdrop-blur border-t border-border p-2 -mx-1"
-                          style={{ WebkitOverflowScrolling: 'touch' }}
+                        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 flex gap-1.5 overflow-x-auto bg-background/95 backdrop-blur border-t border-border p-2"
+                          style={{ WebkitOverflowScrolling: 'touch', paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
                         >
                           {MOBILE_TABS.map((t) => {
                             const Icon = t.icon;
@@ -1819,14 +1832,14 @@ export default function PdfAddTextClient() {
                                 type="button"
                                 onClick={isApply ? handleAddText : () => setActiveMobileTab(t.id)}
                                 disabled={isApply && (isProcessing || !numPages || !text.trim())}
-                                className={`shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg text-[10px] font-semibold border transition-colors ${(isApply ? true : active) ? 'bg-primary text-primary-foreground border-primary' : 'text-muted-foreground border-border/60 hover:bg-muted'} ${isApply && (isProcessing || !numPages || !text.trim()) ? 'opacity-60 pointer-events-none' : ''}`}
+                                className={`shrink-0 flex flex-col items-center justify-center gap-1 min-w-[64px] h-14 px-3 rounded-xl text-[11px] font-semibold border transition-colors ${(isApply ? true : active) ? 'bg-primary text-primary-foreground border-primary' : 'text-muted-foreground border-border/60 hover:bg-muted'} ${isApply && (isProcessing || !numPages || !text.trim()) ? 'opacity-60 pointer-events-none' : ''}`}
                                 aria-pressed={isApply ? undefined : active}
                                 aria-label={isApply ? 'Add Text to PDF' : t.label}
                               >
                                 {isApply && isProcessing ? (
-                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                  <Loader2 className="h-5 w-5 animate-spin" />
                                 ) : (
-                                  <Icon className="h-4 w-4" />
+                                  <Icon className="h-5 w-5" />
                                 )}
                                 {isApply && isProcessing ? 'Adding…' : t.label}
                               </button>
