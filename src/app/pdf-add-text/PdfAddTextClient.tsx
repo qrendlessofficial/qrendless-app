@@ -193,6 +193,9 @@ const QUICK_SYMBOLS: { label: string; char: string }[] = [
 // Desktop (lg+) hides the tab bar (.lg:hidden) and shows ALL sections.
 const MOBILE_TABS: { id: string; label: string; icon: ElementType }[] = [
   { id: 'text', label: 'Text', icon: Type },
+  // Symbols placed right after Text so switching Text↔Symbols is one tap
+  // (users type text then insert a symbol frequently — keep them adjacent).
+  { id: 'symbols', label: 'Symbols', icon: Hash },
   { id: 'presets', label: 'Presets', icon: Zap },
   { id: 'font', label: 'Font', icon: Sparkles },
   { id: 'style', label: 'Style', icon: Bold },
@@ -205,7 +208,6 @@ const MOBILE_TABS: { id: string; label: string; icon: ElementType }[] = [
   { id: 'spacing', label: 'Spacing', icon: AlignLeft },
   { id: 'opacity', label: 'Opacity', icon: CircleDot },
   { id: 'rotation', label: 'Rotate', icon: RotateCw },
-  { id: 'symbols', label: 'Symbols', icon: Hash },
   // Last tab = the apply action (not a setting section). Tapping it runs
   // handleAddText (the same handler the desktop action button uses). This
   // replaces the separate sticky "Add Text to PDF" bar on mobile so the
@@ -1313,7 +1315,7 @@ export default function PdfAddTextClient() {
                             value={text}
                             onChange={(e) => onTextChange(e.target.value)}
                             placeholder="Type the text to add..."
-                            className="text-sm h-10"
+                            className="text-base h-12"
                             maxLength={200}
                             autoComplete="off"
                           />
