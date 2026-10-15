@@ -1364,26 +1364,28 @@ export default function ImageResizerClient() {
                   <ImageIcon className="h-4 w-4" /> Start Now
                   <ArrowRight className="h-3.5 w-3.5 ml-1" />
                 </a>
-                <div className="mt-4 text-[10px] sm:text-[11px] text-white/50">
-                  More free image tools —{' '}
-                  <a href="/image-cropper/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Cropper</a>{' · '}
-                  <a href="/image-rotator/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Rotator</a>{' · '}
-                  <a href="/image-flipper/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Flipper</a>{' · '}
-                  <a href="/bulk-image-resizer/" className="text-white/80 underline underline-offset-2 hover:text-white">Bulk Image Resizer</a>{' · '}
-                  <a href="/image-to-pixel/" className="text-white/80 underline underline-offset-2 hover:text-white">Pixel Art</a>{' · '}
-                  <a href="/image-to-bw/" className="text-white/80 underline underline-offset-2 hover:text-white">B&amp;W Converter</a>{' · '}
-                  <a href="/image-to-blur/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Blur</a>{' · '}
-                  <a href="/image-upscaler/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Upscaler</a>{' · '}
-                  <a href="/image-to-oil-painting/" className="text-white/80 underline underline-offset-2 hover:text-white">Oil Painting</a>{' · '}
-                  <a href="/image-to-pdf/" className="text-white/80 underline underline-offset-2 hover:text-white">Image to PDF</a>{' · '}
-                  <a href="/image-combiner/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Combiner</a>{' · '}
-                  <a href="/image-color-picker/" className="text-white/80 underline underline-offset-2 hover:text-white">Color Picker</a>{' · '}
-                  <a href="/image-collage/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Collage</a>{' · '}
-                  <a href="/image-watermark/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Watermark</a>{' · '}
-                  <a href="/image-border/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Border</a>{' · '}
-                  <a href="/image-splitter/" className="text-white/80 underline underline-offset-2 hover:text-white">Image Splitter</a>{' · '}
-                  <a href="/image-exif-viewer/" className="text-white/80 underline underline-offset-2 hover:text-white">EXIF Viewer</a>{' · '}
-                  <a href="/image-exif-remover/" className="text-white/80 underline underline-offset-2 hover:text-white">EXIF Remover</a>
+                <div className="mt-4">
+                  <div className="text-[10px] sm:text-[11px] text-white/50 mb-2">More free image tools</div>
+                  <div className="flex flex-wrap gap-1.5 justify-center max-w-2xl mx-auto">
+                    <a href="/image-cropper/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Cropper</a>
+                    <a href="/image-rotator/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Rotator</a>
+                    <a href="/image-flipper/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Flipper</a>
+                    <a href="/bulk-image-resizer/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Bulk Image Resizer</a>
+                    <a href="/image-to-pixel/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Pixel Art</a>
+                    <a href="/image-to-bw/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">B&amp;W Converter</a>
+                    <a href="/image-to-blur/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Blur</a>
+                    <a href="/image-upscaler/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Upscaler</a>
+                    <a href="/image-to-oil-painting/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Oil Painting</a>
+                    <a href="/image-to-pdf/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image to PDF</a>
+                    <a href="/image-combiner/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Combiner</a>
+                    <a href="/image-color-picker/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Color Picker</a>
+                    <a href="/image-collage/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Collage</a>
+                    <a href="/image-watermark/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Watermark</a>
+                    <a href="/image-border/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Border</a>
+                    <a href="/image-splitter/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Splitter</a>
+                    <a href="/image-exif-viewer/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">EXIF Viewer</a>
+                    <a href="/image-exif-remover/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">EXIF Remover</a>
+                  </div>
                 </div>
               </div>
             </section>
