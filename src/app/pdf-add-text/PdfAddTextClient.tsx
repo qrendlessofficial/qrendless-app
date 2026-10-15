@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect, useMemo, type ElementType, type CSSProperties } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo, type ElementType } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
@@ -263,29 +263,6 @@ export default function PdfAddTextClient() {
   // ONE setting section at a time via a horizontal tab bar at the bottom
   // (editing-app style). Desktop (lg+) shows all sections vertically.
   const [activeMobileTab, setActiveMobileTab] = useState<string>('text');
-  // Detect the CookieConsentBanner height (mobile — the banner is fixed
-  // bottom-0 z-40, same zone as the fixed tab bar z-50). When the banner is
-  // visible (no consent yet), offset the tab bar + settings padding-bottom UP
-  // by the banner height so the banner is fully visible + dismissable (its
-  // buttons aren't covered by the tab bar). When dismissed, offset → 0.
-  const [cookieBannerH, setCookieBannerH] = useState<number>(0);
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const measure = () => {
-      const banner = Array.from(document.querySelectorAll<HTMLElement>('div')).find((e) => {
-        try {
-          const cs: string = e.className;
-          const r = e.getBoundingClientRect();
-          return cs && cs.indexOf('fixed') >= 0 && cs.indexOf('bottom-0') >= 0
-            && cs.indexOf('z-40') >= 0 && r.height > 30;
-        } catch { return false; }
-      });
-      setCookieBannerH(banner ? banner.getBoundingClientRect().height : 0);
-    };
-    measure();
-    const iv = setInterval(measure, 1000);
-    return () => clearInterval(iv);
-  }, []);
   // Measured size of the preview AREA (the box the canvas must fit inside).
   // The canvas display size is then COMPUTED from this + the page aspect
   // ratio, so any page size/orientation fits exactly and the page navigator
@@ -1010,7 +987,7 @@ export default function PdfAddTextClient() {
                   {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
                   <PdfToolNavRail activeHref="/pdf-add-text/" />
                   {/* WORKSPACE — existing split-view */}
-                  <div className="flex-1 min-w-0 compressor-workspace" style={{ '--cookie-banner-h': `${cookieBannerH}px` } as CSSProperties}>
+                  <div className="flex-1 min-w-0 compressor-workspace">
                   {/* @font-face declarations for premium fonts (Dancing Script,
                       Great Vibes, Pacifico, Sacramento, Bebas Neue, Anton,
                       Montserrat, Playfair Display) — loads TTFs from /fonts/
@@ -1123,7 +1100,7 @@ export default function PdfAddTextClient() {
                       /* Tab bar is position:fixed at the viewport bottom —
                          reserve space below the settings content so the
                          last setting is not hidden behind the fixed bar. */
-                      .pdf-add-text-mobile-options-first [data-active-tab] { padding-bottom: calc(88px + var(--cookie-banner-h, 0px)) !important; }
+                      .pdf-add-text-mobile-options-first [data-active-tab] { padding-bottom: 88px !important; }
                       /* Hide the separate sticky "Add Text to PDF" action bar
                          on mobile — the apply action lives in the last tab
                          (id="apply") of the horizontal tab bar instead, so
@@ -1178,7 +1155,7 @@ export default function PdfAddTextClient() {
                             for any page size/orientation — so the page
                             navigator below is ALWAYS visible, never pushed
                             below the fold or clipped. */}
-                        <div className="relative flex justify-center bg-muted/20 p-3 pb-14 lg:pb-3 items-stretch min-h-0 h-[52vh] lg:h-auto lg:flex-1 w-full">
+                        <div className="relative flex justify-center bg-muted/20 p-3 items-stretch min-h-0 h-[52vh] lg:h-auto lg:flex-1 w-full">
                           {/* Replace PDF — desktop-only floating button top-left
                               of the preview. Mobile gets Replace in the bottom
                               bar below. Triggers the hidden file input →
@@ -1189,36 +1166,6 @@ export default function PdfAddTextClient() {
                           >
                             <FileUp className="h-3.5 w-3.5" /> Replace
                           </button>
-                          {/* Mobile preview BOTTOM bar — Replace + page Prev/Next.
-                              Sits in the extra space below the canvas (the
-                              preview area has pb-14 to reserve room, so the
-                              canvas shifts up). "Same type" horizontal bar as
-                              the bottom tab bar. Desktop keeps its own in-preview
-                              navigator + the floating Replace (hidden lg:block /
-                              hidden lg:flex above). */}
-                          <div className="lg:hidden absolute bottom-2 left-2 right-2 z-20 flex items-center justify-center gap-2">
-                            <button type="button" onClick={() => fileInputRef.current?.click()}
-                              className="flex items-center gap-1 bg-background/95 backdrop-blur border border-border/60 shadow-md rounded-full px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-muted transition-colors"
-                              aria-label="Replace PDF (upload a different file)"
-                            >
-                              <FileUp className="h-3.5 w-3.5" /> Replace
-                            </button>
-                            <div className="flex items-center gap-0.5 bg-background/95 backdrop-blur border border-border/60 shadow-md rounded-full px-1 py-0.5">
-                              <button type="button" onClick={onPrevPage} disabled={!numPages || selectedPage <= 1}
-                                className="inline-flex items-center justify-center h-7 w-7 rounded-full text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                                aria-label="Previous page">
-                                <ArrowLeft className="h-3.5 w-3.5" />
-                              </button>
-                              <span className="text-[10px] font-bold tabular-nums text-muted-foreground px-0.5">
-                                {numPages ? selectedPage + '/' + numPages : '—'}
-                              </span>
-                              <button type="button" onClick={onNextPage} disabled={!numPages || selectedPage >= (numPages ?? 1)}
-                                className="inline-flex items-center justify-center h-7 w-7 rounded-full text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                                aria-label="Next page">
-                                <ArrowRight className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          </div>
                           {isRenderingPreview && (
                             <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-10">
                               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -1899,7 +1846,7 @@ export default function PdfAddTextClient() {
                             show only that setting (editing-app style). Desktop
                             (lg+) hides this via lg:hidden — all sections show. */}
                         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 flex gap-1.5 overflow-x-auto bg-background/95 backdrop-blur border-t border-border p-2"
-                          style={{ WebkitOverflowScrolling: 'touch', paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))', bottom: cookieBannerH + 'px' }}
+                          style={{ WebkitOverflowScrolling: 'touch', paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
                         >
                           {MOBILE_TABS.map((t) => {
                             const Icon = t.icon;
@@ -1924,6 +1871,33 @@ export default function PdfAddTextClient() {
                               </button>
                             );
                           })}
+                          {/* Sticky Replace + page Prev/Next — pinned at the
+                              right end of the tab bar (always visible, not
+                              scrolled away with the setting tabs). Moved here
+                              from the preview bottom bar. */}
+                          <div className="shrink-0 sticky right-0 z-10 ml-auto flex items-center gap-1.5 bg-background/95 backdrop-blur border-l border-border/60 pl-2 pr-1 py-1">
+                            <button type="button" onClick={() => fileInputRef.current?.click()}
+                              className="flex items-center gap-1 bg-background border border-border/60 rounded-full px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-muted transition-colors"
+                              aria-label="Replace PDF (upload a different file)"
+                            >
+                              <FileUp className="h-3.5 w-3.5" /> Replace
+                            </button>
+                            <div className="flex items-center gap-0.5 bg-background border border-border/60 rounded-full px-1 py-0.5">
+                              <button type="button" onClick={onPrevPage} disabled={!numPages || selectedPage <= 1}
+                                className="inline-flex items-center justify-center h-7 w-7 rounded-full text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                                aria-label="Previous page">
+                                <ArrowLeft className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="text-[10px] font-bold tabular-nums text-muted-foreground px-0.5">
+                                {numPages ? selectedPage + '/' + numPages : '—'}
+                              </span>
+                              <button type="button" onClick={onNextPage} disabled={!numPages || selectedPage >= (numPages ?? 1)}
+                                className="inline-flex items-center justify-center h-7 w-7 rounded-full text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                                aria-label="Next page">
+                                <ArrowRight className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     }
