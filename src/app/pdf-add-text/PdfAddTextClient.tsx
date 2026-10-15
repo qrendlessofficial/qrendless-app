@@ -1611,33 +1611,39 @@ export default function PdfAddTextClient() {
                             </div>
                           )}
                         </div>
-                        {/* Apply mode button rows */}
-                        <div className="pt-2" />
-                        {([
-                          { value: 'specific' as const, title: 'Specific page', subtitle: `Add text only on page ${selectedPage}` },
-                          { value: 'all' as const, title: 'All pages', subtitle: `Add text on every page (${numPages ?? '?'})` },
-                        ]).map((opt) => {
-                          const active = applyMode === opt.value;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => onApplyModeChange(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
-                              aria-pressed={active}
-                            >
-                              <div className="min-w-0 flex-1">
-                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{opt.title}</p>
-                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{opt.subtitle}</p>
-                              </div>
-                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
-                                {active ? (
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                                ) : null}
-                              </div>
-                            </button>
-                          );
-                        })}
+                        {/* Apply mode button rows — Page tab on mobile
+                            (data-mobile-tab="page" so the All-Pages/Specific
+                            toggle only shows on the Page tab, not on every
+                            tab — fixes the orphaned empty space above each
+                            setting's content). */}
+                        <div data-mobile-tab="page">
+                          <div className="pt-2" />
+                          {([
+                            { value: 'specific' as const, title: 'Specific page', subtitle: `Add text only on page ${selectedPage}` },
+                            { value: 'all' as const, title: 'All pages', subtitle: `Add text on every page (${numPages ?? '?'})` },
+                          ]).map((opt) => {
+                            const active = applyMode === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => onApplyModeChange(opt.value)}
+                                className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                                aria-pressed={active}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{opt.title}</p>
+                                  <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{opt.subtitle}</p>
+                                </div>
+                                <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                                  {active ? (
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                  ) : null}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
                         {/* Page number input (only when applyMode === 'specific') */}
                         {applyMode === 'specific' && numPages && (
                           <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="page">
@@ -1834,7 +1840,7 @@ export default function PdfAddTextClient() {
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
                     actionDisabled={!numPages || !text.trim()}
-                    actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : undefined}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
