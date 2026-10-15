@@ -1107,6 +1107,14 @@ export default function PdfAddTextClient() {
                          keeps the action bar (this rule is mobile-only). */
                       .pdf-add-text-mobile-options-first > aside > div:last-child { display: none !important; }
                     }
+                    /* DESKTOP (lg+, "big screen"): the options sidebar content
+                       (all sections) overflows → vertical scrollbar. Hide the
+                       "Add Text to PDF" + "Back" header (the first div child of
+                       the inner scroll area) to give the options maximum
+                       vertical space. Mobile keeps the header. */
+                    @media (min-width: 1024px) {
+                      .pdf-add-text-mobile-options-first aside > div:first-child > div:first-child { display: none !important; }
+                    }
                   `}</style>
                   {/* Persistent file input — always in DOM so "Replace PDF" works post-upload */}
                   <input
@@ -1142,6 +1150,25 @@ export default function PdfAddTextClient() {
                             navigator below is ALWAYS visible, never pushed
                             below the fold or clipped. */}
                         <div className="relative flex justify-center bg-muted/20 p-3 items-stretch min-h-0 h-[52vh] lg:h-auto lg:flex-1 w-full">
+                          {/* Mobile page Prev/Next — small floating pill on the
+                              preview (always visible, even when the tab bar is
+                              collapsed). Replaces the Prev/Next that was in the
+                              tab bar — "other position". */}
+                          <div className="lg:hidden absolute top-2 right-2 z-20 flex items-center gap-0.5 bg-background/95 backdrop-blur border border-border/60 shadow-md rounded-full px-1 py-0.5">
+                            <button type="button" onClick={onPrevPage} disabled={!numPages || selectedPage <= 1}
+                              className="inline-flex items-center justify-center h-7 w-7 rounded-full text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                              aria-label="Previous page">
+                              <ArrowLeft className="h-3.5 w-3.5" />
+                            </button>
+                            <span className="text-[10px] font-bold tabular-nums text-muted-foreground px-0.5">
+                              {numPages ? selectedPage + '/' + numPages : '—'}
+                            </span>
+                            <button type="button" onClick={onNextPage} disabled={!numPages || selectedPage >= (numPages ?? 1)}
+                              className="inline-flex items-center justify-center h-7 w-7 rounded-full text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                              aria-label="Next page">
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                           {isRenderingPreview && (
                             <div className="absolute inset-0 flex items-center justify-center bg-background/80 z-10">
                               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -1824,31 +1851,6 @@ export default function PdfAddTextClient() {
                         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 flex gap-1.5 overflow-x-auto bg-background/95 backdrop-blur border-t border-border p-2"
                           style={{ WebkitOverflowScrolling: 'touch', paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
                         >
-                          {/* Page Prev/Next + indicator — moved from the preview
-                              into the tab bar (mobile) so the preview is bigger. */}
-                          <button
-                            type="button"
-                            onClick={onPrevPage}
-                            disabled={!numPages || selectedPage <= 1}
-                            className="shrink-0 flex flex-col items-center justify-center gap-1 min-w-[64px] h-14 px-3 rounded-xl text-[11px] font-semibold border text-muted-foreground border-border/60 hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                            aria-label="Previous page"
-                          >
-                            <ArrowLeft className="h-5 w-5" />
-                            Prev
-                          </button>
-                          <span className="shrink-0 flex items-center justify-center min-w-[44px] h-14 px-1 text-xs font-bold tabular-nums text-muted-foreground">
-                            {numPages ? `${selectedPage}/${numPages}` : '—'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={onNextPage}
-                            disabled={!numPages || selectedPage >= (numPages ?? 1)}
-                            className="shrink-0 flex flex-col items-center justify-center gap-1 min-w-[64px] h-14 px-3 rounded-xl text-[11px] font-semibold border text-muted-foreground border-border/60 hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                            aria-label="Next page"
-                          >
-                            <ArrowRight className="h-5 w-5" />
-                            Next
-                          </button>
                           {MOBILE_TABS.map((t) => {
                             const Icon = t.icon;
                             const active = activeMobileTab === t.id;
