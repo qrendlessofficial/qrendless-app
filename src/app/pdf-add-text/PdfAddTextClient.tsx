@@ -1106,6 +1106,11 @@ export default function PdfAddTextClient() {
                          the tab bar is the SOLE bottom element. Desktop (lg+)
                          keeps the action bar (this rule is mobile-only). */
                       .pdf-add-text-mobile-options-first > aside > div:last-child { display: none !important; }
+                      /* Hide the "Add Text to PDF" + "Back" header on mobile
+                         too (it's redundant — the page H1 + preview show the
+                         context) — gives the active setting maximum vertical
+                         space for easy editing/applying. */
+                      .pdf-add-text-mobile-options-first aside > div:first-child > div:first-child { display: none !important; }
                     }
                     /* DESKTOP (lg+, "big screen"): the options sidebar content
                        (all sections) overflows → vertical scrollbar. Hide the
