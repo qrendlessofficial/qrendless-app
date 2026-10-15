@@ -226,11 +226,6 @@ export default function PdfAddTextClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [isDraggingText, setIsDraggingText] = useState<boolean>(false);
-  // Mobile-only (<lg): settings drawer open state. On mobile the options
-  // panel becomes a tap-to-open slide-out drawer (floating Settings button
-  // → opens; backdrop tap → closes). Desktop (lg+) keeps the split-view and
-  // ignores this state entirely.
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
   // Measured size of the preview AREA (the box the canvas must fit inside).
   // The canvas display size is then COMPUTED from this + the page aspect
   // ratio, so any page size/orientation fits exactly and the page navigator
@@ -985,48 +980,66 @@ export default function PdfAddTextClient() {
                     *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
                     /* Left pane uses full page scroll (whole area scrolls, no bar) */
                     .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
-                    /* MOBILE (<lg): the split-view is desktop-only. Below lg the
-                    grid stacks, so unlock page scroll — otherwise the options
-                    panel + sticky action button are clipped and unreachable. */
+                    /* MOBILE (<lg): vertical SPLIT — preview PINNED on top
+                       (always visible, updates live as you edit), settings in
+                       a scrollable panel below (vertical scroll → every
+                       setting reachable 1-by-1, sticky action button at the
+                       bottom of the panel). No page scroll; the aside scrolls
+                       internally so the preview never scrolls away while
+                       editing. Desktop (lg+) UNTOUCHED — the lg 2-col split-
+                       view grid prevails there (these rules are scoped to
+                       max-width:1023px only). */
                     @media (max-width: 1023px) {
-                      html, body, main, [data-scroll-root] { overflow: auto !important; height: auto !important; max-height: none !important; }
-                      .compressor-workspace { overflow: visible !important; }
-                      .compressor-workspace > div { height: auto !important; max-height: none !important; overflow: visible !important; }
-                      .compressor-workspace > div > div:first-child,
-                      .compressor-workspace > div > div:first-child > div { overflow: visible !important; max-height: none !important; }
-                      .compressor-workspace aside, .compressor-workspace aside > div:first-child { overflow: visible !important; }
-                      /* MOBILE (<lg): settings = tap-to-open slide-out DRAWER
-                         from the right. Preview (div) stays as the full-width
-                         main view; the aside is taken out of flow (position:
-                         fixed) and slides in when .drawer-open is toggled on
-                         the grid (by the floating Settings button below).
-                         Desktop (lg+) is UNTOUCHED — these rules are scoped to
-                         max-width:1023px only; on lg the aside stays in the
-                         grid as the right column (DOM order prevails). */
+                      /* The workspace grid → flex column filling the viewport
+                         below the top nav (~57px). */
+                      .pdf-add-text-mobile-options-first {
+                        display: flex !important;
+                        flex-direction: column !important;
+                        height: calc(100dvh - 57px) !important;
+                        max-height: calc(100dvh - 57px) !important;
+                        min-height: 0 !important;
+                        overflow: hidden !important;
+                      }
+                      /* Preview (div) — pinned top, fixed ~half-viewport. The
+                         canvas fits this area via the existing ResizeObserver
+                         sizing (dispW/dispH), so it stays visible + correctly
+                         sized while you edit settings below. */
+                      .pdf-add-text-mobile-options-first > div {
+                        flex: 0 0 50dvh !important;
+                        height: 50dvh !important;
+                        max-height: 50dvh !important;
+                        min-height: 0 !important;
+                        overflow: hidden !important;
+                      }
+                      /* Settings (aside) — bottom, takes the remaining space,
+                         scrolls vertically so all settings are reachable 1-by-1
+                         and the sticky action button stays pinned at the bottom. */
                       .pdf-add-text-mobile-options-first > aside {
-                        position: fixed !important;
-                        top: 0 !important; right: 0 !important; bottom: 0 !important;
-                        width: min(360px, 88vw) !important;
-                        max-width: 88vw !important;
-                        height: 100dvh !important; max-height: 100dvh !important;
-                        z-index: 60 !important;
-                        transform: translateX(100%);
-                        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-                        box-shadow: -12px 0 40px rgba(0,0,0,0.25);
-                        border-top: 0 !important;
-                        border-left: 1px solid rgba(0,0,0,0.1) !important;
+                        flex: 1 1 0 !important;
+                        min-height: 0 !important;
+                        height: auto !important;
+                        max-height: none !important;
+                        overflow-y: auto !important;
+                        overflow-x: hidden !important;
+                        position: relative !important;
+                        transform: none !important;
+                        width: auto !important;
+                        max-width: none !important;
+                        border-left: 0 !important;
+                        border-top: 1px solid rgba(0,0,0,0.1) !important;
+                        box-shadow: none !important;
                       }
-                      .pdf-add-text-mobile-options-first.drawer-open > aside {
-                        transform: translateX(0);
-                      }
-                      /* Restore internal scroll for the drawer (override the
-                         overflow:visible rule above for the drawer case so
-                         the options panel scrolls inside the drawer). */
-                      .pdf-add-text-mobile-options-first > aside,
                       .pdf-add-text-mobile-options-first > aside > div:first-child {
                         overflow-y: auto !important;
                         overflow-x: hidden !important;
                       }
+                      /* Sticky action button pinned to bottom of settings panel. */
+                      .pdf-add-text-mobile-options-first > aside > [class*="sticky"] {
+                        position: sticky !important;
+                        bottom: 0 !important;
+                      }
+                      /* Workspace is a fixed split — no page scroll. */
+                      .compressor-workspace { overflow: hidden !important; }
                     }
                   `}</style>
                   {/* Persistent file input — always in DOM so "Replace PDF" works post-upload */}
@@ -1053,7 +1066,7 @@ export default function PdfAddTextClient() {
                         Back
                       </button>
                     }
-                    className={`bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0 pdf-add-text-mobile-options-first${mobileDrawerOpen ? ' drawer-open' : ''}`}
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0 pdf-add-text-mobile-options-first"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-3">
                         {/* Canvas + draggable text overlay.
@@ -1735,30 +1748,6 @@ export default function PdfAddTextClient() {
                     actionDisabled={!numPages || !text.trim()}
                     actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
                   />
-                  {/* MOBILE (<lg): floating Settings button + drawer backdrop.
-                      Tap the button → opens the options drawer (slide-out from
-                      right). Tap the backdrop → closes it. Desktop (lg+) hides
-                      both via lg:hidden — the split-view stays intact. */}
-                  {originalFile && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setMobileDrawerOpen(true)}
-                        aria-label="Open settings"
-                        className="lg:hidden fixed bottom-5 right-5 z-[55] h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-xl shadow-primary/40 flex items-center justify-center active:scale-95 transition-transform touch-manipulation"
-                        style={{ bottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
-                      >
-                        <Settings2 className="h-6 w-6" />
-                      </button>
-                      {mobileDrawerOpen && (
-                        <div
-                          onClick={() => setMobileDrawerOpen(false)}
-                          aria-hidden="true"
-                          className="lg:hidden fixed inset-0 z-[55] bg-black/50 backdrop-blur-sm"
-                        />
-                      )}
-                    </>
-                  )}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
