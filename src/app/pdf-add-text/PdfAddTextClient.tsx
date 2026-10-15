@@ -204,6 +204,11 @@ const MOBILE_TABS: { id: string; label: string; icon: ElementType }[] = [
   { id: 'spacing', label: 'Spacing', icon: AlignLeft },
   { id: 'opacity', label: 'Opacity', icon: CircleDot },
   { id: 'rotation', label: 'Rotate', icon: RotateCw },
+  // Last tab = the apply action (not a setting section). Tapping it runs
+  // handleAddText (the same handler the desktop action button uses). This
+  // replaces the separate sticky "Add Text to PDF" bar on mobile so the
+  // horizontal tab bar is the SOLE bottom element.
+  { id: 'apply', label: 'Add', icon: FileDown },
 ];
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -1086,6 +1091,12 @@ export default function PdfAddTextClient() {
                       .pdf-add-text-mobile-options-first [data-active-tab="spacing"] [data-mobile-tab="spacing"],
                       .pdf-add-text-mobile-options-first [data-active-tab="opacity"] [data-mobile-tab="opacity"],
                       .pdf-add-text-mobile-options-first [data-active-tab="rotation"] [data-mobile-tab="rotation"] { display: block !important; }
+                      /* Hide the separate sticky "Add Text to PDF" action bar
+                         on mobile — the apply action lives in the last tab
+                         (id="apply") of the horizontal tab bar instead, so
+                         the tab bar is the SOLE bottom element. Desktop (lg+)
+                         keeps the action bar (this rule is mobile-only). */
+                      .pdf-add-text-mobile-options-first > aside > div:last-child { display: none !important; }
                     }
                   `}</style>
                   {/* Persistent file input — always in DOM so "Replace PDF" works post-upload */}
@@ -1795,16 +1806,23 @@ export default function PdfAddTextClient() {
                           {MOBILE_TABS.map((t) => {
                             const Icon = t.icon;
                             const active = activeMobileTab === t.id;
+                            const isApply = t.id === 'apply';
                             return (
                               <button
                                 key={t.id}
                                 type="button"
-                                onClick={() => setActiveMobileTab(t.id)}
-                                className={`shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg text-[10px] font-semibold border transition-colors ${active ? 'bg-primary text-primary-foreground border-primary' : 'text-muted-foreground border-border/60 hover:bg-muted'}`}
-                                aria-pressed={active}
+                                onClick={isApply ? handleAddText : () => setActiveMobileTab(t.id)}
+                                disabled={isApply && (isProcessing || !numPages || !text.trim())}
+                                className={`shrink-0 flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg text-[10px] font-semibold border transition-colors ${(isApply ? true : active) ? 'bg-primary text-primary-foreground border-primary' : 'text-muted-foreground border-border/60 hover:bg-muted'} ${isApply && (isProcessing || !numPages || !text.trim()) ? 'opacity-60 pointer-events-none' : ''}`}
+                                aria-pressed={isApply ? undefined : active}
+                                aria-label={isApply ? 'Add Text to PDF' : t.label}
                               >
-                                <Icon className="h-4 w-4" />
-                                {t.label}
+                                {isApply && isProcessing ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Icon className="h-4 w-4" />
+                                )}
+                                {isApply && isProcessing ? 'Adding…' : t.label}
                               </button>
                             );
                           })}
