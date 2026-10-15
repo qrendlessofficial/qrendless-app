@@ -1260,11 +1260,10 @@ export default function PdfAddTextClient() {
                             </div>
                           </div>
                         </div>
-                        {/* Page navigator — floating LIGHT pill bar so it stays
-                            perfectly readable on the brand gradient background
-                            (previously dark-on-blue text = invisible). Prev/Next
-                            work in BOTH modes so the user can flip through every
-                            page and check exactly where the text will land. */}
+                        {/* Page navigator + hint — hidden on mobile (<lg) to
+                            give the preview maximum space; Prev/Next moved into
+                            the bottom tab bar instead. Desktop (lg+) keeps them. */}
+                        <div className="hidden lg:block">
                         <div className="flex flex-wrap items-center justify-center gap-2 px-2 py-1.5">
                           <div className="inline-flex items-center gap-0.5 sm:gap-1 bg-background/95 dark:bg-card/95 border border-border/60 shadow-md px-1.5 py-1">
                             <button
@@ -1302,6 +1301,7 @@ export default function PdfAddTextClient() {
                         <p className="text-[11px] text-primary-foreground/90 text-center leading-snug px-2 [text-shadow:0_1px_3px_rgba(0,0,0,0.45)]">
                           Drag the text to any spot, or click anywhere on the page to jump it there. 1 point = 1/72 inch.
                         </p>
+                        </div>
                       </div>
                     }
                     rightPane={
@@ -1824,6 +1824,31 @@ export default function PdfAddTextClient() {
                         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 flex gap-1.5 overflow-x-auto bg-background/95 backdrop-blur border-t border-border p-2"
                           style={{ WebkitOverflowScrolling: 'touch', paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
                         >
+                          {/* Page Prev/Next + indicator — moved from the preview
+                              into the tab bar (mobile) so the preview is bigger. */}
+                          <button
+                            type="button"
+                            onClick={onPrevPage}
+                            disabled={!numPages || selectedPage <= 1}
+                            className="shrink-0 flex flex-col items-center justify-center gap-1 min-w-[64px] h-14 px-3 rounded-xl text-[11px] font-semibold border text-muted-foreground border-border/60 hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                            aria-label="Previous page"
+                          >
+                            <ArrowLeft className="h-5 w-5" />
+                            Prev
+                          </button>
+                          <span className="shrink-0 flex items-center justify-center min-w-[44px] h-14 px-1 text-xs font-bold tabular-nums text-muted-foreground">
+                            {numPages ? `${selectedPage}/${numPages}` : '—'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={onNextPage}
+                            disabled={!numPages || selectedPage >= (numPages ?? 1)}
+                            className="shrink-0 flex flex-col items-center justify-center gap-1 min-w-[64px] h-14 px-3 rounded-xl text-[11px] font-semibold border text-muted-foreground border-border/60 hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                            aria-label="Next page"
+                          >
+                            <ArrowRight className="h-5 w-5" />
+                            Next
+                          </button>
                           {MOBILE_TABS.map((t) => {
                             const Icon = t.icon;
                             const active = activeMobileTab === t.id;
