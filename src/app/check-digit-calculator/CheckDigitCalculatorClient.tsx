@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import dynamic from 'next/dynamic';
+import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,7 +20,16 @@ import {
   AlertCircle,
   AlertTriangle,
   Hash,
+  ArrowRight,
+  ShoppingCart,
+  Package,
+  Building2,
+  BookOpen,
+  Library,
+  Boxes,
 } from 'lucide-react';
+
+const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
 // ─── Format catalog ───────────────────────────────────────────────────────
 type Algo = 'mod10' | 'mod11' | 'mod11-issn';
@@ -146,6 +156,33 @@ const FEATURE_CARDS = [
     title: 'Copy & Use',
     desc: 'Copy the check digit alone or the full barcode (payload + check digit) with one click. Paste into your barcode generator, spreadsheet, or ERP system.',
   },
+];
+
+const HOW_IT_WORKS = [
+  {
+    icon: Hash,
+    title: '1. Enter the First N-1 Digits',
+    desc: 'Type or paste the payload (every digit except the check digit). Dashes, spaces, and non-digit characters are stripped automatically. The tool detects the format from the length.',
+  },
+  {
+    icon: Calculator,
+    title: '2. Pick a Format (or Auto-Detect)',
+    desc: 'Select the barcode format (GTIN-8/12/13/14, SSCC-18, ISBN-10, ISSN-8) or let auto-detect pick the right algorithm based on the payload length.',
+  },
+  {
+    icon: Copy,
+    title: '3. Copy the Check Digit',
+    desc: 'The check digit appears instantly as you type. Copy the check digit alone or the full barcode (payload + check digit) with one click.',
+  },
+];
+
+const USE_CASES = [
+  { icon: ShoppingCart, name: 'Retail & Grocery', desc: 'Compute EAN-13 and UPC-A check digits before printing product labels — a wrong check digit causes scanner failures at retail checkout.' },
+  { icon: Package, name: 'Shipping & Logistics', desc: 'Compute SSCC-18 serial shipping container check digits for pallets, cartons, and shipping containers.' },
+  { icon: BookOpen, name: 'Books & Publishing', desc: 'Compute ISBN-10 and ISBN-13 check digits before submitting to Bowker, Nielsen, or your national ISBN agency.' },
+  { icon: Library, name: 'Libraries & Archives', desc: 'Compute ISSN-8 check digits for periodicals, journals, and serial publications.' },
+  { icon: Building2, name: 'Manufacturing', desc: 'Compute GTIN-14 outer-case check digits before they enter your warehouse management system.' },
+  { icon: Boxes, name: 'Inventory Management', desc: 'Audit your entire barcode database by computing missing check digits — fill gaps before they cause scanner failures.' },
 ];
 
 const FAQ_ITEMS = [
@@ -330,15 +367,31 @@ export default function CheckDigitCalculatorClient() {
       : activeFormat?.label || 'Unknown';
 
   return (
-    <GeneratorToolShell
-      toolFirst={true}
-      title="Check Digit Calculator"
-      seoTitle="Check Digit Calculator"
-      seoDescription="Enter the first N-1 digits of any barcode. Get the check digit instantly. Supports GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13, ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, and ISSN-8."
-      features={FEATURE_CARDS}
-      faqs={FAQ_ITEMS}
-      toolArea={
-        <div className="space-y-4 sm:space-y-5">
+    <ContentPageShell>
+      <div className="flex min-h-dvh flex-col">
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 1.5: HERO TITLE
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="text-center max-w-3xl mx-auto">
+              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground leading-[1.2] mb-2 sm:mb-3">
+                Check Digit Calculator — GTIN, EAN, UPC, ISBN, ISSN, SSCC
+              </h1>
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
+                Enter the first N-1 digits of any barcode. Get the check digit instantly. Supports GTIN-8, GTIN-12, GTIN-13, GTIN-14, SSCC-18, ISBN-10, ISSN-8.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 3: TOOL
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" id="tool">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-6xl mx-auto">
+              <div className="space-y-4 sm:space-y-5">
           {/* Examples row */}
           <div>
             <div className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
@@ -589,8 +642,352 @@ export default function CheckDigitCalculatorClient() {
               </CardContent>
             </Card>
           </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 3.5: HERO IMAGE (Google Discover friendly)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background" aria-label="Check digit calculator illustration">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="max-w-4xl mx-auto">
+              <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
+                <img
+                  src="/images/barcode-tools/check-digit-calculator.png"
+                  alt="Free online barcode check digit calculator computing the mod-10 check digit of an EAN-13 barcode — supports GTIN, EAN, UPC, ISBN, ISSN, SSCC"
+                  width={1344}
+                  height={768}
+                  loading="eager"
+                  decoding="async"
+                  className="w-full h-auto object-cover"
+                />
+                <figcaption className="sr-only">Illustration: enter the first N-1 digits of any barcode to instantly compute the GS1 mod-10 or mod-11 check digit — supports GTIN-8, GTIN-12, GTIN-13, GTIN-14, SSCC-18, ISBN-10, ISSN-8.</figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 4: FEATURES
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                Why Choose Us
+              </div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                The Best Check Digit Calculator
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                Real GS1 mod-10 and mod-11 algorithms. 8 barcode formats supported. Pure JavaScript arithmetic.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              {FEATURE_CARDS.map((card) => {
+                const Icon = card.icon;
+                return (
+                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
+                    <CardContent className="p-3 sm:p-5">
+                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
+                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                      </div>
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 5: HOW IT WORKS
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                How It Works
+              </div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Calculate a Check Digit in 3 Steps
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+              {HOW_IT_WORKS.map((step, i) => {
+                const Icon = step.icon;
+                return (
+                  <Card key={i} className="border-border/40">
+                    <CardContent className="p-4 sm:p-5">
+                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
+                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                      </div>
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6: USE CASES
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                Use Cases
+              </div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Check Digits for Every Industry
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              {USE_CASES.map((uc) => {
+                const Icon = uc.icon;
+                return (
+                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
+                          <Icon className="h-4 w-4 text-primary" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
+                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
+                            {uc.desc}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7: COMPLETE GUIDE (long-form SEO content)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to check digit calculator">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  Complete Guide
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Check Digit Calculator: The Complete A-to-Z Guide
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about check digits, the mod-10 and mod-11 algorithms, and how to compute the final digit of any barcode.
+                </p>
+              </div>
+
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+                <h3>What Is a Check Digit?</h3>
+                <p>
+                  A <strong>check digit</strong> is the final character of a barcode. It is not random — it is mathematically calculated from all the digits that came before it. The rule that produces it is called a <strong>checksum algorithm</strong>. Every GS1 barcode family (GTIN-8, GTIN-12 / UPC-A, GTIN-13 / EAN-13, GTIN-14 / ITF-14, SSCC-18, ISBN-13) uses the <strong>mod-10</strong> algorithm. ISBN-10 and ISSN-8 use the <strong>mod-11</strong> algorithm. When a barcode scanner reads a barcode, it redoes the math. If the result matches the last digit, the scan is accepted. If it does not, the scanner beeps and the cashier types the number by hand. A check digit calculator like this one computes that last digit for you so you can append it onto your payload before you print or ship anything.
+                </p>
+
+                <h3>Why Use Our Check Digit Calculator?</h3>
+                <p>Here is why people pick this tool when they need a check digit:</p>
+                <ul>
+                  <li><strong>Eight barcode formats</strong> — GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13 / ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, and ISSN-8.</li>
+                  <li><strong>Instant results</strong> — type the payload, the check digit appears as you type. No submit button, no waiting.</li>
+                  <li><strong>Real GS1 algorithms</strong> — the exact mod-10 and mod-11 formulas published in the GS1 General Specifications and the ISBN Users' Manual.</li>
+                  <li><strong>Runs in your browser</strong> — no barcode ever leaves your device. No server, no API, no logs.</li>
+                  <li><strong>Auto-detect by length</strong> — type 12 digits and the calculator assumes GTIN-13. Type 9 digits and it assumes ISBN-10. No format picker needed.</li>
+                  <li><strong>Copy the full barcode</strong> — one click puts the payload plus the check digit on your clipboard, ready to paste into a label printer, spreadsheet, or ERP.</li>
+                </ul>
+
+                <h3>How the Mod-10 Algorithm Works</h3>
+                <p>
+                  The mod-10 (GS1) algorithm is used by every GTIN-family barcode. The steps are:
+                </p>
+                <ol>
+                  <li>Take the payload (every digit except the check digit, e.g. <code>301762042200</code>).</li>
+                  <li>Starting from the rightmost digit and moving left, multiply alternately by 3, then 1, then 3, then 1, and so on.</li>
+                  <li>Add up all the products.</li>
+                  <li>Take the sum modulo 10 (the remainder when divided by 10).</li>
+                  <li>Subtract from 10. If the result is 10, use 0 — this is what <code>(10 - (sum % 10)) % 10</code> does.</li>
+                </ol>
+                <p>
+                  For the Nutella EAN-13 payload <code>301762042200</code>, read right-to-left the digits are <code>0, 0, 2, 2, 4, 0, 2, 6, 7, 1, 0, 3</code>. Products with alternating 3,1 weights: <code>0, 0, 6, 2, 12, 0, 6, 6, 21, 1, 0, 3</code>. Sum = 57. <code>57 % 10 = 7</code>. <code>(10 - 7) % 10 = 3</code>. The check digit is 3, so the full barcode is <code>3017620422003</code> — exactly the EAN-13 printed on every Nutella jar.
+                </p>
+
+                <h3>How the Mod-11 Algorithm Works</h3>
+                <p>
+                  The mod-11 algorithm is used by ISBN-10 and ISSN-8. The weights are different from mod-10, and they go left-to-right (not right-to-left). The steps are:
+                </p>
+                <ol>
+                  <li>Take the payload (e.g. the 9-digit ISBN-10 payload <code>014032872</code> for Matilda by Roald Dahl).</li>
+                  <li>Starting from the leftmost digit and moving right, multiply by descending weights 10, 9, 8, 7, 6, 5, 4, 3, 2.</li>
+                  <li>Add up all the products.</li>
+                  <li>Take the sum modulo 11.</li>
+                  <li>Subtract from 11. If the result is 10, write it as the letter X. If the result is 11, write 0.</li>
+                </ol>
+                <p>
+                  For <code>014032872</code>: products are <code>0, 9, 32, 0, 18, 10, 32, 21, 4</code>. Sum = 126. <code>126 % 11 = 5</code> (since 11 × 11 = 121, remainder is 5). <code>(11 - 5) % 11 = 6</code>. The check digit is 6, so the full ISBN-10 is <code>0140328726</code>. Type it into the tool above and you will see the same 6 appear instantly.
+                </p>
+
+                <h3>Why Does ISBN-10 Use 'X' as a Check Digit?</h3>
+                <p>
+                  Mod-11 uses modulus 11, so the possible check-digit values are 0 through 10 (eleven possible values). But a check digit must fit in a single character. Digits 0 through 9 cover only ten values. The eleventh value (10) is represented by the Roman numeral <strong>X</strong>. This is why some ISBN-10 codes end in <code>X</code> instead of a digit. A real ISBN like <code>080442957X</code> ends in X — both 080442957X and 0140328726 are valid; the first one's mod-11 math simply produced a 10 for the last position.
+                </p>
+                <p>
+                  ISBN-13 uses mod-10, not mod-11. Its check digit can only be 0 through 9 — never X. ISSN-8 also uses mod-11 (with ISSN-specific weights 8, 7, 6, 5, 4, 3, 2 per ISO 3297), so ISSN codes can end in X as well. The Nature ISSN <code>0028-0836</code> ends in 6, and the Science ISSN <code>0036-8075</code> ends in 5 — both valid.
+                </p>
+
+                <h3>Who Uses a Check Digit Calculator? Industries and Roles</h3>
+                <p>Many industries need to compute check digits every day:</p>
+                <ul>
+                  <li><strong>Retail and Grocery</strong> — every product carries an EAN-13 or UPC-A. Brand owners compute the check digit before printing product labels so the barcode scans at retail checkout.</li>
+                  <li><strong>Publishing</strong> — every book has an ISBN-10 or ISBN-13 on the back cover. Publishers compute the check digit before submitting to Bowker, Nielsen, or their national ISBN agency.</li>
+                  <li><strong>Periodicals</strong> — magazines and journals use ISSN-8. Printers and libraries compute the check digit before they catalogue or print the next issue.</li>
+                  <li><strong>Logistics</strong> — every shipping carton has an SSCC-18. Warehouses compute the check digit before applying the label to a pallet or shipping container.</li>
+                  <li><strong>Manufacturing</strong> — every outer case has a GTIN-14 (ITF-14). Factories compute the check digit before the case leaves the line.</li>
+                  <li><strong>Inventory and ERP teams</strong> — when companies migrate or audit their product database, they compute missing check digits in bulk to fill gaps before they cause scanner failures.</li>
+                </ul>
+
+                <h3>Mod-10 vs Mod-11: What Is the Difference?</h3>
+                <p>
+                  The two algorithms look similar but produce different results. Here is a side-by-side comparison:
+                </p>
+                <ul>
+                  <li><strong>Direction</strong> — mod-10 weights the digits right-to-left (starting at the position immediately left of the check digit). Mod-11 weights them left-to-right.</li>
+                  <li><strong>Weights</strong> — mod-10 alternates 3, 1, 3, 1. Mod-11 descends 10, 9, 8, 7, 6, 5, 4, 3, 2 (for ISBN-10) or 8, 7, 6, 5, 4, 3, 2 (for ISSN-8).</li>
+                  <li><strong>Modulus</strong> — mod-10 divides by 10. Mod-11 divides by 11.</li>
+                  <li><strong>Character set</strong> — mod-10 check digits are always 0-9. Mod-11 check digits can be 0-9 or the letter X (representing 10).</li>
+                  <li><strong>Used by</strong> — mod-10 powers the entire GTIN family (GTIN-8, GTIN-12, GTIN-13, GTIN-14, SSCC-18, ISBN-13). Mod-11 powers only ISBN-10 and ISSN-8.</li>
+                </ul>
+                <p>
+                  Picking the wrong algorithm is the most common mistake. The tool on this page picks for you automatically based on payload length, so you cannot go wrong.
+                </p>
+
+                <h3>Common Mistakes to Avoid</h3>
+                <ol>
+                  <li><strong>Typing the check digit too.</strong> If you paste a full 13-digit EAN-13, the calculator sees 13 digits and assumes you want to validate (not compute). For a pure compute, paste only the first 12 digits.</li>
+                  <li><strong>Leaving in dashes or spaces.</strong> The tool strips them automatically, but a leading space on a phone keyboard can shift everything. Type digits only.</li>
+                  <li><strong>Picking the wrong format.</strong> A 12-digit payload computed as GTIN-12 will produce a different check digit than the same 12 digits computed as GTIN-13. Pick the format that matches your barcode or leave it on Auto and let length decide.</li>
+                  <li><strong>Forgetting that ISBN-10 can end in X.</strong> If your ISBN-10 payload produces an X check digit, that is correct — not a bug. Print the X uppercase.</li>
+                  <li><strong>Computing before the GS1 prefix is assigned.</strong> GS1 company prefixes come from your local GS1 office. Get the prefix first, then compute check digits for your product range.</li>
+                  <li><strong>Using a check digit from one format in another.</strong> An EAN-13 check digit is wrong for an SSCC-18, even though both use mod-10. The payload length is different, so the weights land on different positions.</li>
+                </ol>
+
+                <h3>Frequently Asked Questions About Check Digits</h3>
+                <p>
+                  <strong>Does every barcode have a check digit?</strong> — Almost every retail and shipping barcode does. GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13 / ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, and ISSN-8 all do. Code 128 and Code 39 typically do not use a check digit (they use a different self-checking mechanism).
+                </p>
+                <p>
+                  <strong>Can two payloads share a check digit?</strong> — Yes. The check digit is a function of the payload's digits, not a unique ID. Many different 12-digit payloads produce the check digit 3 (every payload whose weighted sum has the same remainder mod 10).
+                </p>
+                <p>
+                  <strong>Is the check digit calculator accurate?</strong> — Yes. The mod-10 and mod-11 algorithms are publicly documented in the GS1 General Specifications and the ISBN Users' Manual. Every output is the exact mathematical result of the standard algorithm. The tool is verified against real barcodes such as Nutella (EAN-13 3017620422003), Coca-Cola (EAN-13 5449000000996), and the ISBN-13 for Matilda (9780140328721).
+                </p>
+                <p>
+                  <strong>What happens if I get the check digit wrong?</strong> — The barcode will fail at the scanner. The cashier will have to type the number by hand. In a warehouse, a wrong SSCC-18 can route a pallet to the wrong dock. Always compute the check digit before you print.
+                </p>
+
+                <h3>Ready to Compute a Check Digit?</h3>
+                <p>
+                  Now you know what a check digit is, how mod-10 and mod-11 work, and how to use the tool above. Type your payload, pick a format (or leave it on Auto), and the check digit appears instantly. Copy it alone or copy the full barcode — your choice. <a href="#tool">Jump back to the calculator above ↑</a>
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 8: FAQ
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-muted/20 scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
+            <div className="max-w-3xl mx-auto">
+              <div className="text-center mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                  FAQ
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Frequently Asked Questions
+                </h2>
+                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                  Everything you need to know about check digits.
+                </p>
+              </div>
+              <div className="space-y-2">
+                {FAQ_ITEMS.map((item, i) => (
+                  <details
+                    key={i}
+                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
+                  >
+                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
+                      <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
+                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
+                    </summary>
+                    <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 9: FINAL CTA (primary gradient)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
+            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Compute a Check Digit?</h2>
+            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
+              Real GS1 mod-10 and mod-11 algorithms. 8 barcode formats supported. No watermark, no account needed.
+            </p>
+
+            <a
+              href="#tool"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+            >
+              <Calculator className="h-4 w-4" /> Open the Calculator
+              <ArrowRight className="h-3.5 w-3.5 ml-1" />
+            </a>
+            <div className="mt-4 text-[10px] sm:text-[11px] text-white/50">
+              Want more?{' '}
+              <a
+                href="/barcode-validator/"
+                className="text-white/80 underline underline-offset-2 hover:text-white"
+              >
+                Validate a barcode
+              </a>{' '}
+              ·{' '}
+              <a
+                href="/gs1-prefix-lookup/"
+                className="text-white/80 underline underline-offset-2 hover:text-white"
+              >
+                Look up a GS1 company prefix
+              </a>{' '}
+              ·{' '}
+              <a
+                href="/barcode-lookup/"
+                className="text-white/80 underline underline-offset-2 hover:text-white"
+              >
+                Lookup a barcode
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <div className="mt-auto">
+          <PremiumFooter />
         </div>
-      }
-    />
+      </div>
+    </ContentPageShell>
   );
 }
