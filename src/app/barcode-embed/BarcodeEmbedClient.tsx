@@ -1518,6 +1518,13 @@ ${imgTag}
           </div>
         </section>
 
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6.5: RELATED BARCODE TOOLS
+            ═══════════════════════════════════════════════════════════════════ */}
+        <RelatedBarcodeTools currentHref="/barcode-embed/" />
+
+
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1548,14 +1555,7 @@ ${imgTag}
               </div>
             </div>
           </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6.5: RELATED BARCODE TOOLS
-            ═══════════════════════════════════════════════════════════════════ */}
-        <RelatedBarcodeTools currentHref="/barcode-embed/" />
-
-        {/* ═══════════════════════════════════════════════════════════════════
+        </section>        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

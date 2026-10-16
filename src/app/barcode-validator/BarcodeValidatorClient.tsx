@@ -1098,6 +1098,13 @@ export default function BarcodeValidatorClient() {
           </div>
         </section>
 
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: RELATED BARCODE TOOLS
+            ═══════════════════════════════════════════════════════════════════ */}
+        <RelatedBarcodeTools currentHref="/barcode-validator/" />
+
+
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1128,14 +1135,7 @@ export default function BarcodeValidatorClient() {
               </div>
             </div>
           </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 7.5: RELATED BARCODE TOOLS
-            ═══════════════════════════════════════════════════════════════════ */}
-        <RelatedBarcodeTools currentHref="/barcode-validator/" />
-
-        {/* ═══════════════════════════════════════════════════════════════════
+        </section>        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA (primary gradient)
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

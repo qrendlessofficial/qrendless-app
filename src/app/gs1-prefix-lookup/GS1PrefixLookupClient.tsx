@@ -720,6 +720,13 @@ export default function GS1PrefixLookupClient() {
           </div>
         </section>
 
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 6.5: RELATED BARCODE TOOLS
+            ═══════════════════════════════════════════════════════════════════ */}
+        <RelatedBarcodeTools currentHref="/gs1-prefix-lookup/" />
+
+
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
@@ -750,14 +757,7 @@ export default function GS1PrefixLookupClient() {
               </div>
             </div>
           </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6.5: RELATED BARCODE TOOLS
-            ═══════════════════════════════════════════════════════════════════ */}
-        <RelatedBarcodeTools currentHref="/gs1-prefix-lookup/" />
-
-        {/* ═══════════════════════════════════════════════════════════════════
+        </section>        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
