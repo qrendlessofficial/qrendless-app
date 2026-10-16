@@ -52,9 +52,20 @@ export default function GeneratorToolShell({
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
-        {/* TOOL SECTION — first thing users see (hero + stats removed) */}
-        <section className="bg-background scroll-mt-14" id="tool">
+        {/* HERO TITLE — clean H1 (plain bg, small text) */}
+        <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="text-center max-w-3xl mx-auto">
+              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground leading-[1.2] mb-2 sm:mb-3">
+                {title}
+              </h1>
+            </div>
+          </div>
+        </section>
+
+        {/* TOOL SECTION — first thing users see (hero + stats removed) */}
+        <section className="bg-muted/20 scroll-mt-14" id="tool">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
               <Card className="rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] overflow-hidden">
                 <CardContent className="p-4 sm:p-6">
@@ -71,11 +82,8 @@ export default function GeneratorToolShell({
             <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
               <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                The Best Free {title}
+                The Best {title}
               </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                100% browser-based, no signup, no watermark. Free forever — use unlimited times.
-              </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto">
               {features.map((f) => {
@@ -126,7 +134,6 @@ export default function GeneratorToolShell({
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to use the {title}?</h2>
-            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-md mx-auto">Free, no signup, no watermark. 100% in your browser.</p>
             <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">Open the tool <ArrowRight className="h-4 w-4" /></a>
           </div>
         </section>
