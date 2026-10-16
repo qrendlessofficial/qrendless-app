@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
@@ -148,6 +149,7 @@ export default function TipCalculatorClient() {
           </div>
         </div>
       }
+    relatedTools={<RelatedCalculatorTools currentHref="/tip-calculator/" />}
     />
   );
 }

@@ -102,6 +102,9 @@ export default function GeneratorToolShell({
           </div>
         </section>
 
+        {/* RELATED TOOLS — optional, rendered before FAQ (matching barcode tools pattern) */}
+        {relatedTools}
+
         {/* FAQ — "Frequently Asked Questions" with heading + chevron */}
         <section className="bg-muted/20 scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
@@ -137,8 +140,6 @@ export default function GeneratorToolShell({
             <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">Open the tool <ArrowRight className="h-4 w-4" /></a>
           </div>
         </section>
-
-        {relatedTools}
 
         {/* mt-auto pushes footer to bottom on short pages; pushed down naturally on long pages */}
         <div className="mt-auto">

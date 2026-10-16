@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -239,6 +240,7 @@ export default function TimeCardCalculatorClient() {
           {copied && <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><Check className="h-3 w-3" /> Weekly timesheet copied to clipboard</p>}
         </div>
       }
+    relatedTools={<RelatedCalculatorTools currentHref="/time-card-calculator/" />}
     />
   );
 }

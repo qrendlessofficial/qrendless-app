@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Percent, Shield, Zap, TrendingUp } from 'lucide-react';
@@ -214,6 +215,7 @@ export default function PercentageCalculatorClient() {
           </TabsContent>
         </Tabs>
       }
+    relatedTools={<RelatedCalculatorTools currentHref="/percentage-calculator/" />}
     />
   );
 }

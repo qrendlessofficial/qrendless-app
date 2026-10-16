@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
@@ -288,6 +289,7 @@ export default function IncomeCalculatorClient() {
           </p>
         </div>
       }
+    relatedTools={<RelatedCalculatorTools currentHref="/income-calculator/" />}
     />
   );
 }

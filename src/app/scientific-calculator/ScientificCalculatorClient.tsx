@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { FunctionSquare, Shield, Keyboard, MemoryStick, Delete, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -607,6 +608,7 @@ export default function ScientificCalculatorClient() {
           </div>
         </div>
       }
+    relatedTools={<RelatedCalculatorTools currentHref="/scientific-calculator/" />}
     />
   );
 }

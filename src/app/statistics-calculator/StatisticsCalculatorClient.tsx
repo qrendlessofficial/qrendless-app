@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -228,6 +229,7 @@ export default function StatisticsCalculatorClient() {
           </div>
         </div>
       }
+    relatedTools={<RelatedCalculatorTools currentHref="/statistics-calculator/" />}
     />
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Input } from '@/components/ui/input';
 import {
   PiggyBank, TrendingUp, Calendar, Wallet,
@@ -312,6 +313,7 @@ export default function RetirementCalculatorClient() {
           )}
         </div>
       }
+    relatedTools={<RelatedCalculatorTools currentHref="/retirement-calculator/" />}
     />
   );
 }

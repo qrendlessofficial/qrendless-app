@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -186,6 +187,7 @@ export default function LoanCalculatorClient() {
           )}
         </div>
       }
+    relatedTools={<RelatedCalculatorTools currentHref="/loan-calculator/" />}
     />
   );
 }

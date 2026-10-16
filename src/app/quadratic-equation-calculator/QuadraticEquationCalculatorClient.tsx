@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FunctionSquare, Shield, Sigma, Copy, Check, Equal, Divide } from 'lucide-react';
@@ -291,6 +292,7 @@ export default function QuadraticEquationCalculatorClient() {
           </div>
         </div>
       }
+    relatedTools={<RelatedCalculatorTools currentHref="/quadratic-equation-calculator/" />}
     />
   );
 }
