@@ -133,7 +133,7 @@ const FEATURE_CARDS = [
   },
   {
     icon: Shield,
-    title: '100% Private',
+    title: 'Private',
     desc: 'No data leaves your browser. No server, no API, no logging. The math runs entirely on your device — type sensitive barcodes without worry.',
   },
   {
@@ -151,7 +151,7 @@ const FEATURE_CARDS = [
 const FAQ_ITEMS = [
   {
     q: 'Is the check digit calculator free?',
-    a: 'Yes. No signup, no API key, no credit card. Compute unlimited check digits free forever — for personal, commercial, or enterprise use. The tool runs entirely in your browser, so there is no server cost to pass on to you.',
+    a: 'Yes. No API key, no credit card. Compute unlimited check digits for personal, commercial, or enterprise use. The tool runs entirely in your browser, so there is no server cost to pass on to you.',
   },
   {
     q: 'What barcode formats does it support?',
@@ -175,7 +175,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Can I use this for commercial purposes?',
-    a: 'Yes. The tool is free for any commercial use. No attribution required. Compute check digits for product packaging, shipping labels, book ISBNs, periodical ISSNs, pallet SSCCs, or any other business use — unlimited, forever.',
+    a: 'Yes. The tool is free for any commercial use. No attribution required. Compute check digits for product packaging, shipping labels, book ISBNs, periodical ISSNs, pallet SSCCs, or any other business use.',
   },
   {
     q: 'How accurate is the calculator?',
@@ -334,7 +334,7 @@ export default function CheckDigitCalculatorClient() {
       toolFirst={true}
       title="Check Digit Calculator"
       seoTitle="Check Digit Calculator"
-      seoDescription="Enter the first N-1 digits of any barcode. Get the check digit instantly. Supports GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13, ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, and ISSN-8. 100% browser-based, no signup, no rate limit."
+      seoDescription="Enter the first N-1 digits of any barcode. Get the check digit instantly. Supports GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13, ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, and ISSN-8."
       features={FEATURE_CARDS}
       faqs={FAQ_ITEMS}
       toolArea={
