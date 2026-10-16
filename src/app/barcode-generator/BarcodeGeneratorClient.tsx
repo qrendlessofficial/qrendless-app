@@ -1131,7 +1131,7 @@ export default function BarcodeGeneratorClient({
           {/* MOBILE TOOL VIEW — tab-based layout (mobile only) */}
           <div className="md:hidden flex flex-col h-full">
             {/* Preview at top — always visible */}
-            <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to h-[40vh]">
+            <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to h-[35vh]">
               <div className="h-full flex flex-col items-center justify-center p-3">
                 <div className="relative flex flex-col items-center justify-center min-h-[120px]">
                   <canvas
@@ -1319,6 +1319,27 @@ export default function BarcodeGeneratorClient({
               )}
             </div>
           
+            {/* Barcode Types horizontal scroll — always visible at bottom (last end part) */}
+            <div className="shrink-0 border-t border-border bg-muted/30">
+              <div className="px-2 py-1.5">
+                <div className="flex overflow-x-auto gap-1.5 pb-0.5" style={{ scrollbarWidth: 'thin' }}>
+                  {BARCODE_CATEGORIES.flatMap((cat) => cat.types).map((t) => (
+                    <button
+                      key={t.id}
+                      onClick={() => goToType(t.id)}
+                      className={`shrink-0 px-2.5 py-1.5 rounded-lg border text-[10px] font-semibold transition-all whitespace-nowrap ${
+                        selectedType === t.id
+                          ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                          : 'border-border bg-background text-foreground hover:bg-accent/40'
+                      }`}
+                    >
+                      {t.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
             {/* Bottom tab bar — fixed at bottom */}
             <div className="shrink-0 border-t border-border bg-background">
               <div className="grid grid-cols-3">
