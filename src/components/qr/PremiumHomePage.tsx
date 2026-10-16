@@ -2175,7 +2175,7 @@ export default function PremiumHomePage() {
                 <div className="flex items-center gap-1.5 sm:gap-2 sm:backdrop-blur-sm rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
                     <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    Free · No Signup
+                    70+ Tools
                   </span>
                 </div>
               </div>
@@ -2189,7 +2189,7 @@ export default function PremiumHomePage() {
                 className="mb-1 sm:mb-2"
               >
                 <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-extrabold tracking-tight text-white leading-[1.1]">
-                  Free 70+ Tools{' '}<span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">QR, Barcode, Calculator, Image & PDF</span>
+                  70+ Tools{' '}<span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">QR, Barcode, Calculator, Image & PDF</span>
                 </h2>
               </div>
 
@@ -2197,7 +2197,7 @@ export default function PremiumHomePage() {
               <p
                 className="text-xs sm:text-sm text-white/70 max-w-md mx-auto lg:mx-0 leading-snug"
               >
-                70+ free tools · QR & barcode, 28 calculators, 18 image tools, PDF & generators — 100% browser-based, no sign-up
+                70+ tools — QR & barcode, 28 calculators, 18 image tools, PDF & generators
               </p>
 
               {/* ── CTA Buttons (desktop only — on mobile, shown in separate section below) ── */}
@@ -3115,23 +3115,7 @@ export default function PremiumHomePage() {
                       priority
                     />
                   </div>
-                  <figcaption className="mt-3 text-xs sm:text-sm font-semibold text-foreground">
-                    {(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).label}
-                  </figcaption>
-                  <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
-                    <span className="md:hidden">Tap a category to preview, tap again to open</span>
-                    <span className="hidden md:inline">Hover a category to preview its QR code type</span>
-                  </p>
                 </figure>
-                {/* Hidden SEO images — all category demos rendered for crawler discovery */}
-                <div className="sr-only" aria-hidden="true">
-                  {QUICK_CATEGORIES.map((cat) => {
-                    const demo = CATEGORY_DEMO_IMAGES[cat.id];
-                    return demo ? (
-                      <Image key={cat.id} src={demo.src} alt={demo.alt} width={400} height={400} loading="lazy" />
-                    ) : null;
-                  })}
-                </div>
               </div>
             </div>
           </div>
