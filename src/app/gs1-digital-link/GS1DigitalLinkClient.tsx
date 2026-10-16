@@ -652,7 +652,7 @@ export default function GS1DigitalLinkClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="text-center max-w-3xl mx-auto">
               <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground leading-[1.2] mb-2 sm:mb-3">
-                GS1 Digital Link — Build Sunrise 2027 URLs
+                GS1 Digital Link
               </h1>
               <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
                 Encode GTIN, batch, expiry, serial, and other GS1 Application Identifiers as a Digital Link URL. Render as a QR code ready for retail checkout.
@@ -1131,14 +1131,13 @@ export default function GS1DigitalLinkClient() {
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
                   src="/images/barcode-tools/gs1-digital-link.png"
-                  alt="GS1 Digital Link generator creating QR code that resolves to product information page via smartphone scan — Sunrise 2027 ready 2D barcode"
+                  alt="GS1 Digital Link generator illustration"
                   width={1344}
                   height={768}
                   loading="eager"
                   decoding="async"
                   className="w-full h-auto object-cover"
                 />
-                <figcaption className="sr-only">Illustration: convert any GTIN, SSCC, GLN, or GS1 identifier into a web-friendly Digital Link URL — Sunrise 2027 ready.</figcaption>
               </figure>
             </div>
           </div>
