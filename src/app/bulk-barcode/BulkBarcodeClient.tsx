@@ -391,17 +391,17 @@ export default function BulkBarcodeClient() {
             SECTION 1: HERO (primary gradient)
             ═══════════════════════════════════════════════════════════════════ */}
         <ScrollFadeSection
-          className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
+          className="relative scroll-clip bg-background"
         >
-          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
+          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-4 sm:mb-6">
+              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground leading-[1.2] mb-4 sm:mb-6">
                 Free Bulk Barcode Generator
               </h1>
               <div className="flex justify-center">
                 <a
                   href="#bulk-tool"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-primary/30"
                 >
                   <Layers className="h-4 w-4" /> Generate Barcodes
                   <ArrowRight className="h-3.5 w-3.5 ml-1" />

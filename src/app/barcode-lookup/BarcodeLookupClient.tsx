@@ -589,6 +589,28 @@ export default function BarcodeLookupClient() {
             ═══════════════════════════════════════════════════════════════════ */}
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 1.5: HERO TITLE (clean — no gradient, no stats)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="text-center max-w-3xl mx-auto">
+              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground leading-[1.2] mb-4 sm:mb-6">
+                Free Barcode Lookup — Search Any UPC, EAN, or ISBN
+              </h1>
+              <div className="flex justify-center">
+                <a
+                  href="#lookup-tool"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-primary/30"
+                >
+                  <Search className="h-4 w-4" /> Look Up a Barcode
+                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: LOOKUP TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-muted/20 scroll-mt-14" id="lookup-tool">
