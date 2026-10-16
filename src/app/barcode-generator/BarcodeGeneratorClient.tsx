@@ -127,6 +127,7 @@ export default function BarcodeGeneratorClient({
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [view, setView] = useState<'marketing' | 'tool'>(initialView);
+  const [mobileTab, setMobileTab] = useState<'types' | 'data' | 'customize'>('data');
   const [bwipReady, setBwipReady] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bwipjsRef = useRef<unknown>(null);
