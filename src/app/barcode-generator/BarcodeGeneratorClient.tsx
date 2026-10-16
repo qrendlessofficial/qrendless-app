@@ -359,6 +359,15 @@ export default function BarcodeGeneratorClient({
               <p className="text-xs sm:text-sm text-muted-foreground text-center max-w-2xl mx-auto mb-4 sm:mb-6">
                 Generate EAN-13, UPC-A, Code 128, Data Matrix, PDF417, GS1 DataBar, and 100+ barcode types. Free, no signup, 100% browser-based. Download as PNG or SVG.
               </p>
+              <div className="flex justify-center mb-4 sm:mb-6">
+                <button
+                  onClick={() => enterTool()}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-primary/30"
+                >
+                  <Barcode className="h-4 w-4" /> Generate Barcode
+                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                </button>
+              </div>
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
                   src="/images/barcode-tools/barcode-generator.png"
