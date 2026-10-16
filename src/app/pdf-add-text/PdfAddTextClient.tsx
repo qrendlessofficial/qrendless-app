@@ -1845,8 +1845,8 @@ export default function PdfAddTextClient() {
                             the settings panel — each tab = one setting. Tap to
                             show only that setting (editing-app style). Desktop
                             (lg+) hides this via lg:hidden — all sections show. */}
-                        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 flex gap-1.5 overflow-x-auto bg-background/95 backdrop-blur border-t border-border p-2"
-                          style={{ WebkitOverflowScrolling: 'touch', paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+                        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 flex gap-0 overflow-x-auto bg-background/95 backdrop-blur border-t border-border"
+                          style={{ WebkitOverflowScrolling: 'touch', paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))', paddingTop: '0.375rem' }}
                         >
                           {MOBILE_TABS.map((t) => {
                             const Icon = t.icon;
@@ -1858,14 +1858,14 @@ export default function PdfAddTextClient() {
                                 type="button"
                                 onClick={isApply ? handleAddText : () => setActiveMobileTab(t.id)}
                                 disabled={isApply && (isProcessing || !numPages || !text.trim())}
-                                className={`shrink-0 flex flex-col items-center justify-center gap-1 min-w-[64px] h-14 px-3 rounded-xl text-[11px] font-semibold border transition-colors ${(isApply ? true : active) ? 'bg-primary text-primary-foreground border-primary' : 'text-muted-foreground border-border/60 hover:bg-muted'} ${isApply && (isProcessing || !numPages || !text.trim()) ? 'opacity-60 pointer-events-none' : ''}`}
+                                className={`shrink-0 flex flex-col items-center justify-center gap-0.5 min-w-[56px] py-2 px-2 text-[10px] font-semibold transition-colors ${isApply ? 'bg-primary text-primary-foreground' : active ? 'text-primary' : 'text-muted-foreground'} ${isApply && (isProcessing || !numPages || !text.trim()) ? 'opacity-60 pointer-events-none' : ''}`}
                                 aria-pressed={isApply ? undefined : active}
                                 aria-label={isApply ? 'Add Text to PDF' : t.label}
                               >
                                 {isApply && isProcessing ? (
-                                  <Loader2 className="h-5 w-5 animate-spin" />
+                                  <Loader2 className="h-4 w-4 animate-spin" />
                                 ) : (
-                                  <Icon className="h-5 w-5" />
+                                  <Icon className="h-4 w-4" />
                                 )}
                                 {isApply && isProcessing ? 'Adding…' : t.label}
                               </button>
@@ -1875,14 +1875,15 @@ export default function PdfAddTextClient() {
                               right end of the tab bar (always visible, not
                               scrolled away with the setting tabs). Moved here
                               from the preview bottom bar. */}
-                          <div className="shrink-0 sticky right-0 z-10 ml-auto flex items-center gap-1.5 bg-background/95 backdrop-blur border-l border-border/60 pl-2 pr-1 py-1">
+                          <div className="shrink-0 sticky right-0 z-10 ml-auto flex items-center gap-0 bg-background/95 backdrop-blur border-l border-border/60 pl-1 pr-0.5 py-0.5">
                             <button type="button" onClick={() => fileInputRef.current?.click()}
-                              className="flex items-center gap-1 bg-background border border-border/60 rounded-full px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-muted transition-colors"
+                              className="flex flex-col items-center justify-center gap-0.5 min-w-[56px] py-2 px-2 text-[10px] font-semibold text-foreground transition-colors"
                               aria-label="Replace PDF (upload a different file)"
                             >
-                              <FileUp className="h-3.5 w-3.5" /> Replace
+                              <FileUp className="h-4 w-4" />
+                              Replace
                             </button>
-                            <div className="flex items-center gap-0.5 bg-background border border-border/60 rounded-full px-1 py-0.5">
+                            <div className="flex items-center gap-0.5 px-1 py-0.5">
                               <button type="button" onClick={onPrevPage} disabled={!numPages || selectedPage <= 1}
                                 className="inline-flex items-center justify-center h-7 w-7 rounded-full text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
                                 aria-label="Previous page">
