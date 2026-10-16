@@ -516,7 +516,22 @@ ${imgTag}
             ═══════════════════════════════════════════════════════════════════ */}
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 3: EMBED TOOL
+            SECTION 1.5: HERO TITLE
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-background">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="text-center max-w-3xl mx-auto">
+              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground leading-[1.2] mb-2 sm:mb-3">
+                Free Barcode Embed — Add Barcodes to Any Website
+              </h1>
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
+                Generate an HTML or img embed tag for any barcode type. Copy and paste into your website, email, or document. 100% browser-based, no signup.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-muted/20 scroll-mt-14" id="embed-tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
