@@ -1544,10 +1544,10 @@ const FEATURE_CARDS = [
 
 // ─── Marketing Stats — non-clickable, informational only ────────────────────
 const MARKETING_STATS = [
-  { icon: Zap, label: '1,421+ QR Types', detail: 'Biggest type library online' },
+  { icon: Zap, label: '1,421+ QR Types', detail: 'Biggest free type library online' },
   { icon: Layers, label: '38 Categories', detail: 'Payment, Business, AI, Real Estate & more' },
-  { icon: Shield, label: 'Browser-Based', detail: 'Zero server processing. Your data stays on device' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'No watermarks, no tracking' },
+  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server processing. Your data stays on device' },
+  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever. No watermarks, no tracking' },
 ] as const;
 
 // ─── What's New — Extension, PWA & Tool Updates ──────────────────────────────
@@ -1569,7 +1569,7 @@ const WHATS_NEW_CARDS = [
   },
   {
     icon: Smartphone,
-    badge: 'No app store',
+    badge: 'Free · No app store',
     title: 'Install as Web App',
     body: 'Add QREndless to your home screen. Works offline after install, push notifications for tool updates, instant launch from app icon — no app store needed.',
     cta: '', // handled by PWAInstallCard (dynamic install button)
@@ -1591,7 +1591,7 @@ const WHATS_NEW_CARDS = [
     icon: Package,
     badge: 'v1.0 · GPL v2',
     title: 'WordPress Plugin',
-    body: '6 QR tools as Gutenberg blocks + shortcodes. Auto-creates SEO pages, WP Cron automation for new posts & WooCommerce products. Zero server processing.',
+    body: '6 free QR tools as Gutenberg blocks + shortcodes. Auto-creates SEO pages, WP Cron automation for new posts & WooCommerce products. 100% browser-based, zero server processing.',
     cta: 'View plugin',
     href: '/wordpress-plugin/',
     mode: '' as const,
@@ -2175,7 +2175,7 @@ export default function PremiumHomePage() {
                 <div className="flex items-center gap-1.5 sm:gap-2 sm:backdrop-blur-sm rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
                     <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    70+ Tools
+                    Free · No Signup
                   </span>
                 </div>
               </div>
@@ -2189,7 +2189,7 @@ export default function PremiumHomePage() {
                 className="mb-1 sm:mb-2"
               >
                 <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-extrabold tracking-tight text-white leading-[1.1]">
-                  70+ Tools{' '}<span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">QR, Barcode, Calculator, Image & PDF</span>
+                  Free 70+ Tools{' '}<span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">QR, Barcode, Calculator, Image & PDF</span>
                 </h2>
               </div>
 
@@ -2197,7 +2197,7 @@ export default function PremiumHomePage() {
               <p
                 className="text-xs sm:text-sm text-white/70 max-w-md mx-auto lg:mx-0 leading-snug"
               >
-                70+ tools — QR & barcode, 28 calculators, 18 image tools, PDF & generators
+                70+ free tools · QR & barcode, 28 calculators, 18 image tools, PDF & generators — 100% browser-based, no sign-up
               </p>
 
               {/* ── CTA Buttons (desktop only — on mobile, shown in separate section below) ── */}
@@ -2992,7 +2992,7 @@ export default function PremiumHomePage() {
               Everything You Need to Create QR Codes
             </h2>
             <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-              Professional QR code tools. Click any tool to get started — no watermarks.
+              Professional QR code tools, completely free. Click any tool to get started — no sign-up, no watermarks.
             </p>
           </div>
 
@@ -3115,7 +3115,23 @@ export default function PremiumHomePage() {
                       priority
                     />
                   </div>
+                  <figcaption className="mt-3 text-xs sm:text-sm font-semibold text-foreground">
+                    {(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).label}
+                  </figcaption>
+                  <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
+                    <span className="md:hidden">Tap a category to preview, tap again to open</span>
+                    <span className="hidden md:inline">Hover a category to preview its QR code type</span>
+                  </p>
                 </figure>
+                {/* Hidden SEO images — all category demos rendered for crawler discovery */}
+                <div className="sr-only" aria-hidden="true">
+                  {QUICK_CATEGORIES.map((cat) => {
+                    const demo = CATEGORY_DEMO_IMAGES[cat.id];
+                    return demo ? (
+                      <Image key={cat.id} src={demo.src} alt={demo.alt} width={400} height={400} loading="lazy" />
+                    ) : null;
+                  })}
+                </div>
               </div>
             </div>
           </div>
@@ -3381,17 +3397,17 @@ export default function PremiumHomePage() {
 
               <div className="pt-3 space-y-3">
                 <p>
-                  QREndless lets you create all of these QR code types and 1,421+ more — right in your browser. No watermarks, and no data ever leaves your device.
+                  QREndless lets you create all of these QR code types and 1,421+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
                 </p>
                 <h3 className="text-sm sm:text-lg font-bold text-foreground pt-1">Why Choose QREndless</h3>
                 {/* Two-column compact grid — replaces long repetitive bullet list */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 sm:gap-y-2">
                   {[
-                    'No sign-up or subscription needed',
+                    'Free forever — no sign-up or subscription',
                     'No watermarks — your brand, your QR code',
                     'No expiry — QR codes work permanently',
                     'Level H error correction for reliable scans',
-                    'Browser-based — data never leaves your device',
+                    '100% browser-based — data never leaves device',
                     'Offline PWA — works without internet',
                     'WASM-powered decoding for speed',
                     'No tracking, no accounts, no data collection',

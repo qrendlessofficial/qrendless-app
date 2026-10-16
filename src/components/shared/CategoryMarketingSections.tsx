@@ -27,8 +27,8 @@ const SECTIONS: CategorySection[] = [
   {
     badge: 'Barcode Tools',
     title: '100+ Barcode Types — Retail, Shipping, 2D & More',
-    description: 'Generate EAN-13, UPC-A, Code 128, GS1-128, Data Matrix, PDF417, Aztec, and 90+ more barcode types. All generated in your browser. Download as PNG, SVG, or GIF.',
-    features: ['100+ barcode symbologies', 'PNG, SVG, GIF export', 'GS1 composite barcodes', 'Browser-based'],
+    description: 'Generate EAN-13, UPC-A, Code 128, GS1-128, Data Matrix, PDF417, Aztec, and 90+ more barcode types. All generated in your browser — no server, no signup, no watermark. Download as PNG, SVG, or GIF.',
+    features: ['100+ barcode symbologies', 'PNG, SVG, GIF export', 'GS1 composite barcodes', '100% browser-based'],
     ctaText: 'Open Barcode Generator',
     ctaLink: '/barcode-generator/',
     image: '/images/barcode-tools/barcode-generator.png',
@@ -42,7 +42,7 @@ const SECTIONS: CategorySection[] = [
   },
   {
     badge: 'Calculators',
-    title: '28 Online Calculators',
+    title: '28 Free Online Calculators',
     description: 'Basic, scientific, mortgage, BMI, loan, compound interest, tip, GPA, age, unit converter, and 18 more. Pure JavaScript math — no eval, no server, instant results with full keyboard support.',
     features: ['28 calculator types', 'Pure JS math (no eval)', 'Keyboard support', 'Live results'],
     ctaText: 'Browse Calculators',
@@ -73,7 +73,7 @@ const SECTIONS: CategorySection[] = [
   {
     badge: 'PDF Tools',
     title: '22 PDF Tools — Merge, Split, Compress & More',
-    description: 'Merge multiple PDFs, split by pages, compress file size, rotate, crop, watermark, password-protect, unlock, add page numbers, redact text, extract pages, and 11 more tools. Powered by pdf-lib — all local, no upload.',
+    description: 'Merge multiple PDFs, split by pages, compress file size, rotate, crop, watermark, password-protect, unlock, add page numbers, redact text, extract pages, and 11 more tools. Powered by pdf-lib — 100% browser-based, no upload, no signup.',
     features: ['22 PDF tools', 'pdf-lib powered', 'No upload — all local', 'Password protect & unlock'],
     ctaText: 'Browse PDF Tools',
     ctaLink: '/pdf/',
@@ -88,7 +88,7 @@ const SECTIONS: CategorySection[] = [
   },
   {
     badge: 'Generators',
-    title: '15+ Online Generators',
+    title: '15+ Free Online Generators',
     description: 'Generate strong passwords with Web Crypto API, UUID v4/v1/v7, lorem ipsum, color palettes, CSS gradients, box shadows, hash values (MD5/SHA-256), Base64, URL-encoded strings, slugs, dummy data, robots.txt, meta tags, and more.',
     features: ['15+ generator tools', 'Web Crypto API for passwords', 'UUID v4/v1/v7', 'No signup required'],
     ctaText: 'Browse Generators',
