@@ -1131,14 +1131,14 @@ export default function GS1DigitalLinkClient() {
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
                   src="/images/barcode-tools/gs1-digital-link.png"
-                  alt="Free GS1 Digital Link generator creating QR code that resolves to product information page via smartphone scan — Sunrise 2027 ready 2D barcode"
+                  alt="GS1 Digital Link generator creating QR code that resolves to product information page via smartphone scan — Sunrise 2027 ready 2D barcode"
                   width={1344}
                   height={768}
                   loading="eager"
                   decoding="async"
                   className="w-full h-auto object-cover"
                 />
-                <figcaption className="sr-only">Illustration: convert any GTIN, SSCC, GLN, or GS1 identifier into a web-friendly Digital Link URL — Sunrise 2027 ready, free and 100% browser-based.</figcaption>
+                <figcaption className="sr-only">Illustration: convert any GTIN, SSCC, GLN, or GS1 identifier into a web-friendly Digital Link URL — Sunrise 2027 ready.</figcaption>
               </figure>
             </div>
           </div>
