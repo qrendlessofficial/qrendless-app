@@ -257,14 +257,14 @@ export default async function BarcodeTypePage({
                 <div className="flex justify-center mb-3">
                   <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full px-3 sm:px-4 py-1.5 border border-white/[0.08] bg-white/10">
                     <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-300" />
-                    <span className="text-[10px] sm:text-xs text-white/80 font-semibold">Free · No Signup · No Watermark</span>
+                    <span className="text-[10px] sm:text-xs text-white/80 font-semibold">No Signup · No Watermark</span>
                   </div>
                 </div>
                 <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-3">
-                  Free {t.name} Barcode Generator
+                  {t.name} Barcode Generator
                 </h1>
                 <p className="text-xs sm:text-sm md:text-base text-white/70 max-w-2xl mx-auto leading-snug mb-5">
-                  {t.desc}. Generate free {t.name} barcodes online — 100% browser-based, unlimited, no signup. Download as PNG or SVG.
+                  {t.desc} Download as PNG or SVG.
                 </p>
                 <div className="flex flex-wrap justify-center gap-2.5">
                   <a
@@ -294,10 +294,10 @@ export default async function BarcodeTypePage({
                 </h2>
                 <div className="prose prose-sm sm:prose-base max-w-none text-muted-foreground leading-relaxed space-y-3">
                   <p>
-                    <strong className="text-foreground">{t.name}</strong> {t.desc.toLowerCase().includes(t.name.toLowerCase()) ? t.desc : `is a barcode symbology. ${t.desc}`} QREndless lets you generate unlimited {t.name} barcodes for free, entirely in your browser — no server processing, no signup, no watermark.
+                    <strong className="text-foreground">{t.name}</strong> {t.desc.toLowerCase().includes(t.name.toLowerCase()) ? t.desc : `is a barcode symbology. ${t.desc}`}
                   </p>
                   <p>
-                    Our {t.name} generator uses the industry-standard BWIPP (Barcode Writer in Pure PostScript) engine, rendered 100% client-side via bwip-js. This means your data never leaves your device, and barcodes are generated instantly with print-ready accuracy.
+                    Our {t.name} generator uses the industry-standard BWIPP (Barcode Writer in Pure PostScript) engine, rendered client-side via bwip-js. This means your data never leaves your device, and barcodes are generated instantly with print-ready accuracy.
                   </p>
                 </div>
 
@@ -326,7 +326,7 @@ export default async function BarcodeTypePage({
                   {[
                     { step: '1', title: 'Open the Generator', desc: `Click "Generate ${t.name} Barcode" — the tool opens with ${t.name} pre-selected.` },
                     { step: '2', title: 'Enter Your Data', desc: `Type the data to encode. ${t.hint}.` },
-                    { step: '3', title: 'Download Free', desc: 'Download as PNG for web or SVG for print. No watermark, no signup.' },
+                    { step: '3', title: 'Download', desc: 'Save as PNG for web or SVG for print.' },
                   ].map((s) => (
                     <div key={s.step} className="p-4 rounded-lg border border-border/40 bg-card">
                       <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground text-sm font-bold mb-2">{s.step}</div>
@@ -358,8 +358,8 @@ export default async function BarcodeTypePage({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                   {[
                     { icon: Zap, title: 'Instant Generation', desc: `${t.name} barcodes render instantly as you type. No waiting, no page reload.` },
-                    { icon: Shield, title: '100% Private', desc: 'All generation happens in your browser. No data uploads. No tracking.' },
-                    { icon: Download, title: 'Free PNG + SVG', desc: 'Download print-ready barcodes. No watermark, no attribution required.' },
+                    { icon: Shield, title: 'Private', desc: 'All generation happens in your browser. No data uploads. No tracking.' },
+                    { icon: Download, title: 'PNG + SVG', desc: 'Download print-ready barcodes. No attribution required.' },
                     { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser. Offline with PWA. No install needed.' },
                   ].map((f) => {
                     const Icon = f.icon;
@@ -409,7 +409,7 @@ export default async function BarcodeTypePage({
                     Other {category?.label || 'Barcode'} Types
                   </h2>
                   <p className="text-xs sm:text-sm text-muted-foreground mb-4">
-                    Generate {TOTAL_BARCODE_TYPES}+ barcode types — all free, browser-based.
+                    Generate {TOTAL_BARCODE_TYPES}+ barcode types across all categories.
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                     {related.map((r) => (
@@ -469,7 +469,7 @@ export default async function BarcodeTypePage({
                 Ready to Generate {t.name} Barcodes?
               </h2>
               <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-                Free, no signup, no watermark. {t.name} + {TOTAL_BARCODE_TYPES}+ more types. Download PNG or SVG. 100% browser-based.
+                {t.name} + {TOTAL_BARCODE_TYPES}+ more barcode types. Download PNG or SVG.
               </p>
               <a
                 href={generatorLink}
