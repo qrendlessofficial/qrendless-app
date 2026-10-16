@@ -522,10 +522,10 @@ ${imgTag}
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="text-center max-w-3xl mx-auto">
               <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground leading-[1.2] mb-2 sm:mb-3">
-                Free Barcode Embed — Add Barcodes to Any Website
+                Barcode Embed — Add Barcodes to Any Website
               </h1>
               <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
-                Generate an HTML or img embed tag for any barcode type. Copy and paste into your website, email, or document. 100% browser-based, no signup.
+                Generate an HTML or img embed tag for any barcode type. Copy and paste into your website, email, or document.
               </p>
             </div>
           </div>
@@ -536,17 +536,6 @@ ${imgTag}
         <section className="bg-muted/20 scroll-mt-14" id="embed-tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-6xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Embed Tool
-                </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                  Configure &amp; Copy Your Barcode Embed
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Pick a preset or configure manually. The live preview renders in your browser via bwip-js. Copy the embed code, the direct image URL, or download the PNG.
-                </p>
-              </div>
 
               {/* Presets row */}
               <div className="mb-4 sm:mb-6">
@@ -1535,7 +1524,7 @@ ${imgTag}
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Embed a Barcode?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no watermark. 100% in your browser.
+              Copy embed-ready HTML or image URLs in seconds. No watermark, no account needed.
             </p>
 
             <a
