@@ -8,11 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
   Package,
   Shield,
-  Star,
   Zap,
   Download,
   Copy,
@@ -102,14 +100,7 @@ function downloadBlob(content: string, filename: string, mime: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-// ─── Marketing data ────────────────────────────────────────────────────────
-const MARKETING_STATS = [
-  { icon: Package, label: 'SSCC-18 Standard', detail: 'GS1 Application Identifier (00)' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'No server roundtrip' },
-  { icon: Star, label: 'No Signup Needed', detail: 'Free forever' },
-  { icon: Zap, label: 'Batch Generation', detail: 'Up to 1000 SSCCs at once' },
-];
-
+// ─── Marketing data ─────────────────────────────────────────────────────────
 const FEATURE_CARDS = [
   {
     icon: Zap,
@@ -432,86 +423,15 @@ export default function SSCCGeneratorClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (primary gradient)
             ═══════════════════════════════════════════════════════════════════ */}
-        <ScrollFadeSection
-          className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
-        >
-          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
-            <div className="text-center max-w-3xl mx-auto">
-              {/* Badge */}
-              <div className="flex justify-center mb-2 sm:mb-3">
-                <div
-                  className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]"
-                  style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
-                >
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    Real GS1 SSCC-18 · Mod-10 Math · Unlimited
-                  </span>
-                </div>
-              </div>
-
-              {/* Headline */}
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
-                Free SSCC-18 Generator
-              </h1>
-
-              {/* Subtitle */}
-              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
-                Generate valid Serial Shipping Container Codes for pallets, cartons, and shipping
-                containers. Enter your GS1 Company Prefix + extension + starting serial + count — get
-                up to 1000 SSCC-18 codes with auto-computed check digits. 100% browser-based, no signup.
-              </p>
-
-              {/* Stats row */}
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">1000</span>
-                  <span className="text-[10px] text-white/60">/ Batch</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">&infin;</span>
-                  <span className="text-[10px] text-white/60">Batches</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">$0</span>
-                  <span className="text-[10px] text-white/60">Cost Forever</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </ScrollFadeSection>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 2: STATS BAR
-            ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
-              {MARKETING_STATS.map((stat) => {
-                const Icon = stat.icon;
-                return (
-                  <div
-                    key={stat.label}
-                    className="flex items-center gap-2 sm:gap-2.5 p-2 sm:p-3 rounded-lg bg-muted/30 border border-border/20"
-                  >
-                    <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0">
-                      <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">
-                        {stat.label}
-                      </span>
-                      <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">
-                        {stat.detail}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="text-center max-w-3xl mx-auto">
+              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground leading-[1.2] mb-2 sm:mb-3">
+                SSCC-18 Generator — Serial Shipping Container Codes
+              </h1>
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
+                Generate valid Serial Shipping Container Codes for pallets, cartons, and shipping containers. Enter your GS1 Company Prefix + extension + starting serial + count — get up to 1000 SSCC-18 codes with auto-computed check digits.
+              </p>
             </div>
           </div>
         </section>
@@ -522,19 +442,6 @@ export default function SSCCGeneratorClient() {
         <section className="bg-muted/20 scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-6xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  SSCC-18 Generator
-                </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                  Enter Your GS1 Prefix &amp; Generate a Batch
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Type your 7-digit GS1 Company Prefix, pick the extension + starting serial, set the
-                  count, and click Generate. Each serial auto-increments and each check digit is
-                  computed with the real GS1 mod-10 algorithm.
-                </p>
-              </div>
 
               {/* Examples row */}
               <div className="mb-4 sm:mb-6">
@@ -907,7 +814,7 @@ export default function SSCCGeneratorClient() {
                 Why Choose Us
               </div>
               <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                The Best Free SSCC-18 Generator
+                The Best SSCC-18 Generator
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
                 Batch generation, real GS1 mod-10 math, CSV/TXT export. Pure JavaScript arithmetic —
@@ -1036,10 +943,10 @@ export default function SSCCGeneratorClient() {
 
                 <h3>What Is an SSCC-18 Code?</h3>
                 <p>
-                  An SSCC-18 is an 18-digit number used to label a logistics unit such as a pallet, a big carton, or a shipping container. The letters stand for <strong>Serial Shipping Container Code</strong>, and the number 18 means it has 18 digits in total. Big shops like Walmart, Amazon, Tesco, and Target ask suppliers to put an SSCC-18 on every pallet so they can scan it at the dock and know what is inside. Think of it as a name tag for a box. When the warehouse barcode generator scans that name tag, the supply chain system knows exactly which pallet just arrived. The SSCC-18 generator on this page makes those name tags for you, free and unlimited.
+                  An SSCC-18 is an 18-digit number used to label a logistics unit such as a pallet, a big carton, or a shipping container. The letters stand for <strong>Serial Shipping Container Code</strong>, and the number 18 means it has 18 digits in total. Big shops like Walmart, Amazon, Tesco, and Target ask suppliers to put an SSCC-18 on every pallet so they can scan it at the dock and know what is inside. Think of it as a name tag for a box. When the warehouse barcode generator scans that name tag, the supply chain system knows exactly which pallet just arrived. The SSCC-18 generator on this page makes those name tags for you.
                 </p>
 
-                <h3>Why Use Our Free SSCC-18 Generator?</h3>
+                <h3>Why Use Our SSCC-18 Generator?</h3>
                 <p>
                   There are many ways to make SSCC-18 codes, but our tool is built to be the simplest one you will ever use. Here is what makes it special:
                 </p>
@@ -1048,7 +955,7 @@ export default function SSCCGeneratorClient() {
                   <li><strong>Automatic mod-10 check digit:</strong> the last digit is calculated for you, every time, with the real GS1 math.</li>
                   <li><strong>GS1 standard compliant:</strong> the codes follow the official GS1 General Specifications, so retailers will accept them.</li>
                   <li><strong>Runs in your browser:</strong> no server, no upload, no waiting. Your GS1 prefix never leaves your device.</li>
-                  <li><strong>Free forever, no signup:</strong> no account, no email, no credit card. Just open the page and generate.</li>
+                  <li><strong>Unlimited batches:</strong> no account, no email, no credit card. Just open the page and generate.</li>
                 </ul>
 
                 <h3>How SSCC-18 Codes Are Built: A Simple Explanation</h3>
@@ -1154,12 +1061,12 @@ export default function SSCCGeneratorClient() {
                   You have a few choices when it comes to making SSCC-18 codes. Paid GS1 software is powerful but costs hundreds or thousands of dollars a year and usually needs an install or a login. Manual Excel formulas can work, but you have to write the mod-10 math yourself, and one typo in the formula can ruin a whole batch. Pre-printed label services are convenient, but you pay per label and you cannot change the serial range on the fly.
                 </p>
                 <p>
-                  Our free SSCC-18 generator sits in the middle. It runs in any browser, has no signup, and uses the real GS1 mod-10 algorithm so the codes are always valid. You can generate a batch of 1,000 codes, download CSV or TXT, and paste them straight into your warehouse management system. It is the simplest way to make a logistics unit identifier without buying software or risking a typo in a spreadsheet.
+                  Our SSCC-18 generator sits in the middle. It runs in any browser, has no signup, and uses the real GS1 mod-10 algorithm so the codes are always valid. You can generate a batch of 1,000 codes, download CSV or TXT, and paste them straight into your warehouse management system. It is the simplest way to make a logistics unit identifier without buying software or risking a typo in a spreadsheet.
                 </p>
 
                 <h3>Ready to Generate Your SSCC-18 Codes?</h3>
                 <p>
-                  You now know what an SSCC-18 is, how it is built, who uses it, and the mistakes to avoid. The only thing left is to open the tool and start generating. Use your own GS1 Company Prefix, pick a starting serial, choose how many codes you need, and download your batch in seconds. Free, no signup, no rate limit. <a href="#tool">Jump back to the generator above ↑</a>
+                  You now know what an SSCC-18 is, how it is built, who uses it, and the mistakes to avoid. The only thing left is to open the tool and start generating. Use your own GS1 Company Prefix, pick a starting serial, choose how many codes you need, and download your batch in seconds. <a href="#tool">Jump back to the generator above ↑</a>
                 </p>
 
               </article>
@@ -1208,8 +1115,7 @@ export default function SSCCGeneratorClient() {
               Ready to Generate SSCC-18 Codes?
             </h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no rate limit. Real GS1 mod-10 math. Batch generation up to 1000 SSCCs.
-              100% browser-based.
+              Real GS1 mod-10 math. Batch generation up to 1000 SSCCs. No watermark, no account needed.
             </p>
             <a
               href="#tool"
