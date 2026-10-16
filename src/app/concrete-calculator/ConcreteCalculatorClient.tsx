@@ -452,7 +452,7 @@ export default function ConcreteCalculatorClient() {
                   <li><strong>Contractors</strong> — quick on-site estimate before calling for ready-mix delivery.</li>
                   <li><strong>Fence and deck builders</strong> — calculate concrete for setting posts and footings.</li>
                   <li><strong>Landscapers</strong> — pour small pads for sheds, hot tubs, and outdoor kitchens.</li>
-                  <li>{'p': '<strong>Home center shoppers</strong> — know exactly how many bags to grab at the store.'}</li>
+                  <li><strong>Home center shoppers</strong> — know exactly how many bags to grab at the store.</li>
                   <li><strong>DIY repairers</strong> — patch a step, resurface a slab, fill a hole.</li>
                 </ul>
 
