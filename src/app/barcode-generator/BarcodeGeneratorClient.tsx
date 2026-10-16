@@ -882,6 +882,8 @@ export default function BarcodeGeneratorClient({
               Desktop: left showcase (primary gradient) + right controls (soft gradient)
               Mobile:  top showcase (primary gradient, 42vh) + bottom controls (bg-background, rounded overlap)
               ═══════════════════════════════════════════════════════════════════ */}
+          {/* DESKTOP TOOL VIEW — unchanged, 3-column layout */}
+          <div className="hidden md:block h-full">
           <div className="h-full flex flex-col">
             {/* Full-screen 3-part layout (top bar removed for premium full-screen feel, matching QR download page) */}
 
@@ -1123,6 +1125,225 @@ export default function BarcodeGeneratorClient({
                     </div>
                   </div>
                 </div>
+            </div>
+          </div>
+          </div>
+          {/* MOBILE TOOL VIEW — tab-based layout (mobile only) */}
+          <div className="md:hidden flex flex-col h-full">
+            {/* Preview at top — always visible */}
+            <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to h-[40vh]">
+              <div className="h-full flex flex-col items-center justify-center p-3">
+                <div className="relative flex flex-col items-center justify-center min-h-[120px]">
+                  <canvas
+                    ref={canvasRef}
+                    className={`max-w-full rounded-md shadow-lg shadow-black/20 ${transparent ? '' : 'bg-white'}`}
+                    style={{ imageRendering: 'auto', display: error || isLoading ? 'none' : 'block' }}
+                    aria-label={`${currentType?.name || 'Barcode'} preview`}
+                  />
+                  {isLoading && <Loader2 className="absolute h-6 w-6 animate-spin text-white/90" />}
+                  {error && (
+                    <div className="absolute inset-0 flex items-center justify-center p-4">
+                      <div className="text-center text-xs text-white/90 max-w-xs bg-black/25 backdrop-blur-sm rounded-lg p-3 border border-white/20">
+                        {error}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {currentType && (
+                  <p className="mt-2 text-center text-[10px] text-white/70 font-medium">{currentType.desc}</p>
+                )}
+                <div className="flex flex-wrap gap-2 mt-2 justify-center items-center">
+                  <button
+                    onClick={handleDownload}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-white text-primary hover:bg-white/90 text-xs font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"
+                  >
+                    <Download className="h-4 w-4" /> {downloadFormat.toUpperCase()}
+                  </button>
+                  <button
+                    onClick={copyEmbedLink}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95"
+                  >
+                    {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copied ? 'Copied' : 'Link'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          
+            {/* Tab content — shows one section at a time */}
+            <div className="flex-1 min-h-0 overflow-y-auto bg-background">
+              {mobileTab === 'types' && (
+                <div className="p-3">
+                  <h3 className="text-[10px] font-bold text-foreground mb-2 flex items-center gap-1.5">
+                    <Barcode className="h-4 w-4" /> Barcode Types
+                  </h3>
+                  {isTypeRoute ? (
+                    <a href="/barcode-generator/" className="w-full inline-flex items-center justify-center gap-1.5 mb-3 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] font-semibold transition-colors active:scale-95 no-underline">
+                      <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
+                    </a>
+                  ) : (
+                    <button onClick={exitTool} className="w-full inline-flex items-center justify-center gap-1.5 mb-3 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] font-semibold transition-colors active:scale-95">
+                      <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
+                    </button>
+                  )}
+                  <div className="space-y-3">
+                    {BARCODE_CATEGORIES.map((cat) => (
+                      <div key={cat.label}>
+                        <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1">{cat.label}</div>
+                        {/* Horizontal scroll chips */}
+                        <div className="flex overflow-x-auto gap-1.5 pb-1" style={{ scrollbarWidth: 'thin' }}>
+                          {cat.types.map((t) => (
+                            <button
+                              key={t.id}
+                              onClick={() => goToType(t.id)}
+                              className={`shrink-0 text-left p-2 rounded-lg border transition-all min-w-[110px] ${selectedType === t.id ? 'border-primary bg-primary/5 shadow-sm' : 'border-border hover:bg-accent/40'}`}
+                            >
+                              <div className="text-[10px] font-semibold text-foreground leading-tight">{t.name}</div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+          
+              {mobileTab === 'data' && (
+                <div className="p-3">
+                  <h2 className="text-lg font-extrabold tracking-tight text-foreground mb-1">Data Input</h2>
+                  <p className="text-xs text-muted-foreground mb-3">Enter data, then download.</p>
+                  <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+                    <Label htmlFor="bc-data-mobile" className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-2">
+                      <Settings2 className="h-4 w-4" /> Data
+                    </Label>
+                    <Input id="bc-data-mobile" value={data} onChange={(e) => setData(e.target.value)} placeholder="Enter data..." className="text-sm h-11 font-mono" />
+                    <p className="mt-1.5 text-[11px] text-muted-foreground/70">{currentType ? `Format: ${currentType.hint}` : 'Text or numbers to encode.'}</p>
+                  </div>
+                </div>
+              )}
+          
+              {mobileTab === 'customize' && (
+                <div className="p-3">
+                  <h3 className="text-[10px] font-bold text-foreground mb-2 flex items-center gap-1.5">
+                    <Palette className="h-3.5 w-3.5" /> Customize
+                  </h3>
+                  <div className="space-y-2.5">
+                    <div>
+                      <Label className="text-[10px] font-semibold">Download format</Label>
+                      <select value={downloadFormat} onChange={(e) => setDownloadFormat(e.target.value as 'gif' | 'png' | 'jpg' | 'svg' | 'pdf')} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-2">
+                        <option value="gif">GIF (default)</option>
+                        <option value="png">PNG</option>
+                        <option value="jpg">JPG</option>
+                        <option value="svg">SVG (vector)</option>
+                        <option value="pdf">PDF (print)</option>
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-[10px] font-semibold">Scale</Label>
+                        <Input type="number" min={1} max={10} value={scale} onChange={(e) => setScale(Math.min(10, Math.max(1, parseInt(e.target.value || '3', 10) || 3)))} className="mt-1 text-xs" />
+                      </div>
+                      <div>
+                        <Label className="text-[10px] font-semibold">Height</Label>
+                        <Input type="number" min={1} max={50} value={height} onChange={(e) => setHeight(Math.min(50, Math.max(1, parseInt(e.target.value || '10', 10) || 10)))} className="mt-1 text-xs" />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-[10px] font-semibold flex items-center gap-1"><Palette className="h-3 w-3" /> Bars</Label>
+                        <div className="flex gap-1 mt-1">
+                          <input type="color" value={barColor} onChange={(e) => setBarColor(e.target.value)} className="h-8 w-8 rounded border border-input cursor-pointer" />
+                          <Input value={barColor} onChange={(e) => setBarColor(e.target.value)} className="text-[10px] font-mono" />
+                        </div>
+                      </div>
+                      <div>
+                        <Label className="text-[10px] font-semibold flex items-center gap-1"><Palette className="h-3 w-3" /> Bg</Label>
+                        <div className="flex gap-1 mt-1">
+                          <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="h-8 w-8 rounded border border-input cursor-pointer" />
+                          <Input value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="text-[10px] font-mono" />
+                        </div>
+                      </div>
+                    </div>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" checked={includetext} onChange={(e) => setIncludetext(e.target.checked)} className="h-4 w-4 rounded border-input" />
+                      <span className="text-[10px] font-medium text-foreground">Show text</span>
+                    </label>
+                    <div className="pt-2 mt-2 border-t border-border/30">
+                      <button type="button" onClick={() => setShowAdvanced((v) => !v)} className="w-full flex items-center justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
+                        <span>Advanced Settings</span>
+                        <ArrowRight className={`h-3 w-3 transition-transform ${showAdvanced ? 'rotate-90' : ''}`} />
+                      </button>
+                      {showAdvanced && (
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <Label className="text-[10px] font-semibold">Text align</Label>
+                            <select value={textXalign} onChange={(e) => setTextXalign(e.target.value as 'left' | 'center' | 'right')} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-1">
+                              <option value="left">Left</option>
+                              <option value="center">Center</option>
+                              <option value="right">Right</option>
+                            </select>
+                          </div>
+                          <div>
+                            <Label className="text-[10px] font-semibold">Rotate</Label>
+                            <select value={rotate} onChange={(e) => setRotate(e.target.value as 'N' | 'R' | 'L' | 'I')} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-1">
+                              <option value="N">0°</option>
+                              <option value="R">90° right</option>
+                              <option value="L">90° left</option>
+                              <option value="I">180°</option>
+                            </select>
+                          </div>
+                          <div>
+                            <Label className="text-[10px] font-semibold">Text size</Label>
+                            <Input type="number" min={0} max={30} value={textSize} onChange={(e) => setTextSize(Math.min(30, Math.max(0, parseInt(e.target.value || '0', 10) || 0)))} className="mt-1 text-xs" />
+                          </div>
+                          <div>
+                            <Label className="text-[10px] font-semibold">Text gap</Label>
+                            <Input type="number" min={0} max={20} value={textGap} onChange={(e) => setTextGap(Math.min(20, Math.max(0, parseInt(e.target.value || '3', 10) || 3)))} className="mt-1 text-xs" />
+                          </div>
+                          <div className="col-span-2">
+                            <Label className="text-[10px] font-semibold">Padding (margins)</Label>
+                            <Input type="number" min={0} max={50} value={padding} onChange={(e) => setPadding(Math.min(50, Math.max(0, parseInt(e.target.value || '10', 10) || 10)))} className="mt-1 text-xs" />
+                          </div>
+                        </div>
+                      )}
+                      <label className="flex items-center gap-2 cursor-pointer mt-2">
+                        <input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} className="h-4 w-4 rounded border-input" />
+                        <span className="text-[10px] font-medium text-foreground">Transparent background</span>
+                      </label>
+                      <button type="button" onClick={resetToDefaults} className="w-full mt-2 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[10px] font-semibold transition-colors active:scale-95">
+                        <RotateCcw className="h-3 w-3" /> Reset to defaults
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          
+            {/* Bottom tab bar — fixed at bottom */}
+            <div className="shrink-0 border-t border-border bg-background">
+              <div className="grid grid-cols-3">
+                <button
+                  onClick={() => setMobileTab('types')}
+                  className={`flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors ${mobileTab === 'types' ? 'text-primary' : 'text-muted-foreground'}`}
+                >
+                  <Barcode className="h-4 w-4" />
+                  Types
+                </button>
+                <button
+                  onClick={() => setMobileTab('data')}
+                  className={`flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors ${mobileTab === 'data' ? 'text-primary' : 'text-muted-foreground'}`}
+                >
+                  <Settings2 className="h-4 w-4" />
+                  Data
+                </button>
+                <button
+                  onClick={() => setMobileTab('customize')}
+                  className={`flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors ${mobileTab === 'customize' ? 'text-primary' : 'text-muted-foreground'}`}
+                >
+                  <Palette className="h-4 w-4" />
+                  Customize
+                </button>
+              </div>
             </div>
           </div>
         </>
