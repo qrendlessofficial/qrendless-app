@@ -4,6 +4,7 @@ import { useState, useCallback, useRef, useEffect, useDeferredValue } from 'reac
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -820,6 +821,11 @@ export default function BarcodeGeneratorClient({
               </div>
             </div>
           </section>
+
+          {/* ═══════════════════════════════════════════════════════════════════
+              SECTION 7.5: RELATED BARCODE TOOLS
+              ═══════════════════════════════════════════════════════════════════ */}
+          <RelatedBarcodeTools currentHref="/barcode-generator/" />
 
           {/* ═══════════════════════════════════════════════════════════════════
               SECTION 8: FINAL CTA

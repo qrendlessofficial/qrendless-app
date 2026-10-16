@@ -4,6 +4,7 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import JSZip from 'jszip';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,14 +13,12 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
-  Layers,
   Loader2,
   Download,
   Upload,
   Settings2,
   Zap,
   Shield,
-  Star,
   Package,
   ShoppingCart,
   Building2,
@@ -32,7 +31,6 @@ import {
   AlertCircle,
   Grid3x3,
   Archive,
-  Layers as LayersIcon,
   Barcode,
 } from 'lucide-react';
 import { BARCODE_CATEGORIES, findBarcodeType, TOTAL_BARCODE_TYPES } from '@/lib/barcode-catalog';
@@ -49,14 +47,7 @@ interface GeneratedBarcode {
   error?: string;
 }
 
-// ─── Marketing data ───────────────────────────────────────────────────────
-const MARKETING_STATS = [
-  { icon: Layers, label: `${TOTAL_BARCODE_TYPES}+ Barcode Types`, detail: 'Linear, 2D, GS1, postal' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server processing' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever, no watermark' },
-  { icon: Zap, label: 'ZIP + Grid PDF', detail: 'Download bulk in 2 formats' },
-];
-
+// ─── Marketing data ───────────────────────────────────────────────────────────
 const FEATURE_CARDS = [
   {
     icon: Zap,
@@ -1085,6 +1076,11 @@ export default function BulkBarcodeClient() {
             </div>
           </div>
         </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: RELATED BARCODE TOOLS
+            ═══════════════════════════════════════════════════════════════════ */}
+        <RelatedBarcodeTools currentHref="/bulk-barcode/" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA

@@ -3,6 +3,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -940,6 +941,11 @@ export default function CheckDigitCalculatorClient() {
             </div>
           </div>
         </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 8.5: RELATED BARCODE TOOLS
+            ═══════════════════════════════════════════════════════════════════ */}
+        <RelatedBarcodeTools currentHref="/check-digit-calculator/" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 9: FINAL CTA (primary gradient)
