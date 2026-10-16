@@ -354,10 +354,10 @@ export default function BarcodeGeneratorClient({
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="max-w-4xl mx-auto">
               <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-foreground text-center mb-2 sm:mb-3">
-                Free Barcode Generator — Create 100+ Barcode Types Online
+                Barcode Generator — Create 100+ Barcode Types Online
               </h1>
               <p className="text-xs sm:text-sm text-muted-foreground text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-                Generate EAN-13, UPC-A, Code 128, Data Matrix, PDF417, GS1 DataBar, and 100+ barcode types. Free, no signup, 100% browser-based. Download as PNG or SVG.
+                Generate EAN-13, UPC-A, Code 128, Data Matrix, PDF417, GS1 DataBar, and 100+ barcode types. Download as PNG or SVG.
               </p>
               <div className="flex justify-center mb-4 sm:mb-6">
                 <button
@@ -830,7 +830,7 @@ export default function BarcodeGeneratorClient({
                 Ready to Generate Barcodes?
               </h2>
               <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-                Free, no signup, no watermark. 100% in your browser.
+                Build any of 100+ barcode types in seconds. No watermark, no account needed.
               </p>
 
               <button
@@ -929,8 +929,8 @@ export default function BarcodeGeneratorClient({
                   <div className="px-3 sm:px-5 md:px-5 xl:px-6 pt-4 sm:pt-5 md:pt-6 pb-4 sm:pb-8">
                     {/* heading — compact on mobile, prominent on desktop */}
                     <div className="mb-3 sm:mb-5">
-                      <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Create Your Barcode</h1>
-                      <p className="text-xs sm:text-sm text-muted-foreground mt-1 sm:mt-1.5">Enter data, download free.</p>
+                      <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Create Your Barcode</h2>
+                      <p className="text-xs sm:text-sm text-muted-foreground mt-1 sm:mt-1.5">Enter data, then download.</p>
                     </div>
 
                     {/* Data input — boxed & prominent, compact on mobile */}
