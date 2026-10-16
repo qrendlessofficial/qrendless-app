@@ -1442,10 +1442,10 @@ export default function BarcodeScannerClient() {
                     variant="secondary"
                     className="mb-0.5 text-[9px] sm:text-[10px] bg-white/10 text-white border-white/20"
                   >
-                    Free · 1D + 2D
+                    1D + 2D
                   </Badge>
                   <h1 className="text-base sm:text-xl lg:text-2xl font-extrabold tracking-tight text-white leading-tight truncate">
-                    Free Barcode Scanner
+                    Barcode Scanner
                   </h1>
                 </div>
               </div>
