@@ -353,6 +353,12 @@ export default function BarcodeGeneratorClient({
         <section className="bg-background" aria-label="Barcode generator illustration">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="max-w-4xl mx-auto">
+              <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-foreground text-center mb-2 sm:mb-3">
+                Free Barcode Generator — Create 100+ Barcode Types Online
+              </h1>
+              <p className="text-xs sm:text-sm text-muted-foreground text-center max-w-2xl mx-auto mb-4 sm:mb-6">
+                Generate EAN-13, UPC-A, Code 128, Data Matrix, PDF417, GS1 DataBar, and 100+ barcode types. Free, no signup, 100% browser-based. Download as PNG or SVG.
+              </p>
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
                   src="/images/barcode-tools/barcode-generator.png"
