@@ -396,7 +396,7 @@ export default function BulkBarcodeClient() {
           <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="text-center max-w-3xl mx-auto">
               <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground leading-[1.2] mb-2 sm:mb-3">
-                Free Bulk Barcode Generator
+                Bulk Barcode Generator
               </h1>
               <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
                 Generate 100+ Barcodes at Once — Paste a list (one barcode per line) or upload a CSV. Pick a type, set the scale, hit Generate.
@@ -1093,8 +1093,7 @@ export default function BulkBarcodeClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Generate in Bulk?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no watermark. {TOTAL_BARCODE_TYPES}+ barcode types. ZIP of PNGs and grid PDF export.
-              100% browser-based.
+              {TOTAL_BARCODE_TYPES}+ barcode types. ZIP of PNGs and grid PDF export. No watermark, no account needed.
             </p>
             <a
               href="#bulk-tool"

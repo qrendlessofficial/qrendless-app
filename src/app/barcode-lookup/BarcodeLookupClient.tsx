@@ -595,7 +595,7 @@ export default function BarcodeLookupClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="text-center max-w-3xl mx-auto">
               <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground leading-[1.2] mb-4 sm:mb-6">
-                Free Barcode Lookup — Search Any UPC, EAN, or ISBN
+                Barcode Lookup — Search Any UPC, EAN, or ISBN
               </h1>
               <div className="flex justify-center">
                 <a
@@ -1340,7 +1340,7 @@ export default function BarcodeLookupClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Look Up a Barcode?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no watermark. 100% in your browser.
+              Get instant product info for any UPC, EAN, or ISBN. No watermark, no account needed.
             </p>
 
             <a
