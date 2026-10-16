@@ -8,11 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import {
   Zap,
   Shield,
-  Star,
   Database,
   Globe,
   Search,
@@ -36,13 +34,6 @@ import { lookupGs1Prefix, getGs1Region, type GS1PrefixEntry } from '@/lib/gs1-pr
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
 // ─── Marketing data ────────────────────────────────────────────────────────
-const MARKETING_STATS = [
-  { icon: Database, label: 'GS1 Prefix Table', detail: '250+ real prefix ranges' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'No API, no fetch' },
-  { icon: Star, label: 'No Signup Needed', detail: 'Free forever' },
-  { icon: Zap, label: 'Instant Lookup', detail: 'Updates as you type' },
-];
-
 const FEATURE_CARDS = [
   {
     icon: Zap,
@@ -232,96 +223,15 @@ export default function GS1PrefixLookupClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (primary gradient)
             ═══════════════════════════════════════════════════════════════════ */}
-        <ScrollFadeSection
-          className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
-        >
-          <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10 lg:py-14">
-            <div className="text-center max-w-3xl mx-auto">
-              {/* Social proof */}
-              <div className="flex justify-center mb-2 sm:mb-3">
-                <div
-                  className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]"
-                  style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
-                >
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Database className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    250+ Prefixes
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-white/80 font-semibold">
-                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    Real GS1 Data
-                  </span>
-                  <span className="w-px h-2.5 sm:h-3 bg-white/20" />
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
-                    <Zap className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    Unlimited
-                  </span>
-                </div>
-              </div>
-
-              {/* Headline */}
-              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-2 sm:mb-3">
-                Free GS1 Prefix Lookup
-              </h1>
-
-              {/* Subtitle */}
-              <p className="text-xs sm:text-sm text-white/70 max-w-xl mx-auto leading-snug mb-3 sm:mb-4">
-                Enter any EAN-13, EAN-8, UPC-A, GTIN-14, SSCC-18, or ISBN-13 barcode to instantly identify the
-                country/region and GS1 Member Organization that issued its prefix. Real GS1 prefix table, 100%
-                browser-based, no signup.
-              </p>
-
-              {/* Stats row */}
-              <div className="hidden lg:grid mt-6 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs mx-auto">
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">250+</span>
-                  <span className="text-[10px] text-white/60">Prefixes</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">100%</span>
-                  <span className="text-[10px] text-white/60">Browser-Based</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">&infin;</span>
-                  <span className="text-[10px] text-white/60">Unlimited</span>
-                </div>
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-lg font-bold text-white tabular-nums">$0</span>
-                  <span className="text-[10px] text-white/60">Cost Forever</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </ScrollFadeSection>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 2: STATS BAR
-            ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
-              {MARKETING_STATS.map((stat) => {
-                const Icon = stat.icon;
-                return (
-                  <div
-                    key={stat.label}
-                    className="flex items-center gap-2 sm:gap-2.5 p-2 sm:p-3 rounded-lg bg-muted/30 border border-border/20"
-                  >
-                    <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0">
-                      <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">
-                        {stat.label}
-                      </span>
-                      <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">
-                        {stat.detail}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="text-center max-w-3xl mx-auto">
+              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground leading-[1.2] mb-2 sm:mb-3">
+                GS1 Prefix Lookup — Barcode Country &amp; Company
+              </h1>
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
+                Identify the country/region and GS1 Member Organization for any EAN-13, UPC-A, ISBN-13, GTIN-14, or SSCC-18 barcode. 250+ real GS1 prefix ranges embedded in the page.
+              </p>
             </div>
           </div>
         </section>
@@ -332,18 +242,6 @@ export default function GS1PrefixLookupClient() {
         <section className="bg-muted/20 scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Lookup Tool
-                </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                  Identify a Barcode&apos;s Country &amp; GS1 Member Organization
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Type or paste any barcode. The first 3 digits are the GS1 prefix — we match it against the
-                  embedded 250+ entry table. Updates live as you type. 100% browser-based.
-                </p>
-              </div>
 
               {/* Try examples */}
               <div className="mb-4 sm:mb-6">
@@ -598,7 +496,7 @@ export default function GS1PrefixLookupClient() {
                 Why Choose Us
               </div>
               <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                The Best Free GS1 Prefix Lookup
+                The Best GS1 Prefix Lookup
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
                 Real GS1 prefix data, embedded in your browser, available instantly and forever free.
@@ -691,12 +589,12 @@ export default function GS1PrefixLookupClient() {
                   A <strong>GS1 prefix</strong> is the first 3 digits of any barcode. When you look at a barcode on a box of cereal, a bottle of shampoo, or the back of a book, the very first three numbers tell you something useful: <strong>which country or region the barcode was registered in</strong>. That country or region is managed by a local GS1 office. GS1 is the global, non-profit organization that hands out barcode prefixes to companies all over the world. So when you read the first 3 digits, you are reading a small piece of the barcode's origin story. A GS1 prefix lookup is a fast way to turn those three little numbers into a real place name — like France, China, or the United States — and the name of the GS1 member organization that issued it.
                 </p>
 
-                <h3>Why Use Our Free GS1 Prefix Lookup?</h3>
+                <h3>Why Use Our GS1 Prefix Lookup?</h3>
                 <ul>
                   <li><strong>250+ real prefix ranges:</strong> Our table covers every assigned 3-digit prefix from 000 to 999, including special ranges like 977 for ISSN journals and 978 for ISBN books.</li>
                   <li><strong>Instant results:</strong> The answer appears the moment you type. No clicking, no waiting, no page reloads.</li>
-                  <li><strong>100% browser-based:</strong> The entire prefix table is embedded in the page bundle. Your barcode never leaves your device. No server, no API, no tracking.</li>
-                  <li><strong>Free forever:</strong> No signup, no credit card, no rate limit. Use it once or one million times — it costs nothing.</li>
+                  <li><strong>Runs in your browser:</strong> The entire prefix table is embedded in the page bundle. Your barcode never leaves your device. No server, no API, no tracking.</li>
+                  <li><strong>Unlimited lookups:</strong> No signup, no credit card, no rate limit. Use it once or one million times.</li>
                   <li><strong>No signup:</strong> Open the page and start typing. No account, no email, no password to remember.</li>
                 </ul>
 
@@ -773,7 +671,7 @@ export default function GS1PrefixLookupClient() {
 
                 <h3>GS1 Prefix Lookup vs Other Methods</h3>
                 <p>
-                  You could buy a paid GS1 company prefix database subscription for hundreds of dollars a year. Those services give you the full company-prefix table (not just the 3-digit prefix), but they are overkill for someone who just wants to know "what country is this barcode from?" Our free GS1 prefix lookup gives you the country and Member Organization instantly, with no contract, no rate limit, and no signup.
+                  You could buy a paid GS1 company prefix database subscription for hundreds of dollars a year. Those services give you the full company-prefix table (not just the 3-digit prefix), but they are overkill for someone who just wants to know "what country is this barcode from?" Our GS1 prefix lookup gives you the country and Member Organization instantly, with no contract and no signup.
                 </p>
                 <p>
                   You could also Google the prefix and sift through Wikipedia or random forum posts. That works, but it takes 30 seconds and you can never be sure the page you found is up to date. Our tool embeds the full official 250+ entry table from GS1 Global Office, so the answer is one keystroke away and always accurate. The difference between this tool and Wikipedia is the difference between a calculator and a math textbook — same data, much faster.
@@ -828,7 +726,7 @@ export default function GS1PrefixLookupClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Identify a Barcode&apos;s Origin?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no rate limit. 250+ real GS1 prefix ranges. 100% browser-based lookup.
+              250+ real GS1 prefix ranges. Lookup runs in your browser. No watermark, no account needed.
             </p>
             <a
               href="#tool"
