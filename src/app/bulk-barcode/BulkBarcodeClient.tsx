@@ -412,17 +412,6 @@ export default function BulkBarcodeClient() {
         <section className="bg-muted/20 scroll-mt-14" id="bulk-tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-5xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Bulk Generator
-                </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                  Generate 100+ Barcodes at Once
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Paste a list (one barcode per line) or upload a CSV. Pick a type, set the scale, hit Generate.
-                </p>
-              </div>
 
               <Card className="border-border/40 shadow-sm">
                 <CardContent className="p-4 sm:p-6">
