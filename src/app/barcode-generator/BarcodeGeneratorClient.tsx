@@ -1300,7 +1300,7 @@ export default function BarcodeGeneratorClient({
             {/* Barcode Types horizontal scroll — always visible at bottom (last end part) */}
             <div className="shrink-0 border-t border-border bg-muted/30">
               <div className="px-2 py-1.5">
-                <div className="flex overflow-x-auto gap-1.5 pb-0.5" style={{ scrollbarWidth: 'thin' }}>
+                <div className="flex overflow-x-auto gap-1.5 pb-0.5" style={{ scrollbarWidth: 'thin', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
                   {BARCODE_CATEGORIES.flatMap((cat) => cat.types).map((t) => (
                     <button
                       key={t.id}
@@ -1352,12 +1352,18 @@ export default function BarcodeGeneratorClient({
               Tap a type → select it + close drawer. Tap backdrop → close.
               ═══════════════════════════════════════════════════════════════════ */}
           {showTypesDrawer && (
+            <>
+            <style>{`
+              @keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+              @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+            `}</style>
             <div className="md:hidden fixed inset-0 top-14 z-[200] flex" onClick={() => setShowTypesDrawer(false)}>
-              {/* Backdrop */}
-              <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-              {/* Drawer panel — side bar, not full screen. Header stays visible above. */}
+              {/* Backdrop — fade in */}
+              <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" style={{ animation: 'fadeIn 0.2s ease-out' }} />
+              {/* Drawer panel — slides in from right with curve */}
               <div
                 className="relative ml-auto w-[80%] max-w-xs h-full bg-background shadow-2xl flex flex-col overflow-hidden rounded-l-2xl"
+                style={{ animation: 'slideInRight 0.3s cubic-bezier(0.22, 1, 0.36, 1)', willChange: 'transform' }}
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Drawer header */}
@@ -1389,7 +1395,7 @@ export default function BarcodeGeneratorClient({
                 </div>
 
                 {/* Types list — scrollable, full vertical list grouped by category */}
-                <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3" style={{ WebkitOverflowScrolling: 'touch' }}>
+                <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3" style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
                   <div className="space-y-4">
                     {BARCODE_CATEGORIES.map((cat) => (
                       <div key={cat.label}>
@@ -1412,6 +1418,7 @@ export default function BarcodeGeneratorClient({
                 </div>
               </div>
             </div>
+            </>
           )}
         </>
       )}
