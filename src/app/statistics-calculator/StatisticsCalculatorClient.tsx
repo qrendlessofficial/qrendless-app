@@ -98,6 +98,52 @@ function fmt(n: number | null | undefined, dp = 6): string {
   return s.replace(/\.?0+$/, ''); // strip trailing zeros & dangling dot
 }
 
+const HOW_IT_WORKS = [
+  { icon: Hash, title: '1. Enter Your Data', desc: 'Type or paste a list of numbers — separated by commas, spaces, or new lines.' },
+  { icon: Calculator, title: '2. Auto-Compute', desc: 'The calculator instantly computes mean, median, mode, range, variance, std dev.' },
+  { icon: BarChart3, title: '3. See All Stats', desc: 'View all descriptive statistics — including quartiles and IQR — in one place.' },
+];
+
+const USE_CASES = [
+  { icon: BarChart3, name: 'Data Analysts', desc: 'Quickly summarize datasets — get mean, median, and standard deviation without Excel.' },
+  { icon: GraduationCap, name: 'Students', desc: 'Check statistics homework — verify manual calculations of mean, median, mode.' },
+  { icon: FlaskConical, name: 'Researchers', desc: 'Summarize experimental results — compute central tendency and dispersion.' },
+  { icon: Briefcase, name: 'Business Analysts', desc: 'Analyze sales, revenue, or customer data — find averages and variability.' },
+  { icon: Users, name: 'Quality Control', desc: 'Monitor production metrics — calculate process mean and standard deviation.' },
+  { icon: Calculator, name: 'Teachers', desc: 'Analyze test scores — find class average, median, and grade distribution.' },
+];
+
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-3xl mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Statistics Calculator: The Complete Guide</h2>
+        </div>
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
+          <p>A statistics calculator computes descriptive statistics for any dataset. Enter your numbers and instantly see the mean, median, mode, range, variance, standard deviation, and more.</p>
+                <h3>What Are Descriptive Statistics?</h3>
+                <p>Descriptive statistics summarize a dataset with key numbers. The mean is the average. The median is the middle value when sorted. The mode is the most frequent value. Standard deviation measures spread.</p>
+
+                <h3>Mean vs Median: When to Use Which?</h3>
+                <p>The mean is sensitive to outliers. The median is resistant to outliers. For income data, use the median. For symmetric distributions, mean and median are similar.</p>
+
+                <h3>Standard Deviation and Variance</h3>
+                <p>Standard deviation measures how spread out your data is around the mean. A small SD means tightly clustered. A large SD means spread out. Variance is the square of the SD.</p>
+
+                <h3>Who Uses a Statistics Calculator?</h3>
+                <p>Data analysts, students, researchers, business analysts, quality control teams, and teachers.</p>
+
+                <h3>Ready to Analyze Your Data?</h3>
+                <p>Enter your numbers above — separated by commas, spaces, or new lines. The calculator shows mean, median, mode, range, variance, and standard deviation.</p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
+
 export default function StatisticsCalculatorClient() {
   const [raw, setRaw] = useState('4, 8, 15, 16, 23, 42');
   const [copied, setCopied] = useState(false);
@@ -229,7 +275,10 @@ export default function StatisticsCalculatorClient() {
           </div>
         </div>
       }
-    relatedTools={<RelatedCalculatorTools currentHref="/statistics-calculator/" />}
+    howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedCalculatorTools currentHref="/statistics-calculator/" />}
     />
   );
 }

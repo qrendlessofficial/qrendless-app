@@ -57,6 +57,52 @@ const FREQ_LABELS: Record<Freq, { label: string; short: string }> = {
   annual: { label: 'Annual', short: 'per year' },
 };
 
+const HOW_IT_WORKS = [
+  { icon: Wallet, title: '1. Enter Annual Salary', desc: 'Type your annual salary or hourly rate — the calculator converts both ways.' },
+  { icon: Calendar, title: '2. Set Hours & Days', desc: 'Adjust weekly hours, work days, and holidays to match your actual schedule.' },
+  { icon: Calculator, title: '3. See All Breakdowns', desc: 'View hourly, daily, weekly, biweekly, monthly, and annual equivalents.' },
+];
+
+const USE_CASES = [
+  { icon: Briefcase, name: 'Employees', desc: 'Understand your true hourly rate — see what your annual salary means per hour.' },
+  { icon: Wallet, name: 'Freelancers', desc: 'Set hourly rates from target annual income — never underprice your services.' },
+  { icon: Building2, name: 'HR Teams', desc: 'Create salary structures — convert between pay periods for job postings.' },
+  { icon: Users, name: 'Job Seekers', desc: 'Compare salary offers — translate annual salary to hourly for easy comparison.' },
+  { icon: FileText, name: 'Budget Planners', desc: 'Convert salary to monthly income for mortgage, rent, and budget calculations.' },
+  { icon: Calculator, name: 'Overtime Workers', desc: 'Calculate overtime pay — see how extra hourly work adds to annual income.' },
+];
+
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-3xl mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Salary Calculator: The Complete Guide</h2>
+        </div>
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
+          <p>A salary calculator converts between annual salary and hourly rate. Whether you are comparing job offers, setting freelance rates, or budgeting, this tool shows your pay in every time period.</p>
+                <h3>How Salary Conversion Works</h3>
+                <p>The standard formula assumes 2,080 work hours per year (40 hours x 52 weeks). Annual salary divided by 2,080 gives hourly rate. Hourly rate times 2,080 gives annual salary.</p>
+
+                <h3>Gross vs Net Salary</h3>
+                <p>This calculator shows GROSS salary — before taxes and deductions. Your net (take-home) pay is typically 70-80% of gross, depending on tax bracket and deductions.</p>
+
+                <h3>Who Uses a Salary Calculator?</h3>
+                <p>Employees, freelancers, HR teams, job seekers, budget planners, and overtime workers.</p>
+
+                <h3>Salary Negotiation Tips</h3>
+                <p>Know your market value. Convert the offer to hourly rate. Consider total compensation, not just base salary. A 5% raise compounded over a career adds up to tens of thousands.</p>
+
+                <h3>Ready to Calculate Your Salary?</h3>
+                <p>Enter your annual salary or hourly rate above. The calculator shows your pay in every time period.</p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
+
 export default function SalaryCalculatorClient() {
   const [amount, setAmount] = useState<number>(30);
   const [inputFreq, setInputFreq] = useState<Freq>('hourly');
@@ -252,7 +298,10 @@ export default function SalaryCalculatorClient() {
           </div>
         </div>
       }
-    relatedTools={<RelatedCalculatorTools currentHref="/salary-calculator/" />}
+    howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedCalculatorTools currentHref="/salary-calculator/" />}
     />
   );
 }

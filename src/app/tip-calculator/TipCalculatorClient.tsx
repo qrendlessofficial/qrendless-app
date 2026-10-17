@@ -27,6 +27,52 @@ function fmtUSD(n: number): string {
   }).format(n);
 }
 
+const HOW_IT_WORKS = [
+  { icon: Receipt, title: '1. Enter Bill Amount', desc: 'Type the total bill before tip — the pre-tax amount is best.' },
+  { icon: Users, title: '2. Set Tip %', desc: 'Choose your tip percentage — 15%, 18%, 20%, or custom.' },
+  { icon: Calculator, title: '3. Split the Bill', desc: 'Enter the number of people to split the total — see per-person cost.' },
+];
+
+const USE_CASES = [
+  { icon: Utensils, name: 'Diners', desc: 'Calculate tips at restaurants — never struggle with math at the table.' },
+  { icon: Users, name: 'Groups', desc: 'Split the bill fairly — per-person tip and total for large parties.' },
+  { icon: Receipt, name: 'Travelers', desc: 'Tip correctly in different countries — know local tipping customs.' },
+  { icon: Calculator, name: 'Delivery Customers', desc: 'Calculate tip for food delivery — 15-20% is standard for good service.' },
+  { icon: Utensils, name: 'Bar Patrons', desc: 'Calculate bar tabs — standard tip is $1 per drink or 15-20% of the total.' },
+  { icon: Briefcase, name: 'Business Travelers', desc: 'Track tip expenses for reimbursement — calculate and record per meal.' },
+];
+
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-3xl mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Tip Calculator: The Complete Guide</h2>
+        </div>
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
+          <p>A tip calculator computes the tip amount and total bill for any percentage. By entering the bill amount, tip percentage, and number of people, you can split the cost fairly — no mental math at the table.</p>
+                <h3>How Much Should You Tip?</h3>
+                <p>In the United States, standard tipping is 15-20% for restaurant service. 15% is minimum for acceptable service. 18% for good service. 20%+ for excellent service. For bartenders, $1 per drink or 15-20% of the tab.</p>
+
+                <h3>Tipping Around the World</h3>
+                <p>Tipping customs vary by country. In Japan, tipping is not expected. In Europe, 5-10% is appreciated. In Canada and the US, 15-20% is standard. Research local customs when traveling.</p>
+
+                <h3>Who Uses a Tip Calculator?</h3>
+                <p>Diners, groups splitting bills, travelers, delivery customers, bar patrons, and business travelers tracking tip expenses.</p>
+
+                <h3>Pre-Tax vs Post-Tax Tipping</h3>
+                <p>Some tip on the pre-tax amount (the subtotal). Others tip on the post-tax total. Tipping on pre-tax is technically correct. This calculator uses the bill amount you enter.</p>
+
+                <h3>Ready to Calculate Your Tip?</h3>
+                <p>Enter the bill amount, choose your tip percentage, and optionally split by the number of people above. The calculator shows the tip, total, and per-person cost.</p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
+
 export default function TipCalculatorClient() {
   const [bill, setBill] = useState<number>(100);
   const [tipPct, setTipPct] = useState<number>(18);
@@ -149,7 +195,10 @@ export default function TipCalculatorClient() {
           </div>
         </div>
       }
-    relatedTools={<RelatedCalculatorTools currentHref="/tip-calculator/" />}
+    howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedCalculatorTools currentHref="/tip-calculator/" />}
     />
   );
 }

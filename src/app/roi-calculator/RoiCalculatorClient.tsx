@@ -42,6 +42,52 @@ const parseNum = (s: string): number => {
   return isNaN(n) ? 0 : n;
 };
 
+const HOW_IT_WORKS = [
+  { icon: TrendingUp, title: '1. Enter Investment', desc: 'Type your initial investment amount and the total return you received.' },
+  { icon: Calculator, title: '2. See ROI %', desc: 'The calculator computes your return on investment as a percentage.' },
+  { icon: Calendar, title: '3. Add Time Period', desc: 'Enter the investment period to see annualized ROI for fair comparisons.' },
+];
+
+const USE_CASES = [
+  { icon: TrendingUp, name: 'Investors', desc: 'Compare investment returns — stocks vs real estate vs business ventures.' },
+  { icon: Briefcase, name: 'Business Owners', desc: 'Evaluate business investments — equipment, marketing, hiring — by ROI.' },
+  { icon: Home, name: 'Real Estate Investors', desc: 'Calculate property investment returns — rental yield vs appreciation.' },
+  { icon: ShoppingCart, name: 'Marketing Teams', desc: 'Measure campaign ROI — ad spend vs revenue generated.' },
+  { icon: Building2, name: 'Project Managers', desc: 'Compare project proposals — which delivers the best return on capital?' },
+  { icon: Users, name: 'Stock Traders', desc: 'Track trade performance — see which strategies deliver the best ROI.' },
+];
+
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-3xl mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">ROI Calculator: The Complete Guide</h2>
+        </div>
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
+          <p>An ROI calculator measures the profitability of an investment as a percentage. By comparing your gain to the initial cost, ROI helps you evaluate and compare investment opportunities.</p>
+                <h3>What Is ROI?</h3>
+                <p>ROI stands for Return on Investment. The formula is ROI = (Return - Investment) / Investment x 100. If you invest $1,000 and get $1,500 back, your ROI is 50%.</p>
+
+                <h3>Annualized ROI</h3>
+                <p>A 50% ROI over 1 year is excellent. A 50% ROI over 10 years is mediocre. Annualized ROI divides the total ROI by the number of years for fair comparison.</p>
+
+                <h3>Who Uses an ROI Calculator?</h3>
+                <p>Investors, business owners, real estate investors, marketing teams, project managers — anyone evaluating investment profitability.</p>
+
+                <h3>ROI Limitations</h3>
+                <p>ROI does not account for risk or the time value of money. For a complete picture, use ROI alongside NPV and IRR.</p>
+
+                <h3>Ready to Calculate Your ROI?</h3>
+                <p>Enter your investment amount and return above. The calculator shows your ROI percentage.</p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
+
 export default function RoiCalculatorClient() {
   const [initial, setInitial] = useState<number>(10000);
   const [finalValue, setFinalValue] = useState<number>(18500);
@@ -266,7 +312,10 @@ export default function RoiCalculatorClient() {
           </div>
         </div>
       }
-    relatedTools={<RelatedCalculatorTools currentHref="/roi-calculator/" />}
+    howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedCalculatorTools currentHref="/roi-calculator/" />}
     />
   );
 }

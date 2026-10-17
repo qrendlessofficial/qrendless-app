@@ -42,6 +42,52 @@ function fmtUSD(n: number): string {
   }).format(n);
 }
 
+const HOW_IT_WORKS = [
+  { icon: Ruler, title: '1. Enter Dimensions', desc: 'Type the length and width of your room or area in feet.' },
+  { icon: Calculator, title: '2. Add Multiple Areas', desc: 'Calculate multiple rooms or sections and add them together for a total.' },
+  { icon: Check, title: '3. See Square Footage', desc: 'Get the area in square feet — instantly, with optional cost per sq ft.' },
+];
+
+const USE_CASES = [
+  { icon: Home, name: 'Homeowners', desc: 'Measure rooms for flooring, painting, or carpeting — know how much material to buy.' },
+  { icon: Building2, name: 'Contractors', desc: 'Estimate material quantities — tile, paint, drywall — from square footage.' },
+  { icon: Ruler, name: 'Real Estate Agents', desc: 'Calculate property square footage for listings — compare price per square foot.' },
+  { icon: Package, name: 'Interior Designers', desc: 'Plan room layouts — calculate floor area for furniture and traffic flow.' },
+  { icon: ShoppingCart, name: 'DIY Renovators', desc: 'Budget renovation costs — calculate materials and labor from area.' },
+  { icon: Calculator, name: 'Appraisers', desc: 'Determine property value — price per square foot comparisons.' },
+];
+
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-3xl mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Square Footage Calculator: The Complete Guide</h2>
+        </div>
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
+          <p>A square footage calculator computes the area of a room or space from its length and width. Whether you are buying flooring, painting walls, or comparing property prices, knowing the square footage is essential.</p>
+                <h3>How to Calculate Square Footage</h3>
+                <p>For a rectangular room, multiply length by width to get square feet. A 12x15 room is 180 sq ft. For irregular shapes, break the area into rectangles and add them.</p>
+
+                <h3>Why Square Footage Matters</h3>
+                <p>Flooring is sold by the square foot. Paint coverage is about 350 sq ft per gallon. Property value is often expressed as price per square foot. Construction costs are estimated per square foot.</p>
+
+                <h3>Who Uses a Square Footage Calculator?</h3>
+                <p>Homeowners, contractors, real estate agents, interior designers, DIY renovators, and appraisers.</p>
+
+                <h3>Tips for Accurate Measurements</h3>
+                <p>Measure the longest walls. Add 10% extra for flooring (waste from cutting). For painting, subtract doors and windows.</p>
+
+                <h3>Ready to Calculate Square Footage?</h3>
+                <p>Enter your room dimensions above. The calculator shows the area in square feet.</p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
+
 export default function SquareFootageCalculatorClient() {
   const [unit, setUnit] = useState<Unit>('feet');
   const [length, setLength] = useState<number>(12);
@@ -294,7 +340,10 @@ export default function SquareFootageCalculatorClient() {
           </p>
         </div>
       }
-    relatedTools={<RelatedCalculatorTools currentHref="/square-footage-calculator/" />}
+    howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedCalculatorTools currentHref="/square-footage-calculator/" />}
     />
   );
 }

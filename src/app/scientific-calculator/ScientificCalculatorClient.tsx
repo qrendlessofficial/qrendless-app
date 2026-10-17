@@ -378,6 +378,52 @@ function keyClass(variant: KeyVariant): string {
   }
 }
 
+const HOW_IT_WORKS = [
+  { icon: Calculator, title: '1. Type Your Expression', desc: 'Enter any mathematical expression — trig, log, exp, powers, roots, factorials.' },
+  { icon: FunctionSquare, title: '2. Use Scientific Functions', desc: 'Access sin, cos, tan, log, ln, e, pi, x^2, sqrt, n!, and more.' },
+  { icon: Check, title: '3. Get Instant Results', desc: 'The calculator evaluates your expression with full floating-point precision.' },
+];
+
+const USE_CASES = [
+  { icon: GraduationCap, name: 'Students', desc: 'Solve physics, chemistry, and engineering problems — trig, logs, exponentials.' },
+  { icon: FlaskConical, name: 'Scientists', desc: 'Quick calculations in the lab — no need for a physical scientific calculator.' },
+  { icon: Ruler, name: 'Engineers', desc: 'Run formulas on the fly — structural, electrical, and mechanical calculations.' },
+  { icon: Calculator, name: 'Math Students', desc: 'Verify homework — check trig identities, log calculations, exponential growth.' },
+  { icon: Users, name: 'Programmers', desc: 'Convert between number bases, compute bit operations, verify algorithm math.' },
+  { icon: BookOpen, name: 'Teachers', desc: 'Demonstrate concepts in class — project the calculator for students.' },
+];
+
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-3xl mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Scientific Calculator: The Complete Guide</h2>
+        </div>
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
+          <p>A scientific calculator handles trigonometric, logarithmic, and exponential functions — plus powers, roots, factorials, and constants like pi and e. It is essential for science, engineering, and advanced mathematics.</p>
+                <h3>What Is a Scientific Calculator?</h3>
+                <p>A scientific calculator goes beyond basic arithmetic — it handles trig functions (sin, cos, tan), logarithmic functions (log, ln), exponential functions, powers and roots, factorials, and constants.</p>
+
+                <h3>Trigonometric Functions</h3>
+                <p>Trigonometric functions relate angles to side lengths in right triangles. sin, cos, and tan are the three most commonly used. This calculator supports degrees and radians.</p>
+
+                <h3>Logarithmic Functions</h3>
+                <p>Logarithms answer the question: to what power must I raise the base to get this number? Logs are used in chemistry (pH scale), physics (decibel scale), and finance.</p>
+
+                <h3>Who Uses a Scientific Calculator?</h3>
+                <p>Students, scientists, engineers, math students, programmers, and teachers.</p>
+
+                <h3>Ready to Calculate?</h3>
+                <p>Type your expression above — the calculator handles trig, logs, exponentials, powers, roots, factorials, and constants.</p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
+
 export default function ScientificCalculatorClient() {
   const [expr, setExpr] = useState('');
   const [committed, setCommitted] = useState(''); // result set only on `=`
@@ -608,7 +654,10 @@ export default function ScientificCalculatorClient() {
           </div>
         </div>
       }
-    relatedTools={<RelatedCalculatorTools currentHref="/scientific-calculator/" />}
+    howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedCalculatorTools currentHref="/scientific-calculator/" />}
     />
   );
 }

@@ -34,6 +34,52 @@ function fmtUSD(n: number): string {
   }).format(n);
 }
 
+const HOW_IT_WORKS = [
+  { icon: Receipt, title: '1. Enter Price', desc: 'Type the pre-tax price of your item or purchase.' },
+  { icon: Percent, title: '2. Set Tax Rate', desc: 'Enter the sales tax percentage for your location.' },
+  { icon: Calculator, title: '3. See Final Price', desc: 'Get the tax amount and total price — instantly.' },
+];
+
+const USE_CASES = [
+  { icon: ShoppingCart, name: 'Shoppers', desc: 'Calculate final prices before checkout — know the true cost including tax.' },
+  { icon: Store, name: 'Retailers', desc: 'Verify POS tax calculations — ensure your register charges the right amount.' },
+  { icon: Receipt, name: 'E-commerce Sellers', desc: 'Calculate tax for different states — know what to charge customers.' },
+  { icon: Building2, name: 'Business Owners', desc: 'Budget for business purchases — include sales tax in expense projections.' },
+  { icon: Calculator, name: 'Accountants', desc: 'Verify tax filings — reconcile sales tax collected with calculated amounts.' },
+  { icon: Users, name: 'Travelers', desc: 'Compare sales tax rates across states — plan purchases in lower-tax locations.' },
+];
+
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-3xl mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Sales Tax Calculator: The Complete Guide</h2>
+        </div>
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
+          <p>A sales tax calculator computes the tax amount and final price for any purchase. By entering the pre-tax price and the sales tax rate, you can see exactly what you will pay at the register.</p>
+                <h3>How Sales Tax Works</h3>
+                <p>Sales tax is a percentage added to the price of goods at the point of sale. The formula is Tax = Price x (Rate / 100). Final Price = Price + Tax.</p>
+
+                <h3>State vs Local Sales Tax</h3>
+                <p>Most states have a base rate (e.g., 6% in California). Counties and cities add their own rates on top. Some states have no sales tax at all (Oregon, Montana, etc.).</p>
+
+                <h3>Who Uses a Sales Tax Calculator?</h3>
+                <p>Shoppers, retailers, e-commerce sellers, business owners, accountants, and travelers.</p>
+
+                <h3>Sales Tax Exemptions</h3>
+                <p>Many states exempt groceries, prescription drugs, and clothing from sales tax. Some have tax-free weekends for back-to-school shopping.</p>
+
+                <h3>Ready to Calculate Sales Tax?</h3>
+                <p>Enter the price and sales tax rate above. The calculator shows the tax amount and total price.</p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
+
 export default function SalesTaxCalculatorClient() {
   const [mode, setMode] = useState<Mode>('add');
   const [preTax, setPreTax] = useState<number>(100);
@@ -185,7 +231,10 @@ export default function SalesTaxCalculatorClient() {
           </p>
         </div>
       }
-    relatedTools={<RelatedCalculatorTools currentHref="/sales-tax-calculator/" />}
+    howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedCalculatorTools currentHref="/sales-tax-calculator/" />}
     />
   );
 }

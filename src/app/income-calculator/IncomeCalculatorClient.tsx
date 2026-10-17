@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
   DollarSign, Receipt, TrendingUp, Shield, Users,
+  Briefcase, Building2, FileText, PiggyBank, Calculator,
 } from 'lucide-react';
 
 /**
@@ -108,6 +109,153 @@ function computeProgressiveTax(taxableIncome: number, brackets: Bracket[]) {
   }
   return { tax, marginalRate };
 }
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: DollarSign,
+    title: '1. Enter Gross Income',
+    desc: 'Type your total annual taxable income — salary, wages, tips, freelance earnings, side-hustle money, bonuses, and self-employment income all go here before deductions.',
+  },
+  {
+    icon: Users,
+    title: '2. Pick Filing Status + Deductions',
+    desc: 'Choose Single, Married Filing Jointly, Married Separately, or Head of Household. Use the 2024 standard deduction automatically, or enter a custom itemized amount.',
+  },
+  {
+    icon: Calculator,
+    title: '3. See Federal Tax + Take-Home',
+    desc: 'Instantly get your federal tax, take-home pay, effective rate (overall %), and marginal rate (the bracket your top dollar falls into) — plus a full bracket breakdown.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: Briefcase, name: 'Salaried Employees', desc: 'Estimate annual federal tax and take-home pay from a W-2 job offer, raise, or year-end bonus before the paycheck arrives.' },
+  { icon: PiggyBank, name: 'Freelancers & 1099 Workers', desc: 'Plan quarterly estimated tax payments by projecting full-year income tax across all four filing statuses.' },
+  { icon: Users, name: 'Married Couples', desc: 'Compare Married Filing Jointly vs Married Filing Separately side-by-side to find the lower-tax option for your household.' },
+  { icon: TrendingUp, name: 'Side-Hustle Earners', desc: 'See how extra income is taxed at your marginal rate — useful for deciding whether a side gig or overtime shift is worth it.' },
+  { icon: Building2, name: 'Job Offer Evaluators', desc: 'Compare gross vs net salary across two job offers. A $10k raise may only add $7k of take-home pay after federal tax.' },
+  { icon: FileText, name: 'Year-End Tax Planners', desc: 'Fine-tune deductions (retirement contributions, HSA, itemized) before December 31 to lower taxable income for the current tax year.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to income tax calculator">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Income Tax Calculator: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Everything you need to know about US federal income tax, the 2024 brackets, marginal vs effective rates, and how to estimate your take-home pay.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is an Income Tax Calculator?</h3>
+          <p>An <strong>income tax calculator</strong> is a free online tool that estimates how much federal income tax you owe based on your gross annual income, filing status, and deductions. The US uses a <strong>progressive bracket system</strong>, meaning different chunks of your income are taxed at different rates — 10% on the first dollars you earn, climbing to 37% on the very top dollars. A good calculator walks through every bracket, computes the tax on each chunk, and adds them up for your total federal tax.</p>
+          <p>The result is split into three useful numbers: your <strong>total federal tax</strong> (what you owe), your <strong>take-home pay</strong> (what hits your bank account after federal tax), and two percentage rates — the <strong>effective rate</strong> (overall average) and the <strong>marginal rate</strong> (the rate on your next dollar earned). The marginal rate matters for deciding whether overtime or a side gig is worth it; the effective rate tells you how much of your income is actually going to Washington.</p>
+
+          <h3>Why Use Our Free Income Tax Calculator?</h3>
+          <ul>
+            <li><strong>Official 2024 IRS brackets</strong> — all seven brackets (10/12/22/24/32/35/37%) for all four filing statuses, embedded inline. No API call, no lookup table.</li>
+            <li><strong>Four filing statuses</strong> — Single, Married Filing Jointly, Married Filing Separately, Head of Household. Each has its own thresholds and standard deduction.</li>
+            <li><strong>Standard or custom deduction</strong> — use the 2024 IRS standard deduction automatically, or enter your own itemized amount (mortgage interest, state taxes, charitable giving, etc).</li>
+            <li><strong>Effective vs marginal rate</strong> — see both numbers side by side. The effective rate is what you actually pay overall; the marginal rate is what your next dollar costs you.</li>
+            <li><strong>Live bracket breakdown</strong> — the table highlights exactly which brackets your income falls into, so you can see how progressive taxation actually applies to your numbers.</li>
+            <li><strong>100% private</strong> — runs entirely in your browser. Your salary never leaves your device. No signup, no cookies, no tracking.</li>
+          </ul>
+
+          <h3>How the US Progressive Tax System Works</h3>
+          <p>The US federal income tax is <strong>progressive</strong>, which means the more you earn, the higher the rate on the additional dollars — but only on the additional dollars. Many people think "if I earn $100,001 I get pushed into the 24% bracket and owe 24% on everything." That is wrong. Only the dollar that pushed you over the threshold is taxed at 24%.</p>
+          <p>Here is how it actually works for a Single filer in 2024 with $50,000 of taxable income:</p>
+          <ul>
+            <li><strong>10% bracket</strong> on the first $11,600 = $1,160</li>
+            <li><strong>12% bracket</strong> on $11,600–$47,150 ($35,550 chunk) = $4,266</li>
+            <li><strong>22% bracket</strong> on $47,150–$50,000 ($2,850 chunk) = $627</li>
+            <li><strong>Total federal tax</strong> = $1,160 + $4,266 + $627 = $6,053</li>
+          </ul>
+          <p>The effective rate is $6,053 ÷ $50,000 = 12.1%, but the marginal rate is 22% — that is the bracket your top dollar falls into. Earning an extra $1,000 would push your top dollars further into the 22% bracket, adding about $220 of tax on that $1,000.</p>
+
+          <h3>2024 Federal Tax Brackets Explained</h3>
+          <p>Each November the IRS adjusts brackets for inflation. For <strong>tax year 2024</strong> (filed in early 2025), Single filers face these seven brackets:</p>
+          <ul>
+            <li><strong>10%</strong> — $0 to $11,600</li>
+            <li><strong>12%</strong> — $11,600 to $47,150</li>
+            <li><strong>22%</strong> — $47,150 to $100,525</li>
+            <li><strong>24%</strong> — $100,525 to $191,950</li>
+            <li><strong>32%</strong> — $191,950 to $243,725</li>
+            <li><strong>35%</strong> — $243,725 to $609,350</li>
+            <li><strong>37%</strong> — $609,350 and above</li>
+          </ul>
+          <p>Married Filing Jointly brackets are roughly double these thresholds at the low end (the 10% bracket goes to $23,200, the 12% to $94,300), but the 37% top bracket kicks in at $731,200. Head of Household thresholds sit between Single and MFJ. The calculator selects the right brackets for your filing status automatically.</p>
+
+          <h3>Effective Rate vs Marginal Rate</h3>
+          <p>The two rates describe your tax situation from two different angles:</p>
+          <ul>
+            <li><strong>Effective rate</strong> = total tax ÷ gross income. This is the average percent of your income that actually goes to federal tax. For most middle-income earners, it is much lower than people expect — usually between 8% and 18%.</li>
+            <li><strong>Marginal rate</strong> = the rate on your next dollar of income. This is the bracket your top dollar falls into. If you are a Single filer earning $60,000 taxable, your marginal rate is 22% — every extra dollar is taxed at 22% until you cross into the 24% bracket.</li>
+          </ul>
+          <p>The marginal rate is the one that matters for decision-making: should you work overtime, take a side gig, convert a Traditional 401(k) to Roth, or realize a capital gain? The cost or benefit of that decision is taxed at your marginal rate, not your effective rate.</p>
+
+          <h3>Standard Deduction vs Itemized Deductions</h3>
+          <p>Before computing tax, you subtract a <strong>deduction</strong> from your gross income. You can take either the <strong>standard deduction</strong> (a flat amount based on filing status) or your <strong>itemized deductions</strong> (the sum of mortgage interest, state and local taxes up to $10k, charitable contributions, and medical expenses over 7.5% of AGI).</p>
+          <p>For 2024 the standard deduction is:</p>
+          <ul>
+            <li><strong>Single or Married Filing Separately</strong> — $14,600</li>
+            <li><strong>Married Filing Jointly</strong> — $29,200</li>
+            <li><strong>Head of Household</strong> — $21,900</li>
+          </ul>
+          <p>About 90% of taxpayers now take the standard deduction because it is larger than what they could itemize after the 2017 tax law changes. Use the calculator's Custom mode only if your itemized deductions total more than the standard deduction for your status.</p>
+
+          <h3>Filing Statuses: Single, MFJ, MFS, HoH</h3>
+          <p>Your filing status determines your brackets and your standard deduction. Pick the one that matches your situation on December 31 of the tax year:</p>
+          <ul>
+            <li><strong>Single</strong> — unmarried, divorced, or legally separated on Dec 31.</li>
+            <li><strong>Married Filing Jointly (MFJ)</strong> — you and your spouse combine income on one return. Brackets are wider, standard deduction is doubled, usually results in lower total tax.</li>
+            <li><strong>Married Filing Separately (MFS)</strong> — each spouse files separately. Brackets are halved, some credits are disallowed, but useful in specific cases (large medical expenses, income-based loan payments, spouse has prior tax liability).</li>
+            <li><strong>Head of Household (HoH)</strong> — unmarried but paying more than half the cost of keeping up a home for a qualifying dependent. Brackets and standard deduction are higher than Single.</li>
+          </ul>
+
+          <h3>Step-by-Step: Using the Income Tax Calculator</h3>
+          <ol>
+            <li><strong>Enter your gross annual income.</strong> Include salary, wages, tips, freelance, side-hustle, bonuses, and self-employment income — before any deductions.</li>
+            <li><strong>Pick your filing status.</strong> Single, MFJ, MFS, or Head of Household. The standard deduction updates automatically.</li>
+            <li><strong>Choose Standard or Custom deduction.</strong> Most users should leave it on Standard. Switch to Custom only if you itemize (mortgage interest + SALT + charity + large medical).</li>
+            <li><strong>Read the results.</strong> Estimated Federal Tax is the headline number. Take-Home Pay is what's left after federal tax. Effective and Marginal rates are shown side by side.</li>
+            <li><strong>Scan the bracket breakdown table.</strong> Highlighted rows are the brackets your taxable income falls into. Only the portion in each bracket is taxed at that bracket's rate.</li>
+          </ol>
+
+          <h3>What's Not Included: FICA, State Tax, Credits</h3>
+          <p>This calculator estimates <strong>federal income tax only</strong>. Your real paycheck has more deductions than that:</p>
+          <ul>
+            <li><strong>FICA</strong> — Social Security (6.2% up to $168,600 in 2024) and Medicare (1.45% on all wages, plus 0.9% Additional Medicare Tax over $200k single). Employees pay ~7.65% combined.</li>
+            <li><strong>State income tax</strong> — varies from 0% (TX, FL, WA, NV, SD, WY, AK, TN, NH for wages) to over 13% (CA top marginal rate).</li>
+            <li><strong>Local income tax</strong> — some cities and counties (NYC, Baltimore, many Ohio municipalities) add another 1–4%.</li>
+            <li><strong>Tax credits</strong> — Child Tax Credit (up to $2,000 per child), Earned Income Credit, Education credits, Saver's Credit. These reduce tax dollar-for-dollar.</li>
+            <li><strong>Pre-tax deductions</strong> — 401(k), HSA, FSA, health insurance premiums reduce taxable income before the bracket math runs.</li>
+          </ul>
+          <p>Your actual take-home will be lower than what this calculator shows. Use the result as a federal-tax estimate, then layer in FICA and state tax separately.</p>
+
+          <h3>Tips for Reducing Your Federal Tax Bill</h3>
+          <ul>
+            <li><strong>Max retirement contributions</strong> — 401(k) up to $23,000 in 2024 ($30,500 if 50+), Traditional IRA up to $7,000. Every dollar is pre-tax, lowering taxable income.</li>
+            <li><strong>Fund an HSA</strong> — up to $4,150 single / $8,300 family in 2024, triple-tax-advantaged (pre-tax in, tax-free growth, tax-free out for medical).</li>
+            <li><strong>Bunch itemized deductions</strong> — alternate years between standard and itemized by prepaying charitable gifts or pulling them forward into the current year.</li>
+            <li><strong>Harvest tax losses</strong> — sell losing investments to offset gains, then buy a similar (not identical) fund to stay invested.</li>
+            <li><strong>Contribute to a 529 plan</strong> — many states offer a deduction or credit for 529 contributions, even if you take the federal standard deduction.</li>
+            <li><strong>Time income strategically</strong> — if you are near a bracket boundary, defer a bonus into January or accelerate a deductible expense into December.</li>
+          </ul>
+
+          <h3>Ready to Calculate Your Federal Income Tax?</h3>
+          <p>Now you know what an income tax calculator does, how the US progressive bracket system works, what your effective and marginal rates mean, and what is (and is not) included. Scroll back to the calculator above, enter your gross annual income, pick your filing status, and see your estimated federal tax, take-home pay, and full bracket breakdown in under a second.</p>
+          <p><a href="#tool">Jump back to the income tax calculator ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function IncomeCalculatorClient() {
   const [grossIncome, setGrossIncome] = useState<number>(75000);
@@ -289,6 +437,9 @@ export default function IncomeCalculatorClient() {
           </p>
         </div>
       }
+    howItWorks={HOW_IT_WORKS}
+    useCases={USE_CASES}
+    guide={guideContent}
     relatedTools={<RelatedCalculatorTools currentHref="/income-calculator/" />}
     />
   );

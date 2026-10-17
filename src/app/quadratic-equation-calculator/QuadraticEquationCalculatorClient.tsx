@@ -5,7 +5,7 @@ import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { FunctionSquare, Shield, Sigma, Copy, Check, Equal, Divide } from 'lucide-react';
+import { FunctionSquare, Shield, Sigma, Copy, Check, Equal, Divide, GraduationCap, BookOpen, Atom, FlaskConical, LineChart, Calculator } from 'lucide-react';
 
 /**
  * Quadratic Equation Calculator — 100% browser-based, pure JS Math.
@@ -138,6 +138,158 @@ function formatComplex(real: number, imag: number): string {
   if (imag > 0) return `${fmt(real)} + ${fmt(imag)}i`;
   return `${fmt(real)} − ${fmt(Math.abs(imag))}i`;
 }
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: Calculator,
+    title: '1. Enter Coefficients a, b, c',
+    desc: 'Type the three coefficients of your quadratic equation ax² + bx + c = 0. The display shows the live equation with signs and zero terms omitted automatically.',
+  },
+  {
+    icon: Divide,
+    title: '2. Discriminant Δ = b² − 4ac',
+    desc: 'The calculator computes Δ = b² − 4ac and predicts the root type: Δ > 0 → two real roots, Δ = 0 → one double root, Δ < 0 → two complex conjugate roots.',
+  },
+  {
+    icon: Equal,
+    title: '3. Get Roots + Step-by-Step',
+    desc: 'See both roots formatted clearly, copy them to clipboard, and read the full step-by-step breakdown — identify a/b/c, compute Δ, apply the quadratic formula.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: GraduationCap, name: 'Algebra Students', desc: 'Check your homework — enter the coefficients, see both roots instantly, verify your hand calculation, and learn from the step-by-step breakdown.' },
+  { icon: BookOpen, name: 'Math Teachers', desc: 'Generate worked examples for class. Try Δ > 0, Δ = 0, and Δ < 0 to show students all three root types — real, double, and complex.' },
+  { icon: Atom, name: 'Physics & Projectile Motion', desc: 'Solve quadratic motion equations: when does a ball thrown at v0 reach a certain height? Set up h(t) = −½gt² + v0t + h0 = 0 and solve for t.' },
+  { icon: FlaskConical, name: 'Chemistry & Equilibrium', desc: 'Solve quadratic equilibrium equations for acid dissociation, solubility product (Ksp), and reaction quotient problems in general chemistry.' },
+  { icon: LineChart, name: 'Optimization & Engineering', desc: 'Find the vertex of a parabola for max/min problems. Roots of the derivative f\'(x) = 2ax + b give the x-coordinate of the vertex of f(x) = ax² + bx + c.' },
+  { icon: Sigma, name: 'Statistics & Quadratic Regression', desc: 'Quadratic regression fits y = ax² + bx + c to data. Find where the fitted parabola crosses zero — useful for trend analysis and breakpoints.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to quadratic equation calculator">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Quadratic Equation Calculator: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Everything you need to know about quadratic equations, the discriminant, real vs complex roots, and how to use the quadratic formula.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is a Quadratic Equation Calculator?</h3>
+          <p>A <strong>quadratic equation calculator</strong> is a free online tool that solves any equation of the form <strong>ax² + bx + c = 0</strong> for x. You enter the three coefficients a, b, and c, and the calculator returns both roots — real or complex — along with the discriminant, the root type, and a full step-by-step breakdown using the quadratic formula.</p>
+          <p>Quadratic equations appear throughout algebra, physics, engineering, optimization, and chemistry. Any time you have a squared variable — a falling object under gravity, an area calculation, an optimization problem, a chemical equilibrium — you may end up solving a quadratic. This tool does the math instantly and explains each step.</p>
+
+          <h3>Why Use Our Free Quadratic Equation Calculator?</h3>
+          <ul>
+            <li><strong>Real quadratic formula</strong> — uses x = (−b ± √(b² − 4ac)) ÷ 2a, the standard formula every algebra textbook teaches. No approximations or shortcuts.</li>
+            <li><strong>Discriminant insight</strong> — computes Δ = b² − 4ac and predicts the root type before solving: two real, one double, or two complex.</li>
+            <li><strong>Handles all three cases</strong> — Δ &gt; 0 (two distinct real roots), Δ = 0 (one real double root), Δ &lt; 0 (two complex conjugate roots in the form a ± bi).</li>
+            <li><strong>Step-by-step breakdown</strong> — identifies a/b/c, computes the discriminant with full substitution, applies the formula at each ± branch. Perfect for checking homework.</li>
+            <li><strong>Linear & degenerate cases</strong> — when a = 0 the equation is linear: x = −c/b. When both a and b are 0, the equation is either an identity or has no solution.</li>
+            <li><strong>Copy results to clipboard</strong> — paste the equation, discriminant, and roots into a homework submission, chat, or document.</li>
+            <li><strong>100% private</strong> — runs in your browser. No coefficients are uploaded, no signup, no daily limit.</li>
+          </ul>
+
+          <h3>The Quadratic Formula Explained</h3>
+          <p>For any quadratic equation ax² + bx + c = 0 with a ≠ 0, the two roots are:</p>
+          <p><strong>x = (−b ± √(b² − 4ac)) ÷ 2a</strong></p>
+          <p>The expression under the square root, b² − 4ac, is called the <strong>discriminant</strong> and is denoted by the Greek letter Δ (delta). The discriminant tells you up front what kind of roots to expect — without solving the full equation.</p>
+          <p>The ± symbol means "plus or minus" — you compute the formula twice, once with + and once with −, to get both roots. If Δ = 0, both branches give the same number, so there is one double root.</p>
+
+          <h3>The Discriminant: Three Cases</h3>
+          <p>The discriminant Δ = b² − 4ac predicts the root type:</p>
+          <ul>
+            <li><strong>Δ &gt; 0</strong> — two distinct real roots. The square root is a positive real number, so both x₁ and x₂ are real and different. Example: x² − 5x + 6 = 0 has Δ = 25 − 24 = 1, roots x = (5 ± 1) ÷ 2 = 3 or 2.</li>
+            <li><strong>Δ = 0</strong> — one real double root. The square root is zero, so both branches of ± give the same number. Example: x² − 4x + 4 = 0 has Δ = 16 − 16 = 0, root x = 4 ÷ 2 = 2 (just once, multiplicity two).</li>
+            <li><strong>Δ &lt; 0</strong> — two complex conjugate roots. The square root of a negative is imaginary; the roots take the form a ± bi. Example: x² + 1 = 0 has Δ = 0 − 4 = −4, roots x = ± √(−4) ÷ 2 = ± 2i ÷ 2 = ±i.</li>
+          </ul>
+          <p>This is why the discriminant is so powerful — it lets you predict the shape of the answer before doing any of the arithmetic.</p>
+
+          <h3>Real vs Complex Roots: What’s the Difference?</h3>
+          <p>A <strong>real root</strong> is a regular number you can place on the number line: 3, −2, 1.5, √2. A <strong>complex root</strong> includes the imaginary unit <strong>i = √(−1)</strong> and takes the form <strong>a + bi</strong> where a is the real part and b is the imaginary part.</p>
+          <p>When Δ &lt; 0, the quadratic has no real number that satisfies it. The function never crosses the x-axis on a graph. Instead, the roots are complex conjugates: if one root is 1 + 2i, the other is 1 − 2i. The two roots have the same real part and opposite imaginary parts.</p>
+          <p>This calculator displays complex roots in the standard form: pure imaginary ("i", "−i", "3i"), pure real ("5"), or mixed ("1 + 2i", "3 − i"). The format follows the convention used in math textbooks.</p>
+
+          <h3>What If a = 0? Linear and Degenerate Cases</h3>
+          <p>If a = 0, the equation is not quadratic — it is linear: <strong>bx + c = 0</strong>. There is at most one real root: <strong>x = −c ÷ b</strong> (assuming b ≠ 0). The calculator detects this automatically and switches to linear mode.</p>
+          <ul>
+            <li><strong>a = 0, b ≠ 0</strong> — linear equation. Root: x = −c ÷ b. Example: 0x² + 2x + 6 = 0 → 2x + 6 = 0 → x = −3.</li>
+            <li><strong>a = 0, b = 0, c = 0</strong> — identity. Every real number x satisfies 0 = 0. The calculator reports "all real numbers".</li>
+            <li><strong>a = 0, b = 0, c ≠ 0</strong> — no solution. 0 = c is never true. The calculator reports "no solution".</li>
+          </ul>
+          <p>The calculator handles each case and explains in plain language what kind of equation you actually entered.</p>
+
+          <h3>Step-by-Step: Using the Quadratic Calculator</h3>
+          <ol>
+            <li><strong>Enter coefficient a.</strong> Must be ≠ 0 for a true quadratic. If you enter 0, the calculator switches to linear mode.</li>
+            <li><strong>Enter coefficient b.</strong> Can be any real number, including 0 and negatives.</li>
+            <li><strong>Enter constant c.</strong> Can be any real number, including 0 and negatives.</li>
+            <li><strong>Read the discriminant.</strong> Δ = b² − 4ac with the actual numbers substituted in. Its sign tells you the root type.</li>
+            <li><strong>Read the root type.</strong> The colored badge says two real, one double, two complex, linear, identity, or no solution.</li>
+            <li><strong>Read both roots.</strong> Displayed in a clear monospace format. Copy them with one click.</li>
+            <li><strong>Follow the step-by-step.</strong> An ordered list walks through identifying a/b/c, computing Δ, and applying the formula at each ± branch.</li>
+          </ol>
+
+          <h3>Worked Example: Two Real Roots</h3>
+          <p>Solve <strong>x² − 5x + 6 = 0</strong>.</p>
+          <ol>
+            <li>Identify coefficients: a = 1, b = −5, c = 6.</li>
+            <li>Compute discriminant: Δ = (−5)² − 4(1)(6) = 25 − 24 = 1.</li>
+            <li>Δ &gt; 0, so two distinct real roots.</li>
+            <li>Apply formula: x = (5 ± √1) ÷ 2 = (5 ± 1) ÷ 2.</li>
+            <li>Two branches: x₁ = (5 + 1) ÷ 2 = 3, x₂ = (5 − 1) ÷ 2 = 2.</li>
+          </ol>
+          <p>The roots are x = 3 and x = 2. Verify by substitution: 3² − 5(3) + 6 = 9 − 15 + 6 = 0 ✓ and 2² − 5(2) + 6 = 4 − 10 + 6 = 0 ✓.</p>
+
+          <h3>Worked Example: Complex Roots</h3>
+          <p>Solve <strong>x² − 2x + 5 = 0</strong>.</p>
+          <ol>
+            <li>Identify coefficients: a = 1, b = −2, c = 5.</li>
+            <li>Compute discriminant: Δ = (−2)² − 4(1)(5) = 4 − 20 = −16.</li>
+            <li>Δ &lt; 0, so two complex conjugate roots.</li>
+            <li>Real part = −b ÷ 2a = 2 ÷ 2 = 1.</li>
+            <li>Imaginary magnitude = √|Δ| ÷ 2|a| = √16 ÷ 2 = 4 ÷ 2 = 2.</li>
+            <li>Two roots: x₁ = 1 + 2i, x₂ = 1 − 2i.</li>
+          </ol>
+          <p>These two complex numbers are conjugates — same real part (1), opposite imaginary parts (+2i and −2i). The function x² − 2x + 5 never crosses zero on a real graph.</p>
+
+          <h3>Why Does the Quadratic Formula Work?</h3>
+          <p>The quadratic formula is derived by completing the square on the general form ax² + bx + c = 0:</p>
+          <ul>
+            <li>Divide both sides by a: x² + (b/a)x + (c/a) = 0.</li>
+            <li>Move the constant to the right: x² + (b/a)x = −(c/a).</li>
+            <li>Take half of b/a, square it, add to both sides: x² + (b/a)x + (b/2a)² = (b/2a)² − (c/a).</li>
+            <li>The left side is now a perfect square: (x + b/2a)² = (b² − 4ac) ÷ 4a².</li>
+            <li>Take square root of both sides: x + b/2a = ± √(b² − 4ac) ÷ 2a.</li>
+            <li>Subtract b/2a: x = (−b ± √(b² − 4ac)) ÷ 2a. That is the quadratic formula.</li>
+          </ul>
+          <p>The discriminant Δ = b² − 4ac appears at step 4 as the term under the square root. Its sign determines whether the square root is a real number (Δ &gt; 0), zero (Δ = 0), or imaginary (Δ &lt; 0).</p>
+
+          <h3>Common Quadratic Mistakes to Avoid</h3>
+          <ul>
+            <li><strong>Forgetting the order of operations.</strong> When computing Δ = b² − 4ac, square b first, then multiply 4 × a × c, then subtract. Not (b − 4ac)².</li>
+            <li><strong>Mixing up the ± branches.</strong> Both x₁ = (−b + √Δ) ÷ 2a AND x₂ = (−b − √Δ) ÷ 2a are valid. Don’t only compute one.</li>
+            <li><strong>Not dividing by 2a, only 2.</strong> The denominator is 2 × a, not just 2. If a = 3 the denominator is 6, not 2.</li>
+            <li><strong>Forgetting the minus sign on b.</strong> The formula is (−b ± √Δ) ÷ 2a, not (b ± √Δ) ÷ 2a. If b = 5, use −5.</li>
+            <li><strong>Treating a complex root as “no solution”.</strong> There ARE solutions — they are just complex numbers. Don’t say "no solution" when the discriminant is negative.</li>
+            <li><strong>Entering decimals as fractions.</strong> The calculator accepts decimals, fractions, and integers. Just be consistent — don’t mix "1/2" with "0.5".</li>
+          </ul>
+
+          <h3>Ready to Solve Your Quadratic Equation?</h3>
+          <p>Now you know the quadratic formula, how the discriminant predicts root type, what complex roots are, and how to handle linear and degenerate cases. Scroll back to the calculator above, enter your coefficients a, b, and c, and see both roots with a full step-by-step breakdown in under a second.</p>
+          <p><a href="#tool">Jump back to the quadratic equation calculator ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function QuadraticEquationCalculatorClient() {
   const [a, setA] = useState('1');
@@ -292,6 +444,9 @@ export default function QuadraticEquationCalculatorClient() {
           </div>
         </div>
       }
+    howItWorks={HOW_IT_WORKS}
+    useCases={USE_CASES}
+    guide={guideContent}
     relatedTools={<RelatedCalculatorTools currentHref="/quadratic-equation-calculator/" />}
     />
   );

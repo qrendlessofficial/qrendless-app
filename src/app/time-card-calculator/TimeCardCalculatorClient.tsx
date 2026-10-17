@@ -74,6 +74,52 @@ function fmtMoney(n: number): string {
   return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+const HOW_IT_WORKS = [
+  { icon: Clock, title: '1. Enter Clock-In/Out', desc: 'Type your start and end times for each work day — including lunch breaks.' },
+  { icon: Calendar, title: '2. Add All Work Days', desc: 'Enter times for each day of the week — the calculator totals hours automatically.' },
+  { icon: Wallet, title: '3. See Hours & Pay', desc: 'Get total regular hours, overtime hours, and gross pay — with your hourly rate.' },
+];
+
+const USE_CASES = [
+  { icon: Clock, name: 'Hourly Workers', desc: 'Track work hours accurately — calculate weekly pay from time card entries.' },
+  { icon: Briefcase, name: 'Freelancers', desc: 'Bill clients by the hour — log start/end times and calculate billable hours.' },
+  { icon: Building2, name: 'Employers', desc: 'Verify employee time cards — calculate gross pay before running payroll.' },
+  { icon: Users, name: 'Contractors', desc: 'Track project hours — calculate billable time across multiple projects.' },
+  { icon: Calculator, name: 'Temp Workers', desc: 'Log varying daily hours — see total pay including overtime if applicable.' },
+  { icon: FileText, name: 'Payroll Admins', desc: 'Reconcile time card data — verify hours before processing payroll.' },
+];
+
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-3xl mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Time Card Calculator: The Complete Guide</h2>
+        </div>
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
+          <p>A time card calculator computes total work hours and gross pay from clock-in and clock-out times. By entering your daily start and end times, you can see regular hours, overtime, and total pay for the week.</p>
+                <h3>How Time Card Calculation Works</h3>
+                <p>For each work day, subtract the clock-in time from the clock-out time, then subtract unpaid break time. Add up all daily hours for the weekly total. Hours over 40 are typically overtime.</p>
+
+                <h3>Understanding Overtime</h3>
+                <p>Under US federal law, hours over 40 in a workweek must be paid at 1.5 times the regular rate. Some states have daily overtime. This calculator separates regular and overtime hours.</p>
+
+                <h3>Who Uses a Time Card Calculator?</h3>
+                <p>Hourly workers, freelancers, employers, contractors, temp workers, and payroll administrators.</p>
+
+                <h3>Tips for Accurate Time Tracking</h3>
+                <p>Clock in and out at the exact time. Track unpaid lunch breaks separately. Keep a record of each day times. Use this calculator daily rather than remembering at week end.</p>
+
+                <h3>Ready to Calculate Your Hours?</h3>
+                <p>Enter your clock-in and clock-out times above. The calculator shows total regular hours, overtime hours, and gross pay.</p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
+
 export default function TimeCardCalculatorClient() {
   const [days, setDays] = useState<DayEntry[]>(DEFAULT_DAYS);
   const [hourlyRate, setHourlyRate] = useState('20');
@@ -240,7 +286,10 @@ export default function TimeCardCalculatorClient() {
           {copied && <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><Check className="h-3 w-3" /> Weekly timesheet copied to clipboard</p>}
         </div>
       }
-    relatedTools={<RelatedCalculatorTools currentHref="/time-card-calculator/" />}
+    howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedCalculatorTools currentHref="/time-card-calculator/" />}
     />
   );
 }
