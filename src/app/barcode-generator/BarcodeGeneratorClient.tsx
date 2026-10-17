@@ -1134,6 +1134,14 @@ export default function BarcodeGeneratorClient({
           <div className="md:hidden flex flex-col h-full">
             {/* Preview at top — always visible */}
             <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to h-[35vh]">
+              {/* Home button — top-left, always visible on mobile */}
+              <button
+                onClick={exitTool}
+                className="absolute top-2 left-2 z-20 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 border border-white/20 text-white text-[10px] font-semibold backdrop-blur-sm active:scale-95 transition-all"
+                aria-label="Back to overview / Home"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Home
+              </button>
               <div className="h-full flex flex-col items-center justify-center p-3">
                 <div className="relative flex flex-col items-center justify-center min-h-[120px]">
                   <canvas
