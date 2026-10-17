@@ -29,6 +29,7 @@ import {
   MousePointerClick,
   FileDown,
   RotateCcw,
+  X,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -128,6 +129,7 @@ export default function BarcodeGeneratorClient({
   const [copied, setCopied] = useState(false);
   const [view, setView] = useState<'marketing' | 'tool'>(initialView);
   const [mobileTab, setMobileTab] = useState<'types' | 'data' | 'customize'>('data');
+  const [showTypesDrawer, setShowTypesDrawer] = useState(false);
   const [bwipReady, setBwipReady] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bwipjsRef = useRef<unknown>(null);
@@ -1172,42 +1174,6 @@ export default function BarcodeGeneratorClient({
           
             {/* Tab content — shows one section at a time */}
             <div className="flex-1 min-h-0 overflow-y-auto bg-background">
-              {mobileTab === 'types' && (
-                <div className="p-3">
-                  <h3 className="text-[10px] font-bold text-foreground mb-2 flex items-center gap-1.5">
-                    <Barcode className="h-4 w-4" /> Barcode Types
-                  </h3>
-                  {isTypeRoute ? (
-                    <a href="/barcode-generator/" className="w-full inline-flex items-center justify-center gap-1.5 mb-3 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] font-semibold transition-colors active:scale-95 no-underline">
-                      <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
-                    </a>
-                  ) : (
-                    <button onClick={exitTool} className="w-full inline-flex items-center justify-center gap-1.5 mb-3 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] font-semibold transition-colors active:scale-95">
-                      <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
-                    </button>
-                  )}
-                  <div className="space-y-3">
-                    {BARCODE_CATEGORIES.map((cat) => (
-                      <div key={cat.label}>
-                        <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1">{cat.label}</div>
-                        {/* Horizontal scroll chips */}
-                        <div className="flex overflow-x-auto gap-1.5 pb-1" style={{ scrollbarWidth: 'thin' }}>
-                          {cat.types.map((t) => (
-                            <button
-                              key={t.id}
-                              onClick={() => goToType(t.id)}
-                              className={`shrink-0 text-left p-2 rounded-lg border transition-all min-w-[110px] ${selectedType === t.id ? 'border-primary bg-primary/5 shadow-sm' : 'border-border hover:bg-accent/40'}`}
-                            >
-                              <div className="text-[10px] font-semibold text-foreground leading-tight">{t.name}</div>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-          
               {mobileTab === 'data' && (
                 <div className="p-3">
                   <h2 className="text-lg font-extrabold tracking-tight text-foreground mb-1">Data Input</h2>
@@ -1344,8 +1310,8 @@ export default function BarcodeGeneratorClient({
             <div className="shrink-0 border-t border-border bg-background">
               <div className="grid grid-cols-3">
                 <button
-                  onClick={() => setMobileTab('types')}
-                  className={`flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors ${mobileTab === 'types' ? 'text-primary' : 'text-muted-foreground'}`}
+                  onClick={() => setShowTypesDrawer(true)}
+                  className={`flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors text-muted-foreground`}
                 >
                   <Barcode className="h-4 w-4" />
                   Types
@@ -1367,6 +1333,74 @@ export default function BarcodeGeneratorClient({
               </div>
             </div>
           </div>
+
+          {/* ═══════════════════════════════════════════════════════════════════
+              MOBILE: Types Drawer — slides in from the right side
+              Opens when user taps "Types" tab. Full-height, ~85% width.
+              Tap a type → select it + close drawer. Tap backdrop → close.
+              ═══════════════════════════════════════════════════════════════════ */}
+          {showTypesDrawer && (
+            <div className="md:hidden fixed inset-0 z-[200] flex" onClick={() => setShowTypesDrawer(false)}>
+              {/* Backdrop */}
+              <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
+              {/* Drawer panel */}
+              <div
+                className="relative ml-auto w-[85%] max-w-sm h-full bg-background shadow-2xl flex flex-col overflow-hidden"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Drawer header */}
+                <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-border">
+                  <div className="flex items-center gap-2">
+                    <Barcode className="h-5 w-5 text-primary" />
+                    <h3 className="text-sm font-bold text-foreground">Barcode Types</h3>
+                  </div>
+                  <button
+                    onClick={() => setShowTypesDrawer(false)}
+                    className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors"
+                    aria-label="Close barcode types drawer"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                {/* Back to Overview button */}
+                <div className="shrink-0 px-3 pt-3">
+                  {isTypeRoute ? (
+                    <a href="/barcode-generator/" className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] font-semibold transition-colors no-underline">
+                      <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
+                    </a>
+                  ) : (
+                    <button onClick={exitTool} className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] font-semibold transition-colors">
+                      <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
+                    </button>
+                  )}
+                </div>
+
+                {/* Types list — scrollable, full vertical list grouped by category */}
+                <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3" style={{ WebkitOverflowScrolling: 'touch' }}>
+                  <div className="space-y-4">
+                    {BARCODE_CATEGORIES.map((cat) => (
+                      <div key={cat.label}>
+                        <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">{cat.label}</div>
+                        <div className="space-y-0.5">
+                          {cat.types.map((t) => (
+                            <button
+                              key={t.id}
+                              onClick={() => { goToType(t.id); setShowTypesDrawer(false); }}
+                              className={`w-full text-left p-2.5 rounded-lg border transition-all ${selectedType === t.id ? 'border-primary bg-primary/5 shadow-sm' : 'border-transparent hover:bg-accent/40'}`}
+                            >
+                              <div className="text-[11px] font-semibold text-foreground leading-tight">{t.name}</div>
+                              <div className="text-[9px] text-muted-foreground/70 leading-tight mt-0.5">{t.desc}</div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </>
       )}
 
