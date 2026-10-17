@@ -6,7 +6,9 @@ import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Clock, Shield, Calendar, Briefcase, Copy, Check, Trash2, DollarSign, Moon } from 'lucide-react';
+import { Clock, Shield, Calendar, Briefcase, Copy, Check, Trash2, DollarSign, Moon,
+  Wallet, Building2, Users, Calculator, FileText,
+} from 'lucide-react';
 
 /**
  * Time Card Calculator — 100% browser-based, pure JS Date/time math.

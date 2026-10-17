@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Wallet, Clock, Calendar, Percent,
+  Calculator, Briefcase, Building2, Users, FileText,
 } from 'lucide-react';
 
 /**

@@ -8,6 +8,7 @@ import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import {
   Receipt, DollarSign, Users, Calculator,
+  Utensils, Briefcase,
 } from 'lucide-react';
 
 /**

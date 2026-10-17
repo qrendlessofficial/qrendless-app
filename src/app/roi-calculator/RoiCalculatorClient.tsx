@@ -6,6 +6,7 @@ import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Input } from '@/components/ui/input';
 import {
   TrendingUp, TrendingDown, DollarSign, Calendar,
+  Calculator, Briefcase, Home, ShoppingCart, Building2, Users,
 } from 'lucide-react';
 
 /**
