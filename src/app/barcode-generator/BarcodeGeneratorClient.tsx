@@ -1352,12 +1352,12 @@ export default function BarcodeGeneratorClient({
               Tap a type → select it + close drawer. Tap backdrop → close.
               ═══════════════════════════════════════════════════════════════════ */}
           {showTypesDrawer && (
-            <div className="md:hidden fixed inset-0 z-[200] flex" onClick={() => setShowTypesDrawer(false)}>
+            <div className="md:hidden fixed inset-0 top-14 z-[200] flex" onClick={() => setShowTypesDrawer(false)}>
               {/* Backdrop */}
               <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-              {/* Drawer panel */}
+              {/* Drawer panel — side bar, not full screen. Header stays visible above. */}
               <div
-                className="relative ml-auto w-[85%] max-w-sm h-full bg-background shadow-2xl flex flex-col overflow-hidden"
+                className="relative ml-auto w-[80%] max-w-xs h-full bg-background shadow-2xl flex flex-col overflow-hidden rounded-l-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Drawer header */}
