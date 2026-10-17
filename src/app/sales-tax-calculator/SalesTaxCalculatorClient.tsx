@@ -8,7 +8,7 @@ import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  DollarSign, BadgePercent, TrendingUp, Tag, Receipt,
+  DollarSign, BadgePercent, Percent, TrendingUp, Tag, Receipt,
   Calculator, ShoppingCart, Store, Building2, Users,
 } from 'lucide-react';
 
