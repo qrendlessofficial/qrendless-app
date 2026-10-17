@@ -132,6 +132,7 @@ export default function BarcodeGeneratorClient({
   const [showTypesDrawer, setShowTypesDrawer] = useState(false);
   const [bwipReady, setBwipReady] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const mobileCanvasRef = useRef<HTMLCanvasElement>(null);
   const bwipjsRef = useRef<unknown>(null);
   const router = useRouter();
 
@@ -200,7 +201,7 @@ export default function BarcodeGeneratorClient({
   // URL. This guarantees "url doesn't change" for every single barcode type.
 
   const generateBarcode = useCallback(async () => {
-    if (!bwipjsRef.current || !canvasRef.current) return;
+    if (!bwipjsRef.current) return;
     if (!deferredData.trim()) { setError('Enter data to encode'); return; }
     setIsLoading(true);
     setError(null);
@@ -213,7 +214,10 @@ export default function BarcodeGeneratorClient({
       };
       if (!transparent) opts.backgroundcolor = bgColor;
       if (textSize > 0) opts.textsize = textSize;
-      bwipjs.toCanvas(canvasRef.current, opts);
+      // Render on BOTH canvases — desktop (canvasRef) and mobile (mobileCanvasRef)
+      // so the barcode shows regardless of which layout is visible
+      if (canvasRef.current) bwipjs.toCanvas(canvasRef.current, opts);
+      if (mobileCanvasRef.current) bwipjs.toCanvas(mobileCanvasRef.current, opts);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to generate. Check your data format.');
     } finally {
@@ -1145,7 +1149,7 @@ export default function BarcodeGeneratorClient({
               <div className="h-full flex flex-col items-center justify-center p-3">
                 <div className="relative flex flex-col items-center justify-center min-h-[120px]">
                   <canvas
-                    ref={canvasRef}
+                    ref={mobileCanvasRef}
                     className={`max-w-full rounded-md shadow-lg shadow-black/20 ${transparent ? '' : 'bg-white'}`}
                     style={{ imageRendering: 'auto', display: error || isLoading ? 'none' : 'block' }}
                     aria-label={`${currentType?.name || 'Barcode'} preview`}
