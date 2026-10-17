@@ -3,17 +3,20 @@
 /**
  * GeneratorToolShell — shared layout for all generator-type tools.
  *
- * CLEAN STRUCTURE (hero + stats removed — matches ImageToolShell + QR Generator):
- *   - TOOL SECTION (#tool) — Card wrapping {toolArea} (FIRST thing users see)
- *   - FEATURES ("Why Choose Us" with SEO heading)
- *   - FAQ ("Frequently Asked Questions" with heading + chevron)
- *   - FINAL CTA (gradient with subtitle)
- *   - {relatedTools} optional
- *   - PremiumFooter (sticky to bottom via min-h-dvh flex-col + mt-auto)
+ * CANONICAL SECTION ORDER (matching barcode-scanner template):
+ *   1. H1 HERO (bg-background)
+ *   2. TOOL SECTION (bg-muted/20)
+ *   3. FEATURES / "Why Choose Us" (bg-background)
+ *   4. HOW IT WORKS (bg-muted/20) — optional
+ *   5. USE CASES (bg-background) — optional
+ *   6. COMPLETE A-TO-Z GUIDE (bg-muted/20) — optional
+ *   7. RELATED TOOLS — optional
+ *   8. FAQ (bg-muted/20)
+ *   9. FINAL CTA (gradient)
+ *   10. PremiumFooter (sticky to bottom)
  *
- * All generators are 100% browser-based — no server upload, no signup, no
- * daily limit. The layout guarantees a sticky footer on short pages and a
- * natural push-down on long pages.
+ * Optional props (howItWorks, useCases, guide, relatedTools) only render
+ * when provided. Non-calculator tools that don't pass them are unaffected.
  */
 
 import type { ReactNode, ComponentType } from 'react';
@@ -31,6 +34,13 @@ type GeneratorToolShellProps = {
   seoDescription: string;
   features: { icon: ComponentType<{ className?: string }>; title: string; desc: string }[];
   faqs: { q: string; a: string }[];
+  /** Optional How It Works section — 3-card grid with icon + title + desc */
+  howItWorks?: { icon: ComponentType<{ className?: string }>; title: string; desc: string }[];
+  /** Optional Use Cases section — card grid with icon + name + desc */
+  useCases?: { icon: ComponentType<{ className?: string }>; name: string; desc: string }[];
+  /** Optional Complete A-to-Z Guide article — long-form SEO content */
+  guide?: ReactNode;
+  /** Optional related tools section (e.g., RelatedCalculatorTools) */
   relatedTools?: ReactNode;
   /** @deprecated hero + stats removed — kept for backward compat (ignored) */
   badges?: never;
@@ -47,12 +57,15 @@ export default function GeneratorToolShell({
   seoDescription: _seoDesc,
   features,
   faqs,
+  howItWorks,
+  useCases,
+  guide,
   relatedTools,
 }: GeneratorToolShellProps) {
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
-        {/* HERO TITLE — clean H1 (plain bg, small text) */}
+        {/* 1. HERO TITLE — clean H1 (plain bg, small text) */}
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="text-center max-w-3xl mx-auto">
@@ -63,7 +76,7 @@ export default function GeneratorToolShell({
           </div>
         </section>
 
-        {/* TOOL SECTION — first thing users see (hero + stats removed) */}
+        {/* 2. TOOL SECTION — first thing users see */}
         <section className="bg-muted/20 scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
@@ -76,7 +89,7 @@ export default function GeneratorToolShell({
           </div>
         </section>
 
-        {/* FEATURES — "Why Choose Us" with SEO heading */}
+        {/* 3. FEATURES — "Why Choose Us" with SEO heading */}
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
@@ -102,10 +115,77 @@ export default function GeneratorToolShell({
           </div>
         </section>
 
-        {/* RELATED TOOLS — optional, rendered before FAQ (matching barcode tools pattern) */}
+        {/* 4. HOW IT WORKS — optional, 3-card grid */}
+        {howItWorks && howItWorks.length > 0 && (
+          <section className="bg-muted/20 scroll-mt-14">
+            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+              <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Calculate in 3 Steps
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-4xl mx-auto">
+                {howItWorks.map((step, i) => {
+                  const Icon = step.icon;
+                  return (
+                    <Card key={i} className="border-border/40">
+                      <CardContent className="p-4 sm:p-5">
+                        <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
+                          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                        </div>
+                        <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
+                        <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 5. USE CASES — optional, card grid */}
+        {useCases && useCases.length > 0 && (
+          <section className="bg-background scroll-mt-14">
+            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+              <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
+                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  {title} for Every Need
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 max-w-5xl mx-auto">
+                {useCases.map((uc, i) => {
+                  const Icon = uc.icon;
+                  return (
+                    <Card key={i} className="border-border/40 hover:border-border/80 transition-all">
+                      <CardContent className="p-4">
+                        <div className="flex items-start gap-3">
+                          <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
+                            <Icon className="h-4 w-4 text-primary" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
+                            <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 6. COMPLETE A-TO-Z GUIDE — optional, long-form SEO article */}
+        {guide}
+
+        {/* 7. RELATED TOOLS — optional, rendered before FAQ */}
         {relatedTools}
 
-        {/* FAQ — "Frequently Asked Questions" with heading + chevron */}
+        {/* 8. FAQ — "Frequently Asked Questions" with heading + chevron */}
         <section className="bg-muted/20 scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
@@ -133,7 +213,7 @@ export default function GeneratorToolShell({
           </div>
         </section>
 
-        {/* FINAL CTA */}
+        {/* 9. FINAL CTA */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to use the {title}?</h2>
