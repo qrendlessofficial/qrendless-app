@@ -128,7 +128,7 @@ export function PdfToolWorkspace({
             border-left: 1px solid var(--border) !important;
             box-shadow: -8px 0 30px rgba(0,0,0,0.15) !important;
           }
-          .pdf-mobile-drawer-open .pdf-mobile-drawer-aside {
+          .pdf-mobile-drawer-aside.pdf-mobile-drawer-open {
             transform: translateX(0) !important;
           }
           .pdf-mobile-drawer-backdrop {
