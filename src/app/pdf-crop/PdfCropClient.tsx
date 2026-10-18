@@ -65,14 +65,14 @@ const FAQ_ITEMS = [
   { q: 'How does the PDF crop tool work?', a: 'The tool loads your PDF inside your browser using pdf-lib. You set margins for top, bottom, left, and right (in points or percent). The tool then sets the crop box on each page you pick. The crop box tells the PDF viewer which part of the page to show. The crop is saved permanently inside the PDF. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All cropping happens inside your browser using pdf-lib. There is no upload, no server copy, no tracking. 100% private.' },
   { q: 'What is the difference between points and percent?', a: 'Points (pt) are absolute units — 1 point is about 1/72 of an inch. Use points when you want a precise cut (e.g. trim 50 points from each side). Percent (%) is relative to the page size — 10% off the top of an 800-point-tall page trims 80 points. Use percent when you want the same fraction on every page even if pages have different sizes.' },
-  { q: 'Can I crop only some pages?', a: 'Yes. Pick "Specific pages" and type a list like "1, 3, 5-7". Page numbers start at 1. Commas list single pages and dashes give a range. Every page you list gets the crop applied. The rest keep their original size.' },
+  { q: 'Can I crop only some pages?', a: 'Yes. Pick "Specific pages" and type a list like "1, 3, 5-7". Page bers start at 1. Commas list single pages and dashes give a range. Every page you list gets the crop applied. The rest keep their original size.' },
   { q: 'Is the crop permanent?', a: 'Yes. The crop is saved inside the PDF file itself using pdf-lib. When you download the new PDF and open it in any PDF viewer, the pages will be cropped. The change is permanent — you do not need to re-crop every time you open the file.' },
   { q: 'Does cropping delete the cropped-out content?', a: 'No. Cropping only changes the crop box — the visible area of each page. The original content is still inside the PDF, just hidden from view. To remove the hidden content fully (and reduce file size), use the PDF Compressor tool after cropping. Some advanced viewers may show the hidden area if the user disables the crop box.' },
   { q: 'What if I crop too much and cut off important content?', a: 'Just upload the original PDF again and use smaller margins. The tool always works on the original file you upload, so you can start over any time. It never modifies the file you pick — it builds a new cropped copy and lets you download that.' },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-function formatBytes(bytes: number): string {
+function formatBytes(bytes: ber): string {
   if (!bytes || bytes <= 0) return '—';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -83,24 +83,24 @@ type Unit = 'pt' | 'percent';
 type ApplyMode = 'all' | 'specific';
 
 interface Margins {
-  top: number;
-  bottom: number;
-  left: number;
-  right: number;
+  top: ber;
+  bottom: ber;
+  left: ber;
+  right: ber;
 }
 
 interface PageDims {
-  pageNumber: number;
-  width: number;
-  height: number;
+  pageNumber: ber;
+  width: ber;
+  height: ber;
   willCrop: boolean;
-  newWidth: number;
-  newHeight: number;
+  newWidth: ber;
+  newHeight: ber;
 }
 
-// Parse a page range string like "1, 3, 5-7" into a Set of 1-based page numbers.
-function parsePageRange(input: string, total: number): Set<number> {
-  const result = new Set<number>();
+// Parse a page range string like "1, 3, 5-7" into a Set of 1-based page bers.
+function parsePageRange(input: string, total: ber): Set<ber> {
+  const result = new Set<ber>();
   if (!input.trim()) return result;
   const parts = input.split(',');
   for (const part of parts) {
@@ -125,7 +125,7 @@ function parsePageRange(input: string, total: number): Set<number> {
   return result;
 }
 
-function clampNumber(v: number, min: number, max: number): number {
+function clampNumber(v: ber, min: ber, max: ber): ber {
   if (isNaN(v) || v < min) return min;
   if (v > max) return max;
   return v;
@@ -141,15 +141,15 @@ export default function PdfCropClient() {
   const [pageDims, setPageDims] = useState<PageDims[]>([]);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
-  const [progress, setProgress] = useState<number>(0);
+  const [progress, setProgress] = useState<ber>(0);
   const [progressLabel, setProgressLabel] = useState<string>('');
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
-  const [pdfSize, setPdfSize] = useState<number>(0);
+  const [pdfSize, setPdfSize] = useState<ber>(0);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<number>(0);
-  const [pageCount, setPageCount] = useState<number | null>(null);
-  const [rotations, setRotations] = useState<Record<number, number>>({});
+  const [previewRotation, setPreviewRotation] = useState<ber>(0);
+  const [pageCount, setPageCount] = useState<ber | null>(null);
+  const [rotations, setRotations] = useState<Record<ber, ber>>({});
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pdfBlobUrlRef = useRef<string | null>(null);
@@ -181,7 +181,6 @@ export default function PdfCropClient() {
     setProgressLabel('');
     setPreviewRotation(0);
     setPageCount(null);
-    setRotations({});
     setPageDims([]);
     setIsReading(false);
     if (pdfBlobUrlRef.current?.startsWith('blob:')) {
@@ -279,7 +278,7 @@ export default function PdfCropClient() {
 
   // ─── Compute new dimensions for preview ───
   const computeDims = useCallback(
-    (dim: { width: number; height: number; pageNumber: number }): { newWidth: number; newHeight: number; willCrop: boolean } => {
+    (dim: { width: ber; height: ber; pageNumber: ber }): { newWidth: ber; newHeight: ber; willCrop: boolean } => {
       let mt = margins.top, mb = margins.bottom, ml = margins.left, mr = margins.right;
       if (unit === 'percent') {
         mt = (mt / 100) * dim.height;
@@ -302,7 +301,7 @@ export default function PdfCropClient() {
   // Update the willCrop / new dims preview whenever inputs change.
   useEffect(() => {
     if (!originalFile || !pageCount || pageDims.length === 0) return;
-    const target = new Set<number>();
+    const target = new Set<ber>();
     if (applyMode === 'all') {
       for (let i = 1; i <= pageCount; i++) target.add(i);
     } else {
@@ -383,7 +382,7 @@ export default function PdfCropClient() {
         ? new Set(Array.from({ length: total }, (_, i) => i + 1))
         : parsePageRange(pageRange, total);
       if (target.size === 0) {
-        setError('No pages match the range you typed. Try "1, 3, 5-7" (page numbers start at 1).');
+        setError('No pages match the range you typed. Try "1, 3, 5-7" (page bers start at 1).');
         setIsProcessing(false);
         return;
       }
@@ -458,11 +457,10 @@ export default function PdfCropClient() {
     setIsProcessing(false);
     setIsReading(false);
     setPreviewRotation(0);
-    setRotations({});
   }, []);
 
   // ─── Remove a single file from the bulk list ───
-  const removeFile = useCallback((idx: number) => {
+  const removeFile = useCallback((idx: ber) => {
     setFiles((prev) => prev.filter((_, i) => i !== idx));
   }, []);
 
@@ -596,93 +594,6 @@ export default function PdfCropClient() {
                     title="Crop PDF"
                     icon={<Crop className="h-5 w-5" />}
                     headerBadge={
-                      <button
-                        type="button"
-                        onClick={handleReset}
-                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
-                      >
-                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-                        Back
-                      </button>
-                    }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
-                    leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
-                        {files.length === 1 ? (
-                          /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
-                          <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
-                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
-                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
-                                <canvas
-                                  ref={previewCanvasRef}
-                                  data-file-idx={0}
-                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
-                                />
-                                {pageCount != null && pageCount > 0 ? (
-                                  <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
-                                    {pageCount}
-                                  </span>
-                                ) : null}
-                                <button
-                                  type="button"
-                                  onClick={() => removeFile(0)}
-                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
-                                  aria-label={`Remove ${originalFile.name}`}
-                                >
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                                </button>
-                              </div>
-                              <div className="px-4 py-2.5 text-center">
-                                <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
-                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                                  {formatBytes(originalSize)}
-                                  {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
-                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                                aria-label="Rotate preview"
-                              >
-                                <RotateCw className="h-3.5 w-3.5" /> Rotate
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => fileInputRef.current?.click()}
-                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                              >
-                                <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          /* ── BULK: grid of equal cards — each card has its OWN canvas + per-card rotate ── */
-                          <div className="flex flex-col min-h-0">
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-                              {files.map((f, idx) => (
-                                <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
-                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
-                                    <canvas
-                                      data-file-idx={idx}
-                                      className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                      style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[idx] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
-                                    />
-                                    <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
-                                      {idx + 1}
-                                    </span>
-                                    <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
-                                      <button
-                                        type="button"
-                                        onClick={() => setRotations((prev) => ({ ...prev, [idx]: ((prev[idx] ?? 0) + 90) % 360 }))}
-                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
-                                        aria-label={`Rotate ${f.name}`}
-                                      >
-                                        <RotateCw className="h-3 w-3" />
-                                      </button>
                                       <button
                                         type="button"
                                         onClick={() => removeFile(idx)}
@@ -759,7 +670,7 @@ export default function PdfCropClient() {
                                 <span className="text-[10px] font-semibold text-muted-foreground block mb-1">{f.label}</span>
                                 <div className="relative">
                                   <input
-                                    type="number"
+                                    type="ber"
                                     min={0}
                                     max={unit === 'percent' ? 50 : 5000}
                                     step={unit === 'percent' ? 1 : 5}
@@ -822,7 +733,7 @@ export default function PdfCropClient() {
                               aria-label="Page range to crop"
                             />
                             <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
-                              Page numbers start at 1. Commas list pages, dashes give a range.
+                              Page bers start at 1. Commas list pages, dashes give a range.
                             </p>
                           </div>
                         )}
@@ -865,11 +776,11 @@ export default function PdfCropClient() {
                                     <div className="grid grid-cols-2 gap-1.5 text-[10px] sm:text-[11px]">
                                       <div>
                                         <div className="text-muted-foreground/70">Before</div>
-                                        <div className="tabular-nums text-foreground/80">{d.width.toFixed(0)} × {d.height.toFixed(0)} pt</div>
+                                        <div className="tabular-s text-foreground/80">{d.width.toFixed(0)} × {d.height.toFixed(0)} pt</div>
                                       </div>
                                       <div>
                                         <div className="text-muted-foreground/70">After</div>
-                                        <div className={`tabular-nums ${cropped ? 'text-primary font-semibold' : 'text-foreground/80'}`}>
+                                        <div className={`tabular-s ${cropped ? 'text-primary font-semibold' : 'text-foreground/80'}`}>
                                           {d.newWidth.toFixed(0)} × {d.newHeight.toFixed(0)} pt
                                         </div>
                                       </div>
@@ -1072,7 +983,7 @@ export default function PdfCropClient() {
                     <strong>Add your PDF.</strong> Click the drop zone and pick a file, drag a PDF onto the zone, or paste from clipboard with Ctrl/Cmd + V. The file name, page count, and original sizes appear in the panel below.
                   </li>
                   <li>
-                    <strong>Set the margins.</strong> Type values for Top, Bottom, Left, and Right. Use small numbers first (20 points or 5 percent) and check the result before going bigger. You can always re-crop with smaller margins if you cut too much.
+                    <strong>Set the margins.</strong> Type values for Top, Bottom, Left, and Right. Use small bers first (20 points or 5 percent) and check the result before going bigger. You can always re-crop with smaller margins if you cut too much.
                   </li>
                   <li>
                     <strong>Pick the unit.</strong> Switch between Points (absolute, precise) and Percent (relative, scales with page size). For pages of mixed sizes, Percent keeps the same fraction on every page.
@@ -1092,7 +1003,7 @@ export default function PdfCropClient() {
                     <strong>Trim unwanted margins from a scanned book.</strong> A student scanned a 300-page book and every page has a 1-inch black border from the scanner glass. Drop it in, switch to Percent, set 8 percent on every side, pick All Pages, click Crop &amp; Download. The black borders are gone.
                   </li>
                   <li>
-                    <strong>Crop headers and footers from a report.</strong> A consultant has a 50-page report with the company logo and page number on every page, and the client wants a clean copy. Drop it in, switch to Points, set 60 points on Top and 50 points on Bottom, pick All Pages, click Crop &amp; Download. The headers and footers are gone.
+                    <strong>Crop headers and footers from a report.</strong> A consultant has a 50-page report with the company logo and page ber on every page, and the client wants a clean copy. Drop it in, switch to Points, set 60 points on Top and 50 points on Bottom, pick All Pages, click Crop &amp; Download. The headers and footers are gone.
                   </li>
                   <li>
                     <strong>Tighten a presentation handout.</strong> A speaker has a slide deck exported as PDF with huge white borders around every slide. Drop it in, switch to Percent, set 10 percent on every side, pick All Pages, click Crop &amp; Download. The slides fill the page edge to edge.
@@ -1152,7 +1063,7 @@ export default function PdfCropClient() {
                 <p>Follow these five tips and your cropped PDFs will look clean and read well:</p>
                 <ul>
                   <li>
-                    <strong>Test on one page first.</strong> Drop the PDF, switch to Specific Pages, type the page number of one page only, set your margins, click Crop &amp; Download, and check the result. If the cut is right, run it again on All Pages with the same values.
+                    <strong>Test on one page first.</strong> Drop the PDF, switch to Specific Pages, type the page ber of one page only, set your margins, click Crop &amp; Download, and check the result. If the cut is right, run it again on All Pages with the same values.
                   </li>
                   <li>
                     <strong>Use percent for mixed page sizes.</strong> If your PDF mixes letter, legal, and tabloid pages, percent keeps the same fraction trimmed on every page. Points would cut a different amount from each size.

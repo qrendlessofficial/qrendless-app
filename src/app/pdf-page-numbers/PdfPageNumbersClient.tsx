@@ -44,38 +44,38 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Numbering', desc: 'Click "Add Page Numbers" and the tool loops through every page in seconds. No waiting, no page reload, no queue. Numbers are saved inside the PDF.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. The pdf-lib library does all the work inside your browser. No uploads. No tracking. No copies.', color: 'from-primary to-primary' },
-  { icon: Settings2, title: 'Six Positions', desc: 'Pick top-left, top-center, top-right, bottom-left, bottom-center, or bottom-right. A small margin keeps the number clear of the page edge.', color: 'from-amber-600 to-amber-500' },
-  { icon: Type, title: 'Pick Size & Format', desc: 'Font size 8 to 24 points. Four formats: plain number, "Page 1", "1 of N", or "1/N". Number from page 1 or skip the cover.', color: 'from-teal-600 to-teal-500' },
+  { icon: Settings2, title: 'Six Positions', desc: 'Pick top-left, top-center, top-right, bottom-left, bottom-center, or bottom-right. A small margin keeps the ber clear of the page edge.', color: 'from-amber-600 to-amber-500' },
+  { icon: Type, title: 'Pick Size & Format', desc: 'Font size 8 to 24 points. Four formats: plain ber, "Page 1", "1 of N", or "1/N". Number from page 1 or skip the cover.', color: 'from-teal-600 to-teal-500' },
 ];
 
 const USE_CASES = [
-  { icon: Layers, name: 'Reports & Essays', desc: 'Add page numbers to a school essay or work report so a teacher or boss can cite page 3, page 7, page 12 with no guesswork.' },
+  { icon: Layers, name: 'Reports & Essays', desc: 'Add page bers to a school essay or work report so a teacher or boss can cite page 3, page 7, page 12 with no guesswork.' },
   { icon: Briefcase, name: 'Contracts', desc: 'Number every page of a contract before you sign and send. Both sides can refer to the same page when something needs to be checked.' },
-  { icon: Smartphone, name: 'Phone Scans', desc: 'Scans made on a phone often have no page numbers. Add them so a print-out is easy to follow and re-order if pages get mixed up.' },
-  { icon: Layers, name: 'Long Books', desc: 'A 100-page book draft needs page numbers so beta readers can leave notes like "page 47, fix typo". Easy to add and re-add after edits.' },
-  { icon: Globe, name: 'Web Print-outs', desc: 'A web page saved as a PDF has no page numbers. Add them before you print so the pages stay in order if dropped on the floor.' },
-  { icon: Hash, name: 'Slide Decks', desc: 'A PDF slide deck for a class or talk needs page numbers so the audience can jump to a slide by number during the Q&A.' },
+  { icon: Smartphone, name: 'Phone Scans', desc: 'Scans made on a phone often have no page bers. Add them so a print-out is easy to follow and re-order if pages get mixed up.' },
+  { icon: Layers, name: 'Long Books', desc: 'A 100-page book draft needs page bers so beta readers can leave notes like "page 47, fix typo". Easy to add and re-add after edits.' },
+  { icon: Globe, name: 'Web Print-outs', desc: 'A web page saved as a PDF has no page bers. Add them before you print so the pages stay in order if dropped on the floor.' },
+  { icon: Hash, name: 'Slide Decks', desc: 'A PDF slide deck for a class or talk needs page bers so the audience can jump to a slide by ber during the Q&A.' },
 ];
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
-  { icon: Settings2, title: '2. Pick Position, Size, Format', desc: 'Choose where the number goes (top or bottom, left, center, or right). Pick font size 8 to 24. Pick a format like "1 of N". Set a start page if you want.' },
-  { icon: FileDown, title: '3. Add Numbers and Download', desc: 'Click "Add Page Numbers". The tool draws the number on every page in seconds. Then click Download to save the numbered PDF.' },
+  { icon: Settings2, title: '2. Pick Position, Size, Format', desc: 'Choose where the ber goes (top or bottom, left, center, or right). Pick font size 8 to 24. Pick a format like "1 of N". Set a start page if you want.' },
+  { icon: FileDown, title: '3. Add Numbers and Download', desc: 'Click "Add Page Numbers". The tool draws the ber on every page in seconds. Then click Download to save the bered PDF.' },
 ];
 
 const FAQ_ITEMS = [
-  { q: 'Is the PDF page numberer free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Add page numbers to one PDF or a hundred — same free price forever.' },
-  { q: 'How does the PDF page numberer work?', a: 'The tool loads your PDF in your browser using the pdf-lib JavaScript library. It loops through every page and draws a small text string (the page number) at the position you pick. The font, size, and format are applied on every page. Nothing is sent to a server.' },
-  { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All page numbering happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
-  { q: 'What positions can I pick for page numbers?', a: 'You can pick from six positions: top-left, top-center, top-right, bottom-left, bottom-center, and bottom-right. Bottom-center is the most common choice. The tool adds a small margin from the page edge so the number does not get cut off in print.' },
-  { q: 'What number formats can I use?', a: 'Pick from four formats: plain number (1, 2, 3...), "Page 1", "1 of N" (where N is the total page count), or "1/N". All formats use the page number that matches the page position in the document.' },
+  { q: 'Is the PDF page berer free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Add page bers to one PDF or a hundred — same free price forever.' },
+  { q: 'How does the PDF page berer work?', a: 'The tool loads your PDF in your browser using the pdf-lib JavaScript library. It loops through every page and draws a small text string (the page ber) at the position you pick. The font, size, and format are applied on every page. Nothing is sent to a server.' },
+  { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All page bering happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
+  { q: 'What positions can I pick for page bers?', a: 'You can pick from six positions: top-left, top-center, top-right, bottom-left, bottom-center, and bottom-right. Bottom-center is the most common choice. The tool adds a small margin from the page edge so the ber does not get cut off in print.' },
+  { q: 'What ber formats can I use?', a: 'Pick from four formats: plain ber (1, 2, 3...), "Page 1", "1 of N" (where N is the total page count), or "1/N". All formats use the page ber that matches the page position in the document.' },
   { q: 'Can I pick the font size?', a: 'Yes. The font size slider runs from 8 to 24 points. The default is 12 points. A bigger size is good for big pages or posters. A smaller size is good for dense documents with little white space at the edges.' },
-  { q: 'Can I skip the first page (cover or title)?', a: 'Yes. Set the start page to 2 (or any number) to begin numbering from that page. Page 1 (the cover) stays clean with no number. The numbers themselves can still start from 1, so the second physical page shows "1".' },
-  { q: 'Will the page numbers reduce PDF quality?', a: 'No. Adding page numbers is a small text-overlay operation. The original text, images, and fonts in your PDF stay exactly as they were. Only a few new text objects (the numbers) are added on top. No re-render, no recompression, no quality loss.' },
+  { q: 'Can I skip the first page (cover or title)?', a: 'Yes. Set the start page to 2 (or any ber) to begin bering from that page. Page 1 (the cover) stays clean with no ber. The bers themselves can still start from 1, so the second physical page shows "1".' },
+  { q: 'Will the page bers reduce PDF quality?', a: 'No. Adding page bers is a small text-overlay operation. The original text, images, and fonts in your PDF stay exactly as they were. Only a few new text objects (the bers) are added on top. No re-render, no recompression, no quality loss.' },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-function formatBytes(bytes: number): string {
+function formatBytes(bytes: ber): string {
   if (!bytes || bytes <= 0) return '—';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -86,7 +86,7 @@ type Position = 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'botto
 type NumFormat = 'plain' | 'page' | 'of-n' | 'slash-n';
 // Font options as required by iLovePDF spec. Maps to pdf-lib StandardFonts.
 type NumFont = 'Helvetica' | 'Times' | 'Courier';
-// Margin presets: distance from page edge to the page number text.
+// Margin presets: distance from page edge to the page ber text.
 // None = flush to edge (2 pt), Small = 8 pt, Medium = 28 pt, Large = 56 pt.
 type NumMargin = 'none' | 'small' | 'medium' | 'large';
 
@@ -113,7 +113,7 @@ const FONT_META: Record<NumFont, { label: string; css: string }> = {
 };
 
 // Page-edge margin (in points) for each NumMargin preset.
-const MARGIN_PT: Record<NumMargin, number> = {
+const MARGIN_PT: Record<NumMargin, ber> = {
   none: 2,
   small: 8,
   medium: 28,
@@ -125,22 +125,22 @@ const NUMBER_PADDING = 4; // points inside the position cell
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfPageNumbersClient() {
   const [files, setFiles] = useState<File[]>([]);
-  const [pageCount, setPageCount] = useState<number>(0);
+  const [pageCount, setPageCount] = useState<ber>(0);
   const [position, setPosition] = useState<Position>('bottom-center');
-  const [fontSize, setFontSize] = useState<number>(12);
+  const [fontSize, setFontSize] = useState<ber>(12);
   const [font, setFont] = useState<NumFont>('Helvetica');
   const [margin, setMargin] = useState<NumMargin>('medium');
   const [format, setFormat] = useState<NumFormat>('plain');
-  const [startPage, setStartPage] = useState<number>(1);
+  const [startPage, setStartPage] = useState<ber>(1);
   const [resultBytes, setResultBytes] = useState<Uint8Array | null>(null);
-  const [resultSize, setResultSize] = useState<number>(0);
+  const [resultSize, setResultSize] = useState<ber>(0);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [progress, setProgress] = useState<number>(0);
+  const [progress, setProgress] = useState<ber>(0);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<number>(0);
-  const [rotations, setRotations] = useState<Record<number, number>>({});
+  const [previewRotation, setPreviewRotation] = useState<ber>(0);
+  const [rotations, setRotations] = useState<Record<ber, ber>>({});
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultUrlRef = useRef<string | null>(null);
@@ -165,7 +165,6 @@ export default function PdfPageNumbersClient() {
     setPageCount(0);
     setProgress(0);
     setPreviewRotation(0);
-    setRotations({});
     if (resultUrlRef.current && resultUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(resultUrlRef.current);
       resultUrlRef.current = null;
@@ -287,7 +286,7 @@ export default function PdfPageNumbersClient() {
     };
   }, []);
 
-  // ─── Add page numbers (100% browser-based via pdf-lib) ───
+  // ─── Add page bers (100% browser-based via pdf-lib) ───
   const handleAddNumbers = useCallback(async () => {
     if (!originalFile) return;
     setError(null);
@@ -317,7 +316,7 @@ export default function PdfPageNumbersClient() {
       setProgress(65);
 
       const startPos = Math.max(1, Math.min(startPage, total));
-      const numberForDisplay = (pageIdx0: number) => pageIdx0 - (startPos - 1) + 1;
+      const berForDisplay = (pageIdx0: ber) => pageIdx0 - (startPos - 1) + 1;
       const totalDisplay = total - (startPos - 1);
       const edgeMargin = MARGIN_PT[margin];
 
@@ -326,7 +325,7 @@ export default function PdfPageNumbersClient() {
         if (i < startPos - 1) continue;
         const page = pages[i];
         const { width, height } = page.getSize();
-        const display = numberForDisplay(i);
+        const display = berForDisplay(i);
         let text: string;
         switch (format) {
           case 'plain':
@@ -347,7 +346,7 @@ export default function PdfPageNumbersClient() {
         }
         const textWidth = fontObj.widthOfTextAtSize(text, fontSize);
         const meta = POSITION_META[position];
-        let x: number;
+        let x: ber;
         if (meta.align === 'left') {
           x = edgeMargin + NUMBER_PADDING;
         } else if (meta.align === 'center') {
@@ -355,7 +354,7 @@ export default function PdfPageNumbersClient() {
         } else {
           x = width - edgeMargin - NUMBER_PADDING - textWidth;
         }
-        let y: number;
+        let y: ber;
         if (meta.vertical === 'top') {
           y = height - edgeMargin - fontSize - NUMBER_PADDING;
         } else {
@@ -387,14 +386,14 @@ export default function PdfPageNumbersClient() {
       if (/encrypted|password/i.test(message)) {
         setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       } else {
-        setError(`Could not add page numbers to that PDF: ${message}`);
+        setError(`Could not add page bers to that PDF: ${message}`);
       }
     } finally {
       setIsProcessing(false);
     }
   }, [originalFile, position, fontSize, font, margin, format, startPage]);
 
-  // ─── Download numbered PDF ───
+  // ─── Download bered PDF ───
   const handleDownload = useCallback(() => {
     if (!resultBytes || !originalFile) return;
     const outBuf = resultBytes.slice().buffer;
@@ -407,7 +406,7 @@ export default function PdfPageNumbersClient() {
     const a = document.createElement('a');
     const baseName = originalFile.name.replace(/\.[^.]+$/, '') || 'document';
     a.href = url;
-    a.download = `${baseName}-numbered.pdf`;
+    a.download = `${baseName}-bered.pdf`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -434,11 +433,10 @@ export default function PdfPageNumbersClient() {
     setHasResult(false);
     setIsProcessing(false);
     setPreviewRotation(0);
-    setRotations({});
   }, []);
 
   // ─── Remove a single file from the bulk list ───
-  const removeFile = useCallback((idx: number) => {
+  const removeFile = useCallback((idx: ber) => {
     setFiles((prev) => prev.filter((_, i) => i !== idx));
   }, []);
 
@@ -455,7 +453,7 @@ export default function PdfPageNumbersClient() {
           <PdfToolHero
             icon={<Hash className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="PDF Page Numbers"
-            tagline="Add page numbers to any PDF in your browser. Pick where the number goes, the font size, and the format (1, Page 1, 1 of N, 1/N). 100% browser-based — your PDF never leaves your device."
+            tagline="Add page bers to any PDF in your browser. Pick where the ber goes, the font size, and the format (1, Page 1, 1 of N, 1/N). 100% browser-based — your PDF never leaves your device."
           />
         )}
 
@@ -496,7 +494,7 @@ export default function PdfPageNumbersClient() {
                           <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground">Your numbered PDF is ready!</div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground">Your bered PDF is ready!</div>
                           <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
                             {formatBytes(originalSize)} → {formatBytes(resultSize)}
                           </div>
@@ -511,11 +509,11 @@ export default function PdfPageNumbersClient() {
                       <div className="grid grid-cols-2 gap-2 sm:gap-3">
                         <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
                           <div className="text-[10px] text-muted-foreground mb-0.5">Original</div>
-                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-s">{formatBytes(originalSize)}</div>
                         </div>
                         <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
                           <div className="text-[10px] text-muted-foreground mb-0.5">With Numbers</div>
-                          <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{formatBytes(resultSize)}</div>
+                          <div className="text-xs sm:text-sm font-bold text-primary tabular-s">{formatBytes(resultSize)}</div>
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
@@ -540,7 +538,7 @@ export default function PdfPageNumbersClient() {
                 /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
                 <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
                   {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
-                  <PdfToolNavRail activeHref="/pdf-page-numbers/" />
+                  <PdfToolNavRail activeHref="/pdf-page-bers/" />
                   {/* WORKSPACE — existing split-view */}
                   <div className="flex-1 min-w-0 compressor-workspace">
                   {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
@@ -578,93 +576,6 @@ export default function PdfPageNumbersClient() {
                     title="Add Page Numbers"
                     icon={<Hash className="h-5 w-5" />}
                     headerBadge={
-                      <button
-                        type="button"
-                        onClick={handleReset}
-                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
-                      >
-                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-                        Back
-                      </button>
-                    }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
-                    leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
-                        {files.length === 1 ? (
-                          /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
-                          <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
-                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
-                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
-                                <canvas
-                                  ref={previewCanvasRef}
-                                  data-file-idx={0}
-                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
-                                />
-                                {pageCount > 0 ? (
-                                  <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
-                                    {pageCount}
-                                  </span>
-                                ) : null}
-                                <button
-                                  type="button"
-                                  onClick={() => removeFile(0)}
-                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
-                                  aria-label={`Remove ${originalFile.name}`}
-                                >
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                                </button>
-                              </div>
-                              <div className="px-4 py-2.5 text-center">
-                                <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
-                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                                  {formatBytes(originalSize)}
-                                  {pageCount > 0 ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
-                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                                aria-label="Rotate preview"
-                              >
-                                <RotateCw className="h-3.5 w-3.5" /> Rotate
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => fileInputRef.current?.click()}
-                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                              >
-                                <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          /* ── BULK: grid of equal cards — each card has its OWN canvas + per-card rotate ── */
-                          <div className="flex flex-col min-h-0">
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-                              {files.map((f, idx) => (
-                                <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
-                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
-                                    <canvas
-                                      data-file-idx={idx}
-                                      className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                      style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[idx] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
-                                    />
-                                    <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
-                                      {idx + 1}
-                                    </span>
-                                    <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
-                                      <button
-                                        type="button"
-                                        onClick={() => setRotations((prev) => ({ ...prev, [idx]: ((prev[idx] ?? 0) + 90) % 360 }))}
-                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
-                                        aria-label={`Rotate ${f.name}`}
-                                      >
-                                        <RotateCw className="h-3 w-3" />
-                                      </button>
                                       <button
                                         type="button"
                                         onClick={() => removeFile(idx)}
@@ -749,7 +660,7 @@ export default function PdfPageNumbersClient() {
                             >
                               <div className="min-w-0 flex-1">
                                 <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</p>
-                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug tabular-nums">Sample: {meta.sample}</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug tabular-s">Sample: {meta.sample}</p>
                               </div>
                               <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
                                 {active ? (
@@ -789,7 +700,7 @@ export default function PdfPageNumbersClient() {
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-xs font-bold uppercase tracking-wide text-foreground">Font size</span>
-                            <span className="text-xs font-bold text-primary tabular-nums">{fontSize} pt</span>
+                            <span className="text-xs font-bold text-primary tabular-s">{fontSize} pt</span>
                           </div>
                           <input
                             id="pn-size"
@@ -821,7 +732,7 @@ export default function PdfPageNumbersClient() {
                             >
                               <div className="min-w-0 flex-1">
                                 <p className={`text-sm font-bold uppercase tracking-wide capitalize ${active ? 'text-primary' : 'text-foreground'}`}>{m}</p>
-                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug tabular-nums">Distance from page edge: {MARGIN_PT[m]} pt</p>
+                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug tabular-s">Distance from page edge: {MARGIN_PT[m]} pt</p>
                               </div>
                               <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
                                 {active ? (
@@ -832,21 +743,21 @@ export default function PdfPageNumbersClient() {
                           );
                         })}
 
-                        {/* Start page — number input (compressor pattern: bordered section) */}
+                        {/* Start page — ber input (compressor pattern: bordered section) */}
                         <div className="py-4 px-3 -mx-1">
                           <label htmlFor="pn-start" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Start at page (skip cover or title)</label>
                           <input
                             id="pn-start"
-                            type="number"
+                            type="ber"
                             min={1}
                             max={Math.max(1, pageCount)}
                             value={startPage}
                             onChange={(e) => setStartPage(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                            className="w-full sm:w-32 px-3 py-2 rounded-lg border border-border/60 bg-background text-foreground text-xs sm:text-sm focus:outline-none focus:border-primary tabular-nums"
+                            className="w-full sm:w-32 px-3 py-2 rounded-lg border border-border/60 bg-background text-foreground text-xs sm:text-sm focus:outline-none focus:border-primary tabular-s"
                             aria-label="Start page"
                           />
                           <p className="mt-1 text-[10px] text-muted-foreground/80 leading-snug">
-                            Pages before this stay clean. The first number shown is "1".
+                            Pages before this stay clean. The first ber shown is "1".
                           </p>
                         </div>
                       </div>
@@ -855,7 +766,7 @@ export default function PdfPageNumbersClient() {
                     onAction={handleAddNumbers}
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
-                    actionHint="Page numbers are drawn on every page using the position, font, size, format, and margin you pick."
+                    actionHint="Page bers are drawn on every page using the position, font, size, format, and margin you pick."
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
@@ -943,7 +854,7 @@ export default function PdfPageNumbersClient() {
                 Number Pages for Every Job
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From school essays to slide decks — number any PDF fast.
+                From school essays to slide decks — ber any PDF fast.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
@@ -972,7 +883,7 @@ export default function PdfPageNumbersClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to adding page numbers to a PDF">
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to adding page bers to a PDF">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
               <div className="text-center mb-5 sm:mb-8">
@@ -983,7 +894,7 @@ export default function PdfPageNumbersClient() {
                   PDF Page Numbers: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about adding page numbers to a PDF — positions, formats, fonts, sizes, and how to start numbering from any page.
+                  Everything you need to know about adding page bers to a PDF — positions, formats, fonts, sizes, and how to start bering from any page.
                 </p>
               </div>
 
@@ -991,20 +902,20 @@ export default function PdfPageNumbersClient() {
 
                 <h3>What Is a PDF Page Numbers Tool?</h3>
                 <p>
-                  A <strong>PDF Page Numbers tool</strong> stamps a small number on every page of
+                  A <strong>PDF Page Numbers tool</strong> stamps a small ber on every page of
                   a PDF file. You pick the position (top or bottom, left, center, or right), the
-                  format (plain number, Page 1, 1 of N, or 1/N), the font, the size, and the
-                  starting page. The tool loops through every page and draws the right number on
+                  format (plain ber, Page 1, 1 of N, or 1/N), the font, the size, and the
+                  starting page. The tool loops through every page and draws the right ber on
                   top.
                 </p>
                 <p>
-                  Think of it as a printed book page number, but added to a PDF after the fact.
-                  Once you click Add Page Numbers, every page shows its number in the position
+                  Think of it as a printed book page ber, but added to a PDF after the fact.
+                  Once you click Add Page Numbers, every page shows its ber in the position
                   you picked, with the format you picked. Anyone who opens the PDF can see the
-                  numbers and use them to navigate or reference the file.
+                  bers and use them to navigate or reference the file.
                 </p>
                 <p>
-                  This is different from a digital bookmark or thumbnail — the numbers are drawn
+                  This is different from a digital bookmark or thumbnail — the bers are drawn
                   directly on the page, just like text. They show up in print, in any PDF reader,
                   and stay in the file forever. Use Page Numbers for reports, contracts, essays,
                   scans, and any document people will reference by page.
@@ -1019,7 +930,7 @@ export default function PdfPageNumbersClient() {
                     choice and matches the look of printed books.
                   </li>
                   <li>
-                    <strong>Four formats.</strong> Pick plain number (1, 2, 3), Page 1, 1 of N
+                    <strong>Four formats.</strong> Pick plain ber (1, 2, 3), Page 1, 1 of N
                     (where N is the total page count), or 1/N. Choose the format that matches the
                     way your readers will cite the file.
                   </li>
@@ -1030,12 +941,12 @@ export default function PdfPageNumbersClient() {
                   </li>
                   <li>
                     <strong>Start from any page.</strong> Skip the cover by starting on page 2,
-                    or start the visible numbering at 1 on the third physical page. The tool
-                    handles start page and number start independently so you stay in control.
+                    or start the visible bering at 1 on the third physical page. The tool
+                    handles start page and ber start independently so you stay in control.
                   </li>
                   <li>
                     <strong>100% browser-based.</strong> The pdf-lib library loops through every
-                    page and draws the number on top. No upload, no signup, no server. Your file
+                    page and draws the ber on top. No upload, no signup, no server. Your file
                     stays on your device.
                   </li>
                 </ul>
@@ -1047,12 +958,12 @@ export default function PdfPageNumbersClient() {
                   you click Add Page Numbers, the tool follows a simple loop.
                 </p>
                 <p>
-                  For every page in the document, the tool computes the page number from the
-                  starting number you picked and the current page index. It formats the string
+                  For every page in the document, the tool computes the page ber from the
+                  starting ber you picked and the current page index. It formats the string
                   (for example, "Page 3" or "3 of 10") using the format you chose. It then
                   computes the X and Y coordinates from the position you picked (top or bottom,
                   left, center, or right) and the page size. Finally, it calls
-                  <code>page.drawText()</code> to drop the number on the page in the font and
+                  <code>page.drawText()</code> to drop the ber on the page in the font and
                   size you picked.
                 </p>
                 <p>
@@ -1062,7 +973,7 @@ export default function PdfPageNumbersClient() {
                 </p>
 
                 <h3>Step-by-Step: Using the PDF Page Numbers Tool</h3>
-                <p>Follow these four steps to add page numbers to any PDF:</p>
+                <p>Follow these four steps to add page bers to any PDF:</p>
                 <ol>
                   <li>
                     <strong>Upload your PDF.</strong> Click the drop zone, drag a file onto it,
@@ -1070,20 +981,20 @@ export default function PdfPageNumbersClient() {
                     the page count. Your file stays on your device.
                   </li>
                   <li>
-                    <strong>Pick position and format.</strong> Choose where the number goes
-                    (top or bottom, left, center, or right). Pick a format like plain number,
+                    <strong>Pick position and format.</strong> Choose where the ber goes
+                    (top or bottom, left, center, or right). Pick a format like plain ber,
                     Page 1, 1 of N, or 1/N. Pick the font and a size from 8 to 24 points.
                   </li>
                   <li>
                     <strong>Set start options.</strong> Pick which physical page should start
-                    showing a number (use 2 to skip a cover). Pick what number to show on the
-                    first numbered page (use 1 to start fresh, or 4 to continue from a previous
+                    showing a ber (use 2 to skip a cover). Pick what ber to show on the
+                    first bered page (use 1 to start fresh, or 4 to continue from a previous
                     section).
                   </li>
                   <li>
                     <strong>Click Add Page Numbers.</strong> The tool loops through every page
-                    and draws the right number. The result is built as a fresh PDF. Click
-                    Download to save the numbered PDF to your device.
+                    and draws the right ber. The result is built as a fresh PDF. Click
+                    Download to save the bered PDF to your device.
                   </li>
                 </ol>
 
@@ -1092,119 +1003,119 @@ export default function PdfPageNumbersClient() {
                 <ul>
                   <li>
                     <strong>Number a school essay.</strong> A student writes a 12-page essay in
-                    Google Docs, exports to PDF, and notices the page numbers are missing. They
-                    upload the PDF, pick bottom-center, plain number, size 12, start from page 1,
-                    and click Add Page Numbers. Every page is now numbered for the teacher to
+                    Google Docs, exports to PDF, and notices the page bers are missing. They
+                    upload the PDF, pick bottom-center, plain ber, size 12, start from page 1,
+                    and click Add Page Numbers. Every page is now bered for the teacher to
                     reference.
                   </li>
                   <li>
                     <strong>Number a contract with a cover.</strong> A lawyer has a 20-page
                     contract with a 1-page cover and wants the cover to stay clean. They upload
                     the PDF, pick bottom-right, "Page 1" format, size 10, start on physical page
-                    2, start number at 1. The cover stays blank and pages 2 through 20 show
+                    2, start ber at 1. The cover stays blank and pages 2 through 20 show
                     Page 1 through Page 19.
                   </li>
                   <li>
                     <strong>Number a slide deck for a Q&amp;A.</strong> A speaker exports 40
-                    slides to PDF and wants the audience to be able to call out slide numbers
+                    slides to PDF and wants the audience to be able to call out slide bers
                     during the talk. They upload the deck, pick bottom-center, 1 of N format,
-                    size 10, start from page 1. Every slide is numbered and the audience can
+                    size 10, start from page 1. Every slide is bered and the audience can
                     say slide 27 when they have a question.
                   </li>
                 </ul>
 
                 <h3>Who Uses a PDF Page Numbers Tool? Industries and Roles</h3>
-                <p>Lots of people need to add page numbers to a PDF. Here are five common groups:</p>
+                <p>Lots of people need to add page bers to a PDF. Here are five common groups:</p>
                 <ul>
                   <li>
-                    <strong>Students and teachers.</strong> Students number essays and reports
-                    so teachers can cite page 3 or page 7. Teachers number worksheets and slide
+                    <strong>Students and teachers.</strong> Students ber essays and reports
+                    so teachers can cite page 3 or page 7. Teachers ber worksheets and slide
                     decks so students can follow along and reference the right page.
                   </li>
                   <li>
-                    <strong>Legal — contracts and briefs.</strong> Lawyers number contracts and
+                    <strong>Legal — contracts and briefs.</strong> Lawyers ber contracts and
                     court filings so both sides can reference page 4 of 12 during negotiations
-                    or arguments. Page numbers are required on most court filings.
+                    or arguments. Page bers are required on most court filings.
                   </li>
                   <li>
-                    <strong>Business — reports and proposals.</strong> Consultants number every
+                    <strong>Business — reports and proposals.</strong> Consultants ber every
                     page of a proposal so the client can reference specific sections. Page
-                    numbers turn a long PDF into a navigable document.
+                    bers turn a long PDF into a navigable document.
                   </li>
                   <li>
-                    <strong>Accounting — statements and invoices.</strong> Accountants number
+                    <strong>Accounting — statements and invoices.</strong> Accountants ber
                     multi-page financial statements so reviewers can cite page 7 of the
                     balance sheet. Numbers make audit and review easier.
                   </li>
                   <li>
-                    <strong>Authors and self-publishers.</strong> Authors add page numbers to
+                    <strong>Authors and self-publishers.</strong> Authors add page bers to
                     manuscript drafts so beta readers can leave feedback like fix typo on page
                     47. Numbers make collaboration on long documents possible.
                   </li>
                 </ul>
 
                 <h3>PDF Page Numbers Glossary: Key Terms Explained</h3>
-                <p>These six words show up a lot when people talk about page numbering a PDF. Here is what each one means:</p>
+                <p>These six words show up a lot when people talk about page bering a PDF. Here is what each one means:</p>
                 <dl>
                   <div>
                     <dt><strong>Position</strong></dt>
-                    <dd>Where on the page the number lands. Six options: top-left, top-center,
+                    <dd>Where on the page the ber lands. Six options: top-left, top-center,
                     top-right, bottom-left, bottom-center, and bottom-right. Bottom-center is
                     the most common choice for printed books.</dd>
                   </div>
                   <div>
                     <dt><strong>Format</strong></dt>
-                    <dd>How the page number looks as a string. Plain number shows just "3". Page
+                    <dd>How the page ber looks as a string. Plain ber shows just "3". Page
                     shows "Page 3". Of-N shows "3 of 10". Slash-N shows "3/10". Pick the format
                     your readers expect.</dd>
                   </div>
                   <div>
                     <dt><strong>Start Page</strong></dt>
-                    <dd>The first physical page that should show a number. Set to 2 to skip a
-                    cover page. Pages before the start page stay clean with no number on them.
+                    <dd>The first physical page that should show a ber. Set to 2 to skip a
+                    cover page. Pages before the start page stay clean with no ber on them.
                   </dd>
                   </div>
                   <div>
                     <dt><strong>Start Number</strong></dt>
-                    <dd>The number to show on the first numbered page. Usually 1, but if you are
+                    <dd>The ber to show on the first bered page. Usually 1, but if you are
                     continuing from a previous section you can start at 4 or 12 so the reader
                     sees a continuous sequence.</dd>
                   </div>
                   <div>
                     <dt><strong>Points</strong></dt>
                     <dd>The unit PDF libraries use for text size. One point is 1/72 of an inch.
-                    Page numbers are typically 10 to 12 points — small enough to be unobtrusive
+                    Page bers are typically 10 to 12 points — small enough to be unobtrusive
                     but readable on print and screen.</dd>
                   </div>
                   <div>
                     <dt><strong>Margin</strong></dt>
-                    <dd>The distance from the page edge to the page number text. The tool adds
-                    a small margin so the number does not get cut off in print. Default is
+                    <dd>The distance from the page edge to the page ber text. The tool adds
+                    a small margin so the ber does not get cut off in print. Default is
                     small; pick medium or large for more breathing room.</dd>
                   </div>
                 </dl>
 
                 <h3>Tips for Getting the Best Results</h3>
-                <p>Follow these five tips and your page numbers will look clean and stay readable:</p>
+                <p>Follow these five tips and your page bers will look clean and stay readable:</p>
                 <ul>
                   <li>
                     <strong>Pick bottom-center for printed documents.</strong> That is where
-                    readers expect page numbers. Top-center is fine for slide decks. Bottom-right
-                    works for contracts where the page number should be easy to flip to.
+                    readers expect page bers. Top-center is fine for slide decks. Bottom-right
+                    works for contracts where the page ber should be easy to flip to.
                   </li>
                   <li>
                     <strong>Use 1 of N for reference documents.</strong> Contracts, briefs, and
-                    reports benefit from the total page count next to each number. Readers can
+                    reports benefit from the total page count next to each ber. Readers can
                     see at a glance they are on page 4 of 20.
                   </li>
                   <li>
                     <strong>Match the font to the document.</strong> Helvetica for clean modern
                     look. Times for academic and legal. Courier for code listings or technical
-                    documents. The number font should match the body font when possible.
+                    documents. The ber font should match the body font when possible.
                   </li>
                   <li>
                     <strong>Skip the cover with start page 2.</strong> Cover pages look cleaner
-                    without a number. Set start page to 2 and start number to 1 so the cover is
+                    without a ber. Set start page to 2 and start ber to 1 so the cover is
                     blank and page 2 shows "1" (or "Page 1", or "1 of N").
                   </li>
                   <li>
@@ -1215,7 +1126,7 @@ export default function PdfPageNumbersClient() {
                 </ul>
 
                 <h3>Common Mistakes to Avoid</h3>
-                <p>These four mistakes cause most page-numbering problems:</p>
+                <p>These four mistakes cause most page-bering problems:</p>
                 <ul>
                   <li>
                     <strong>Forgetting to skip the cover.</strong> If you leave start page at 1,
@@ -1223,20 +1134,20 @@ export default function PdfPageNumbersClient() {
                     to 2 (or higher) when you have a cover, title, or contents page.
                   </li>
                   <li>
-                    <strong>Using a font size that is too small.</strong> An 8-point number is
+                    <strong>Using a font size that is too small.</strong> An 8-point ber is
                     hard to read on a print-out and invisible on a phone screen. Stick to 10 or
                     12 points for most documents.
                   </li>
                   <li>
                     <strong>Picking a position that overlaps content.</strong> If your PDF has
                     page footers already, the bottom-center position may overlap. Check the
-                    preview or open the downloaded PDF and make sure the number does not cover
+                    preview or open the downloaded PDF and make sure the ber does not cover
                     existing text.
                   </li>
                   <li>
-                    <strong>Re-numbering an already-numbered PDF.</strong> If your PDF already
-                    has page numbers, running this tool adds a second set on top. Strip the old
-                    numbers first (or use a different position so they do not overlap).
+                    <strong>Re-bering an already-bered PDF.</strong> If your PDF already
+                    has page bers, running this tool adds a second set on top. Strip the old
+                    bers first (or use a different position so they do not overlap).
                   </li>
                 </ul>
 
@@ -1244,18 +1155,18 @@ export default function PdfPageNumbersClient() {
                 <p>
                   A <strong>PDF Watermark tool</strong> stamps one big centered piece of text on
                   every page. You could type "Page 1" as a watermark, but the size and position
-                  are preset for a big centered look. Page Numbers gives you small numbers in
+                  are preset for a big centered look. Page Numbers gives you small bers in
                   the corner — the standard look readers expect.
                 </p>
                 <p>
                   A <strong>PDF Add Text tool</strong> lets you place any text at any X and Y on
-                  one page or every page. You could manually add a number to every page with
-                  Add Text, but you would have to compute and type each number yourself. Page
+                  one page or every page. You could manually add a ber to every page with
+                  Add Text, but you would have to compute and type each ber yourself. Page
                   Numbers automates the loop — you set the format once, the tool fills in the
-                  right number on every page.
+                  right ber on every page.
                 </p>
                 <p>
-                  Use <strong>Page Numbers</strong> when you want small numbered labels in the
+                  Use <strong>Page Numbers</strong> when you want small bered labels in the
                   corner of every page. Use Watermark when you want a big stamp across every
                   page. Use Add Text when you want to place a specific string at a specific spot
                   on one page. Most users keep all three tools around and pick the right one for
@@ -1267,8 +1178,8 @@ export default function PdfPageNumbersClient() {
                   You now know what a PDF Page Numbers tool is, how it works, who uses it, and
                   what mistakes to avoid. The next step is to try it yourself. Open the tool
                   above, upload your PDF, pick a position, format, font, and size, set the start
-                  page and start number, and click Add Page Numbers. In a few seconds you will
-                  have a numbered PDF ready to share or print. It is free, private, and runs
+                  page and start ber, and click Add Page Numbers. In a few seconds you will
+                  have a bered PDF ready to share or print. It is free, private, and runs
                   fully inside your browser.
                 </p>
                 <p>
@@ -1283,7 +1194,7 @@ export default function PdfPageNumbersClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6.5: RELATED PDF TOOLS (A-Z of all other PDF tools)
             ═══════════════════════════════════════════════════════════════════ */}
-        <RelatedPdfTools currentHref="/pdf-page-numbers/" />
+        <RelatedPdfTools currentHref="/pdf-page-bers/" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ

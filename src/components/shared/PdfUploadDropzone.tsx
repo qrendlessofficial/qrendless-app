@@ -20,7 +20,7 @@
  *   - Error: mt-4
  */
 
-import type { ChangeEvent, DragEvent, RefObject } from 'react';
+import { useRef, type ChangeEvent, type DragEvent, type RefObject } from 'react';
 import { Loader2, FileText } from 'lucide-react';
 
 type PdfUploadDropzoneProps = {
@@ -56,26 +56,36 @@ export default function PdfUploadDropzone({
   subtitle = 'Your PDF never leaves your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac).',
   formatBadges = ['PDF'],
 }: PdfUploadDropzoneProps) {
+  // IMPORTANT: This component renders its OWN file input with a LOCAL ref.
+  // It must NOT attach the parent's `fileInputRef` to the internal input —
+  // when this component unmounts (after files are loaded), React nulls the
+  // shared ref, which permanently breaks every "Add more" button in the
+  // parent's workspace view (ref.current = null → click() never fires).
+  const localInputRef = useRef<HTMLInputElement>(null);
+  const openPicker = () => {
+    const el = localInputRef.current ?? fileInputRef.current;
+    el?.click();
+  };
   return (
     <div className="max-w-3xl mx-auto">
       <div
         onDrop={onDrop}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
-        onClick={() => fileInputRef.current?.click()}
+        onClick={openPicker}
         className={`group relative cursor-pointer rounded-2xl border-2 transition-all p-8 sm:p-14 text-center bg-white dark:bg-background shadow-sm hover:shadow-lg ${dragOver ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border hover:border-primary/50'}`}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            fileInputRef.current?.click();
+            openPicker();
           }
         }}
         aria-label={ariaLabel}
       >
         <input
-          ref={fileInputRef}
+          ref={localInputRef}
           type="file"
           accept={accept}
           multiple={multiple}

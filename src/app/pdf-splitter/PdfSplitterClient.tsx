@@ -42,7 +42,6 @@ import {
   HardDrive,
   GitBranch,
   Columns2,
-  RotateCw,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -201,7 +200,6 @@ export default function PdfSplitterClient() {
   const originalFile = files[0] ?? null;
   const originalSize = files.reduce((s, f) => s + f.size, 0);
   const [pageCount, setPageCount] = useState<number>(0);
-  const [rotations, setRotations] = useState<Record<number, number>>({});
   const [mode, setMode] = useState<SplitMode>('ranges');
   const [rangesInput, setRangesInput] = useState<string>('1-3, 5-7, 10');
   const [everyN, setEveryN] = useState<number>(5);
@@ -229,7 +227,6 @@ export default function PdfSplitterClient() {
     setSplitResults([]);
     setZipBytes(null);
     setProgress(0);
-    setRotations({});
     if (zipUrlRef.current && zipUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(zipUrlRef.current);
       zipUrlRef.current = null;
@@ -538,7 +535,6 @@ export default function PdfSplitterClient() {
     setError(null);
     setProgress(0);
     setHasResult(false);
-    setRotations({});
     setIsProcessing(false);
   }, []);
 
@@ -707,7 +703,7 @@ export default function PdfSplitterClient() {
                               <canvas
                                 data-file-idx={0}
                                 className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[0] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
+                                style={{ maxWidth: '100%', maxHeight: '200px' }}
                               />
                               {pageCount > 0 ? (
                                 <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
@@ -717,7 +713,7 @@ export default function PdfSplitterClient() {
                               <button
                                 type="button"
                                 onClick={() => setFiles(prev => prev.filter((_, i) => i !== 0))}
-                                className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                                className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-100 lg:opacity-0 lg:group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
                                 aria-label={`Remove ${files[0].name}`}
                               >
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
@@ -731,14 +727,6 @@ export default function PdfSplitterClient() {
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setRotations((prev) => ({ ...prev, [0]: ((prev[0] ?? 0) + 90) % 360 }))}
-                              className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                              aria-label="Rotate preview"
-                            >
-                              <RotateCw className="h-3.5 w-3.5" /> Rotate
-                            </button>
                             <button
                               type="button"
                               onClick={() => fileInputRef.current?.click()}
@@ -757,20 +745,12 @@ export default function PdfSplitterClient() {
                                 <canvas
                                   data-file-idx={idx}
                                   className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[idx] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
+                                  style={{ maxWidth: '100%', maxHeight: '100%' }}
                                 />
                                 <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
                                   {idx + 1}
                                 </span>
-                                <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
-                                  <button
-                                    type="button"
-                                    onClick={() => setRotations((prev) => ({ ...prev, [idx]: ((prev[idx] ?? 0) + 90) % 360 }))}
-                                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
-                                    aria-label={`Rotate ${f.name}`}
-                                  >
-                                    <RotateCw className="h-3 w-3" />
-                                  </button>
+                                <div className="absolute top-1 right-1 flex gap-1 opacity-100 lg:opacity-0 lg:group-hover/card:opacity-100 transition-opacity">
                                   <button
                                     type="button"
                                     onClick={() => setFiles(prev => prev.filter((_, i) => i !== idx))}
