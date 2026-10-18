@@ -74,7 +74,7 @@ const FAQ_ITEMS = [
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-function formatBytes(bytes: ber): string {
+function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '—';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -94,13 +94,13 @@ function escapeHtml(s: string): string {
 // Group text items on the same horizontal line, then join lines into paragraphs.
 interface TextItemLike {
   str: string;
-  transform: ber[];
-  width: ber;
-  height: ber;
+  transform: number[];
+  width: number;
+  height: number;
   hasEOL?: boolean;
 }
 
-function buildPageHtml(items: TextItemLike[], _pageIndex: ber, _pageHeight: ber): string {
+function buildPageHtml(items: TextItemLike[], _pageIndex: number, _pageHeight: number): string {
   const filtered: TextItemLike[] = items.filter((it) => it.str !== '' || it.hasEOL);
   if (filtered.length === 0) return '';
 
@@ -111,7 +111,7 @@ function buildPageHtml(items: TextItemLike[], _pageIndex: ber, _pageHeight: ber)
     return x.transform[4] - y.transform[4];
   });
 
-  type Line = { y: ber; parts: TextItemLike[] };
+  type Line = { y: number; parts: TextItemLike[] };
   const lines: Line[] = [];
   for (const it of sorted) {
     const y = it.transform[5];
@@ -174,16 +174,16 @@ ${body}
 export default function PdfToHtmlClient() {
   const [files, setFiles] = useState<File[]>([]);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [progress, setProgress] = useState<ber>(0);
+  const [progress, setProgress] = useState<number>(0);
   const [progressLabel, setProgressLabel] = useState<string>('');
   const [htmlBlobUrl, setHtmlBlobUrl] = useState<string | null>(null);
-  const [htmlSize, setHtmlSize] = useState<ber>(0);
+  const [htmlSize, setHtmlSize] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<ber>(0);
-  const [pageCount, setPageCount] = useState<ber | null>(null);
-  const [rotations, setRotations] = useState<Record<ber, ber>>({});
+  const [previewRotation, setPreviewRotation] = useState<number>(0);
+  const [pageCount, setPageCount] = useState<number | null>(null);
+  const [rotations, setRotations] = useState<Record<number, number>>({});
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const htmlBlobUrlRef = useRef<string | null>(null);
@@ -215,6 +215,7 @@ export default function PdfToHtmlClient() {
     setProgressLabel('');
     setPreviewRotation(0);
     setPageCount(null);
+    setRotations({});
     if (htmlBlobUrlRef.current && htmlBlobUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(htmlBlobUrlRef.current);
       htmlBlobUrlRef.current = null;
@@ -245,7 +246,7 @@ export default function PdfToHtmlClient() {
             const buf = await f.arrayBuffer();
             const doc = await pdfjs.getDocument({ data: buf }).promise;
             if (cancelled) return;
-            if (i === 0) setPageCount(doc.Pages);
+            if (i === 0) setPageCount(doc.numPages);
             const page = await doc.getPage(1);
             const ctx = canvas.getContext('2d');
             if (!ctx || cancelled) continue;
@@ -342,10 +343,10 @@ export default function PdfToHtmlClient() {
         const buf = await f.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;
-        const Pages = pdf.Pages;
+        const numPages = pdf.numPages;
         const sections: string[] = [];
-        for (let i = 1; i <= Pages; i += 1) {
-          setProgressLabel(`Reading page ${i} of ${Pages} in ${f.name}...`);
+        for (let i = 1; i <= numPages; i += 1) {
+          setProgressLabel(`Reading page ${i} of ${numPages} in ${f.name}...`);
           const page = await pdf.getPage(i);
           const viewport = page.getViewport({ scale: 1 });
           const textContent = await page.getTextContent();
@@ -353,7 +354,7 @@ export default function PdfToHtmlClient() {
           const sectionHtml = buildPageHtml(items, i, viewport.height);
           sections.push(sectionHtml);
           try { await page.cleanup(); } catch { /* ignore */ }
-          setProgress(Math.round((((fi + i / Pages) / total) * 90)));
+          setProgress(Math.round((((fi + i / numPages) / total) * 90)));
         }
         try { await pdf.cleanup(); } catch { /* ignore */ }
         const fullHtml = buildFullHtml(baseName, sections);
@@ -413,10 +414,11 @@ export default function PdfToHtmlClient() {
     setIsProcessing(false);
     setPreviewRotation(0);
     setPageCount(null);
+    setRotations({});
   }, []);
 
   // ─── Remove a single file from the bulk list ───
-  const removeFile = useCallback((idx: ber) => {
+  const removeFile = useCallback((idx: number) => {
     setFiles((prev) => prev.filter((_, i) => i !== idx));
   }, []);
 
@@ -486,15 +488,15 @@ export default function PdfToHtmlClient() {
                       <div className="grid grid-cols-3 gap-2 sm:gap-3">
                         <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
                           <div className="text-[10px] text-muted-foreground mb-0.5">PDFs</div>
-                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-s">{files.length}</div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{files.length}</div>
                         </div>
                         <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
                           <div className="text-[10px] text-muted-foreground mb-0.5">Input size</div>
-                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-s">{formatBytes(originalSize)}</div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
                         </div>
                         <div className="text-center p-2 sm:p-3 rounded-lg bg-primary/10 border border-primary/40">
                           <div className="text-[10px] text-primary mb-0.5">Output</div>
-                          <div className="text-xs sm:text-sm font-bold text-primary tabular-s">{formatBytes(htmlSize)}</div>
+                          <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{formatBytes(htmlSize)}</div>
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
@@ -558,6 +560,97 @@ export default function PdfToHtmlClient() {
                     title="PDF to HTML"
                     icon={<Code2 className="h-5 w-5" />}
                     headerBadge={
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    leftPane={
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                        {files.length === 1 ? (
+                          /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
+                          <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
+                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
+                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
+                                <canvas
+                                  ref={previewCanvasRef}
+                                  data-file-idx={0}
+                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                />
+                                {pageCount != null && pageCount > 0 ? (
+                                  <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
+                                    {pageCount}
+                                  </span>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() => removeFile(0)}
+                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                                  aria-label={`Remove ${originalFile.name}`}
+                                >
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                </button>
+                              </div>
+                              <div className="px-4 py-2.5 text-center">
+                                <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
+                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                                  {formatBytes(originalSize)}
+                                  {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                                aria-label="Rotate preview"
+                              >
+                                <RotateCw className="h-3.5 w-3.5" /> Rotate
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                              >
+                                <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          /* ── BULK: grid of equal cards — each card has its OWN canvas + per-card rotate ── */
+                          <div className="flex flex-col min-h-0">
+                            {/* Grid of equal file cards — with number badge (matches compressor) */}
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                              {files.map((f, idx) => (
+                                <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
+                                  {/* Thumbnail — real PDF page render for EVERY card */}
+                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                    <canvas
+                                      data-file-idx={idx}
+                                      className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                      style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[idx] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
+                                    />
+                                    {/* Number badge (top-left) — same as compressor */}
+                                    <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
+                                      {idx + 1}
+                                    </span>
+                                    {/* Hover controls: per-card rotate + remove (top-right) */}
+                                    <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                                      <button
+                                        type="button"
+                                        onClick={() => setRotations((prev) => ({ ...prev, [idx]: ((prev[idx] ?? 0) + 90) % 360 }))}
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
+                                        aria-label={`Rotate ${f.name}`}
+                                      >
+                                        <RotateCw className="h-3 w-3" />
+                                      </button>
                                       <button
                                         type="button"
                                         onClick={() => removeFile(idx)}

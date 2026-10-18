@@ -59,7 +59,7 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. The tool shows the page count. Your file stays on your device.' },
-  { icon: Settings2, title: '2. Type the Pages You Want', desc: 'Enter page bers or ranges in the box. Example: "1, 3, 5-7" gives you pages 1, 3, 5, 6, and 7. Out-of-range pages are skipped.' },
+  { icon: Settings2, title: '2. Type the Pages You Want', desc: 'Enter page numbers or ranges in the box. Example: "1, 3, 5-7" gives you pages 1, 3, 5, 6, and 7. Out-of-range pages are skipped.' },
   { icon: FileDown, title: '3. Download the New PDF', desc: 'Click "Extract Pages". The tool builds a new PDF with only the pages you picked. Click Download and the new PDF saves to your device.' },
 ];
 
@@ -68,14 +68,14 @@ const FAQ_ITEMS = [
   { q: 'How does the PDF page extractor work?', a: 'The tool loads your PDF inside your browser using the pdf-lib JavaScript library. It reads your page list (like "1, 3, 5-7"), turns it into page indices, copies only those pages from the source PDF into a new PDF using copyPages(), and saves the result. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All page extraction happens inside your browser using pdf-lib. There is no upload, no server copy, no tracking. 100% private.' },
   { q: 'How is this different from the PDF splitter?', a: 'The splitter takes one PDF and breaks it into many separate PDF files. This extractor takes one PDF and pulls out only the pages you pick into ONE new PDF. Use the splitter to break a big PDF into smaller files. Use the extractor to keep only the pages you need in a single file.' },
-  { q: 'What page range syntax can I type?', a: 'Use commas to separate single pages and dashes for ranges. Example: "1, 3, 5-7" means page 1, page 3, and pages 5, 6, 7. Page bers start at 1. Whitespace is ignored. Out-of-range pages (like page 99 in a 10-page PDF) are skipped silently.' },
+  { q: 'What page range syntax can I type?', a: 'Use commas to separate single pages and dashes for ranges. Example: "1, 3, 5-7" means page 1, page 3, and pages 5, 6, 7. Page numbers start at 1. Whitespace is ignored. Out-of-range pages (like page 99 in a 10-page PDF) are skipped silently.' },
   { q: 'Do the extracted pages keep their original layout?', a: 'Yes. The tool uses pdf-lib copyPages() which copies page objects as-is. Text, fonts, images, links, and layout all carry over to the new PDF exactly as they were in the source. No re-rendering, no quality loss.' },
   { q: 'Can I extract pages in a different order?', a: 'Yes. The new PDF has the pages in the order you type them. For example, "3, 1, 5" produces a PDF with page 3 first, then page 1, then page 5. This is a fast way to reorder pages too. For full reordering with drag-and-drop, use our PDF Page Reorder tool.' },
   { q: 'Can I extract pages from a password-protected PDF?', a: 'No. The tool cannot open or read password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then extract pages from that copy here.' },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-function formatBytes(bytes: ber): string {
+function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '—';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -83,10 +83,10 @@ function formatBytes(bytes: ber): string {
 }
 
 // Parse "1, 3, 5-7" → ordered array [1, 3, 5, 6, 7]. Pages outside [1, total] are skipped.
-function parsePageRangeOrdered(input: string, total: ber): ber[] {
-  const result: ber[] = [];
+function parsePageRangeOrdered(input: string, total: number): number[] {
+  const result: number[] = [];
   if (!input.trim()) return result;
-  const seen = new Set<ber>();
+  const seen = new Set<number>();
   const parts = input.split(',');
   for (const part of parts) {
     const trimmed = part.trim();
@@ -124,15 +124,15 @@ export default function PdfExtractPagesClient() {
   const [pageRange, setPageRange] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
-  const [progress, setProgress] = useState<ber>(0);
+  const [progress, setProgress] = useState<number>(0);
   const [resultBlobUrl, setResultBlobUrl] = useState<string | null>(null);
-  const [resultSize, setResultSize] = useState<ber>(0);
-  const [resultPageCount, setResultPageCount] = useState<ber>(0);
+  const [resultSize, setResultSize] = useState<number>(0);
+  const [resultPageCount, setResultPageCount] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<ber>(0);
-  const [pageCount, setPageCount] = useState<ber | null>(null);
-  const [rotations, setRotations] = useState<Record<ber, ber>>({});
+  const [previewRotation, setPreviewRotation] = useState<number>(0);
+  const [pageCount, setPageCount] = useState<number | null>(null);
+  const [rotations, setRotations] = useState<Record<number, number>>({});
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
@@ -164,6 +164,7 @@ export default function PdfExtractPagesClient() {
     setProgress(0);
     setPreviewRotation(0);
     setPageCount(null);
+    setRotations({});
     setPageRange('');
     setIsReading(false);
     if (resultBlobUrlRef.current?.startsWith('blob:')) {
@@ -307,7 +308,7 @@ export default function PdfExtractPagesClient() {
     if (!originalFile || !pageCount) return;
     const ordered = parsePageRangeOrdered(pageRange, pageCount);
     if (ordered.length === 0) {
-      setError('Type the page bers you want to extract. Example: 1, 3, 5-7');
+      setError('Type the page numbers you want to extract. Example: 1, 3, 5-7');
       return;
     }
     setError(null);
@@ -375,10 +376,11 @@ export default function PdfExtractPagesClient() {
     setIsReading(false);
     setPageCount(null);
     setPreviewRotation(0);
+    setRotations({});
   }, []);
 
   // ─── Remove a single file from the bulk list ───
-  const removeFile = useCallback((idx: ber) => {
+  const removeFile = useCallback((idx: number) => {
     setFiles((prev) => prev.filter((_, i) => i !== idx));
   }, []);
 
@@ -505,6 +507,93 @@ export default function PdfExtractPagesClient() {
                     title="Extract Pages"
                     icon={<Scissors className="h-5 w-5" />}
                     headerBadge={
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    leftPane={
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                        {files.length === 1 ? (
+                          /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
+                          <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
+                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
+                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
+                                <canvas
+                                  ref={previewCanvasRef}
+                                  data-file-idx={0}
+                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                />
+                                {pageCount != null && pageCount > 0 ? (
+                                  <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
+                                    {pageCount}
+                                  </span>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  onClick={() => removeFile(0)}
+                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                                  aria-label={`Remove ${originalFile.name}`}
+                                >
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                </button>
+                              </div>
+                              <div className="px-4 py-2.5 text-center">
+                                <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
+                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                                  {formatBytes(originalSize)}
+                                  {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                                aria-label="Rotate preview"
+                              >
+                                <RotateCw className="h-3.5 w-3.5" /> Rotate
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                              >
+                                <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          /* ── BULK: grid of equal cards — each card has its OWN canvas + per-card rotate ── */
+                          <div className="flex flex-col min-h-0">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                              {files.map((f, idx) => (
+                                <div key={idx} className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col">
+                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                    <canvas
+                                      data-file-idx={idx}
+                                      className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
+                                      style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[idx] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
+                                    />
+                                    <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
+                                      {idx + 1}
+                                    </span>
+                                    <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                                      <button
+                                        type="button"
+                                        onClick={() => setRotations((prev) => ({ ...prev, [idx]: ((prev[idx] ?? 0) + 90) % 360 }))}
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
+                                        aria-label={`Rotate ${f.name}`}
+                                      >
+                                        <RotateCw className="h-3 w-3" />
+                                      </button>
                                       <button
                                         type="button"
                                         onClick={() => removeFile(idx)}
@@ -556,18 +645,18 @@ export default function PdfExtractPagesClient() {
                             value={pageRange}
                             onChange={(e) => onRangeChange(e.target.value)}
                             placeholder={pageCount ? `e.g. 1, 3, 5-${Math.min(7, pageCount)}` : 'e.g. 1, 3, 5-7'}
-                            className="text-sm h-10 tabular-s"
+                            className="text-sm h-10 tabular-nums"
                             autoComplete="off"
                             spellCheck={false}
                           />
                           <p className="mt-2 text-[11px] text-muted-foreground leading-snug">
-                            Use commas for single pages and hyphens for ranges. Page bers start at 1. Whitespace is ignored. Out-of-range pages are skipped.
+                            Use commas for single pages and hyphens for ranges. Page numbers start at 1. Whitespace is ignored. Out-of-range pages are skipped.
                           </p>
                           {pageRange.trim() && (
                             <div className="mt-3 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2">
                               <div className="flex items-center gap-1.5">
                                 <FileDown className="h-3.5 w-3.5 text-primary" />
-                                <span className="text-xs font-semibold text-primary tabular-s">
+                                <span className="text-xs font-semibold text-primary tabular-nums">
                                   {selectedCount} page{selectedCount === 1 ? '' : 's'} will be in the new PDF
                                 </span>
                               </div>
@@ -732,7 +821,7 @@ export default function PdfExtractPagesClient() {
 
                 <h3>What Is a PDF Extract Pages Tool?</h3>
                 <p>
-                  A <strong>PDF Extract Pages tool</strong> lets you type a list of page bers
+                  A <strong>PDF Extract Pages tool</strong> lets you type a list of page numbers
                   and ranges, and the tool builds a new PDF that contains only those pages from
                   your source file. You type something like "1, 3, 5-7" and the output is a new
                   PDF with pages 1, 3, 5, 6, and 7 in that order. Pages you did not list are
@@ -740,7 +829,7 @@ export default function PdfExtractPagesClient() {
                 </p>
                 <p>
                   Think of it as picking specific cards from a deck. You see the full deck, call
-                  out the cards you want by ber, and the tool hands you a smaller deck with
+                  out the cards you want by number, and the tool hands you a smaller deck with
                   only those cards, in the order you called them. The original deck stays
                   untouched on the table.
                 </p>
@@ -811,7 +900,7 @@ export default function PdfExtractPagesClient() {
                     shows the total page count. Your file stays on your device.
                   </li>
                   <li>
-                    <strong>Type the pages you want.</strong> Enter page bers or ranges in
+                    <strong>Type the pages you want.</strong> Enter page numbers or ranges in
                     the box. For example, "1, 3, 5-7" gives you pages 1, 3, 5, 6, and 7. Use
                     commas to separate single pages and dashes for ranges. Whitespace is
                     ignored.
@@ -893,7 +982,7 @@ export default function PdfExtractPagesClient() {
                   <div>
                     <dt><strong>Page Range</strong></dt>
                     <dd>A span of pages written as start-end, like 5-10. The tool expands
-                    ranges into individual page bers (5, 6, 7, 8, 9, 10) before it copies
+                    ranges into individual page numbers (5, 6, 7, 8, 9, 10) before it copies
                     the pages.</dd>
                   </div>
                   <div>
@@ -916,7 +1005,7 @@ export default function PdfExtractPagesClient() {
                   </div>
                   <div>
                     <dt><strong>Out-of-Range</strong></dt>
-                    <dd>A page ber that does not exist in the source PDF. For example, page
+                    <dd>A page number that does not exist in the source PDF. For example, page
                     99 in a 10-page PDF. The tool skips out-of-range pages silently so your
                     extraction does not fail on a typo.</dd>
                   </div>
@@ -932,7 +1021,7 @@ export default function PdfExtractPagesClient() {
                   </li>
                   <li>
                     <strong>Check the page count first.</strong> Look at the total page count
-                    the tool shows after upload. Make sure the page bers you type fall inside
+                    the tool shows after upload. Make sure the page numbers you type fall inside
                     that count. Out-of-range pages are skipped silently.
                   </li>
                   <li>
@@ -971,7 +1060,7 @@ export default function PdfExtractPagesClient() {
                     button and download before you close the tab.
                   </li>
                   <li>
-                    <strong>Typing page bers out of order.</strong> If you type "5, 1, 3" the
+                    <strong>Typing page numbers out of order.</strong> If you type "5, 1, 3" the
                     new PDF will be in that order — page 5, then page 1, then page 3. If you
                     want document order, type "1, 3, 5" instead.
                   </li>
@@ -1002,7 +1091,7 @@ export default function PdfExtractPagesClient() {
                 <p>
                   You now know what a PDF Extract Pages tool is, how it works, who uses it, and
                   what mistakes to avoid. The next step is to try it yourself. Open the tool
-                  above, upload your PDF, type the page bers or ranges you want (like "1, 3,
+                  above, upload your PDF, type the page numbers or ranges you want (like "1, 3,
                   5-7"), and click Extract Pages. In a few seconds you will have a new PDF with
                   only the pages you picked, in the order you typed. It is free, private, and
                   runs fully inside your browser.

@@ -78,7 +78,7 @@ const FAQ_ITEMS = [
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-function formatBytes(bytes: ber): string {
+function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '—';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -89,17 +89,17 @@ interface ImageItem {
   id: string;
   file: File;
   url: string;
-  width: ber;
-  height: ber;
+  width: number;
+  height: number;
 }
 
 // Page sizes in PDF points (1 pt = 1/72 inch)
-const PAGE_SIZES: Record<'a4' | 'letter', { w: ber; h: ber }> = {
+const PAGE_SIZES: Record<'a4' | 'letter', { w: number; h: number }> = {
   a4: { w: 595.28, h: 841.89 },
   letter: { w: 612, h: 792 },
 };
 
-const MARGIN_PTS: Record<'none' | 'small' | 'big', ber> = {
+const MARGIN_PTS: Record<'none' | 'small' | 'big', number> = {
   none: 0,
   small: 18, // ~0.25 inch
   big: 36,   // ~0.5 inch
@@ -112,15 +112,15 @@ export default function JpgToPdfClient() {
   const [orientation, setOrientation] = useState<'auto' | 'portrait' | 'landscape'>('auto');
   const [margin, setMargin] = useState<'none' | 'small' | 'big'>('none');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [progress, setProgress] = useState<ber>(0);
+  const [progress, setProgress] = useState<number>(0);
   const [progressLabel, setProgressLabel] = useState<string>('');
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
-  const [pdfSize, setPdfSize] = useState<ber>(0);
+  const [pdfSize, setPdfSize] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<ber>(0);
-  const [rotations, setRotations] = useState<Record<string, ber>>({});
+  const [previewRotation, setPreviewRotation] = useState<number>(0);
+  const [rotations, setRotations] = useState<Record<string, number>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pdfBlobUrlRef = useRef<string | null>(null);
   const itemUrlsRef = useRef<string[]>([]);
@@ -149,6 +149,7 @@ export default function JpgToPdfClient() {
     setProgress(0);
     setProgressLabel('');
     setPreviewRotation(0);
+    setRotations({});
     if (pdfBlobUrlRef.current?.startsWith('blob:')) {
       URL.revokeObjectURL(pdfBlobUrlRef.current);
       pdfBlobUrlRef.current = null;
@@ -161,7 +162,7 @@ export default function JpgToPdfClient() {
       if (!isImage) continue;
       const url = URL.createObjectURL(file);
       try {
-        const dims = await new Promise<{ w: ber; h: ber }>((resolve, reject) => {
+        const dims = await new Promise<{ w: number; h: number }>((resolve, reject) => {
           const img = new Image();
           img.onload = () => resolve({ w: img.naturalWidth || 1, h: img.naturalHeight || 1 });
           img.onerror = () => reject(new Error(`Could not read ${file.name}`));
@@ -267,7 +268,7 @@ export default function JpgToPdfClient() {
         const item = imageItems[i];
         setProgressLabel(`Embedding image ${i + 1} of ${total}...`);
         const bytes = await item.file.arrayBuffer();
-        let img: { width: ber; height: ber };
+        let img: { width: number; height: number };
         const isJpg = item.file.type === 'image/jpeg' || /\.jpe?g$/i.test(item.file.name);
         const isPngFile = item.file.type === 'image/png' || /\.png$/i.test(item.file.name);
         if (isJpg) {
@@ -294,8 +295,8 @@ export default function JpgToPdfClient() {
           img = await pdfDoc.embedPng(pngBytes);
         }
         // Decide page size
-        let pageW: ber;
-        let pageH: ber;
+        let pageW: number;
+        let pageH: number;
         if (pageSize === 'fit') {
           pageW = img.width + marginPt * 2;
           pageH = img.height + marginPt * 2;
@@ -368,6 +369,7 @@ export default function JpgToPdfClient() {
     setHasResult(false);
     setIsProcessing(false);
     setPreviewRotation(0);
+    setRotations({});
   }, []);
 
   return (
@@ -438,15 +440,15 @@ export default function JpgToPdfClient() {
                       <div className="grid grid-cols-3 gap-2 sm:gap-3">
                         <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
                           <div className="text-[10px] text-muted-foreground mb-0.5">Images</div>
-                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-s">{imageItems.length}</div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{imageItems.length}</div>
                         </div>
                         <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
                           <div className="text-[10px] text-muted-foreground mb-0.5">Input size</div>
-                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-s">{formatBytes(originalSize)}</div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{formatBytes(originalSize)}</div>
                         </div>
                         <div className="text-center p-2 sm:p-3 rounded-lg bg-primary/10 border border-primary/40">
                           <div className="text-[10px] text-primary mb-0.5">PDF size</div>
-                          <div className="text-xs sm:text-sm font-bold text-primary tabular-s">{formatBytes(pdfSize)}</div>
+                          <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{formatBytes(pdfSize)}</div>
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
@@ -510,6 +512,105 @@ export default function JpgToPdfClient() {
                     title="JPG to PDF"
                     icon={<FileImage className="h-5 w-5" />}
                     headerBadge={
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                      >
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+                        Back
+                      </button>
+                    }
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    leftPane={
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                        {imageItems.length === 1 ? (
+                          /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
+                          <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
+                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
+                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
+                                <img
+                                  src={imageItems[0].url}
+                                  alt={imageItems[0].file.name}
+                                  className="bg-white shadow-sm border border-slate-200 dark:border-slate-600 object-contain"
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                  draggable={false}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => removeItem(imageItems[0].id)}
+                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                                  aria-label={`Remove ${imageItems[0].file.name}`}
+                                >
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                </button>
+                              </div>
+                              <div className="px-4 py-2.5 text-center">
+                                <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={imageItems[0].file.name}>{imageItems[0].file.name}</p>
+                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                                  {formatBytes(imageItems[0].file.size)} · {imageItems[0].width} × {imageItems[0].height}px
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                                aria-label="Rotate preview"
+                              >
+                                <RotateCw className="h-3.5 w-3.5" /> Rotate
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                              >
+                                <UploadCloud className="h-3.5 w-3.5" /> Add more images
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          /* ── BULK: grid of equal cards — each card has its OWN image + per-card rotate ── */
+                          <div className="flex flex-col min-h-0">
+                            {/* Grid of equal image cards — with number badge (matches compressor) */}
+                            <Reorder.Group
+                              axis="y"
+                              values={imageItems}
+                              onReorder={setImageItems}
+                              as="div"
+                              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2"
+                            >
+                              {imageItems.map((item, idx) => (
+                                <Reorder.Item
+                                  key={item.id}
+                                  value={item}
+                                  as="div"
+                                  className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col cursor-grab active:cursor-grabbing"
+                                >
+                                  {/* Thumbnail — real image render for EVERY card */}
+                                  <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                    <img
+                                      src={item.url}
+                                      alt={item.file.name}
+                                      className="bg-white shadow-sm border border-slate-200 dark:border-slate-600 object-contain"
+                                      style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[item.id] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
+                                      draggable={false}
+                                    />
+                                    {/* Number badge (top-left) — same as compressor */}
+                                    <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
+                                      {idx + 1}
+                                    </span>
+                                    {/* Hover controls: per-card rotate + remove (top-right) */}
+                                    <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); setRotations((prev) => ({ ...prev, [item.id]: ((prev[item.id] ?? 0) + 90) % 360 })); }}
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
+                                        aria-label={`Rotate ${item.file.name}`}
+                                      >
+                                        <RotateCw className="h-3 w-3" />
+                                      </button>
                                       <button
                                         type="button"
                                         onClick={(e) => { e.stopPropagation(); removeItem(item.id); }}
