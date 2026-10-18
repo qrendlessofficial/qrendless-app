@@ -622,32 +622,39 @@ export default function PdfMergerClient() {
                 </div>
               )}
 
-              {/* ── Mobile-only settings drawer controls (Merge PDF ONLY — desktop lg+ uses inline sidebar, untouched) ── */}
-              <div
-                className="merger-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45 backdrop-blur-[2px]"
-                style={{ display: settingsOpen ? 'block' : 'none' }}
-                onClick={() => setSettingsOpen(false)}
-                aria-hidden="true"
-              />
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(false)}
-                className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 dark:bg-slate-800/95 text-slate-700 dark:text-slate-200 shadow-lg border border-slate-200 dark:border-slate-700"
-                style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
-                aria-label="Close settings panel"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-                aria-expanded={settingsOpen}
-                aria-label="Open settings panel"
-                className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-xl active:scale-95 transition-transform"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
-                Settings
-              </button>
+              {/* ── Mobile-only settings drawer controls (Merge PDF ONLY — desktop lg+ uses inline sidebar, untouched) ──
+                  GATED: only rendered while the split-view workspace exists (files uploaded, no result yet).
+                  Before this gate the floating pill appeared on the landing + result states where tapping it
+                  dimmed the screen with NO sidebar (aside doesn't exist there) = "settings doesn't open" bug. */}
+              {items.length > 0 && !hasResult && (
+                <>
+                  <div
+                    className="merger-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45 backdrop-blur-[2px]"
+                    style={{ display: settingsOpen ? 'block' : 'none' }}
+                    onClick={() => setSettingsOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen(false)}
+                    className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 dark:bg-slate-800/95 text-slate-700 dark:text-slate-200 shadow-lg border border-slate-200 dark:border-slate-700"
+                    style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
+                    aria-label="Close settings panel"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen(true)}
+                    aria-expanded={settingsOpen}
+                    aria-label="Open settings panel"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-xl active:scale-95 transition-transform"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
+                    Settings
+                  </button>
+                </>
+              )}
 
               {/* Result card */}
               {hasResult && (
