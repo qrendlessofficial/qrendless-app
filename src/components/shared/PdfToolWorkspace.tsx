@@ -35,9 +35,9 @@
  *   />
  */
 
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Info, Loader2, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Info, Loader2, ArrowRight, ArrowLeft, Settings2, X } from 'lucide-react';
 
 export interface PdfToolWorkspaceProps {
   /** Tool title shown in the sidebar header (e.g. "Compress PDF") */
@@ -95,6 +95,7 @@ export function PdfToolWorkspace({
   onBack,
   backLabel = 'Back to upload',
 }: PdfToolWorkspaceProps) {
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
   return (
     <div
       className={
@@ -106,6 +107,62 @@ export function PdfToolWorkspace({
         (className ?? '')
       }
     >
+      {/* Mobile settings drawer CSS (lg:hidden only) */}
+      <style>{`
+        @keyframes pdfDrawerSlideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        @keyframes pdfDrawerFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @media (max-width: 1023px) {
+          .pdf-mobile-drawer-aside {
+            position: fixed !important;
+            top: 57px !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            left: auto !important;
+            width: 85% !important;
+            max-width: 320px !important;
+            z-index: 200 !important;
+            transform: translateX(100%) !important;
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1) !important;
+            will-change: transform !important;
+            border-top: 0 !important;
+            border-left: 1px solid var(--border) !important;
+            box-shadow: -8px 0 30px rgba(0,0,0,0.15) !important;
+          }
+          .pdf-mobile-drawer-open .pdf-mobile-drawer-aside {
+            transform: translateX(0) !important;
+          }
+          .pdf-mobile-drawer-backdrop {
+            position: fixed !important;
+            top: 57px !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            background: rgba(0,0,0,0.5) !important;
+            backdrop-filter: blur(2px) !important;
+            z-index: 199 !important;
+            display: none !important;
+            animation: pdfDrawerFadeIn 0.2s ease-out !important;
+          }
+          .pdf-mobile-drawer-open .pdf-mobile-drawer-backdrop {
+            display: block !important;
+          }
+          .pdf-mobile-settings-btn {
+            display: flex !important;
+          }
+        }
+        @media (min-width: 1024px) {
+          .pdf-mobile-settings-btn { display: none !important; }
+          .pdf-mobile-drawer-backdrop { display: none !important; }
+        }
+      `}</style>
+
+      {/* Mobile settings drawer backdrop */}
+      <div
+        className="pdf-mobile-drawer-backdrop lg:hidden"
+        onClick={() => setMobileSettingsOpen(false)}
+        aria-hidden="true"
+      />
+
       {/* ─── LEFT: file cards / thumbnails / preview ─── */}
       <div className="relative p-4 sm:p-6 lg:p-8 min-h-[280px] sm:min-h-[360px] flex flex-col">
         {/* Back button — top-left text link (ilovepdf pattern) */}
@@ -120,10 +177,32 @@ export function PdfToolWorkspace({
           </button>
         ) : null}
         <div className="flex-1 flex flex-col justify-center">{leftPane}</div>
+
+        {/* Mobile settings toggle button — floating, bottom-right, lg:hidden */}
+        <button
+          type="button"
+          onClick={() => setMobileSettingsOpen(true)}
+          className="pdf-mobile-settings-btn items-center gap-1.5 fixed bottom-4 right-4 z-[190] px-4 py-2.5 rounded-full bg-primary text-primary-foreground shadow-lg shadow-black/20 text-xs font-bold active:scale-95 transition-transform"
+          aria-label="Open settings panel"
+        >
+          <Settings2 className="h-4 w-4" /> Settings
+        </button>
       </div>
 
-      {/* ─── RIGHT: options sidebar + sticky action ─── */}
-      <aside className="relative flex flex-col bg-background dark:bg-card border-t lg:border-t-0 lg:border-l border-border">
+      {/* ─── RIGHT: options sidebar + sticky action — mobile: slide-in drawer ─── */}
+      <aside
+        className={`relative flex flex-col bg-background dark:bg-card border-t lg:border-t-0 lg:border-l lg:static lg:translate-x-0 lg:rounded-none rounded-l-2xl border-border pdf-mobile-drawer-aside ${mobileSettingsOpen ? 'pdf-mobile-drawer-open' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Mobile close button — lg:hidden */}
+        <button
+          type="button"
+          onClick={() => setMobileSettingsOpen(false)}
+          className="lg:hidden absolute top-3 right-3 z-20 p-2 rounded-lg hover:bg-muted text-muted-foreground transition-colors"
+          aria-label="Close settings panel"
+        >
+          <X className="h-5 w-5" />
+        </button>
         <div className="flex-1 p-5 sm:p-6 lg:p-7 flex flex-col overflow-y-auto">
           {/* Header: title only (no icon — ilovepdf pattern) + optional badge */}
           <div className="flex items-center justify-between mb-5">
