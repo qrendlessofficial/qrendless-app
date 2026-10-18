@@ -100,6 +100,7 @@ interface PdfQueueItem {
 export default function PdfMergerClient() {
   const [items, setItems] = useState<PdfQueueItem[]>([]);
   const [rotations, setRotations] = useState<Record<number, number>>({}); // per-card rotation
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (Merge PDF tool only)
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
   const [mergedBytes, setMergedBytes] = useState<Uint8Array | null>(null);
@@ -350,6 +351,11 @@ export default function PdfMergerClient() {
     }, 1500);
   }, [mergedBytes]);
 
+  // Auto-close the mobile settings drawer whenever the workspace leaves the files state
+  useEffect(() => {
+    if (items.length === 0 || hasResult) setSettingsOpen(false);
+  }, [items.length, hasResult]);
+
   // ─── Reset ───
   const handleReset = useCallback(() => {
     if (mergedUrlRef.current && mergedUrlRef.current.startsWith('blob:')) {
@@ -424,7 +430,7 @@ export default function PdfMergerClient() {
                 /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
                 <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
                   <PdfToolNavRail activeHref="/pdf-merger/" />
-                  <div className="flex-1 min-w-0 compressor-workspace">
+                  <div className={'flex-1 min-w-0 compressor-workspace merger-mobile-drawer' + (settingsOpen ? ' drawer-open' : '')}>
                     <style>{`
                       .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
                       .compressor-workspace { overflow: hidden !important; }
@@ -441,6 +447,31 @@ export default function PdfMergerClient() {
                       .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
                       *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
                       .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+                      /* ── Mobile-only settings drawer (Merge PDF tool ONLY — desktop lg+ completely untouched) ── */
+                      @media (max-width: 1023px) {
+                        .merger-mobile-drawer aside {
+                          position: fixed !important;
+                          top: 57px !important;
+                          right: 0 !important;
+                          left: auto !important;
+                          bottom: auto !important;
+                          width: min(85vw, 360px) !important;
+                          height: calc(100dvh - 57px) !important;
+                          max-height: calc(100dvh - 57px) !important;
+                          border-top: 0 !important;
+                          border-left: 1px solid rgba(0, 0, 0, 0.12) !important;
+                          z-index: 190 !important;
+                          transform: translateX(105%) !important;
+                          transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
+                          will-change: transform !important;
+                          box-shadow: -10px 0 34px rgba(0, 0, 0, 0.28) !important;
+                        }
+                        .merger-mobile-drawer.drawer-open aside { transform: translateX(0) !important; }
+                        .merger-mobile-drawer.drawer-open .merger-drawer-back { visibility: hidden !important; }
+                        .merger-mobile-drawer aside > div:first-child { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+                        .merger-drawer-backdrop { animation: mergerBackdropIn 0.25s ease both; }
+                      }
+                      @keyframes mergerBackdropIn { from { opacity: 0; } to { opacity: 1; } }
                     `}</style>
                     <PdfToolWorkspace
                       title="Merge PDF"
@@ -457,7 +488,7 @@ export default function PdfMergerClient() {
                         <button
                           type="button"
                           onClick={handleReset}
-                          className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                          className="merger-drawer-back group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
                         >
                           <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
                           Back
@@ -590,6 +621,33 @@ export default function PdfMergerClient() {
                   </div>
                 </div>
               )}
+
+              {/* ── Mobile-only settings drawer controls (Merge PDF ONLY — desktop lg+ uses inline sidebar, untouched) ── */}
+              <div
+                className="merger-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45 backdrop-blur-[2px]"
+                style={{ display: settingsOpen ? 'block' : 'none' }}
+                onClick={() => setSettingsOpen(false)}
+                aria-hidden="true"
+              />
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(false)}
+                className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 dark:bg-slate-800/95 text-slate-700 dark:text-slate-200 shadow-lg border border-slate-200 dark:border-slate-700"
+                style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
+                aria-label="Close settings panel"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                aria-expanded={settingsOpen}
+                aria-label="Open settings panel"
+                className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-xl active:scale-95 transition-transform"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
+                Settings
+              </button>
 
               {/* Result card */}
               {hasResult && (
