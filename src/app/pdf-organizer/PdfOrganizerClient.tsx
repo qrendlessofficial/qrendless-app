@@ -108,6 +108,25 @@ export default function PdfOrganizerClient() {
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
+  // Instant drawer response: flip the drawer DOM synchronously in the tap frame.
+  // React's async commit (measured ~40ms desktop dev; 100-300ms on phones) must
+  // never delay the first animation frame. State stays the source of truth — the
+  // re-render that follows writes the exact same values, so DOM and state agree.
+  const drawerWsRef = useRef<HTMLDivElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const openSettingsNow = () => {
+    if (drawerWsRef.current) drawerWsRef.current.classList.add('drawer-open');
+    if (backdropRef.current) backdropRef.current.style.display = 'block';
+    if (closeBtnRef.current) closeBtnRef.current.style.display = 'inline-flex';
+    setSettingsOpen(true);
+  };
+  const closeSettingsNow = () => {
+    if (drawerWsRef.current) drawerWsRef.current.classList.remove('drawer-open');
+    if (backdropRef.current) backdropRef.current.style.display = 'none';
+    if (closeBtnRef.current) closeBtnRef.current.style.display = 'none';
+    setSettingsOpen(false);
+  };
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
   const thumbUrlsRef = useRef<string[]>([]);
@@ -552,7 +571,7 @@ export default function PdfOrganizerClient() {
                   {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
                   <PdfToolNavRail activeHref="/pdf-organizer/" />
                   {/* WORKSPACE — existing split-view */}
-                  <div className={'flex-1 min-w-0 compressor-workspace pdf-mobile-drawer' + (settingsOpen ? ' drawer-open' : '')}>
+                  <div ref={drawerWsRef} className={'flex-1 min-w-0 compressor-workspace pdf-mobile-drawer' + (settingsOpen ? ' drawer-open' : '')}>
                   {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
                   <style>{`
                     .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
@@ -587,14 +606,14 @@ export default function PdfOrganizerClient() {
                         border-left: 1px solid rgba(0, 0, 0, 0.12) !important;
                         z-index: 190 !important;
                         transform: translateX(105%) !important;
-                        transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
+                        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
                         will-change: transform !important;
                         box-shadow: -10px 0 34px rgba(0, 0, 0, 0.28) !important;
                       }
                       .pdf-mobile-drawer.drawer-open aside { transform: translateX(0) !important; }
                       .pdf-mobile-drawer.drawer-open .pdf-drawer-back { visibility: hidden !important; }
                       .pdf-mobile-drawer aside > div:first-child { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
-                      .pdf-drawer-backdrop { animation: pdfBackdropIn 0.25s ease both; }
+                      .pdf-drawer-backdrop { animation: pdfBackdropIn 0.15s ease both; will-change: opacity; }
                     }
                     @keyframes pdfBackdropIn { from { opacity: 0; } to { opacity: 1; } }
                   `}</style>
@@ -840,14 +859,16 @@ export default function PdfOrganizerClient() {
               {originalFile && !resultBlobUrl && (
                 <>
                   <div
+                    ref={backdropRef}
                     className="pdf-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45"
                     style={{ display: settingsOpen ? 'block' : 'none' }}
-                    onClick={() => setSettingsOpen(false)}
+                    onClick={closeSettingsNow}
                     aria-hidden="true"
                   />
                   <button
+                    ref={closeBtnRef}
                     type="button"
-                    onClick={() => setSettingsOpen(false)}
+                    onClick={closeSettingsNow}
                     className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 dark:bg-slate-800/95 text-slate-700 dark:text-slate-200 shadow-lg border border-slate-200 dark:border-slate-700"
                     style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
                     aria-label="Close settings panel"
@@ -856,7 +877,7 @@ export default function PdfOrganizerClient() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setSettingsOpen(true)}
+                    onClick={openSettingsNow}
                     aria-expanded={settingsOpen}
                     aria-label="Open settings panel"
                     className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-xl active:scale-95 transition-transform"
