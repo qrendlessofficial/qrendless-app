@@ -108,11 +108,16 @@ export default function PdfPageReorderClient() {
   const [resultSize, setResultSize] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
   const thumbUrlsRef = useRef<string[]>([]);
 
   useEffect(() => { resultBlobUrlRef.current = resultBlobUrl; }, [resultBlobUrl]);
+  // Auto-close the mobile settings drawer whenever the workspace leaves the files state
+  useEffect(() => {
+    if (!pdfFile || resultBlobUrl) setSettingsOpen(false);
+  }, [pdfFile, resultBlobUrl]);
   useEffect(() => { thumbUrlsRef.current = thumbs.map((t) => t.url); }, [thumbs]);
   useEffect(() => {
     return () => {
@@ -424,7 +429,7 @@ export default function PdfPageReorderClient() {
                 /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
                 <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
                   <PdfToolNavRail activeHref="/pdf-page-reorder/" />
-                  <div className="flex-1 min-w-0 compressor-workspace">
+                  <div className={'flex-1 min-w-0 compressor-workspace pdf-mobile-drawer' + (settingsOpen ? ' drawer-open' : '')}>
                     {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
                     <style>{`
                       .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
@@ -444,6 +449,31 @@ export default function PdfPageReorderClient() {
                       *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
                       /* Left pane uses full page scroll (whole area scrolls, no bar) */
                       .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+                      /* ── Mobile-only settings drawer (Reorder Pages tool — desktop lg+ completely untouched) ── */
+                      @media (max-width: 1023px) {
+                        .pdf-mobile-drawer aside {
+                          position: fixed !important;
+                          top: 57px !important;
+                          right: 0 !important;
+                          left: auto !important;
+                          bottom: auto !important;
+                          width: min(85vw, 360px) !important;
+                          height: calc(100dvh - 57px) !important;
+                          max-height: calc(100dvh - 57px) !important;
+                          border-top: 0 !important;
+                          border-left: 1px solid rgba(0, 0, 0, 0.12) !important;
+                          z-index: 190 !important;
+                          transform: translateX(105%) !important;
+                          transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
+                          will-change: transform !important;
+                          box-shadow: -10px 0 34px rgba(0, 0, 0, 0.28) !important;
+                        }
+                        .pdf-mobile-drawer.drawer-open aside { transform: translateX(0) !important; }
+                        .pdf-mobile-drawer.drawer-open .pdf-drawer-back { visibility: hidden !important; }
+                        .pdf-mobile-drawer aside > div:first-child { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+                        .pdf-drawer-backdrop { animation: pdfBackdropIn 0.25s ease both; }
+                      }
+                      @keyframes pdfBackdropIn { from { opacity: 0; } to { opacity: 1; } }
                     `}</style>
                     {/* Persistent file input — always in DOM so post-upload "Add more" works without a separate dropzone ref */}
                     <input
@@ -469,7 +499,7 @@ export default function PdfPageReorderClient() {
                         <button
                           type="button"
                           onClick={handleReset}
-                          className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                          className="pdf-drawer-back group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
                         >
                           <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
                           Back
@@ -598,6 +628,38 @@ export default function PdfPageReorderClient() {
                   )}
                   </div>
                 </div>
+              )}
+
+              {/* ── Mobile-only settings drawer controls (Reorder Pages tool — desktop lg+ uses inline sidebar, untouched) ──
+                  GATED: only rendered while the split-view workspace exists (file uploaded, no result yet). */}
+              {pdfFile && !resultBlobUrl && (
+                <>
+                  <div
+                    className="pdf-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45 backdrop-blur-[2px]"
+                    style={{ display: settingsOpen ? 'block' : 'none' }}
+                    onClick={() => setSettingsOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen(false)}
+                    className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 dark:bg-slate-800/95 text-slate-700 dark:text-slate-200 shadow-lg border border-slate-200 dark:border-slate-700"
+                    style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
+                    aria-label="Close settings panel"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen(true)}
+                    aria-expanded={settingsOpen}
+                    aria-label="Open settings panel"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-xl active:scale-95 transition-transform"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
+                    Settings
+                  </button>
+                </>
               )}
           </div>
         </section>
