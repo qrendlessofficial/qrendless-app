@@ -191,7 +191,10 @@ export default function PdfOrganizerClient() {
           pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
         }
         const buf = await file.arrayBuffer();
-        const bytes = new Uint8Array(buf);
+        // pdf.js transfers/detaches the ArrayBuffer handed to getDocument() (v6, unconditional),
+        // so the app keeps a private copy — preview re-renders (rotate/reset) must never rely
+        // on the buffer pdf.js claimed.
+        const bytes = new Uint8Array(buf.slice(0));
         srcBytesRef.current = bytes;
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;
@@ -398,7 +401,7 @@ export default function PdfOrganizerClient() {
   // ─── Organize and download (rebuild PDF with pdf-lib) ───
   const handleOrganize = useCallback(async () => {
     const keptPages = pages.filter((p) => !p.deleted);
-    if (!srcBytesRef.current || keptPages.length === 0) {
+    if (!originalFile || keptPages.length === 0) {
       setError('No pages to keep. Undo a delete or pick another PDF.');
       return;
     }
@@ -413,7 +416,9 @@ export default function PdfOrganizerClient() {
       const { PDFDocument, degrees } = await import('pdf-lib');
       setProgressLabel('Reading source PDF...');
       setProgress(25);
-      const srcDoc = await PDFDocument.load(srcBytesRef.current, { ignoreEncryption: true });
+      // Re-read the file fresh at action time (same pattern as page-remover) — do NOT
+      // reuse preview bytes, which pdf.js may have transferred/detached to its worker.
+      const srcDoc = await PDFDocument.load(await originalFile.arrayBuffer(), { ignoreEncryption: true });
       setProgress(45);
       setProgressLabel('Building new PDF...');
       const newDoc = await PDFDocument.create();
@@ -448,7 +453,7 @@ export default function PdfOrganizerClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pages]);
+  }, [pages, originalFile]);
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
