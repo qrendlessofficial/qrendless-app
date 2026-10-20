@@ -707,7 +707,7 @@ export default function PdfRotatorClient() {
               {pdfFile && !resultBlobUrl && (
                 <>
                   <div
-                    className="pdf-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45 backdrop-blur-[2px]"
+                    className="pdf-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45"
                     style={{ display: settingsOpen ? 'block' : 'none' }}
                     onClick={() => setSettingsOpen(false)}
                     aria-hidden="true"
