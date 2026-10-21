@@ -43,7 +43,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 
 const FEATURE_CARDS = [
   { icon: Search, title: 'Find Every Match', desc: 'Type a word or phrase. The tool searches every page of the PDF and finds every match for your keyword. See the count before you redact.', color: 'from-primary-gradient-from to-primary-gradient-to' },
-  { icon: EyeOff, title: 'Truly Removes Text', desc: 'Click Find & Redact. Every page with a redaction is flattened — the text under the black box is physically removed from the file and cannot be copied or extracted.', color: 'from-primary to-primary' },
+  { icon: EyeOff, title: 'Truly Removes Text', desc: 'Click Find & Redact. Every page with a redaction is flattened — the text under the black box is physically removed from the file and cannot be copied or extracted. Title/Subject metadata that names the keyword is wiped too.', color: 'from-primary to-primary' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf.js finds the text, pdf-lib draws the boxes — all inside your browser. No uploads, no tracking, no copies.', color: 'from-amber-600 to-amber-500' },
   { icon: Settings2, title: 'Match Options', desc: 'Turn on case-sensitive to match exact case. Turn on whole-word to match only full words. Combine both for precise redaction.', color: 'from-teal-600 to-teal-500' },
 ];
@@ -67,7 +67,7 @@ const FAQ_ITEMS = [
   { q: 'Is the PDF redaction tool free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Redact one PDF or a hundred — same free price forever.' },
   { q: 'How does the PDF redaction tool work?', a: 'The tool works in two passes inside your browser. First, pdf.js reads the text of every page and finds every match for your keyword (with its exact position and size). Second, every page that contains a redaction is flattened: the page is rendered to a high-resolution image with the black boxes burned in, and the original page — including its text layer — is replaced by that image. Pages without redactions stay untouched. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All text search and redaction happens inside your browser using pdf.js and pdf-lib. There is no upload, no server copy of your file saved anywhere. 100% private.' },
-  { q: 'Does this tool really remove the text from the PDF?', a: 'Yes. This is true redaction, not a cover-up. Every page that contains a redaction is flattened: it is re-rendered as a high-resolution image with the black box burned in, and the original text objects of that page are deleted. The redacted text no longer exists anywhere in the file — it cannot be selected, copied, or extracted with Ctrl+A or any PDF tool. Pages without any redaction keep their original text layer.' },
+  { q: 'Does this tool really remove the text from the PDF?', a: 'Yes. This is true redaction, not a cover-up. Every page that contains a redaction is flattened: it is re-rendered as a high-resolution image with the black box burned in, and the original text objects of that page are deleted. The redacted text no longer exists anywhere in the file — it cannot be selected, copied, or extracted with Ctrl+A or any PDF tool. The file\u2019s metadata is scrubbed as well: if the Title, Author, Subject, Keywords, or XMP info names your keyword, those fields are wiped so nothing leaks through the properties panel. Pages without any redaction keep their original text layer.' },
   { q: 'Can I redact a scanned PDF?', a: 'No. Scanned PDFs are images, not text. This tool searches the text layer inside a real PDF. If the PDF is just photos of pages, there is no text layer to search and no matches will be found. Run an OCR tool first to add a text layer, then use this redaction tool.' },
   { q: 'What is the difference between case-sensitive and whole-word modes?', a: 'By default the tool is case-insensitive (so "john" finds "John" and "JOHN"). Turn on case-sensitive to match only the exact case you typed. Turn on whole-word to match only the full word (so "john" matches "John" but not "Johnson"). Both options can be combined.' },
   { q: 'Will the redaction boxes line up exactly with the text?', a: 'Usually yes. The tool reads the exact position and size of each text item from the PDF and draws a black rectangle that covers it. In rare cases (custom fonts, unusual text spacing) the box may be slightly too small or too large. The tool adds a small padding to make sure the text is fully covered. You can preview the result by opening the downloaded PDF.' },
@@ -450,7 +450,7 @@ export default function PdfRedactClient() {
       // Pages without redactions keep their original vector content. ──
       setProgressLabel('Flattening redacted pages...');
       setProgress(65);
-      const { PDFDocument } = await import('pdf-lib');
+      const { PDFDocument, PDFName, PDFDict, PDFRef, PDFRawStream } = await import('pdf-lib');
       setProgress(70);
       const srcBuf = await pdfFile.arrayBuffer();
       const doc = await PDFDocument.load(srcBuf, { ignoreEncryption: true });
@@ -527,6 +527,74 @@ export default function PdfRedactClient() {
       }
       try { await renderPdf.cleanup(); } catch { /* ignore */ }
 
+      // ── Step 3: Metadata scrub — a PDF's Title/Author/Subject/Keywords
+      // (Info dictionary) and its XMP metadata stream (catalog /Metadata) live
+      // OUTSIDE the page content, so the redacted keyword could survive there
+      // even after every page is flattened. Any field whose value names the
+      // keyword is wiped here. ──
+      setProgress(93);
+      setProgressLabel('Scrubbing document metadata...');
+      const kwLower = keyword.toLowerCase();
+      const scrubbedFields: string[] = [];
+      let scrubbedXmp = false;
+      try {
+        const infoRef = doc.context.trailerInfo.Info;
+        const infoDict = infoRef instanceof PDFRef ? doc.context.lookup(infoRef) : infoRef;
+        if (infoDict instanceof PDFDict) {
+          const fields: Array<[string, () => string | undefined]> = [
+            ['Title', () => doc.getTitle()],
+            ['Author', () => doc.getAuthor()],
+            ['Subject', () => doc.getSubject()],
+            ['Keywords', () => doc.getKeywords()],
+            ['Creator', () => doc.getCreator()],
+            ['Producer', () => doc.getProducer()],
+          ];
+          for (const [name, get] of fields) {
+            let value = '';
+            try { value = get() || ''; } catch { value = ''; }
+            if (value && value.toLowerCase().includes(kwLower)) {
+              infoDict.delete(PDFName.of(name));
+              scrubbedFields.push(name);
+            }
+          }
+        }
+      } catch { /* Info-dict scrub is best-effort; page redaction already done */ }
+      try {
+        // Replace the XMP stream IN PLACE (same object number) so no copy of the
+        // original XML — which may name the keyword — is left anywhere in the file.
+        const metaRef = doc.catalog.get(PDFName.of('Metadata'));
+        if (metaRef instanceof PDFRef) {
+          let leaksKeyword = false;
+          try {
+            const existing = doc.context.lookup(metaRef) as { getContents?: () => Uint8Array } | undefined;
+            if (existing && typeof existing.getContents === 'function') {
+              const xml = new TextDecoder('latin1').decode(existing.getContents());
+              leaksKeyword = xml.toLowerCase().includes(kwLower);
+            } else {
+              leaksKeyword = true; // unreadable metadata object — scrub defensively
+            }
+          } catch {
+            leaksKeyword = true; // unreadable metadata object — scrub defensively
+          }
+          if (leaksKeyword) {
+            const cleanXmp =
+              '<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>\n' +
+              '<x:xmpmeta xmlns:x="adobe:ns:meta/">\n' +
+              ' <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n' +
+              '  <rdf:Description rdf:about=""/>\n' +
+              ' </rdf:RDF>\n' +
+              '</x:xmpmeta>\n' +
+              '<?xpacket end="w"?>';
+            const xmpBytes = new TextEncoder().encode(cleanXmp);
+            const streamDict = doc.context.obj({ Type: 'Metadata', Subtype: 'XML', Length: xmpBytes.length });
+            doc.context.assign(metaRef, PDFRawStream.of(streamDict, xmpBytes));
+            scrubbedXmp = true;
+          }
+        }
+      } catch {
+        try { doc.catalog.delete(PDFName.of('Metadata')); } catch { /* ignore */ }
+      }
+
       setProgress(95);
       setProgressLabel('Saving redacted PDF...');
       const saved = await doc.save({ useObjectStreams: true, addDefaultPage: false });
@@ -537,7 +605,11 @@ export default function PdfRedactClient() {
       setResultBlobUrl(url);
       setResultSize(blob.size);
       setProgress(100);
-      setProgressLabel(`Done. ${burned} redaction${burned === 1 ? '' : 's'} removed on ${rectsByPage.size} page${rectsByPage.size === 1 ? '' : 's'}. Redacted pages were flattened — the text under the boxes no longer exists in the file.`);
+      const metaBits: string[] = [];
+      if (scrubbedFields.length) metaBits.push(`${scrubbedFields.length} metadata field${scrubbedFields.length === 1 ? '' : 's'} (${scrubbedFields.join(', ')})`);
+      if (scrubbedXmp) metaBits.push('the XMP metadata');
+      const metaNote = metaBits.length ? ` Metadata that named the keyword was wiped too: ${metaBits.join(' and ')}.` : '';
+      setProgressLabel(`Done. ${burned} redaction${burned === 1 ? '' : 's'} removed on ${rectsByPage.size} page${rectsByPage.size === 1 ? '' : 's'}. Redacted pages were flattened — the text under the boxes no longer exists in the file.${metaNote}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
