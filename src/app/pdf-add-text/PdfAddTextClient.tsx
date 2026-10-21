@@ -48,6 +48,7 @@ import {
   CircleDot,
   Hash,
   FileUp,
+  TriangleAlert,
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -163,29 +164,47 @@ function buildPresets(): Preset[] {
   ];
 }
 
-// ─── Quick symbol picker (common legal/marketing characters) ───
+// ─── Quick symbol picker (WinAnsi-safe characters only) ───
+// pdf-lib's standard fonts (Helvetica/Times/Courier) can only encode the
+// WinAnsi (CP1252) charset — characters outside it (★ ✓ ✗ → ← ₹) make
+// drawText throw "WinAnsi cannot encode". Every picker entry below is
+// WinAnsi-safe; sanitizeWinAnsi() guards characters the user types.
 const QUICK_SYMBOLS: { label: string; char: string }[] = [
   { label: 'Copyright', char: '©' },
   { label: 'Registered', char: '®' },
   { label: 'Trademark', char: '™' },
-  { label: 'Euro', char: '€' },
-  { label: 'Pound', char: '£' },
-  { label: 'Yen', char: '¥' },
-  { label: 'Rupee', char: '₹' },
   { label: 'Degree', char: '°' },
-  { label: 'Section', char: '§' },
+  { label: 'Plus/minus', char: '±' },
+  { label: 'Multiply', char: '×' },
+  { label: 'Divide', char: '÷' },
   { label: 'Bullet', char: '•' },
-  { label: 'Em-dash', char: '—' },
+  { label: 'Ellipsis', char: '…' },
   { label: 'En-dash', char: '–' },
+  { label: 'Em-dash', char: '—' },
+  { label: 'Single L quote', char: '‹' },
+  { label: 'Single R quote', char: '›' },
+  { label: 'Double L quote', char: '«' },
+  { label: 'Double R quote', char: '»' },
   { label: 'Quote L', char: '“' },
   { label: 'Quote R', char: '”' },
   { label: 'Apostrophe', char: '’' },
-  { label: 'Arrow R', char: '→' },
-  { label: 'Arrow L', char: '←' },
-  { label: 'Star', char: '★' },
-  { label: 'Check', char: '✓' },
-  { label: 'Cross', char: '✗' },
+  { label: 'Euro', char: '€' },
+  { label: 'Per mille', char: '‰' },
+  { label: 'Superscript 1', char: '¹' },
+  { label: 'Superscript 2', char: '²' },
+  { label: 'Superscript 3', char: '³' },
+  { label: 'One quarter', char: '¼' },
+  { label: 'One half', char: '½' },
+  { label: 'Three quarters', char: '¾' },
 ];
+
+// Full WinAnsi (CP1252) printable charset: ASCII + Latin-1 supplement +
+// the typographic punctuation/symbol block. Anything else gets stripped
+// before drawing with a standard font.
+const WINANSI_SAFE_RE = /[\u0020-\u007E\u00A0-\u00FF\u20AC\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u017D\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u017E\u0178]/;
+function sanitizeWinAnsi(input: string): string {
+  return Array.from(input).filter((ch) => WINANSI_SAFE_RE.test(ch)).join('');
+}
 
 // ─── Mobile (<lg) settings tabs (editing-app style horizontal tab bar) ───
 // Each entry maps to ONE setting section in the rightPane. Each section has a
@@ -256,6 +275,7 @@ export default function PdfAddTextClient() {
   const [resultBlobUrl, setResultBlobUrl] = useState<string | null>(null);
   const [resultSize, setResultSize] = useState<number>(0);
   const [hasResult, setHasResult] = useState<boolean>(false);
+  const [symbolsStripped, setSymbolsStripped] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [isDraggingText, setIsDraggingText] = useState<boolean>(false);
@@ -626,6 +646,7 @@ export default function PdfAddTextClient() {
       return;
     }
     setError(null);
+    setSymbolsStripped(false);
     setIsProcessing(true);
     setProgress(0);
     setProgressLabel('Loading PDF...');
@@ -679,7 +700,18 @@ export default function PdfAddTextClient() {
       const op = Math.max(0, Math.min(1, opacity / 100));
       const { r, g, b } = hexToRgb(color);
       const textColor = rgb(r, g, b);
-      const safeText = text.slice(0, 200);
+      const isStandardFont = !!standardEnum || !(fontDef.source === 'custom' && fontDef.ttfFile);
+      // Standard fonts (Helvetica/Times/Courier) can only encode the WinAnsi
+      // charset — any other character makes drawText throw. Strip unsafe
+      // characters up front so the action never crashes, and tell the user
+      // when something was removed.
+      const rawText = text.slice(0, 200);
+      const safeText = isStandardFont ? sanitizeWinAnsi(rawText) : rawText;
+      if (safeText !== rawText) setSymbolsStripped(true);
+      if (!safeText.trim()) {
+        setError('None of those characters can be used with the selected standard PDF font. Try different characters or a custom font.');
+        return;
+      }
       // Split into lines for multi-line support (each line gets its own
       // alignment offset and the background box covers all lines).
       const lines = safeText.split('\n');
@@ -883,6 +915,7 @@ export default function PdfAddTextClient() {
     setProgressLabel('');
     setError(null);
     setHasResult(false);
+    setSymbolsStripped(false);
     setIsProcessing(false);
   }, []);
 
@@ -963,6 +996,14 @@ export default function PdfAddTextClient() {
                           <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{formatBytes(resultSize)}</div>
                         </div>
                       </div>
+                      {symbolsStripped && (
+                        <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2">
+                          <TriangleAlert className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                          <p className="text-[11px] text-amber-700 dark:text-amber-400 leading-snug">
+                            Some symbols can&apos;t be used with standard PDF fonts and were removed from the text.
+                          </p>
+                        </div>
+                      )}
                       <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
                         <Button
                           variant="outline"
@@ -1453,7 +1494,7 @@ export default function PdfAddTextClient() {
                               disabled={!fontDef.supportsBold}
                               className={`inline-flex items-center justify-center h-9 w-9 text-sm font-bold border transition-all ${bold && fontDef.supportsBold ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'} ${!fontDef.supportsBold ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
                               aria-pressed={bold}
-                              title={fontDef.supportsBold ? 'Bold (Ctrl+B)' : `Bold not available for ${fontDef.name}`}
+                              title={fontDef.supportsBold ? 'Bold' : `Bold not available for ${fontDef.name}`}
                             >
                               <Bold className="h-4 w-4" />
                             </button>
@@ -1463,7 +1504,7 @@ export default function PdfAddTextClient() {
                               disabled={!fontDef.supportsItalic}
                               className={`inline-flex items-center justify-center h-9 w-9 text-sm italic border transition-all ${italic && fontDef.supportsItalic ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'} ${!fontDef.supportsItalic ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
                               aria-pressed={italic}
-                              title={fontDef.supportsItalic ? 'Italic (Ctrl+I)' : `Italic not available for ${fontDef.name}`}
+                              title={fontDef.supportsItalic ? 'Italic' : `Italic not available for ${fontDef.name}`}
                             >
                               <Italic className="h-4 w-4" />
                             </button>
@@ -1472,7 +1513,7 @@ export default function PdfAddTextClient() {
                               onClick={() => onUnderlineChange(!underline)}
                               className={`inline-flex items-center justify-center h-9 w-9 text-sm underline border transition-all ${underline ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'} cursor-pointer`}
                               aria-pressed={underline}
-                              title="Underline (Ctrl+U)"
+                              title="Underline"
                             >
                               <Underline className="h-4 w-4" />
                             </button>
