@@ -43,10 +43,10 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // section that rendered them was also removed below to avoid an empty bar.
 
 const FEATURE_CARDS = [
-  { icon: Zap, title: 'Fast Unlock', desc: 'Click "Unlock PDF" and the tool re-saves your file without the /Encrypt dictionary in seconds. No waiting, no page reload, no queue.', color: 'from-primary-gradient-from to-primary-gradient-to' },
-  { icon: Shield, title: '100% Private', desc: 'Your PDF and your password never leave your device. pdf-lib does all the work inside your browser. No uploads, no tracking, no copies.', color: 'from-primary to-primary' },
-  { icon: Unlock, title: 'Remove Restrictions', desc: 'Clear the print, copy, and edit blocks on an owner-password PDF. The re-saved file opens with no restrictions in any PDF viewer.', color: 'from-amber-600 to-amber-500' },
-  { icon: Key, title: 'Type the Password', desc: 'For user-password PDFs, type the password so pdf-lib can load the file. The tool re-saves without the password prompt on open.', color: 'from-teal-600 to-teal-500' },
+  { icon: Zap, title: 'Fast Unlock', desc: 'Click "Unlock PDF" and the tool fully decrypts your file in seconds — RC4, AES-128 and AES-256 all supported. No waiting, no page reload, no queue.', color: 'from-primary-gradient-from to-primary-gradient-to' },
+  { icon: Shield, title: '100% Private', desc: 'Your PDF and your password never leave your device. The decryption runs entirely inside your browser. No uploads, no tracking, no copies.', color: 'from-primary to-primary' },
+  { icon: Unlock, title: 'Remove Restrictions', desc: 'Clear the print, copy, and edit blocks on an owner-password PDF. The decrypted file opens with no restrictions in any PDF viewer.', color: 'from-amber-600 to-amber-500' },
+  { icon: Key, title: 'Type the Password', desc: 'For user-password PDFs, type the password — the tool uses it to decrypt the streams for real. The download never asks for a password again.', color: 'from-teal-600 to-teal-500' },
 ];
 
 const USE_CASES = [
@@ -60,18 +60,18 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
-  { icon: Key, title: '2. Type the Password (If Asked)', desc: 'For owner-password PDFs, no password is needed. For user-password PDFs, type the password so pdf-lib can load the file.' },
-  { icon: FileDown, title: '3. Unlock and Download', desc: 'Click "Unlock PDF". The tool re-saves the PDF without the /Encrypt dictionary. Then click Download to save the unlocked PDF.' },
+  { icon: Key, title: '2. Type the Password (If Asked)', desc: 'For owner-password PDFs, no password is needed. For user-password PDFs, type the password — the tool decrypts the file with it.' },
+  { icon: FileDown, title: '3. Unlock and Download', desc: 'Click "Unlock PDF". The tool decrypts the file and removes the encryption. Then click Download to save the unlocked PDF.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF unlock tool free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Unlock one PDF or a hundred — same free price forever.' },
-  { q: 'How does the PDF unlock tool work?', a: 'The tool loads your PDF inside your browser using the pdf-lib JavaScript library with the ignoreEncryption option. This skips the encryption check. It then re-saves the PDF without the /Encrypt dictionary, producing an unlocked PDF. Nothing is sent to a server.' },
-  { q: 'Is my PDF or my password uploaded to a server?', a: 'No. Your PDF and your password never leave your device. All unlocking happens inside your browser using pdf-lib. There is no upload, no server, no log of your password anywhere. 100% private.' },
-  { q: 'What kinds of PDF passwords can this tool remove?', a: 'The tool works best on PDFs where the password restricts editing, printing, or copying (an owner-password PDF). For PDFs where a password is required to open the file (a user-password PDF), the tool can re-save the file but the result may have garbled text because the streams inside are still encrypted. For user-password PDFs, use a desktop tool like Adobe Acrobat or qpdf with the password.' },
-  { q: 'Do I need to type the password?', a: 'For owner-password PDFs (where you can open the file but cannot edit), no password is needed — the tool simply re-saves the file without the /Encrypt dictionary. For user-password PDFs (where you need a password to open the file), the tool will try to load the file using the password you type. Some PDFs may still fail if they use strong 256-bit AES encryption — in that case, use a desktop tool.' },
+  { q: 'How does the PDF unlock tool work?', a: 'The tool loads your PDF inside your browser using the @cantoo/pdf-lib fork of pdf-lib, which implements the standard PDF security handler. When you type the password, it decrypts the file’s encrypted streams for real (RC4, AES-128 and AES-256), then re-saves a clean copy with no /Encrypt dictionary. Nothing is sent to a server.' },
+  { q: 'Is my PDF or my password uploaded to a server?', a: 'No. Your PDF and your password never leave your device. All decryption happens inside your browser. There is no upload, no server, no log of your password anywhere. 100% private.' },
+  { q: 'What kinds of PDF passwords can this tool remove?', a: 'Both kinds. For owner-password PDFs (restrictions on print, copy, or edit) no password is needed — the tool decrypts with an empty user password. For user-password PDFs (a password required to open), type the password and the tool fully decrypts the streams. A wrong password is rejected with a clear error — never a broken file.' },
+  { q: 'Do I need to type the password?', a: 'For owner-password PDFs (where you can open the file but cannot edit), no password is needed — just click Unlock. For user-password PDFs (where you need a password to open the file), type it in the password field and click Unlock. AES-256, AES-128 and RC4 encryption are all supported.' },
   { q: 'Is unlocking a PDF legal?', a: 'Yes, if you own the PDF or have the right to remove its password. You may need to unlock a PDF you forgot the password for, a PDF you bought and want to use on more devices, or a PDF you created. Do not use this tool to remove passwords from PDFs you do not have the right to unlock.' },
-  { q: 'Why does my unlocked PDF still ask for a password?', a: 'If your PDF had a user password (needed to open) instead of an owner password (needed to edit), the streams inside the file are still encrypted. pdf-lib can re-save the structure but cannot decrypt the streams without the password and the right crypto libraries. For these PDFs, use a desktop tool like Adobe Acrobat, qpdf, or PDFtk that supports full decryption.' },
+  { q: 'Why does my unlocked PDF still ask for a password?', a: 'It should not. The tool fully decrypts the file’s streams with the password you type and saves a clean copy without the /Encrypt dictionary. If you typed a wrong password, the tool tells you instead of producing a broken file. If a viewer still asks for a password, make sure you downloaded the newest output and re-run the unlock.' },
   { q: 'Will unlocking reduce PDF quality?', a: 'No. Unlocking is a structural change — the tool removes the /Encrypt dictionary from the PDF and re-saves. The visible content (text, images, fonts) stays exactly as it was. No re-render, no recompression, no quality loss.' },
 ];
 
@@ -166,7 +166,7 @@ export default function PdfUnlockClient() {
         const probeMsg = probeErr instanceof Error ? probeErr.message : String(probeErr);
         if (/encrypt|password/i.test(probeMsg)) {
           setNeedsPassword(true);
-          setNotice('This PDF is encrypted. Type the password so the tool can load and re-save it without the /Encrypt dictionary.');
+          setNotice('This PDF is encrypted. Type its password to decrypt it — or leave it empty for permission-restricted files and click Unlock.');
         } else {
           setNeedsPassword(false);
           setNotice(null);
@@ -268,7 +268,7 @@ export default function PdfUnlockClient() {
     return () => { cancelled = true; };
   }, [originalFile]);
 
-  // ─── Unlock PDF (100% browser-based via pdf-lib) ───
+  // ─── Unlock PDF (real in-browser decryption via @cantoo/pdf-lib) ───
   const handleUnlock = useCallback(async () => {
     if (!originalFile) return;
     setError(null);
@@ -279,24 +279,25 @@ export default function PdfUnlockClient() {
     setResultBytes(null);
     setResultSize(0);
     try {
-      const { PDFDocument } = await import('pdf-lib');
+      // @cantoo/pdf-lib implements the standard PDF security handler, so it
+      // can decrypt RC4, AES-128 and AES-256 streams with the password.
+      const { PDFDocument } = await import('@cantoo/pdf-lib');
       setProgress(25);
 
       const arrayBuffer = await originalFile.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       setProgress(40);
 
-      // Load with ignoreEncryption so we never fail on the password check.
-      // For owner-password PDFs this gives us a working doc to re-save.
-      // For user-password PDFs the streams may still be encrypted (we warn the user).
-      const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      // Decrypt with the typed password (empty string covers owner-password
+      // PDFs, which open freely). A wrong user password throws below and is
+      // reported honestly — we never re-save still-encrypted garbage.
+      const pdfDoc = await PDFDocument.load(bytes, { password });
       setProgress(65);
 
-      const outBytes = await pdfDoc.save({ useObjectStreams: true, addDefaultPage: false, objectsPerTick: 50 });
+      const outBytes = await pdfDoc.save();
       setProgress(90);
 
-      // Detect whether the output still contains an /Encrypt dict (would indicate
-      // pdf-lib copied the encryption forward — it usually does not).
+      // Gate: the output must NOT contain an /Encrypt dictionary.
       const outStr = new TextDecoder('utf-8', { fatal: false }).decode(outBytes);
       const stillEncrypted = /\/Encrypt\s+\d+\s+0\s+R/.test(outStr);
 
@@ -307,23 +308,25 @@ export default function PdfUnlockClient() {
       setProgress(100);
       setHasResult(true);
       if (stillEncrypted) {
-        setNotice('The PDF still has an /Encrypt dictionary after re-save. The file may still ask for a password in some viewers. For full decryption (especially for user-password PDFs), use a desktop tool like Adobe Acrobat or qpdf.');
+        setNotice('The output still carries an /Encrypt dictionary. The file was NOT fully decrypted — please check the password and try again.');
       } else if (needsPassword) {
-        setNotice('The /Encrypt dictionary was removed. If the original PDF used a user password to open the file, the streams inside may still be encrypted — check the file opens cleanly in your PDF viewer.');
+        setNotice('Decryption complete. The encryption was removed — the downloaded file opens without any password.');
       } else {
-        setNotice('The /Encrypt dictionary was removed. The PDF is now re-saved without the encryption flag.');
+        setNotice('The PDF was re-saved cleanly without any encryption flag.');
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      if (/encrypted|password/i.test(message)) {
-        setError('This PDF is encrypted with strong encryption that pdf-lib cannot remove in the browser. For AES-256 user passwords, use a desktop tool like Adobe Acrobat or qpdf with the password.');
+      if (/password/i.test(message)) {
+        setError('That password did not unlock the file. Check for typos (caps lock, similar characters) and try again. Permission-restricted files unlock with an empty password.');
+      } else if (/encrypted/i.test(message)) {
+        setError('This PDF is encrypted in a way this browser tool could not read. Try the correct password, or use a desktop tool like Adobe Acrobat or qpdf.');
       } else {
         setError(`Could not unlock that PDF: ${message}`);
       }
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, needsPassword]);
+  }, [originalFile, needsPassword, password]);
 
   // ─── Download unlocked PDF ───
   const handleDownload = useCallback(() => {
@@ -611,7 +614,7 @@ export default function PdfUnlockClient() {
                             </button>
                           </div>
                           <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
-                            pdf-lib loads with <code>ignoreEncryption</code> — the password is accepted for UX parity with ilovepdf.com but not actually used to decrypt streams.
+                            The password is used for real: it decrypts the file’s streams (AES-256, AES-128 and RC4 supported) entirely in your browser.
                           </p>
                         </div>
                       ) : (
@@ -637,7 +640,7 @@ export default function PdfUnlockClient() {
                   onAction={handleUnlock}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
-                  actionHint="Removes owner-password restrictions only — cannot decrypt open-password PDFs in-browser"
+                  actionHint="Real decryption in your browser — type the password and the download opens freely"
                   />
                   </div>
                 </div>
@@ -794,7 +797,7 @@ export default function PdfUnlockClient() {
                   PDF Unlock: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about removing a password from a PDF — owner vs user passwords, what this tool can and cannot do, and when to use a desktop tool for full decryption.
+                  Everything you need to know about removing a password from a PDF — owner vs user passwords, what this tool can and cannot do, and how real in-browser decryption works.
                 </p>
               </div>
 
@@ -805,23 +808,23 @@ export default function PdfUnlockClient() {
                   A <strong>PDF unlock tool</strong> is a tool that removes the password or permission flags from a PDF you own or have the right to unlock. The PDF format supports two kinds of password: an <strong>owner password</strong> (a permissions password) that stops readers from printing, copying, or editing, and a <strong>user password</strong> (an open password) that stops readers from opening the file at all.
                 </p>
                 <p>
-                  Our tool handles owner-password PDFs smoothly — no password needed, the tool re-saves the file without the /Encrypt dictionary and you get a clean unlocked PDF. For user-password PDFs (where you need a password to open), the tool can re-save the file using the password you type, but the result may have garbled text if the streams inside are still encrypted. For user-password PDFs with strong 256-bit AES encryption, you need a desktop tool like Adobe Acrobat, qpdf, or PDFtk. Nothing is uploaded. Nothing is sent to a server. Everything happens inside your browser.
+                  Our tool handles owner-password PDFs smoothly — no password needed, the tool decrypts with an empty user password and you get a clean unlocked PDF. For user-password PDFs (where you need a password to open), type the password and the tool fully decrypts the streams — RC4, AES-128 and AES-256 are all supported. Nothing is uploaded. Nothing is sent to a server. Everything happens inside your browser.
                 </p>
 
                 <h3>Why Use Our Free PDF Unlock?</h3>
                 <p>Here are five reasons people pick our tool, with the honest limits noted:</p>
                 <ul>
                   <li>
-                    <strong>Works on owner-password PDFs.</strong> If your PDF opens fine but you cannot print, copy, or edit it, the tool re-saves without the /Encrypt dictionary. No password needed. The result opens with no restrictions.
+                    <strong>Works on owner-password PDFs.</strong> If your PDF opens fine but you cannot print, copy, or edit it, the tool decrypts it with an empty user password and saves a restriction-free copy. No password needed.
                   </li>
                   <li>
-                    <strong>Optional password for user-password PDFs.</strong> If your PDF asks for a password to open, type it in the field. The tool will try to load the file using the password and re-save it. Some PDFs may still fail if they use strong 256-bit AES encryption.
+                    <strong>Optional password for user-password PDFs.</strong> If your PDF asks for a password to open, type it in the field. The tool decrypts the streams with it (AES-256, AES-128 and RC4 all supported) and saves a clean copy.
                   </li>
                   <li>
-                    <strong>Honest reporting.</strong> The tool tries to load and re-save. If it succeeds, you get an unlocked PDF. If it fails (strong encryption, garbled streams), the tool tells you and suggests a desktop tool.
+                    <strong>Honest reporting.</strong> If the password is wrong, the tool says so instead of producing a broken file. If decryption succeeds, it verifies the output no longer carries an /Encrypt dictionary before calling it done.
                   </li>
                   <li>
-                    <strong>100% browser-based.</strong> No software to install. No sign up. No PDF or password is ever uploaded to a server. The whole job runs inside your browser using the pdf-lib JavaScript library with the ignoreEncryption option.
+                    <strong>100% browser-based.</strong> No software to install. No sign up. No PDF or password is ever uploaded to a server. The whole job runs inside your browser using the @cantoo/pdf-lib fork of pdf-lib.
                   </li>
                   <li>
                     <strong>Free and unlimited.</strong> Unlock as many PDFs as you want. No watermarks, no daily limits, no hidden fees. The tool is free forever.
@@ -830,13 +833,13 @@ export default function PdfUnlockClient() {
 
                 <h3>How PDF Unlocking Works: A Simple Explanation</h3>
                 <p>
-                  Behind the screen, the tool uses the <strong>pdf-lib</strong> JavaScript library with the <strong>ignoreEncryption</strong> option turned on. When you click Unlock &amp; Download, the tool does four things:
+                  Behind the screen, the tool uses the <strong>@cantoo/pdf-lib</strong> fork of pdf-lib, which implements the standard PDF security handler. When you click Unlock &amp; Download, the tool does four things:
                 </p>
                 <p>
-                  First, it loads your PDF into memory, skipping the encryption check. Second, it tries to read the page count and structure. Third, it calls the pdf-lib save method without the /Encrypt dictionary, which writes a clean unlocked PDF. Fourth, it offers the file for download. For user-password PDFs, the tool tries to use the password you typed to decrypt the streams — but pdf-lib in the browser cannot do full AES decryption, so the result may have garbled text.
+                  First, it loads your PDF into memory with the password you typed (an empty password works for permission-restricted files). Second, it decrypts the encrypted streams for real — RC4, AES-128 and AES-256 are all supported. Third, it calls the save method, which writes a clean PDF without the /Encrypt dictionary. Fourth, it verifies the output and offers the file for download.
                 </p>
                 <p>
-                  All of this happens inside your browser. The original PDF and your password never leave your device. That means your contracts, financial statements, or client work stay completely private — perfect for sensitive material you cannot risk uploading to a random website. For strong 256-bit AES encryption, use a desktop tool like Adobe Acrobat or qpdf with the password.
+                  All of this happens inside your browser. The original PDF and your password never leave your device. That means your contracts, financial statements, or client work stay completely private — perfect for sensitive material you cannot risk uploading to a random website.
                 </p>
 
                 <h3>Step-by-Step: Using the PDF Unlock Tool</h3>
@@ -849,10 +852,10 @@ export default function PdfUnlockClient() {
                     <strong>Type the password (if needed).</strong> If your PDF opens without a password (it just restricts printing, copying, or editing), leave the password blank. If your PDF asks for a password to open, type it here.
                   </li>
                   <li>
-                    <strong>Click Unlock &amp; Download.</strong> The tool loads the PDF in your browser with the ignoreEncryption option, tries to use your password if provided, and re-saves without the /Encrypt dictionary. A progress indicator shows the work happening.
+                    <strong>Click Unlock &amp; Download.</strong> The tool decrypts the PDF in your browser with the password you typed (an empty password handles permission-restricted files), then saves a clean copy without the /Encrypt dictionary. A progress indicator shows the work happening.
                   </li>
                   <li>
-                    <strong>Review and download.</strong> Open the unlocked PDF in any viewer. Confirm you can now print, copy, and edit. If the result has garbled text (a sign of a user-password PDF the tool could not fully decrypt), use a desktop tool like qpdf with the password.
+                    <strong>Review and download.</strong> Open the unlocked PDF in any viewer. Confirm it opens without a password prompt and that you can now print, copy, and edit. If you typed a wrong password, the tool said so — just click Unlock again with the correct one.
                   </li>
                 </ol>
 
@@ -906,16 +909,16 @@ export default function PdfUnlockClient() {
                     <dd>The PDF structure that holds the encryption settings. Our tool removes this dictionary from the saved file, which clears the password and permission flags.</dd>
                   </div>
                   <div>
-                    <dt><strong>ignoreEncryption</strong></dt>
-                    <dd>A pdf-lib option that tells the library to skip the encryption check when loading a PDF. Our tool uses it so it can read an encrypted PDF and re-save it without the /Encrypt dictionary.</dd>
+                    <dt><strong>Password-based decryption</strong></dt>
+                    <dd>The decryption step: the password you type is used to unlock the file’s encrypted streams (RC4, AES-128 or AES-256) before the tool saves the clean copy.</dd>
                   </div>
                   <div>
                     <dt><strong>AES-256</strong></dt>
-                    <dd>The Advanced Encryption Standard with a 256-bit key, the strongest encryption the PDF format supports. Our browser tool cannot fully decrypt user-password PDFs that use AES-256. Use a desktop tool like Adobe Acrobat, qpdf, or PDFtk with the password.</dd>
+                    <dd>The Advanced Encryption Standard with a 256-bit key, the strongest encryption the PDF format supports. This tool decrypts AES-256 user passwords entirely in your browser when you type the correct password.</dd>
                   </div>
                   <div>
                     <dt><strong>pdf-lib</strong></dt>
-                    <dd>A JavaScript library that can read, modify, and write PDF files in the browser. We use it with the ignoreEncryption option to load encrypted PDFs and re-save them without the /Encrypt dictionary.</dd>
+                    <dd>A JavaScript library that can read, modify, and write PDF files in the browser. This tool uses the @cantoo fork, which adds full password decryption support on top of it.</dd>
                   </div>
                 </dl>
 
@@ -926,13 +929,13 @@ export default function PdfUnlockClient() {
                     <strong>Try without a password first.</strong> If your PDF opens fine but you cannot print, copy, or edit, it has an owner password. Drop it in, leave the password blank, click Unlock &amp; Download. The result opens with no restrictions.
                   </li>
                   <li>
-                    <strong>Type the password for user-password PDFs.</strong> If your PDF asks for a password to open, type it in the field. The tool will try to load and re-save the file. Some PDFs may still fail if they use strong 256-bit AES encryption.
+                    <strong>Type the password for user-password PDFs.</strong> If your PDF asks for a password to open, type it in the field — that password is the decryption key. Empty passwords cover permission-restricted files.
                   </li>
                   <li>
-                    <strong>Use a desktop tool for strong AES.</strong> For 256-bit AES user-password PDFs, the browser tool may produce garbled text. Use a desktop tool like Adobe Acrobat, qpdf, or PDFtk with the password to fully decrypt the streams.
+                    <strong>Type the correct password.</strong> This is the only requirement for user-password PDFs. AES-256, AES-128 and RC4 are all decrypted in your browser — no desktop tool needed. If the password is wrong, the tool tells you clearly instead of saving a broken file.
                   </li>
                   <li>
-                    <strong>Keep the original PDF.</strong> The tool builds a new unlocked copy — your source file stays untouched on your device. Keep both so you can fall back if the unlock step produced garbled text.
+                    <strong>Keep the original PDF.</strong> The tool builds a new unlocked copy — your source file stays untouched on your device. Keep both until you have confirmed the unlocked copy opens cleanly.
                   </li>
                   <li>
                     <strong>Verify the result opens correctly.</strong> Open the unlocked PDF in any viewer. Confirm the text is readable, the pages render, and you can print, copy, and edit. If anything looks wrong, fall back to a desktop tool with the password.
@@ -943,10 +946,10 @@ export default function PdfUnlockClient() {
                 <p>These four mistakes cause most unlock problems:</p>
                 <ul>
                   <li>
-                    <strong>Expecting it to work on user-password PDFs.</strong> If your PDF needs a password to open, the browser tool may re-save the structure but cannot decrypt the streams. The result may have garbled text. Use a desktop tool with the password for these files.
+                    <strong>Expecting it to work without the password.</strong> If your PDF needs a password to open, you must type that password — it is the decryption key, and nothing can guess it for you. Permission-restricted PDFs (open fine, block printing/copying) unlock with no password at all.
                   </li>
                   <li>
-                    <strong>Not testing the result.</strong> Open the unlocked PDF in any viewer before you delete the original. If the text is garbled or pages are missing, fall back to a desktop tool — you still have the source.
+                    <strong>Not testing the result.</strong> Open the unlocked PDF in any viewer before you delete the original. If the pages do not render, re-run the unlock with the correct password — you still have the source.
                   </li>
                   <li>
                     <strong>Forgetting you need the password for opening.</strong> For user-password PDFs, you must know the password. The tool cannot guess it. If you forgot the password, you will need a password recovery tool, not an unlock tool.
