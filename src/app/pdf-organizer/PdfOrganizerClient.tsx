@@ -69,7 +69,7 @@ const FAQ_ITEMS = [
   { q: 'Can I reorder pages?', a: 'Yes. Each page thumbnail is a draggable card. Drag a thumbnail left or right to a new position. The page numbers update automatically. You can reorder a few pages or sort the whole document. The new order is saved in the downloaded PDF.' },
   { q: 'Can I rotate only some pages?', a: 'Yes. Each thumbnail has a rotate button. Click it to turn that page 90° clockwise. Click again to turn 180°. Click three times to turn 270° (which is 90° counterclockwise). You can rotate one page or many — each page keeps its own rotation.' },
   { q: 'Can I delete pages I do not need?', a: 'Yes. Each thumbnail has an X button. Click it to remove that page from the new PDF. The original file on your device is not changed — you can re-upload the original any time. The download only contains the pages you kept.' },
-  { q: 'What is the maximum number of pages?', a: 'The tool can handle most PDFs. For very large PDFs (50+ pages), thumbnails may take a few seconds to render because each page is drawn on a canvas. The limit is your device memory. Most phones and laptops can organize PDFs up to about 50 pages without trouble.' },
+  { q: 'What is the maximum number of pages?', a: 'There is no page cap — every page of your PDF is always included, in the editor and in the output. Thumbnails render lazily in batches of 50 to keep large PDFs fast; click the “Render next” button to load more previews. The practical limit is your device memory when building the final file.' },
   { q: 'Can I organize a password-protected PDF?', a: 'No. The tool cannot open or read password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then organize that copy here.' },
 ];
 
@@ -89,16 +89,18 @@ interface PageEntry {
   deleted: boolean; // soft-delete: page is greyed out with an Undo button
 }
 
-// Cap how many thumbnails we render (more is slow on big PDFs).
-const MAX_THUMBS = 50;
+// Thumbnails render lazily in batches — the page MODEL always includes every
+// page of the PDF so nothing is ever truncated from the organized output.
+const THUMB_BATCH = 50;
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfOrganizerClient() {
   const [files, setFiles] = useState<File[]>([]);
-  const [numPages, setNumPages] = useState<number | null>(null);
+  const [numPages, setNumPages] = useState<number | null>(null); // eslint-disable-line @typescript-eslint/no-unused-vars -- kept for future diagnostics
   const [pages, setPages] = useState<PageEntry[]>([]);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [isRenderingThumbs, setIsRenderingThumbs] = useState<boolean>(false);
+  const [thumbLimit, setThumbLimit] = useState<number>(THUMB_BATCH);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
   const [progressLabel, setProgressLabel] = useState<string>('');
@@ -220,13 +222,16 @@ export default function PdfOrganizerClient() {
         setNumPages(pdf.numPages);
         setIsReading(false);
         setIsRenderingThumbs(true);
-        // Render thumbnails for first N pages
-        const total = Math.min(pdf.numPages, MAX_THUMBS);
+        // Build the page model for EVERY page — thumbnails render lazily in
+        // batches so large PDFs stay fast while nothing is ever truncated.
+        const total = pdf.numPages;
         const newPages: PageEntry[] = [];
         for (let i = 0; i < total; i += 1) {
-          const id = `p-${i}-${Date.now()}`;
-          newPages.push({ id, srcIndex: i, addedRotation: 0, thumbUrl: null, deleted: false });
-          setPages([...newPages]);
+          newPages.push({ id: `p-${i}-${Date.now()}`, srcIndex: i, addedRotation: 0, thumbUrl: null, deleted: false });
+        }
+        setPages(newPages);
+        const batch = Math.min(total, THUMB_BATCH);
+        for (let i = 0; i < batch; i += 1) {
           try {
             const url = await renderThumb(bytes, i, 0, pdfjsLib, pdf);
             newPages[i] = { ...newPages[i], thumbUrl: url };
@@ -397,7 +402,7 @@ export default function PdfOrganizerClient() {
       const buf = srcBytesRef.current;
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
-      const total = Math.min(pdf.numPages, MAX_THUMBS);
+      const total = Math.min(pdf.numPages, thumbLimit);
       setPages((prev) => {
         const sorted = [...prev].sort((a, b) => a.srcIndex - b.srcIndex);
         const next = sorted.map((p, i) => ({ ...p, deleted: false as const, addedRotation: 0 as 0 | 90 | 180 | 270, thumbUrl: i < total ? p.thumbUrl : p.thumbUrl }));
@@ -415,7 +420,37 @@ export default function PdfOrganizerClient() {
     } catch {
       // ignore — state already reset
     }
-  }, [renderThumb]);
+  }, [renderThumb, thumbLimit]);
+
+  // ─── Render the next batch of thumbnails (lazy — keeps big PDFs fast) ───
+  const renderMoreThumbs = useCallback(async () => {
+    const bytes = srcBytesRef.current;
+    if (!bytes || isRenderingThumbs) return;
+    const start = thumbLimit;
+    const nextLimit = Math.min(start + THUMB_BATCH, pages.length);
+    if (start >= nextLimit) return;
+    setIsRenderingThumbs(true);
+    try {
+      const pdfjsLib = await import('pdfjs-dist');
+      if (pdfjsLib.GlobalWorkerOptions) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      }
+      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(bytes.slice(0)), disableRange: true, disableStream: true });
+      const pdf = await loadingTask.promise;
+      for (let i = start; i < nextLimit; i += 1) {
+        try {
+          const url = await renderThumb(bytes, i, pages[i].addedRotation, pdfjsLib, pdf);
+          setPages((prev) => prev.map((p, idx) => (idx === i ? { ...p, thumbUrl: url ?? p.thumbUrl } : p)));
+        } catch {
+          // ignore individual render errors
+        }
+      }
+      try { await pdf.cleanup(); } catch { /* ignore */ }
+      setThumbLimit(nextLimit);
+    } finally {
+      setIsRenderingThumbs(false);
+    }
+  }, [pages, thumbLimit, isRenderingThumbs, renderThumb]);
 
   // ─── Organize and download (rebuild PDF with pdf-lib) ───
   const handleOrganize = useCallback(async () => {
@@ -656,7 +691,7 @@ export default function PdfOrganizerClient() {
                           </div>
                         ) : (
                           <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 content-start">
-                            {pages.map((entry, i) => {
+                            {pages.slice(0, thumbLimit).map((entry, i) => {
                               const isDragOver = dragOverId === entry.id;
                               return (
                                 <div
@@ -742,9 +777,20 @@ export default function PdfOrganizerClient() {
                             })}
                           </div>
                         )}
-                        {numPages && numPages > MAX_THUMBS && (
-                          <div className="mt-3 text-center text-[10px] sm:text-xs text-muted-foreground leading-snug">
-                            Showing the first {MAX_THUMBS} of {numPages} pages. For larger PDFs, split the file first with the PDF Splitter.
+                        {pages.length > thumbLimit && (
+                          <div className="mt-3 flex flex-col items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={renderMoreThumbs}
+                              disabled={isRenderingThumbs}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted/50 transition-colors disabled:opacity-60"
+                            >
+                              {isRenderingThumbs ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
+                              Render next {Math.min(THUMB_BATCH, pages.length - thumbLimit)} thumbnails
+                            </button>
+                            <span className="text-[10px] sm:text-xs text-muted-foreground leading-snug text-center">
+                              All {pages.length} pages are in the document — thumbnails render in batches to keep big PDFs fast. Nothing is cut from the output.
+                            </span>
                           </div>
                         )}
                         {isRenderingThumbs && pages.length > 0 && (
@@ -1224,9 +1270,10 @@ export default function PdfOrganizerClient() {
                     rotates clockwise, so three clicks equals one counterclockwise turn.
                   </li>
                   <li>
-                    <strong>Keep batches under 50 pages.</strong> Browsers have memory limits
-                    and each thumbnail is a canvas. If your PDF has 200 pages, organize the
-                    first 50, download, then organize the next 50 of the result.
+                    <strong>Large PDFs render thumbnails in batches.</strong> Thumbnails load
+                    50 at a time so even 200-page files stay fast — every page is always part
+                    of the document and the output. Click “Render next thumbnails” to preview
+                    more, or just organize without previewing every page.
                   </li>
                   <li>
                     <strong>Test the download before you close the tab.</strong> Open the new
