@@ -1307,7 +1307,7 @@ export default function PdfSplitterClient() {
                               each.
                             </p>
                             <p className="text-[10px] text-muted-foreground leading-relaxed">
-                              Single pages larger than the limit become their own file. Estimated output: ~{sizeChunksEstimate} file{sizeChunksEstimate === 1 ? '' : 's'}.
+                              Single pages larger than the limit become their own file. Rough estimate: ~{sizeChunksEstimate} file{sizeChunksEstimate === 1 ? '' : 's'} — the exact count depends on each page's size.
                             </p>
                             <div className="flex items-start gap-2">
                               <Checkbox
