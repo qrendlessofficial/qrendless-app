@@ -376,7 +376,7 @@ export default function PdfMetadataClient() {
     setResultBlobUrl(null);
     setResultSize(0);
     try {
-      const { PDFDocument } = await import('pdf-lib');
+      const { PDFDocument, PDFName, PDFDict } = await import('pdf-lib');
       setProgress(25);
       const arrayBuffer = await originalFile.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
@@ -402,7 +402,13 @@ export default function PdfMetadataClient() {
           pdfDoc.setCreationDate(d);
         }
       } else {
-        pdfDoc.setCreationDate(new Date(0));
+        // Clear the date by DELETING the CreationDate entry from the Info
+        // dictionary. Writing epoch 1970 (new Date(0)) would leave a fake
+        // "1970-01-01" date in the file instead of removing the entry.
+        const infoDict = pdfDoc.context.lookupMaybe(pdfDoc.context.trailerInfo.Info, PDFDict);
+        if (infoDict) {
+          infoDict.delete(PDFName.of('CreationDate'));
+        }
       }
 
       setProgress(75);
