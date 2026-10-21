@@ -71,7 +71,7 @@ const FAQ_ITEMS = [
   { q: 'How does the JPG to PDF converter work?', a: 'The tool loads your images inside your browser. It uses pdf-lib to embed each image as a page in a new PDF. You can pick page size, orientation, and margins. When you click "Create PDF", the file is built on your device. Nothing is sent to a server.' },
   { q: 'Is my image uploaded to a server?', a: 'No. Your images never leave your device. All work happens inside your browser using pdf-lib. There is no upload, no server copy, no tracking. 100% private.' },
   { q: 'What image formats can I convert to PDF?', a: 'You can upload JPG, PNG, and WebP files. You can mix all three in the same PDF. JPG and PNG are embedded directly. WebP is converted to PNG inside your browser first, then embedded.' },
-  { q: 'Can I reorder the images before making the PDF?', a: 'Yes. Drag any image card up or down the list to reorder. You can also click the up or down arrow buttons. The order of the list is the order of the pages in the PDF.' },
+  { q: 'Can I reorder the images before making the PDF?', a: 'Yes. Drag any image card up or down the list to reorder. The order of the list is the order of the pages in the PDF.' },
   { q: 'What page sizes can I pick?', a: 'You can pick A4 (the standard size in most countries), Letter (the standard size in the US and Canada), or "Fit to image" where each page is exactly the size of its image. You can also pick orientation (auto, portrait, or landscape) and margins (none, small, or big).' },
   { q: 'Will the PDF be a big file?', a: 'The PDF size is close to the sum of your image sizes. If your images are large (say 5 MB each), the PDF will be large too. To make smaller PDFs, resize or compress your images first using our Image Resizer tool.' },
   { q: 'Can I combine many images into one PDF?', a: 'Yes. You can add as many images as you want. Each image becomes one page in the PDF. Reorder them, remove the ones you do not want, then click "Create PDF". One file with all your images.' },
@@ -982,7 +982,7 @@ export default function JpgToPdfClient() {
                   <li>
                     <strong>Multi-image into one PDF.</strong> Drop 1, 5, or 50 images in one
                     go. Each image becomes one page, in the order shown. Drag any image card up
-                    or down the list to reorder, or use the arrow buttons to move them.
+                    or down the list to reorder.
                   </li>
                   <li>
                     <strong>Three image formats.</strong> Upload JPG, PNG, and WebP files — and
@@ -1041,8 +1041,7 @@ export default function JpgToPdfClient() {
                   </li>
                   <li>
                     <strong>Reorder and prune.</strong> The order in the list is the page order
-                    in the PDF. Drag any image card up or down to reorder, or use the up and
-                    down arrow buttons. Use the × button on any card to drop an image.
+                    in the PDF. Drag any image card up or down to reorder. Use the × button on any card to drop an image.
                   </li>
                   <li>
                     <strong>Pick a page size, orientation, and margins.</strong> Choose A4,
@@ -1174,7 +1173,7 @@ export default function JpgToPdfClient() {
                   </li>
                   <li>
                     <strong>Reorder before you create.</strong> The list order is the page
-                    order in the PDF. Drag any image card up or down, or use the arrow buttons,
+                    order in the PDF. Drag any image card up or down
                     to get the pages in the right order before you click Create PDF.
                   </li>
                   <li>

@@ -1012,7 +1012,7 @@ export default function PdfRedactClient() {
                   isProcessing={isProcessing}
                   actionDisabled={!pdfFile || (!keyword.trim() && manualRects.length === 0)}
                   progress={isProcessing ? progress : null}
-                  actionHint={isProcessing && progressLabel ? progressLabel : 'Black boxes drawn over content — underlying text may still be selectable'}
+                  actionHint={isProcessing && progressLabel ? progressLabel : 'True redaction — every redacted page is flattened, so the text under the box is physically removed'}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

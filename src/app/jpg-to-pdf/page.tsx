@@ -141,7 +141,7 @@ const faqSchema = {
       name: 'Can I reorder the images before making the PDF?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. Drag any image card up or down the list to reorder. You can also click the up or down arrow buttons. The order of the list is the order of the pages in the PDF.',
+        text: 'Yes. Drag any image card up or down the list to reorder. The order of the list is the order of the pages in the PDF.',
       },
     },
     {

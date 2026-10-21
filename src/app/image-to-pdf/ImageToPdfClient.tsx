@@ -57,8 +57,14 @@ export default function ImageToPdfClient() {
 
   // ─── Image loading ─────────────────────────────────────────────────────────
   const loadFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (file.size > MAX_FILE_SIZE) return;
+    if (!file.type.startsWith('image/')) {
+      setError(`${file.name} was skipped — it is not an image file.`);
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      setError(`${file.name} was skipped — it is larger than 50 MB.`);
+      return;
+    }
     const url = URL.createObjectURL(file);
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     const img = new Image();

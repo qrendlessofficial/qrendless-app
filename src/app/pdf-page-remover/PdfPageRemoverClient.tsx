@@ -45,7 +45,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Removal', desc: 'Click the pages you want gone, hit Remove, download the trimmed PDF in seconds. No waiting, no page reload, no queue.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib and pdf.js do all the work inside your browser. No uploads, no tracking, no copies.', color: 'from-primary to-primary' },
-  { icon: Eye, title: 'See Thumbnails First', desc: 'Every page shows up as a small preview after upload. You know exactly which page is which before you delete anything.', color: 'from-amber-600 to-amber-500' },
+  { icon: Eye, title: 'See Thumbnails First', desc: 'Each of the first 30 pages shows up as a small preview after upload (longer PDFs still delete fine). You know exactly which page is which before you delete anything.', color: 'from-amber-600 to-amber-500' },
   { icon: Trash2, title: 'Delete Any Page', desc: 'Remove the cover page, the last page, the blank pages, or a middle page. One click each. The tool keeps the rest in order.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -59,14 +59,14 @@ const USE_CASES = [
 ];
 
 const HOW_IT_WORKS = [
-  { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. The tool shows thumbnails of every page. Your file stays on your device.' },
+  { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. The tool shows thumbnails for the first 30 pages (longer PDFs still work fully). Your file stays on your device.' },
   { icon: Settings2, title: '2. Click Pages to Remove', desc: 'Tap each thumbnail you want to delete. A red badge shows how many pages you marked. Keep at least one page.' },
   { icon: FileDown, title: '3. Remove and Download', desc: 'Click "Remove Pages". The tool saves a new PDF without the pages you picked. Then click "Download" to save the trimmed PDF.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF page remover free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Delete pages from one PDF or a hundred — same free price forever.' },
-  { q: 'How does the PDF page remover work?', a: 'The tool loads your PDF in your browser using pdf-lib and pdf.js. You see thumbnails of every page. You click the pages you want to delete. When you click Remove Pages, the tool calls pdfDoc.removePage(index) for each page you picked, then saves the new PDF. Nothing is sent to a server.' },
+  { q: 'How does the PDF page remover work?', a: 'The tool loads your PDF in your browser using pdf-lib and pdf.js. You see thumbnails of the first 30 pages. You click the pages you want to delete. When you click Remove Pages, the tool calls pdfDoc.removePage(index) for each page you picked, then saves the new PDF. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All page removal happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
   { q: 'Can I delete more than one page at a time?', a: 'Yes. You can click as many pages as you want. The tool will remove every page you marked, all in one pass. The remaining pages keep their original order.' },
   { q: 'What happens if I mark every page for removal?', a: 'A PDF must have at least one page. If you mark every page, the tool will warn you and stop. Pick at least one page to keep, then click Remove Pages again.' },

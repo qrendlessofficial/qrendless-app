@@ -61,14 +61,14 @@ const USE_CASES = [
 ];
 
 const HOW_IT_WORKS = [
-  { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. The tool shows thumbnails of every page. Your file stays on your device.' },
+  { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. The tool shows thumbnails for the first 30 pages (longer PDFs still reorder fine). Your file stays on your device.' },
   { icon: Settings2, title: '2. Drag Pages to a New Order', desc: 'Drag a thumbnail up or down to move it — mouse or touch both work. Click Reverse to flip the whole list.' },
   { icon: FileDown, title: '3. Reorder and Download', desc: 'Click "Reorder Pages". The tool creates a new PDF with the pages in your chosen order. Then click "Download" to save the new PDF.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF page reorder tool free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Reorder one PDF or a hundred — same free price forever.' },
-  { q: 'How does the PDF page reorder tool work?', a: 'The tool loads your PDF in your browser using pdf-lib and pdf.js. It shows a thumbnail for every page. You drag the thumbnails into a new order. When you click Reorder Pages, the tool creates a new PDF with pdf-lib, then calls newPdf.copyPages(src, [idx]) for each page in your chosen order and adds them one by one. Nothing is sent to a server.' },
+  { q: 'How does the PDF page reorder tool work?', a: 'The tool loads your PDF in your browser using pdf-lib and pdf.js. It shows a thumbnail for each of the first 30 pages. You drag the thumbnails into a new order. When you click Reorder Pages, the tool creates a new PDF with pdf-lib, then calls newPdf.copyPages(src, [idx]) for each page in your chosen order and adds them one by one. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All reordering happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
   { q: 'Can I drag and drop the pages on mobile?', a: 'Yes. The thumbnails are touch-enabled — press a page with your finger and drag it to a new spot, the same way you would with a mouse on a desktop.' },
   { q: 'Can I move the same page more than once?', a: 'You can rearrange pages freely, but each page from the source PDF can only appear once in the new order. The new PDF has the same number of pages as the original. To duplicate a page, you would need a different tool.' },
@@ -809,7 +809,7 @@ export default function PdfPageReorderClient() {
                 <h3>What Is a PDF Page Reorder Tool?</h3>
                 <p>
                   A <strong>PDF Page Reorder tool</strong> lets you change the order of pages in
-                  a PDF without deleting or rotating anything. You see every page as a
+                  a PDF without deleting or rotating anything. You see each of the first 30 pages as a
                   thumbnail, drag the thumbnails into the order you want, click Reorder Pages,
                   and the tool builds a fresh PDF with the pages in your chosen sequence.
                 </p>
@@ -859,7 +859,7 @@ export default function PdfPageReorderClient() {
                 <h3>How Page Reordering Works: A Simple Explanation</h3>
                 <p>
                   Behind the screen, the tool relies on two open-source JavaScript libraries.
-                  The <strong>pdf.js</strong> library reads your PDF and draws every page onto a
+                  The <strong>pdf.js</strong> library reads your PDF and draws each page onto a
                   small canvas, which becomes the thumbnail you see. The <strong>pdf-lib</strong>
                   library rebuilds the new PDF in the order you picked.
                 </p>

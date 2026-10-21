@@ -1055,7 +1055,7 @@ export default function PdfCompressorClient() {
                     <strong>Before and after size shown.</strong> The result card shows the original size, the compressed size, and the percentage saved. You always know the trade-off before you commit.
                   </li>
                   <li>
-                    <strong>No quality loss.</strong> The tool re-saves the PDF structure without recompressing images or rewriting text. The visible content stays identical to the original — only the file size shrinks.
+                    <strong>Smart compression.</strong> The tool first re-saves the PDF structure, then flattens image-heavy pages at a sensible DPI and re-encodes them as JPEG. Your final download is the smallest of the candidates, so the file never gets bigger.
                   </li>
                   <li>
                     <strong>100% browser-based.</strong> No software to install. No sign up. No PDF is ever uploaded to a server. The whole job runs inside your browser using the pdf-lib JavaScript library.
@@ -1144,7 +1144,7 @@ export default function PdfCompressorClient() {
                   </div>
                   <div>
                     <dt><strong>Recompression</strong></dt>
-                    <dd>Re-encoding the images inside a PDF to make them smaller. Our tool does not recompress images, which means visible quality stays identical to the original.</dd>
+                    <dd>Re-encoding the images inside a PDF to make them smaller. Our tool re-encodes image-heavy pages as JPEG at a quality level matched to your chosen compression level.</dd>
                   </div>
                   <div>
                     <dt><strong>pdf-lib</strong></dt>

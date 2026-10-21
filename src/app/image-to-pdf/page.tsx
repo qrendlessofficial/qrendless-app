@@ -94,7 +94,6 @@ const softwareSchema = {
     'Each image becomes a separate page in the PDF',
     'Choose A4, Letter, or Fit-to-image page size',
     'Adjustable margins and JPEG quality',
-    'Drag to reorder images before converting',
     'Download the final PDF instantly',
     '100% browser-based using the jsPDF library',
     'No signup, no watermark, no server upload',
@@ -134,7 +133,7 @@ const faqSchema = {
       name: 'Can I combine multiple images into one PDF?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. Add as many images as you like. Each image becomes a separate page. Drag to reorder the pages before you click Convert. The final PDF contains all your images in the chosen order.',
+        text: 'Yes. Add as many images as you like. Each image becomes a separate page, in the order you add them. The final PDF contains all your images in that order.',
       },
     },
     {
@@ -142,7 +141,7 @@ const faqSchema = {
       name: 'Can I choose the page size for my PDF?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. Pick A4 (210×297mm), US Letter (8.5×11in), or Fit to image (page matches image size). You can also set page margins from 0 to 50mm and adjust JPEG quality from 10% to 100%.',
+        text: 'Yes. Pick A4 (210×297mm), US Letter (8.5×11in), or Fit to image (page matches image size). You can also pick a margin preset (none, small, medium, large) and adjust JPEG quality from 30% to 100%.',
       },
     },
     {

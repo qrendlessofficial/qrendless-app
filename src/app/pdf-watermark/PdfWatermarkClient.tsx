@@ -75,7 +75,7 @@ const FAQ_ITEMS = [
   { q: 'Can I pick the position of the watermark?', a: 'Yes. Choose Center, Top-left, Top-right, Bottom-left, Bottom-right, Top-center, Bottom-center, Left-center, or Right-center. The tool calculates the right x and y for each page based on the page size.' },
   { q: 'Can I make the watermark transparent?', a: 'Yes. The opacity slider runs from 10% to 100%. Lower opacity makes a faint, see-through watermark over the text. Higher opacity makes a solid, bold watermark on top.' },
   { q: 'Can I rotate the watermark?', a: 'Yes. Pick from preset angles between -180° and +180°: 0° (straight), 45° and -45° (diagonals), 90° and -90° (sideways), and 180° (upside down). A diagonal watermark across the center is the classic draft stamp look.' },
-  { q: 'What font does the watermark use?', a: 'The tool uses the Helvetica Bold standard PDF font, which is built into every PDF viewer. Your watermark will look the same on every device. We do not embed a custom font because that would bloat your file.' },
+  { q: 'What font does the watermark use?', a: 'You can pick from six standard PDF fonts — including Helvetica Bold, Times Roman, and Courier — all built into every PDF viewer, so your watermark looks the same on every device and adds almost nothing to the file size.' },
   { q: 'Can I add an image watermark instead of text?', a: 'No. This tool adds text watermarks only. For an image watermark or logo stamp, use a dedicated PDF editor. This tool is the easy, free way to add a text watermark — DRAFT, CONFIDENTIAL, your name, a date, or a brand.' },
 ];
 
