@@ -124,6 +124,21 @@ interface DiffLine {
 function diffLines(a: string[], b: string[]): DiffLine[] {
   const m = a.length;
   const n = b.length;
+  // The LCS table is (m+1)×(n+1) numbers — two very large PDFs would allocate
+  // hundreds of MB and crash the tab. Cap the work and fall back to a simple
+  // positional diff (still correct per-line, just not minimal-distance).
+  if ((m + 1) * (n + 1) > 25_000_000) {
+    const out: DiffLine[] = [];
+    const maxLen = Math.max(m, n);
+    for (let k = 0; k < maxLen; k++) {
+      if (k < m && k < n && a[k] === b[k]) out.push({ type: 'same', text: a[k] });
+      else {
+        if (k < m) out.push({ type: 'removed', text: a[k] });
+        if (k < n) out.push({ type: 'added', text: b[k] });
+      }
+    }
+    return out;
+  }
   const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
   for (let i = m - 1; i >= 0; i--) {
     for (let j = n - 1; j >= 0; j--) {
@@ -595,14 +610,14 @@ export default function PdfCompareClient() {
 
   // ─── Swap original and modified files ───
   const handleSwap = useCallback(() => {
-    setFileA((a) => {
-      setFileB(a);
-      return fileB;
-    });
-    setNumPagesA((n) => {
-      setNumPagesB(n);
-      return numPagesB;
-    });
+    const prevA = fileA;
+    const prevB = fileB;
+    const prevNA = numPagesA;
+    const prevNB = numPagesB;
+    setFileA(prevB);
+    setFileB(prevA);
+    setNumPagesA(prevNB);
+    setNumPagesB(prevNA);
     if (reportBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(reportBlobUrlRef.current);
     reportBlobUrlRef.current = null;
     setReportBlobUrl(null);
@@ -615,7 +630,7 @@ export default function PdfCompareClient() {
     setError(null);
     setProgress(0);
     setProgressLabel('');
-  }, [fileB, numPagesB]);
+  }, [fileA, fileB, numPagesA, numPagesB]);
 
   const totalLines = counts.added + counts.removed + counts.unchanged;
   const changePct = totalLines > 0
