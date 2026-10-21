@@ -70,7 +70,7 @@ const FAQ_ITEMS = [
   { q: 'What positions can I pick for page numbers?', a: 'You can pick from six positions: top-left, top-center, top-right, bottom-left, bottom-center, and bottom-right. Bottom-center is the most common choice. The tool adds a small margin from the page edge so the number does not get cut off in print.' },
   { q: 'What number formats can I use?', a: 'Pick from four formats: plain number (1, 2, 3...), "Page 1", "1 of N" (where N is the total page count), or "1/N". All formats use the page number that matches the page position in the document.' },
   { q: 'Can I pick the font size?', a: 'Yes. The font size slider runs from 8 to 24 points. The default is 12 points. A bigger size is good for big pages or posters. A smaller size is good for dense documents with little white space at the edges.' },
-  { q: 'Can I skip the first page (cover or title)?', a: 'Yes. Set the start page to 2 (or any number) to begin numbering from that page. Page 1 (the cover) stays clean with no number. The numbers themselves can still start from 1, so the second physical page shows "1".' },
+  { q: 'Can I skip the first page (cover or title)?', a: 'Yes. Set the start page to 2 (or any number) to begin numbering from that page. Page 1 (the cover) stays clean with no number. Numbering always starts from 1, so the second physical page shows "1".' },
   { q: 'Will the page numbers reduce PDF quality?', a: 'No. Adding page numbers is a small text-overlay operation. The original text, images, and fonts in your PDF stay exactly as they were. Only a few new text objects (the numbers) are added on top. No re-render, no recompression, no quality loss.' },
 ];
 
@@ -1113,9 +1113,9 @@ export default function PdfPageNumbersClient() {
                     to 24 points. Match the look of any document.
                   </li>
                   <li>
-                    <strong>Start from any page.</strong> Skip the cover by starting on page 2,
-                    or start the visible numbering at 1 on the third physical page. The tool
-                    handles start page and number start independently so you stay in control.
+                    <strong>Start from any page.</strong> Skip the cover by starting on page 2 —
+                    the first numbered page shows 1. Set the start page to any page and
+                    numbering begins there with 1.
                   </li>
                   <li>
                     <strong>100% browser-based.</strong> The pdf-lib library loops through every
@@ -1132,7 +1132,8 @@ export default function PdfPageNumbersClient() {
                 </p>
                 <p>
                   For every page in the document, the tool computes the page number from the
-                  starting number you picked and the current page index. It formats the string
+                  start page you picked and the current page index — the first numbered page
+                  shows 1. It formats the string
                   (for example, "Page 3" or "3 of 10") using the format you chose. It then
                   computes the X and Y coordinates from the position you picked (top or bottom,
                   left, center, or right) and the page size. Finally, it calls
@@ -1160,9 +1161,8 @@ export default function PdfPageNumbersClient() {
                   </li>
                   <li>
                     <strong>Set start options.</strong> Pick which physical page should start
-                    showing a number (use 2 to skip a cover). Pick what number to show on the
-                    first numbered page (use 1 to start fresh, or 4 to continue from a previous
-                    section).
+                    showing a number (use 2 to skip a cover). Numbering always starts from 1 on
+                    the first numbered page.
                   </li>
                   <li>
                     <strong>Click Add Page Numbers.</strong> The tool loops through every page
@@ -1185,7 +1185,7 @@ export default function PdfPageNumbersClient() {
                     <strong>Number a contract with a cover.</strong> A lawyer has a 20-page
                     contract with a 1-page cover and wants the cover to stay clean. They upload
                     the PDF, pick bottom-right, "Page 1" format, size 10, start on physical page
-                    2, start number at 1. The cover stays blank and pages 2 through 20 show
+                    2. The cover stays blank and pages 2 through 20 show
                     Page 1 through Page 19.
                   </li>
                   <li>
@@ -1249,10 +1249,9 @@ export default function PdfPageNumbersClient() {
                   </dd>
                   </div>
                   <div>
-                    <dt><strong>Start Number</strong></dt>
-                    <dd>The number to show on the first numbered page. Usually 1, but if you are
-                    continuing from a previous section you can start at 4 or 12 so the reader
-                    sees a continuous sequence.</dd>
+                    <dt><strong>First Number</strong></dt>
+                    <dd>The number shown on the first numbered page. The tool always numbers from
+                    1 — set the Start Page to choose where numbering begins.</dd>
                   </div>
                   <div>
                     <dt><strong>Points</strong></dt>
@@ -1288,7 +1287,7 @@ export default function PdfPageNumbersClient() {
                   </li>
                   <li>
                     <strong>Skip the cover with start page 2.</strong> Cover pages look cleaner
-                    without a number. Set start page to 2 and start number to 1 so the cover is
+                    without a number. Set start page to 2 so the cover is
                     blank and page 2 shows "1" (or "Page 1", or "1 of N").
                   </li>
                   <li>
@@ -1351,7 +1350,7 @@ export default function PdfPageNumbersClient() {
                   You now know what a PDF Page Numbers tool is, how it works, who uses it, and
                   what mistakes to avoid. The next step is to try it yourself. Open the tool
                   above, upload your PDF, pick a position, format, font, and size, set the start
-                  page and start number, and click Add Page Numbers. In a few seconds you will
+                  page if you need one, and click Add Page Numbers. In a few seconds you will
                   have a numbered PDF ready to share or print. It is free, private, and runs
                   fully inside your browser.
                 </p>

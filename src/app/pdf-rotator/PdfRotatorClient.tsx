@@ -40,7 +40,7 @@ const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Rotation', desc: 'Pick an angle and click Rotate. The change is saved inside the PDF in seconds. No waiting, no page reload. Permanent fix.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib does all the work inside your browser. No uploads, no tracking, no copies.', color: 'from-primary to-primary' },
   { icon: RotateCw, title: 'Three Angles', desc: 'Rotate 90° clockwise, 90° counterclockwise, or 180°. The tool adds the rotation to any existing rotation, so 90° + 90° = 180°.', color: 'from-amber-600 to-amber-500' },
-  { icon: Eye, title: 'See Thumbnails First', desc: 'Page thumbnails show up after upload so you know exactly which page is upside down. Then pick the pages to fix.', color: 'from-teal-600 to-teal-500' },
+  { icon: Eye, title: 'See Thumbnails First', desc: 'Page thumbnails show up after upload so you know exactly which page is upside down. Rotate pages one by one, or all at once.', color: 'from-teal-600 to-teal-500' },
 ];
 
 const USE_CASES = [
@@ -48,22 +48,22 @@ const USE_CASES = [
   { icon: FileText, name: 'Phone Photos', desc: 'Photos of documents taken in portrait often land sideways in a PDF. Rotate them so the text reads the right way.' },
   { icon: Smartphone, name: 'Fix Email Attachments', desc: 'A PDF you got by email has a page turned the wrong way. Rotate that one page and re-send it. Easy fix.' },
   { icon: Eye, name: 'Landscape Pages', desc: 'A report has a wide table on a landscape page that displays sideways in your viewer. Rotate it so it reads top to bottom.' },
-  { icon: FileDown, name: 'Slide Decks', desc: 'Exported slides sometimes come out rotated wrong. Fix the orientation on every slide in one click with "All pages".' },
+  { icon: FileDown, name: 'Slide Decks', desc: 'Exported slides sometimes come out rotated wrong. Fix every slide in one click with the Rotate all buttons.' },
   { icon: Boxes, name: 'Form Pages', desc: 'A multi-page form was scanned with one page flipped. Rotate only that page. Keep every other page in place.' },
 ];
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. The tool shows thumbnails of every page. Your file stays on your device.' },
-  { icon: Settings2, title: '2. Pick Angle and Pages', desc: 'Choose 90° clockwise, 90° counterclockwise, or 180°. Pick "All pages" or "Specific pages" and type a list like 1, 3, 5-7.' },
+  { icon: Settings2, title: '2. Rotate Pages', desc: 'Turn every page at once with the Rotate all buttons, or click the rotate button on individual thumbnails to turn just those pages.' },
   { icon: FileDown, title: '3. Rotate and Download', desc: 'Click "Rotate PDF". The rotation is saved permanently in the file. Then click "Download" to save the fixed PDF.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF rotator free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Rotate one PDF or a hundred — same free price forever.' },
-  { q: 'How does the PDF rotator work?', a: 'The tool loads your PDF inside your browser using pdf-lib. You pick a rotation (90°, 180°, or 270°) and choose to apply it to all pages or only specific pages. The tool adds your rotation to the current page rotation and saves the result. Nothing is sent to a server.' },
+  { q: 'How does the PDF rotator work?', a: 'The tool loads your PDF inside your browser using pdf-lib. You rotate pages with the buttons — all pages at once, or one thumbnail at a time. The tool adds your rotation to the current page rotation and saves the result. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All rotation happens inside your browser using pdf-lib. There is no upload, no server copy, no tracking. 100% private.' },
   { q: 'What rotations can I apply?', a: 'You can rotate by 90° clockwise (right), 90° counterclockwise (left), or 180° (upside down then back, which is the same as flipping). The tool adds your rotation to any existing rotation, so applying 90° twice gives you 180°.' },
-  { q: 'Can I rotate only some pages?', a: 'Yes. Pick "Specific pages" and type a list like "1, 3, 5-7". Page numbers start at 1. You can use commas to list single pages and dashes for ranges. Every page you list will be rotated. The rest stay as they were.' },
+  { q: 'Can I rotate only some pages?', a: 'Yes. Click the rotate button on any thumbnail to turn that page 90° clockwise — click again to turn it more. Only the pages you clicked get rotated; the rest stay as they were. Click "Rotate PDF" to save the result.' },
   { q: 'Is the rotation permanent?', a: 'Yes. The rotation is saved inside the PDF file itself. When you download the new PDF and open it in any PDF viewer, the pages will be rotated. The change is permanent — you do not need to re-rotate every time you open the file.' },
   { q: 'What if I rotate a page the wrong way?', a: 'Just upload the original PDF again and pick the correct rotation. You can also apply the opposite rotation (e.g. apply 270° to undo a 90° rotation) to fix a mistake. The tool always works on the original file you upload, so you can start over any time.' },
   { q: 'Will the rotation reduce the PDF quality?', a: 'No. Rotation in a PDF is a metadata change, not a re-render. The tool simply tells the PDF viewer which way to display each page. The text and images inside the PDF stay exactly as they were, with no quality loss.' },
@@ -769,7 +769,7 @@ export default function PdfRotatorClient() {
                 The Best Free PDF Rotator
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Three angles, page selection, live thumbnails. No signup, no watermark, no limits. 100% browser-based.
+                Three angles, per-page control, live thumbnails. No signup, no watermark, no limits. 100% browser-based.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -872,7 +872,7 @@ export default function PdfRotatorClient() {
                   PDF Rotator: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about rotating PDF pages — 90, 180, or 270 degrees, all pages or specific pages, and how to make the change permanent.
+                  Everything you need to know about rotating PDF pages — 90, 180, or 270 degrees, rotate all pages at once or one at a time, and how to make the change permanent.
                 </p>
               </div>
 
@@ -880,7 +880,7 @@ export default function PdfRotatorClient() {
 
                 <h3>What Is a PDF Rotator?</h3>
                 <p>
-                  A <strong>PDF rotator</strong> is a tool that changes the orientation of one or more pages in a PDF. Instead of opening the PDF in an editor, rotating each page by hand, and re-exporting, you drop the file onto the tool, pick a rotation (90 clockwise, 90 counterclockwise, or 180), choose all pages or a specific list, click one button, and get back a new PDF with the chosen pages turned to the new orientation.
+                  A <strong>PDF rotator</strong> is a tool that changes the orientation of one or more pages in a PDF. Instead of opening the PDF in an editor, rotating each page by hand, and re-exporting, you drop the file onto the tool, turn all pages at once or just the ones you need, click one button, and get back a new PDF with the rotated pages in their new orientation.
                 </p>
                 <p>
                   Think of it as a digital spin for pages. You tell the tool which pages to spin and by how much, and it adds the rotation to the page metadata so any viewer will display those pages the new way. The change is saved permanently inside the PDF, so the rotated result opens the same way in any reader. Nothing is uploaded. Nothing is sent to a server. Everything happens inside your browser.
@@ -893,7 +893,7 @@ export default function PdfRotatorClient() {
                     <strong>Three rotation options.</strong> Pick 90 degrees clockwise (right), 90 degrees counterclockwise (left), or 180 degrees (upside down then back, which is the same as flipping). The tool adds the rotation to any existing rotation, so applying 90 twice gives you 180.
                   </li>
                   <li>
-                    <strong>All pages or specific pages.</strong> Pick All Pages for a uniform spin across the whole document, or pick Specific Pages and type a list like 1, 3, 5-7 to rotate only those. The rest of the pages keep their original orientation.
+                    <strong>All pages or one at a time.</strong> Use the Rotate all buttons for a uniform spin across the whole document, or click the rotate button on individual thumbnails to turn only those pages. The rest of the pages keep their original orientation.
                   </li>
                   <li>
                     <strong>Permanent change.</strong> The rotation is saved inside the PDF file itself using pdf-lib. When you download the new PDF and open it in any viewer, the pages will be rotated. The change is permanent — you do not need to re-rotate every time you open the file.
@@ -911,7 +911,7 @@ export default function PdfRotatorClient() {
                   Behind the screen, the tool uses the <strong>pdf-lib</strong> JavaScript library. When you click Rotate &amp; Download, the tool does four things:
                 </p>
                 <p>
-                  First, it loads your PDF into memory and reads the rotation value on every page. Second, it parses your settings — the rotation amount and the page list. Third, for every page you picked, it adds your rotation to the existing rotation value on that page. Fourth, it saves the new PDF and offers it for download.
+                  First, it loads your PDF into memory and reads the rotation value on every page. Second, it reads which pages you rotated with the buttons. Third, for every rotated page, it adds the queued rotation to the existing rotation value on that page. Fourth, it saves the new PDF and offers it for download.
                 </p>
                 <p>
                   All of this happens inside your browser. The original PDF never leaves your device. That means your contracts, scanned documents, or client work stay completely private — perfect for sensitive material you cannot risk uploading to a random website.
@@ -924,10 +924,10 @@ export default function PdfRotatorClient() {
                     <strong>Add your PDF.</strong> Click the drop zone and pick a file, drag a PDF onto the zone, or paste from clipboard with Ctrl/Cmd + V. The file name, page count, and size appear in the panel below.
                   </li>
                   <li>
-                    <strong>Pick a rotation.</strong> Choose 90 degrees clockwise (right), 90 degrees counterclockwise (left), or 180 degrees. The tool adds your rotation to the existing rotation, so applying 90 twice gives you 180.
+                    <strong>Pick a rotation.</strong> Use the Rotate all buttons for 90° clockwise, 180°, or 270° (a quarter turn the other way) across the whole document, or the rotate button on a thumbnail to turn one page 90° clockwise per click. Rotations add up, so applying 90 twice gives you 180.
                   </li>
                   <li>
-                    <strong>Choose the page range.</strong> Pick All Pages for a uniform spin, or Specific Pages and type a list like 1, 3, 5-7. Every page in the list gets the rotation applied. The rest keep their original orientation.
+                    <strong>Choose the pages.</strong> Use the Rotate all buttons for a uniform spin across the whole document, or click the rotate button on individual thumbnails to queue just those pages. Only pages with a queued rotation are changed. The rest keep their original orientation.
                   </li>
                   <li>
                     <strong>Click Rotate &amp; Download.</strong> The tool adds the rotation to the chosen pages in your browser, saves the new PDF, and offers it for download. Open it in any PDF viewer to confirm the result.
@@ -938,13 +938,13 @@ export default function PdfRotatorClient() {
                 <p>Here are three real jobs where a PDF rotator saves the day:</p>
                 <ul>
                   <li>
-                    <strong>Fix landscape pages in a portrait PDF.</strong> A student has a 100-page PDF where pages 30 through 45 are landscape charts that came out sideways. Drop the PDF in, pick 90 clockwise, choose Specific Pages, type 30-45, click Rotate &amp; Download. The charts now read correctly.
+                    <strong>Fix landscape pages in a portrait PDF.</strong> A student has a 100-page PDF where pages 30 through 45 are landscape charts that came out sideways. Drop the PDF in, click the rotate button on each sideways thumbnail (pages 30 through 45), then click Rotate &amp; Download. The charts now read correctly.
                   </li>
                   <li>
-                    <strong>Rotate scanned pages that came out sideways.</strong> A small business owner scanned a 20-page contract on a flatbed scanner and every page came out rotated 90 degrees counterclockwise. Drop it in, pick 90 clockwise, choose All Pages, click Rotate &amp; Download. Every page is now upright.
+                    <strong>Rotate scanned pages that came out sideways.</strong> A small business owner scanned a 20-page contract on a flatbed scanner and every page came out rotated 90 degrees counterclockwise. Drop it in, click Rotate all 90°, click Rotate &amp; Download. Every page is now upright.
                   </li>
                   <li>
-                    <strong>Flip an upside-down fax.</strong> A law office received a 5-page fax that came in upside down. Drop it in, pick 180, choose All Pages, click Rotate &amp; Download. Every page is now right side up and ready to read or forward.
+                    <strong>Flip an upside-down fax.</strong> A law office received a 5-page fax that came in upside down. Drop it in, click Rotate all 180°, click Rotate &amp; Download. Every page is now right side up and ready to read or forward.
                   </li>
                 </ul>
 
@@ -988,8 +988,8 @@ export default function PdfRotatorClient() {
                     <dd>A half turn that flips the page upside down then back, so the top becomes the bottom. Apply 90 twice to get the same result.</dd>
                   </div>
                   <div>
-                    <dt><strong>Specific Pages</strong></dt>
-                    <dd>A page list like 1, 3, 5-7. Pages in the list get the rotation applied. Pages not in the list keep their original orientation. Useful when only some pages need a turn.</dd>
+                    <dt><strong>Queued Rotation</strong></dt>
+                    <dd>A rotation you applied to a page thumbnail before saving. Queued pages show a degree badge. Only queued pages are changed when you click Rotate PDF; the rest keep their original orientation. Useful when only some pages need a turn.</dd>
                   </div>
                   <div>
                     <dt><strong>pdf-lib</strong></dt>
@@ -1001,13 +1001,13 @@ export default function PdfRotatorClient() {
                 <p>Follow these five tips and your rotated PDFs will read cleanly:</p>
                 <ul>
                   <li>
-                    <strong>Apply 90 clockwise twice for a 180 flip.</strong> If you only need to flip a page upside down, picking 180 is the same as applying 90 twice. Use whichever is easier to remember.
+                    <strong>Apply 90 clockwise twice for a 180 flip.</strong> If you only need to flip a page upside down, clicking Rotate all 180° is the same as applying 90 twice. Use whichever is easier to remember.
                   </li>
                   <li>
-                    <strong>Use Specific Pages for mixed rotation.</strong> If only some pages are sideways (charts in a report, photos in a contract), use Specific Pages and list only the pages that need a turn. Leave the rest alone.
+                    <strong>Rotate single pages for mixed documents.</strong> If only some pages are sideways (charts in a report, photos in a contract), click the rotate button on just those thumbnails. Leave the rest alone.
                   </li>
                   <li>
-                    <strong>Test on one page first.</strong> Drop the PDF, switch to Specific Pages, type the page number of one page only, pick your rotation, click Rotate &amp; Download, and check the result. If the spin is right, run it again on the full list with the same rotation.
+                    <strong>Test on one page first.</strong> Drop the PDF, click the rotate button on a single thumbnail, click Rotate &amp; Download, and check the result. If the spin is right, start over and rotate the rest the same way.
                   </li>
                   <li>
                     <strong>Keep the original PDF.</strong> The tool builds a new rotated copy — your source file stays untouched on your device. Keep both so you can fall back if the rotation went the wrong way.
@@ -1021,7 +1021,7 @@ export default function PdfRotatorClient() {
                 <p>These four mistakes cause most rotation problems:</p>
                 <ul>
                   <li>
-                    <strong>Rotating all pages when you wanted specific.</strong> If only some pages are sideways, double-check the page selector is on Specific Pages and the list is right. All Pages applies the same rotation to every page in the document.
+                    <strong>Rotating all pages when you wanted a few.</strong> If only some pages are sideways, use the small rotate button on each thumbnail instead of the Rotate all buttons. Rotate all applies the same rotation to every page in the document.
                   </li>
                   <li>
                     <strong>Forgetting cumulative rotation.</strong> The tool adds your rotation to the existing rotation on each page. If a page is already 90 clockwise and you apply 90 clockwise again, you get 180 — not 90. Open the result and verify.
@@ -1044,7 +1044,7 @@ export default function PdfRotatorClient() {
 
                 <h3>Ready to Rotate Your PDF?</h3>
                 <p>
-                  You now know what a PDF rotator is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, pick a rotation, choose all pages or specific pages, and click Rotate &amp; Download. In a few seconds you will have a new PDF with the chosen pages turned to the new orientation. It is free, private, and runs fully inside your browser.
+                  You now know what a PDF rotator is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, rotate all pages at once or just the ones you need, and click Rotate &amp; Download. In a few seconds you will have a new PDF with the chosen pages turned to the new orientation. It is free, private, and runs fully inside your browser.
                 </p>
                 <p>
                   <a href="#tool">Jump back to the PDF rotator above ↑</a>

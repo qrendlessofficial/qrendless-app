@@ -47,7 +47,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Reorder', desc: 'Drag a page to a new spot, hit Reorder, download the new PDF in seconds. No waiting, no page reload, no queue.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib and pdf.js do all the work inside your browser. No uploads, no tracking.', color: 'from-primary to-primary' },
-  { icon: MoveVertical, title: 'Drag or Tap', desc: 'On a desktop, drag thumbnails with your mouse. On a phone, use the up and down arrows on each page for precise moves.', color: 'from-amber-600 to-amber-500' },
+  { icon: MoveVertical, title: 'Drag to Move', desc: 'Drag any thumbnail up or down to a new spot — mouse on desktop, touch on phones and tablets. Click Reverse to flip the whole list.', color: 'from-amber-600 to-amber-500' },
   { icon: FlipHorizontal, title: 'One-Click Reverse', desc: 'Want the pages in reverse order? Click Reverse and the list flips end-to-end. Great for slideshows or comic-style reads.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -62,7 +62,7 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. The tool shows thumbnails of every page. Your file stays on your device.' },
-  { icon: Settings2, title: '2. Drag Pages to a New Order', desc: 'Drag a thumbnail up or down to move it. Or tap the up/down arrows on each page for precise control. Click Reverse to flip the whole list.' },
+  { icon: Settings2, title: '2. Drag Pages to a New Order', desc: 'Drag a thumbnail up or down to move it — mouse or touch both work. Click Reverse to flip the whole list.' },
   { icon: FileDown, title: '3. Reorder and Download', desc: 'Click "Reorder Pages". The tool creates a new PDF with the pages in your chosen order. Then click "Download" to save the new PDF.' },
 ];
 
@@ -70,7 +70,7 @@ const FAQ_ITEMS = [
   { q: 'Is the PDF page reorder tool free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Reorder one PDF or a hundred — same free price forever.' },
   { q: 'How does the PDF page reorder tool work?', a: 'The tool loads your PDF in your browser using pdf-lib and pdf.js. It shows a thumbnail for every page. You drag the thumbnails into a new order. When you click Reorder Pages, the tool creates a new PDF with pdf-lib, then calls newPdf.copyPages(src, [idx]) for each page in your chosen order and adds them one by one. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All reordering happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
-  { q: 'Can I drag and drop the pages on mobile?', a: 'Yes, but small screens can make drag-and-drop awkward. For precise control on any device, every page also has up and down arrows. Tap the up arrow to move a page earlier, tap the down arrow to move a page later.' },
+  { q: 'Can I drag and drop the pages on mobile?', a: 'Yes. The thumbnails are touch-enabled — press a page with your finger and drag it to a new spot, the same way you would with a mouse on a desktop.' },
   { q: 'Can I move the same page more than once?', a: 'You can rearrange pages freely, but each page from the source PDF can only appear once in the new order. The new PDF has the same number of pages as the original. To duplicate a page, you would need a different tool.' },
   { q: 'Is the new page order permanent?', a: 'Yes. The new page order is saved inside the new PDF file. When you download and open the new PDF in any viewer, the pages appear in the order you chose. Your original PDF is never changed — only the new one you download.' },
   { q: 'What happens if I leave the order as-is and click Reorder?', a: 'The tool still creates a new PDF with the same page order as the original. This is useful as a clean re-save. If you want a reversed order, click the Reverse button first, then click Reorder Pages.' },
@@ -372,7 +372,7 @@ export default function PdfPageReorderClient() {
           <PdfToolHero
             icon={<MoveVertical className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="Reorder pages"
-            tagline="Rearrange PDF pages in your browser. Drag thumbnails into a new order, or use the up and down arrows. Download a new PDF. 100% browser-based."
+            tagline="Rearrange PDF pages in your browser. Drag thumbnails into a new order. Download a new PDF. 100% browser-based."
           />
         )}
 
@@ -697,7 +697,7 @@ export default function PdfPageReorderClient() {
                 The Best Free PDF Page Reorder
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Drag and drop, up/down buttons, one-click reverse. No signup, no watermark, no limits. 100% browser-based.
+                Drag and drop, one-click reverse. No signup, no watermark, no limits. 100% browser-based.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -800,7 +800,7 @@ export default function PdfPageReorderClient() {
                   PDF Page Reorder: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about rearranging PDF pages — drag-and-drop on desktop, up and down arrows on mobile, one-click reverse, and how to rebuild the file.
+                  Everything you need to know about rearranging PDF pages — drag-and-drop on any device, one-click reverse, and how to rebuild the file.
                 </p>
               </div>
 
@@ -830,14 +830,14 @@ export default function PdfPageReorderClient() {
                 <p>Here are five reasons people pick our tool:</p>
                 <ul>
                   <li>
-                    <strong>Drag-and-drop on desktop.</strong> Use your mouse to drag any
+                    <strong>Drag-and-drop on any device.</strong> Use your mouse on desktop or your finger on a touch screen to drag any
                     thumbnail up or down the list. Release when the page is where you want it.
                     Fast and visual — no typing page numbers.
                   </li>
                   <li>
-                    <strong>Up and down arrows on mobile.</strong> Small screens make
-                    drag-and-drop awkward. Every thumbnail has up and down arrow buttons. Tap to
-                    move a page earlier or later with precision.
+                    <strong>Touch drag on mobile.</strong> The thumbnails are touch-enabled.
+                    Press a page with your finger and drag it to a new spot, the same way you
+                    would with a mouse on a desktop.
                   </li>
                   <li>
                     <strong>One-click reverse.</strong> Want the whole document backwards? Click
@@ -886,9 +886,9 @@ export default function PdfPageReorderClient() {
                     a thumbnail for every page. You see the whole document as a vertical list.
                   </li>
                   <li>
-                    <strong>Reorder the thumbnails.</strong> On a desktop, drag any thumbnail up
-                    or down the list to a new spot. On a phone, tap the up or down arrow on each
-                    thumbnail to move it one position at a time. Page numbers update as you go.
+                    <strong>Reorder the thumbnails.</strong> Drag any thumbnail up or down the
+                    list to a new spot — mouse on desktop, touch on phone. Page numbers update
+                    as you go.
                   </li>
                   <li>
                     <strong>Use Reverse for a full flip.</strong> If you want the whole document
@@ -966,7 +966,7 @@ export default function PdfPageReorderClient() {
                   <div>
                     <dt><strong>Reorder</strong></dt>
                     <dd>Changing the position of a page in the document. You drag a thumbnail
-                    up or down (or tap arrows on mobile) to move a page earlier or later in
+                    up or down to move a page earlier or later in
                     the final PDF.</dd>
                   </div>
                   <div>
@@ -989,9 +989,9 @@ export default function PdfPageReorderClient() {
                   </div>
                   <div>
                     <dt><strong>Drag and Drop</strong></dt>
-                    <dd>A user interface pattern where you click a thumbnail, hold the mouse,
-                    move it to a new spot, and release to drop it there. The Reorder tool uses
-                    drag-and-drop on desktop and up and down arrows on mobile.</dd>
+                    <dd>A user interface pattern where you press a thumbnail, hold, move it to a
+                    new spot, and release to drop it there. The Reorder tool uses drag-and-drop
+                    with a mouse on desktop and a finger on touch screens.</dd>
                   </div>
                 </dl>
 
@@ -1009,9 +1009,9 @@ export default function PdfPageReorderClient() {
                     flips the entire list end-to-end.
                   </li>
                   <li>
-                    <strong>Use up and down arrows on mobile.</strong> Drag-and-drop is awkward
-                    on small touch screens. Tap the up arrow to move a page earlier, tap the
-                    down arrow to move it later. Precise and reliable.
+                    <strong>Drag works on touch screens too.</strong> Press and hold a
+                    thumbnail, then drag it to a new spot. If a long list feels cramped on a
+                    small screen, reorder in batches (see the next tip).
                   </li>
                   <li>
                     <strong>Keep batches under 30 pages.</strong> Browsers have memory limits
@@ -1075,8 +1075,8 @@ export default function PdfPageReorderClient() {
                 <p>
                   You now know what a PDF Page Reorder tool is, how it works, who uses it, and
                   what mistakes to avoid. The next step is to try it yourself. Open the tool
-                  above, upload your PDF, drag the thumbnails into the order you want (or use
-                  the up and down arrows on mobile), and click Reorder Pages. In a few seconds
+                  above, upload your PDF, drag the thumbnails into the order you want, and click
+                  Reorder Pages. In a few seconds
                   you will have a new PDF with the pages in your chosen order. It is free,
                   private, and runs fully inside your browser.
                 </p>

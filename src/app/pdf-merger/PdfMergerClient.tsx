@@ -50,7 +50,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Merging', desc: 'Combine 2 or 20 PDFs in seconds. No waiting, no queue. The merged PDF is ready as soon as you click.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDFs never leave your device. The pdf-lib library does all the work inside your browser. No uploads. No tracking.', color: 'from-primary to-primary' },
-  { icon: Settings2, title: 'Reorder Files', desc: 'Drag the handle on each file to change the order. Remove any file with the X button. Add more files anytime.', color: 'from-amber-600 to-amber-500' },
+  { icon: Settings2, title: 'Numbered Merge Order', desc: 'Files merge in the order you add them — each file card is numbered. Remove any file with the X button. Add more files anytime.', color: 'from-amber-600 to-amber-500' },
   { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Merge PDFs on the go.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -65,15 +65,15 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDFs', desc: 'Click to pick files, drag and drop many at once, or paste from your clipboard. Add as many PDFs as you need.' },
-  { icon: Settings2, title: '2. Reorder If Needed', desc: 'Drag the handle on each file to change the order. Remove any file with the X button. Add more files anytime.' },
+  { icon: Settings2, title: '2. Check the Order', desc: 'Files merge in the order you add them, and each file card is numbered. Remove any file with the X button. Add more files anytime.' },
   { icon: FileDown, title: '3. Download the Merged PDF', desc: 'Click Merge PDFs. The combined PDF is built in your browser. Click Download and the file saves to your device.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF merger free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Merge two PDFs or twenty — same free price forever.' },
-  { q: 'How does the PDF merger work?', a: 'The tool loads each PDF you add using the pdf-lib JavaScript library. It creates a new empty PDF, copies all pages from each file in the order you set, and saves the result as one combined PDF. Nothing is sent to a server.' },
+  { q: 'How does the PDF merger work?', a: 'The tool loads each PDF you add using the pdf-lib JavaScript library. It creates a new empty PDF, copies all pages from each file in the order you added them, and saves the result as one combined PDF. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDFs never leave your device. All merging happens inside your browser using pdf-lib. There is no upload, no server, no copy of your files saved anywhere. 100% private.' },
-  { q: 'Can I reorder the PDFs before merging?', a: 'Yes. Drag the handle on the left of each file in the list to change the order. The merged PDF will combine the files in the order shown on screen, top to bottom.' },
+  { q: 'What order do the PDFs merge in?', a: 'Files merge in the order you add them, and each file card is numbered to show that order. There is no drag-to-reorder — to change the sequence, remove files with the X button and add them again in the order you want.' },
   { q: 'How many PDFs can I merge at once?', a: 'There is no fixed limit. The limit is your device memory. Most phones and laptops can merge 20 to 50 PDFs at once. Very large or many large PDFs may take longer or use a lot of memory.' },
   { q: 'Does merging reduce PDF quality?', a: 'No. Merging copies the pages as-is. The text, fonts, and images in each PDF stay exactly the same in the merged file. There is no recompression or quality loss.' },
   { q: 'Can I merge password-protected PDFs?', a: 'No. The tool cannot open password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then merge that copy here.' },
@@ -496,7 +496,7 @@ export default function PdfMergerClient() {
                       title="Merge PDF"
                       icon={<Layers className="h-5 w-5" />}
                       className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
-                      infoText="Drag the file cards to reorder them. They'll merge in left-to-right order."
+                      infoText="Files merge in the order you add them — each card is numbered."
                       actionLabel={`Merge ${items.length} PDF${items.length === 1 ? '' : 's'}`}
                       onAction={handleMerge}
                       isProcessing={isProcessing}
@@ -745,7 +745,7 @@ export default function PdfMergerClient() {
                 The Best Free PDF Merger
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Reorder files, see page counts, instant merge. No signup, no watermark, no limits. 100% browser-based.
+                Add your files, see page counts, instant merge. No signup, no watermark, no limits. 100% browser-based.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -848,7 +848,7 @@ export default function PdfMergerClient() {
                   PDF Merger: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about combining multiple PDFs into one — drag-to-reorder, no quality loss, and how to plan the merge order.
+                  Everything you need to know about combining multiple PDFs into one — how merge order works, no quality loss, and how to plan the order you add files.
                 </p>
               </div>
 
@@ -856,7 +856,7 @@ export default function PdfMergerClient() {
 
                 <h3>What Is a PDF Merger?</h3>
                 <p>
-                  A <strong>PDF merger</strong> is a tool that takes many separate PDF files and produces one combined PDF. Instead of opening each file in a viewer, screenshotting pages, or attaching five PDFs to one email, you drop all of them onto the tool, drag them into the right order, click one button, and get back a single PDF that contains every page from every file in the order you set.
+                  A <strong>PDF merger</strong> is a tool that takes many separate PDF files and produces one combined PDF. Instead of opening each file in a viewer, screenshotting pages, or attaching five PDFs to one email, you drop all of them onto the tool in the order you want, click one button, and get back a single PDF that contains every page from every file in the order you added them.
                 </p>
                 <p>
                   Think of it as a digital stapler. You give the tool a stack of contracts, a cover page, and an appendix, tell it which goes first, and it staples them into one tidy document. Nothing is uploaded. Nothing is sent to a server. Everything happens inside your browser.
@@ -866,7 +866,7 @@ export default function PdfMergerClient() {
                 <p>Here are five reasons people pick our tool:</p>
                 <ul>
                   <li>
-                    <strong>Drag-to-reorder.</strong> Each file in the list has a drag handle on the left. Grab it and pull the file up or down to change the order. The merged PDF will combine the files in the order shown on screen, top to bottom.
+                    <strong>Numbered merge order.</strong> Files merge in the order you add them, and each file card is numbered so you can see that order at a glance. Remove any file with the X button or add more files anytime.
                   </li>
                   <li>
                     <strong>Many files at once.</strong> Drop 2, 10, or 50 PDFs in one go. The tool reads each one, copies every page into a fresh combined PDF, and saves the result as a single file you can download.
@@ -887,7 +887,7 @@ export default function PdfMergerClient() {
                   Behind the screen, the tool uses the <strong>pdf-lib</strong> JavaScript library. When you click Merge, the tool does four things:
                 </p>
                 <p>
-                  First, it creates a brand new empty PDF document in memory. Second, it loops through every file in your list in the order you set on screen. Third, for each file, it loads the PDF, walks through every page, and copies that page into the new combined PDF. Fourth, it saves the combined PDF as a single file and offers it for download.
+                  First, it creates a brand new empty PDF document in memory. Second, it loops through every file in your list in the order you added them (the order shown on screen). Third, for each file, it loads the PDF, walks through every page, and copies that page into the new combined PDF. Fourth, it saves the combined PDF as a single file and offers it for download.
                 </p>
                 <p>
                   All of this happens inside your browser. The original PDFs never leave your device. That means your contracts, financial statements, medical records, or client work stay completely private — perfect for sensitive material you cannot risk uploading to a random website.
@@ -900,7 +900,7 @@ export default function PdfMergerClient() {
                     <strong>Add your PDFs.</strong> Click the drop zone and pick many files, drag a folder of PDFs onto the zone, or paste from clipboard with Ctrl/Cmd + V. Thumbnails, filenames, and page counts appear in the list below.
                   </li>
                   <li>
-                    <strong>Drag to reorder.</strong> Grab the handle on the left of any file in the list and pull it up or down. The merged PDF will combine the files in the order shown on screen, top to bottom. Take ten seconds to verify the order before you click Merge.
+                    <strong>Check the order.</strong> Files combine in the order you add them, and each card is numbered to show it. Take ten seconds to verify the order before you click Merge. Need a different sequence? Remove files with the X button and add them again.
                   </li>
                   <li>
                     <strong>Click Merge.</strong> The tool reads each file in your browser, copies every page into a fresh combined PDF, and saves the result. A progress indicator shows the work happening.
@@ -914,13 +914,13 @@ export default function PdfMergerClient() {
                 <p>Here are three real jobs where a PDF merger saves time:</p>
                 <ul>
                   <li>
-                    <strong>Quarterly business report.</strong> A manager has four PDFs — a summary, a finance section, a sales section, and an operations section. Drop all four in, drag the summary to the top, click Merge, get one 60-page PDF to send to the board.
+                    <strong>Quarterly business report.</strong> A manager has four PDFs — a summary, a finance section, a sales section, and an operations section. Add all four in the right order, click Merge, get one 60-page PDF to send to the board.
                   </li>
                   <li>
-                    <strong>Contract bundle for a client.</strong> A lawyer needs to send a cover letter, the main agreement, two exhibits, and a signature page as one tidy file. Drop all five in, drag the cover letter to the top and the signature page to the bottom, click Merge, send one PDF.
+                    <strong>Contract bundle for a client.</strong> A lawyer needs to send a cover letter, the main agreement, two exhibits, and a signature page as one tidy file. Add all five in the right order — cover letter first, signature page last — click Merge, send one PDF.
                   </li>
                   <li>
-                    <strong>Onboarding packet for a new hire.</strong> An HR coordinator has six PDFs — offer letter, benefits summary, tax forms, policy handbook, direct deposit form, and an emergency contact sheet. Drop all six in, drag to match the welcome flow, click Merge, email one link.
+                    <strong>Onboarding packet for a new hire.</strong> An HR coordinator has six PDFs — offer letter, benefits summary, tax forms, policy handbook, direct deposit form, and an emergency contact sheet. Add all six in the order of the welcome flow, click Merge, email one link.
                   </li>
                 </ul>
 
@@ -949,15 +949,15 @@ export default function PdfMergerClient() {
                 <dl>
                   <div>
                     <dt><strong>Merge</strong></dt>
-                    <dd>Combining two or more PDFs into one. The merged file contains every page from every source file in the order you set on screen.</dd>
+                    <dd>Combining two or more PDFs into one. The merged file contains every page from every source file in the order you added them.</dd>
                   </div>
                   <div>
-                    <dt><strong>Drag Handle</strong></dt>
-                    <dd>The grip icon on the left of each file in the list. Grab it to drag a file up or down and change its position in the merged output.</dd>
+                    <dt><strong>Merge Order</strong></dt>
+                    <dd>The sequence the files are combined in. Files merge in the order you add them, and each card in the list is numbered to show that order.</dd>
                   </div>
                   <div>
                     <dt><strong>Page Order</strong></dt>
-                    <dd>The sequence of pages in the merged PDF. The tool follows the order of files in your list, top to bottom, copying every page of each file before moving to the next.</dd>
+                    <dd>The sequence of pages in the merged PDF. The tool follows the numbered order of the file cards, copying every page of each file before moving to the next.</dd>
                   </div>
                   <div>
                     <dt><strong>pdf-lib</strong></dt>
@@ -997,7 +997,7 @@ export default function PdfMergerClient() {
                 <p>These four mistakes cause most merge problems:</p>
                 <ul>
                   <li>
-                    <strong>Forgetting to reorder before merging.</strong> Files drop into the list in the order you add them, which is often not the order you want. Always drag to reorder and verify before you click Merge.
+                    <strong>Adding files in the wrong order.</strong> Files merge in the order you add them, which is often not the order you want. Check the numbered cards before you click Merge — if the order is wrong, remove files with the X button and add them again.
                   </li>
                   <li>
                     <strong>Mixing landscape and portrait pages.</strong> If one source PDF is landscape (a wide spreadsheet) and another is portrait (a letter), the merged file will switch orientation page by page. Some viewers handle this fine, others do not.
@@ -1020,7 +1020,7 @@ export default function PdfMergerClient() {
 
                 <h3>Ready to Combine Your PDFs?</h3>
                 <p>
-                  You now know what a PDF merger is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDFs onto the upload zone, drag them into the right order, and click Merge. In a few seconds you will have a single combined PDF ready to send, share, or archive. It is free, private, and runs fully inside your browser.
+                  You now know what a PDF merger is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDFs onto the upload zone in the order you want, and click Merge. In a few seconds you will have a single combined PDF ready to send, share, or archive. It is free, private, and runs fully inside your browser.
                 </p>
                 <p>
                   <a href="#tool">Jump back to the PDF merger above ↑</a>
@@ -1072,7 +1072,7 @@ export default function PdfMergerClient() {
               Ready to Combine Your PDFs?
             </h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no watermark. Reorder files, merge in seconds. 100% browser-based.
+              Free, no signup, no watermark. Add your files, merge in seconds. 100% browser-based.
             </p>
             <a
               href="#tool"
