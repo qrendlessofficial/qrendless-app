@@ -128,7 +128,20 @@ function buildPageHtml(items: TextItemLike[], _pageIndex: number, _pageHeight: n
     const real = line.parts.filter((p) => p.str !== '');
     if (real.length === 0) continue;
     real.sort((a, b) => a.transform[4] - b.transform[4]);
-    const text = real.map((p) => p.str).join(' ').replace(/\s+/g, ' ').trim();
+    // Same width-aware join as the markdown tool: pdf.js splits mid-word into
+    // separate items, so an unconditional join(' ') produced "hel lo" splits.
+    let out = '';
+    for (let i = 0; i < real.length; i++) {
+      const part = real[i];
+      if (i === 0) { out = part.str; continue; }
+      const prev = real[i - 1];
+      const prevEnd = prev.transform[4] + (prev.width || 0);
+      const gap = part.transform[4] - prevEnd;
+      const fontSize = Math.abs(prev.height || prev.transform[3] || 0) || 10;
+      if (gap > fontSize * 0.25 && !/\s$/.test(out) && !/^\s/.test(part.str)) out += ' ';
+      out += part.str;
+    }
+    const text = out.replace(/\s+/g, ' ').trim();
     if (!text) continue;
     paragraphs.push(`    <p>${escapeHtml(text)}</p>`);
   }

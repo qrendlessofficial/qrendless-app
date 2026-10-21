@@ -125,7 +125,22 @@ function buildPageMarkdown(items: TextItemLike[], pageIndex: number): string {
   for (const line of lines) {
     const real = line.parts.filter((p) => p.str !== '');
     real.sort((a, b) => a.transform[4] - b.transform[4]);
-    const text = real.map((p) => p.str).join(' ').replace(/\s+/g, ' ').trim();
+    // Join items with a space ONLY when the horizontal gap between them is
+    // word-sized. pdf.js splits mid-word into separate items (font/kerning
+    // changes) — an unconditional join(' ') produced false spaces like
+    // "hel lo". Items that touch (gap ≤ 0.25em) are one word.
+    let out = '';
+    for (let i = 0; i < real.length; i++) {
+      const part = real[i];
+      if (i === 0) { out = part.str; continue; }
+      const prev = real[i - 1];
+      const prevEnd = prev.transform[4] + (prev.width || 0);
+      const gap = part.transform[4] - prevEnd;
+      const fontSize = Math.abs(prev.height || prev.transform[3] || 0) || 10;
+      if (gap > fontSize * 0.25 && !/\s$/.test(out) && !/^\s/.test(part.str)) out += ' ';
+      out += part.str;
+    }
+    const text = out.replace(/\s+/g, ' ').trim();
     line.text = text;
     if (real.length > 0) {
       line.avgHeight = real.reduce((s, p) => s + Math.abs(p.height || p.transform[3] || 0), 0) / real.length;
