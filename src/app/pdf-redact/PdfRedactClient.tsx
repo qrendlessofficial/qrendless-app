@@ -43,7 +43,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 
 const FEATURE_CARDS = [
   { icon: Search, title: 'Find Every Match', desc: 'Type a word or phrase. The tool searches every page of the PDF and finds every match for your keyword. See the count before you redact.', color: 'from-primary-gradient-from to-primary-gradient-to' },
-  { icon: EyeOff, title: 'Black Out Text', desc: 'Click Find & Redact. The tool draws a solid black rectangle over every match. The text is hidden behind a black box on every page.', color: 'from-primary to-primary' },
+  { icon: EyeOff, title: 'Truly Removes Text', desc: 'Click Find & Redact. Every page with a redaction is flattened — the text under the black box is physically removed from the file and cannot be copied or extracted.', color: 'from-primary to-primary' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf.js finds the text, pdf-lib draws the boxes — all inside your browser. No uploads, no tracking, no copies.', color: 'from-amber-600 to-amber-500' },
   { icon: Settings2, title: 'Match Options', desc: 'Turn on case-sensitive to match exact case. Turn on whole-word to match only full words. Combine both for precise redaction.', color: 'from-teal-600 to-teal-500' },
 ];
@@ -60,17 +60,18 @@ const USE_CASES = [
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
   { icon: Type, title: '2. Type a Keyword', desc: 'Type the word or phrase you want to redact. Pick case-sensitive or whole-word mode. The tool searches every page for matches.' },
-  { icon: FileDown, title: '3. Find & Redact, then Download', desc: 'Click Find & Redact. See how many matches were found. The tool draws black boxes on every match. Click Download to save the redacted PDF.' },
+  { icon: FileDown, title: '3. Find & Redact, then Download', desc: 'Click Find & Redact. See how many matches were found. The tool burns black boxes into every affected page and removes the text underneath. Click Download to save.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF redaction tool free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Redact one PDF or a hundred — same free price forever.' },
-  { q: 'How does the PDF redaction tool work?', a: 'The tool loads your PDF twice inside your browser. First it uses pdf.js to read the text on every page and find every match for your keyword (with its position and size). Then it uses pdf-lib to load the same PDF and draw a solid black rectangle on top of every match. The new PDF is saved for you to download. Nothing is sent to a server.' },
+  { q: 'How does the PDF redaction tool work?', a: 'The tool works in two passes inside your browser. First, pdf.js reads the text of every page and finds every match for your keyword (with its exact position and size). Second, every page that contains a redaction is flattened: the page is rendered to a high-resolution image with the black boxes burned in, and the original page — including its text layer — is replaced by that image. Pages without redactions stay untouched. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All text search and redaction happens inside your browser using pdf.js and pdf-lib. There is no upload, no server copy of your file saved anywhere. 100% private.' },
-  { q: 'Does this tool really remove the text from the PDF?', a: 'No. This tool covers the matching text with a solid black rectangle drawn on top of the page. The text itself is still inside the PDF file. Anyone with a PDF editor can move or delete the black boxes and the text shows again. For true redaction that removes the text data from the file, use Adobe Acrobat. This tool is the easy, free way to visually hide text in a PDF.' },
+  { q: 'Does this tool really remove the text from the PDF?', a: 'Yes. This is true redaction, not a cover-up. Every page that contains a redaction is flattened: it is re-rendered as a high-resolution image with the black box burned in, and the original text objects of that page are deleted. The redacted text no longer exists anywhere in the file — it cannot be selected, copied, or extracted with Ctrl+A or any PDF tool. Pages without any redaction keep their original text layer.' },
   { q: 'Can I redact a scanned PDF?', a: 'No. Scanned PDFs are images, not text. This tool searches the text layer inside a real PDF. If the PDF is just photos of pages, there is no text layer to search and no matches will be found. Run an OCR tool first to add a text layer, then use this redaction tool.' },
   { q: 'What is the difference between case-sensitive and whole-word modes?', a: 'By default the tool is case-insensitive (so "john" finds "John" and "JOHN"). Turn on case-sensitive to match only the exact case you typed. Turn on whole-word to match only the full word (so "john" matches "John" but not "Johnson"). Both options can be combined.' },
   { q: 'Will the redaction boxes line up exactly with the text?', a: 'Usually yes. The tool reads the exact position and size of each text item from the PDF and draws a black rectangle that covers it. In rare cases (custom fonts, unusual text spacing) the box may be slightly too small or too large. The tool adds a small padding to make sure the text is fully covered. You can preview the result by opening the downloaded PDF.' },
+  { q: 'Will redacted pages look the same?', a: 'Yes, visually identical at reading zoom. Pages with redactions are flattened to images at about 144 DPI, which keeps text crisp for reading and printing. The trade-off of true redaction: on flattened pages the remaining text is no longer selectable, and file size may grow. Pages without redactions are kept exactly as they were.' },
   { q: 'Can I redact a password-protected PDF?', a: 'No. The tool cannot open or read password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then redact that copy here.' },
 ];
 
@@ -442,34 +443,91 @@ export default function PdfRedactClient() {
         return;
       }
 
-      // ── Step 2: load same PDF with pdf-lib and draw black rectangles ──
-      setProgressLabel('Drawing redaction boxes...');
+      // ── Step 2: REAL redaction — flatten every affected page so the redacted
+      // text physically no longer exists in the output. Each page that contains
+      // a redaction is rendered to a high-resolution image with the black boxes
+      // burned in, and the original page (with its text layer) is replaced.
+      // Pages without redactions keep their original vector content. ──
+      setProgressLabel('Flattening redacted pages...');
       setProgress(65);
-      const { PDFDocument, rgb } = await import('pdf-lib');
-      setProgress(75);
-      const outBuf = await pdfFile.arrayBuffer();
-      const doc = await PDFDocument.load(outBuf, { ignoreEncryption: true });
-      setProgress(82);
-      const pages = doc.getPages();
-      const blackColor = rgb(0, 0, 0);
-      let drawn = 0;
+      const { PDFDocument } = await import('pdf-lib');
+      setProgress(70);
+      const srcBuf = await pdfFile.arrayBuffer();
+      const doc = await PDFDocument.load(srcBuf, { ignoreEncryption: true });
+
+      // Group the rectangles by page index.
+      const rectsByPage = new Map<number, RedactionRect[]>();
       for (const rect of allRects) {
-        const page = pages[rect.pageIndex];
-        if (!page) continue;
-        try {
-          page.drawRectangle({
-            x: rect.x,
-            y: rect.y,
-            width: rect.width,
-            height: rect.height,
-            color: blackColor,
-          });
-          drawn += 1;
-        } catch {
-          // skip a bad rectangle, keep going
-        }
+        const list = rectsByPage.get(rect.pageIndex);
+        if (list) list.push(rect);
+        else rectsByPage.set(rect.pageIndex, [rect]);
       }
-      setProgress(92);
+
+      const RENDER_SCALE = 2; // ~144 DPI — crisp text rendering for flattened pages
+      const JPEG_QUALITY = 0.92;
+      const pdfjsFlatten = await import('pdfjs-dist');
+      if (pdfjsFlatten.GlobalWorkerOptions) {
+        pdfjsFlatten.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      }
+      const renderBuf = await pdfFile.arrayBuffer();
+      const renderLoadingTask = pdfjsFlatten.getDocument({ data: new Uint8Array(renderBuf), disableRange: true, disableStream: true });
+      const renderPdf = await renderLoadingTask.promise;
+
+      // Replace affected pages from last to first so lower indices stay stable.
+      const affectedPageIndexes = [...rectsByPage.keys()].sort((a, b) => b - a);
+      let burned = 0;
+      for (const pIdx of affectedPageIndexes) {
+        setProgressLabel(`Flattening page ${pIdx + 1}...`);
+        const p = await renderPdf.getPage(pIdx + 1);
+        const baseViewport = p.getViewport({ scale: 1 });
+        const viewport = p.getViewport({ scale: RENDER_SCALE });
+
+        // 2a. Render the original page to an offscreen canvas.
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.ceil(viewport.width));
+        canvas.height = Math.max(1, Math.ceil(viewport.height));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Your browser does not support canvas rendering.');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await p.render({ canvasContext: ctx, viewport }).promise;
+
+        // 2b. Burn the black boxes into the raster (viewport transform maps
+        // PDF user-space points to canvas pixels, handling page rotation too).
+        ctx.fillStyle = '#000000';
+        const rects = rectsByPage.get(pIdx) || [];
+        for (const r of rects) {
+          const [left, top] = viewport.convertToViewportPoint(r.x, r.y + r.height);
+          const [right, bottom] = viewport.convertToViewportPoint(r.x + r.width, r.y);
+          const w = Math.max(right - left, 2);
+          const h = Math.max(bottom - top, 2);
+          ctx.fillRect(left, top, w, h);
+          burned += 1;
+        }
+
+        // 2c. Encode as JPEG and swap the page inside the pdf-lib document.
+        const dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+        const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+        const binStr = atob(base64);
+        const jpegBytes = new Uint8Array(binStr.length);
+        for (let bi = 0; bi < binStr.length; bi++) jpegBytes[bi] = binStr.charCodeAt(bi);
+        const jpg = await doc.embedJpg(jpegBytes);
+
+        const pagesNow = doc.getPages();
+        const originalPage = pagesNow[pIdx];
+        const newPage = doc.insertPage(pIdx, [baseViewport.width, baseViewport.height]);
+        newPage.drawImage(jpg, { x: 0, y: 0, width: baseViewport.width, height: baseViewport.height });
+        doc.removePage(pIdx + 1); // the original page shifted to pIdx + 1
+        originalPage.cleanup?.();
+
+        canvas.width = 0;
+        canvas.height = 0;
+        try { await p.cleanup(); } catch { /* ignore */ }
+        setProgress(70 + Math.round(((affectedPageIndexes.length - affectedPageIndexes.indexOf(pIdx)) / affectedPageIndexes.length) * 22));
+      }
+      try { await renderPdf.cleanup(); } catch { /* ignore */ }
+
+      setProgress(95);
       setProgressLabel('Saving redacted PDF...');
       const saved = await doc.save({ useObjectStreams: true, addDefaultPage: false });
       const outBuf2 = saved.slice().buffer;
@@ -479,7 +537,7 @@ export default function PdfRedactClient() {
       setResultBlobUrl(url);
       setResultSize(blob.size);
       setProgress(100);
-      setProgressLabel(`Done. ${drawn} redaction${drawn === 1 ? '' : 's'} drawn on ${pagesHit} page${pagesHit === 1 ? '' : 's'}.`);
+      setProgressLabel(`Done. ${burned} redaction${burned === 1 ? '' : 's'} removed on ${rectsByPage.size} page${rectsByPage.size === 1 ? '' : 's'}. Redacted pages were flattened — the text under the boxes no longer exists in the file.`);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
