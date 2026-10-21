@@ -368,7 +368,7 @@ export default function PdfMetadataClient() {
 
   // ─── Update metadata (pdf-lib) ───
   const handleUpdate = useCallback(async () => {
-    if (!originalFile) return;
+    if (!originalFile || isReading) return; // never write while fields are still being read in
     setError(null);
     setIsProcessing(true);
     setProgress(10);
@@ -430,7 +430,7 @@ export default function PdfMetadataClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, meta]);
+  }, [originalFile, meta, isReading]);
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
@@ -531,6 +531,17 @@ export default function PdfMetadataClient() {
                         </Button>
                       </div>
                       <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+                            setResultBlobUrl(null);
+                            setResultSize(0);
+                          }}
+                          className="rounded-full px-5 py-2.5 h-auto"
+                        >
+                          <Pencil className="h-3.5 w-3.5" /> Edit metadata again
+                        </Button>
                         <Button
                           variant="outline"
                           onClick={handleReset}
@@ -945,6 +956,7 @@ export default function PdfMetadataClient() {
                     actionLabel="Save Metadata"
                     onAction={handleUpdate}
                     isProcessing={isProcessing}
+                    actionDisabled={isReading}
                     progress={isProcessing ? progress : null}
                   />
                   {error && !isProcessing && (
