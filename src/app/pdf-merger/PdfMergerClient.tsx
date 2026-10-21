@@ -302,17 +302,21 @@ export default function PdfMergerClient() {
     setMergedBytes(null);
     setMergedSize(0);
     try {
-      const { PDFDocument } = await import('pdf-lib');
+      const { PDFDocument, degrees } = await import('pdf-lib');
       const merged = await PDFDocument.create();
       const total = items.length;
       for (let i = 0; i < total; i += 1) {
         const item = items[i];
+        const cardRotation = ((rotations[i] ?? 0) % 360 + 360) % 360; // card rotate buttons bake into the output
         try {
           const arrayBuffer = await item.file.arrayBuffer();
           const bytes = new Uint8Array(arrayBuffer);
           const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
           const pages = await merged.copyPages(src, src.getPageIndices());
           for (const page of pages) {
+            if (cardRotation !== 0) {
+              page.setRotation(degrees((page.getRotation().angle + cardRotation) % 360));
+            }
             merged.addPage(page);
           }
         } catch (err) {
@@ -344,7 +348,7 @@ export default function PdfMergerClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [items]);
+  }, [items, rotations]);
 
   // ─── Download merged PDF ───
   const handleDownload = useCallback(() => {
