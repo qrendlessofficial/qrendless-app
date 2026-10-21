@@ -89,11 +89,11 @@ const HOW_IT_WORKS = [
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF compressor free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Compress one PDF or a hundred — same free price forever.' },
-  { q: 'How does the PDF compressor work?', a: 'The tool loads your PDF in your browser using the pdf-lib JavaScript library. It then re-saves the PDF using compressed object streams and a compact cross-reference table. This removes redundant objects and can shrink the file. Nothing is sent to a server.' },
-  { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All compression happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
-  { q: 'What is the difference between Extreme, Recommended, and Less?', a: 'Extreme re-saves the PDF with compressed object streams and also strips extra metadata (Producer, Creator, Trapped) for the smallest file. Recommended re-saves with compressed object streams but keeps the metadata. Less re-saves without object streams — the smallest savings but the safest if a PDF has unusual objects.' },
+  { q: 'How does the PDF compressor work?', a: 'The tool scans your PDF inside your browser for pages that draw raster images. Those pages are re-rendered at the chosen DPI and re-encoded as JPEG at the chosen quality, then rebuilt into the PDF. Pages without images are kept exactly as they were. Finally the tool compares the rebuilt file with a pure structure re-save and delivers the smaller one — your file never grows. Nothing is sent to a server.' },
+  { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All compression happens inside your browser using pdf.js and pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
+  { q: 'What is the difference between Extreme, Recommended, and Less?', a: 'The levels control how aggressively image pages are re-encoded: Extreme renders at ~90 DPI with JPEG quality 60 for the smallest file, Recommended at ~120 DPI / quality 75 for a balance, and Less at ~150 DPI / quality 85 for near-original image quality. Extreme also strips extra metadata (Producer, Creator, Subject, Keywords). In Manual mode the quality slider sets the JPEG quality directly.' },
   { q: 'How much can the PDF size be reduced?', a: 'It depends on how the original PDF was made. PDFs exported from Word, PowerPoint, or a scanner often shrink a lot. PDFs already saved with compressed object streams may only shrink a little. You will see the original and the compressed size before you download.' },
-  { q: 'Does compression reduce PDF quality?', a: 'No. This tool does not recompress images or rewrite text. It only re-saves the PDF structure using compressed object streams. The visible content — text, fonts, and images — stays exactly the same as the original.' },
+  { q: 'Does compression reduce PDF quality?', a: 'Pages without images are untouched — text stays vector-sharp and selectable. Pages that contain images are flattened to a JPEG at the chosen quality: images look great at reading zoom, but text sitting on those pages becomes part of the image (still crisp at 90–150 DPI). If the rebuilt file would be bigger than a plain re-save, the tool automatically delivers the plain re-save instead.' },
   { q: 'Can I compress a password-protected PDF?', a: 'No. The tool cannot open or read password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then compress that copy here.' },
   { q: 'What is the maximum PDF size I can compress?', a: 'There is no hard limit set by the tool. The limit is your device memory. Most modern phones and laptops can handle PDFs up to about 100 MB. Very large PDFs may take longer to process and may use a lot of memory while loading.' },
 ];
@@ -114,11 +114,10 @@ const LEVEL_META: Record<CompressionLevel, { label: string; desc: string }> = {
   less: { label: 'Less', desc: 'Safest. Re-saves without object streams.' },
 };
 
-// Honest compression-hint shown below the level selector. pdf-lib can only
-// re-pack object streams + strip metadata — already-compressed image streams
-// (PDFs exported by scanners, or saved with image compression) cannot shrink.
+// Honest compression-hint shown below the level selector. Image pages are
+// really re-encoded (JPEG at the chosen quality); text-only pages are kept.
 const COMPRESSION_HINT =
-  'Compresses object streams + strips metadata. Image-heavy PDFs may not shrink much — pdf-lib cannot recompress already-encoded image streams.';
+  'Re-encodes image pages as JPEG at the chosen quality, keeps text-only pages untouched, and delivers the smaller of both results — your file never grows.';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfCompressorClient() {
@@ -298,7 +297,7 @@ export default function PdfCompressorClient() {
     };
   }, []);
 
-  // ─── Compress PDFs (100% browser-based via pdf-lib; bulk → ZIP via JSZip) ───
+  // ─── Compress PDFs (real image recompression + structure re-save; bulk → ZIP) ───
   const handleCompress = useCallback(async () => {
     if (files.length === 0) return;
     setError(null);
@@ -309,26 +308,113 @@ export default function PdfCompressorClient() {
     setCompressedSize(0);
     try {
       const { PDFDocument } = await import('pdf-lib');
-      const useObjectStreams = level !== 'less';
-      const isExtreme = level === 'extreme';
       const results: { name: string; bytes: Uint8Array }[] = [];
       const total = files.length;
       for (let i = 0; i < total; i += 1) {
         const f = files[i];
         const arrayBuffer = await f.arrayBuffer();
         const bytes = new Uint8Array(arrayBuffer);
-        const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+        const isExtreme = level === 'extreme';
+        const useObjectStreams = level !== 'less';
+
+        // Settings: preset levels map to render DPI + JPEG quality; manual mode
+        // uses the quality slider (real effect) at a fixed 120 DPI.
+        const dpi = mode === 'manual' ? 120 : level === 'extreme' ? 90 : level === 'recommended' ? 120 : 150;
+        const jpegQ = mode === 'manual'
+          ? Math.min(0.95, Math.max(0.3, quality / 100))
+          : level === 'extreme' ? 0.6 : level === 'recommended' ? 0.75 : 0.85;
+        // Candidate A: structure re-save (never loses anything).
+        const structDoc = await PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
         if (isExtreme) {
           try {
-            srcDoc.setProducer('');
-            srcDoc.setCreator('');
-            srcDoc.setSubject('');
-            srcDoc.setKeywords([]);
+            structDoc.setProducer('');
+            structDoc.setCreator('');
+            structDoc.setSubject('');
+            structDoc.setKeywords([]);
           } catch { /* no-op */ }
         }
-        const outBytes = await srcDoc.save({ useObjectStreams, addDefaultPage: false, objectsPerTick: 50 });
-        results.push({ name: f.name, bytes: outBytes });
-        setProgress(Math.round(((i + 1) / total) * 90) + 5);
+        const structBytes = await structDoc.save({ useObjectStreams, addDefaultPage: false, objectsPerTick: 50 });
+
+        // Scan pages for real raster images (masks excluded so text pages with
+        // a small logo mask stay vector). Only image pages need re-encoding.
+        const pdfjsLib = await import('pdfjs-dist');
+        if (pdfjsLib.GlobalWorkerOptions) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        }
+        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(bytes.slice(0)), disableRange: true, disableStream: true });
+        const pdf = await loadingTask.promise;
+        const OPS = pdfjsLib.OPS;
+        const paintOps = new Set<number>(
+          [OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintJpegXObject].filter((o): o is number => typeof o === 'number'),
+        );
+        const imagePages = new Set<number>();
+        for (let p = 1; p <= pdf.numPages; p += 1) {
+          try {
+            const page = await pdf.getPage(p);
+            const ops = await page.getOperatorList();
+            const fnArray = (ops.fnArray || []) as number[];
+            for (const fn of fnArray) {
+              if (paintOps.has(fn)) { imagePages.add(p); break; }
+            }
+            try { await page.cleanup(); } catch { /* ignore */ }
+          } catch { /* keep scanning */ }
+        }
+
+        let finalBytes = structBytes;
+        if (imagePages.size > 0) {
+          // Candidate B: rebuild with image pages flattened at the chosen
+          // quality. Text-only pages are copied through untouched.
+          try {
+            const rebuilt = await PDFDocument.create();
+            const scale = dpi / 72;
+            for (let p = 1; p <= pdf.numPages; p += 1) {
+              if (!imagePages.has(p)) {
+                const [copied] = await rebuilt.copyPages(structDoc, [p - 1]);
+                rebuilt.addPage(copied);
+              } else {
+                const page = await pdf.getPage(p);
+                const baseViewport = page.getViewport({ scale: 1 });
+                const viewport = page.getViewport({ scale });
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.ceil(viewport.width));
+                canvas.height = Math.max(1, Math.ceil(viewport.height));
+                const ctx = canvas.getContext('2d');
+                if (!ctx) throw new Error('Canvas not supported');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                await page.render({ canvasContext: ctx, viewport }).promise;
+                const dataUrl = canvas.toDataURL('image/jpeg', jpegQ);
+                const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+                const bin = atob(b64);
+                const jpgBytes = new Uint8Array(bin.length);
+                for (let bi = 0; bi < bin.length; bi += 1) jpgBytes[bi] = bin.charCodeAt(bi);
+                const jpg = await rebuilt.embedJpg(jpgBytes);
+                const np = rebuilt.addPage([baseViewport.width, baseViewport.height]);
+                np.drawImage(jpg, { x: 0, y: 0, width: baseViewport.width, height: baseViewport.height });
+                canvas.width = 0;
+                canvas.height = 0;
+                try { await page.cleanup(); } catch { /* ignore */ }
+              }
+              setProgress(5 + Math.round(((i + p / pdf.numPages) / total) * 80));
+            }
+            const rebuiltBytes = await rebuilt.save({ useObjectStreams: true, addDefaultPage: false });
+            // Never-bigger guarantee: deliver whichever candidate is smaller.
+            if (rebuiltBytes.length < structBytes.length) {
+              finalBytes = rebuiltBytes;
+            }
+          } catch {
+            // rebuild failed — keep the structure-only result (safe fallback)
+          }
+        }
+        try { await pdf.cleanup(); } catch { /* ignore */ }
+        // Final never-bigger guarantee vs the ORIGINAL file too: a re-save can
+        // inflate an already well-compressed PDF, so the original bytes win
+        // whenever they are the smallest option (honest "saved 0%" result).
+        if (bytes.length <= finalBytes.length) {
+          finalBytes = bytes.slice(0);
+        }
+        results.push({ name: f.name, bytes: finalBytes });
+        setProgress(5 + Math.round(((i + 1) / total) * 90));
       }
       // Single file → direct PDF; multiple → ZIP
       if (results.length === 1) {
@@ -361,7 +447,7 @@ export default function PdfCompressorClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [files, level]);
+  }, [files, level, mode, quality]);
 
   // ─── Download compressed output (PDF for single, ZIP for bulk) ───
   const handleDownload = useCallback(() => {
@@ -415,13 +501,6 @@ export default function PdfCompressorClient() {
   const savedPercent = originalSize > 0 && compressedSize > 0
     ? Math.max(0, Math.round((1 - compressedSize / originalSize) * 100))
     : 0;
-
-  // Real-time estimated output size — based on preset level OR manual quality slider
-  const presetReduction = level === 'extreme' ? 0.60 : level === 'recommended' ? 0.35 : 0.15;
-  const manualReduction = (100 - quality) * 0.7 / 100; // 0 to 0.7
-  const estimatedReduction = mode === 'manual' ? manualReduction : presetReduction;
-  const estimatedOutput = originalSize > 0 ? Math.round(originalSize * (1 - estimatedReduction)) : 0;
-  const estimatedPercent = originalSize > 0 ? Math.round(estimatedReduction * 100) : 0;
 
   return (
     <ContentPageShell>
@@ -778,13 +857,10 @@ export default function PdfCompressorClient() {
                             disabled={mode !== 'manual'}
                             className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary disabled:cursor-not-allowed"
                           />
-                          {/* Real-time size estimate */}
+                          {/* Honest pre-compression note — exact result shown after compressing */}
                           {originalSize > 0 ? (
-                            <div className="mt-2 flex items-center justify-between text-xs">
-                              <span className="text-muted-foreground">{formatBytes(originalSize)}</span>
-                              <span className="text-primary font-bold">→</span>
-                              <span className="font-bold text-foreground">{formatBytes(estimatedOutput)}</span>
-                              <span className="text-primary font-semibold ml-1">(-{estimatedPercent}%)</span>
+                            <div className="mt-2 text-[10px] text-muted-foreground leading-snug">
+                              Image-heavy PDFs shrink the most; the exact result size shows after you compress.
                             </div>
                           ) : null}
                         </div>
