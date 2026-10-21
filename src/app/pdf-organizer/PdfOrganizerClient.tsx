@@ -337,10 +337,20 @@ export default function PdfOrganizerClient() {
 
   // ─── Rotate one page (re-render thumbnail) ───
   const handleRotatePage = useCallback(async (id: string) => {
-    const target = pages.find((p) => p.id === id);
-    if (!target || !srcBytesRef.current) return;
-    const newRot = ((target.addedRotation + 90) % 360) as 0 | 90 | 180 | 270;
-    setPages((prev) => prev.map((p) => (p.id === id ? { ...p, addedRotation: newRot } : p)));
+    if (!srcBytesRef.current) return;
+    // Compute the new rotation inside the state updater so two rapid clicks on
+    // the same button can't both read the same stale value and lose a step.
+    let newRot: 0 | 90 | 180 | 270 = 0;
+    let srcIndex = -1;
+    let prevUrl: string | undefined;
+    setPages((prev) => prev.map((p) => {
+      if (p.id !== id) return p;
+      newRot = ((p.addedRotation + 90) % 360) as 0 | 90 | 180 | 270;
+      srcIndex = p.srcIndex;
+      prevUrl = p.thumbUrl;
+      return { ...p, addedRotation: newRot };
+    }));
+    if (srcIndex < 0) return;
     try {
       const pdfjsLib = await import('pdfjs-dist');
       if (pdfjsLib.GlobalWorkerOptions) {
@@ -349,14 +359,14 @@ export default function PdfOrganizerClient() {
       const buf = srcBytesRef.current;
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
-      const newUrl = await renderThumb(buf, target.srcIndex, newRot, pdfjsLib, pdf);
+      const newUrl = await renderThumb(buf, srcIndex, newRot, pdfjsLib, pdf);
       try { await pdf.cleanup(); } catch { /* ignore */ }
       setPages((prev) => prev.map((p) => (p.id === id ? { ...p, thumbUrl: newUrl ?? p.thumbUrl } : p)));
-      if (target.thumbUrl?.startsWith('blob:')) URL.revokeObjectURL(target.thumbUrl);
+      if (prevUrl?.startsWith('blob:')) URL.revokeObjectURL(prevUrl);
     } catch {
       // ignore render errors — rotation state already updated
     }
-  }, [pages, renderThumb]);
+  }, [renderThumb]);
 
   // ─── Soft-delete one page (greyed out + Undo) ───
   const handleDeletePage = useCallback((id: string) => {

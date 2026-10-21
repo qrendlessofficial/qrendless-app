@@ -205,7 +205,9 @@ export default function PdfRotatorClient() {
       const buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
       srcBytesRef.current = bytes;
-      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
+      // Hand pdf.js its OWN copy: it may detach the buffer it receives, which
+      // would make later buf.slice() calls (thumbnail re-renders) throw silently.
+      const loadingTask = pdfjsLib.getDocument({ data: bytes.slice(), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
       setNumPages(pdf.numPages);
       setIsReading(false);

@@ -341,7 +341,9 @@ export default function PdfToJpgClient() {
           zip.file(name, blob);
           newImages.push({ url, name, size: blob.size, blob });
           globalIdx += 1;
-          setProgress(Math.round((globalIdx / (total * files.length)) * 90));
+          // `total` is the current file's page count — with mixed page counts the
+          // raw ratio can exceed 1, so clamp to keep the bar within 0–90%.
+          setProgress(Math.min(90, Math.round((globalIdx / (total * files.length)) * 90)));
           try { await page.cleanup(); } catch { /* ignore */ }
         }
         try { await pdf.cleanup(); } catch { /* ignore */ }

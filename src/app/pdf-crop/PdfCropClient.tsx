@@ -426,10 +426,13 @@ export default function PdfCropClient() {
             ml = (ml / 100) * mb.width;
             mr = (mr / 100) * mb.width;
           }
-          mt = clampNumber(mt, 0, mb.height / 2);
-          mbb = clampNumber(mbb, 0, mb.height / 2);
-          ml = clampNumber(ml, 0, mb.width / 2);
-          mr = clampNumber(mr, 0, mb.width / 2);
+          // Clamp so the cropped box always keeps at least 1pt of width/height —
+          // clamping each margin to half independently could still let top+bottom
+          // (or left+right) consume the full dimension and create a zero-size page.
+          mt = clampNumber(mt, 0, mb.height - 1);
+          mbb = clampNumber(mbb, 0, mb.height - mt - 1);
+          ml = clampNumber(ml, 0, mb.width - 1);
+          mr = clampNumber(mr, 0, mb.width - ml - 1);
           const newX = mb.x + ml;
           const newY = mb.y + mbb;
           const newW = mb.width - ml - mr;
