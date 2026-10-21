@@ -44,6 +44,15 @@ const FEATURE_CARDS = [
   { icon: Stamp, title: 'Stamp Every Page', desc: 'The watermark goes on every page of the PDF in one click. Perfect for DRAFT, CONFIDENTIAL, copyright, or brand labels.', color: 'from-teal-600 to-teal-500' },
 ];
 
+// Full WinAnsi (CP1252) printable charset: ASCII + Latin-1 supplement +
+// the typographic punctuation/symbol block. Standard PDF fonts cannot encode
+// anything else (emoji, CJK, ★…), so those characters are stripped before
+// drawing — otherwise pdf-lib throws a raw "WinAnsi cannot encode" error.
+const WINANSI_SAFE_RE = /[\u0020-\u007E\u00A0-\u00FF\u20AC\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u017D\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u017E\u0178]/;
+function sanitizeWinAnsi(input: string): string {
+  return Array.from(input).filter((ch) => WINANSI_SAFE_RE.test(ch)).join('');
+}
+
 const USE_CASES = [
   { icon: FileText, name: 'Mark Drafts', desc: 'Add a big "DRAFT" watermark across the center of every page so readers know the file is not final. Set opacity low so text stays readable.' },
   { icon: Shield, name: 'Label Confidential', desc: 'Stamp "CONFIDENTIAL" diagonally on every page before you share a contract, a report, or an internal document.' },
@@ -159,6 +168,7 @@ export default function PdfWatermarkClient() {
   const [position, setPosition] = useState<WmPosition>('center');
   const [rotation, setRotation] = useState<number>(45);
   const [font, setFont] = useState<WmFont>('HelveticaBold');
+  const [symbolsStripped, setSymbolsStripped] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
@@ -340,6 +350,7 @@ export default function PdfWatermarkClient() {
     setIsProcessing(true);
     setProgress(0);
     setProgressLabel('Loading PDF...');
+    setSymbolsStripped(false);
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     setResultBlobUrl(null);
     setResultSize(0);
@@ -354,7 +365,16 @@ export default function PdfWatermarkClient() {
       setProgressLabel('Drawing watermark...');
       setProgress(50);
       const pages = pdfDoc.getPages();
-      const text = wmText.slice(0, 200); // hard cap to keep file small
+      const rawText = wmText.slice(0, 200); // hard cap to keep file small
+      const text = sanitizeWinAnsi(rawText);
+      if (text.length === 0) {
+        setError('The watermark text cannot be drawn with standard PDF fonts after removing unsupported characters. Please use letters, numbers, or common punctuation.');
+        setIsProcessing(false);
+        setProgress(0);
+        setProgressLabel('');
+        return;
+      }
+      setSymbolsStripped(text !== rawText);
       // Convert opacity 0-100 to 0-1
       const op = Math.max(0, Math.min(1, opacity / 100));
       const { r, g, b } = hexToRgb(color);
@@ -544,6 +564,11 @@ export default function PdfWatermarkClient() {
                           <Download className="h-4 w-4" /> Download
                         </Button>
                       </div>
+                      {symbolsStripped && (
+                        <div className="rounded-md border border-amber-300/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+                          Some characters in your watermark text (emoji, symbols like ★, or non-Latin letters) cannot be drawn with standard PDF fonts and were removed. The watermark was applied with the supported characters.
+                        </div>
+                      )}
                       <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
                         <Button
                           variant="outline"
