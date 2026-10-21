@@ -182,6 +182,13 @@ export default function PdfPageNumbersClient() {
       setError('Please pick PDF files (.pdf).');
       return;
     }
+    // Numbering works on ONE PDF at a time: adding a second file would make the
+    // page-count badge read the new file while files[0] is the one numbered,
+    // and extra files would silently never be numbered. Guard it honestly.
+    if (files.length > 0) {
+      setError('Page numbering works on one PDF at a time. Click “Start over” to load a different file.');
+      return;
+    }
     setError(null);
     setIsProcessing(false);
     setHasResult(false);
@@ -209,7 +216,7 @@ export default function PdfPageNumbersClient() {
         setPageCount(0);
       }
     })();
-  }, []);
+  }, [files.length]);
 
   // ─── Render first page of EACH uploaded PDF to its own canvas ───
   useEffect(() => {
@@ -681,13 +688,6 @@ export default function PdfPageNumbersClient() {
                                 aria-label="Rotate preview"
                               >
                                 <RotateCw className="h-3.5 w-3.5" /> Rotate
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => fileInputRef.current?.click()}
-                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                              >
-                                <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
                               </button>
                             </div>
                           </div>
