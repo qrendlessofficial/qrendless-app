@@ -398,7 +398,7 @@ export default function PdfToMarkdownClient() {
           const page = await pdf.getPage(i);
           const textContent = await page.getTextContent();
           const items = (textContent.items as unknown as TextItemLike[]) || [];
-          const sectionMd = buildPageMarkdown(items, i);
+          const sectionMd = buildPageMarkdown(items, i - 1); // buildPageMarkdown expects a 0-based index
           sections.push(sectionMd);
           grandTotalChars += items.reduce((sum, it) => sum + (it.str ? it.str.length : 0), 0);
           try { await page.cleanup(); } catch { /* ignore */ }
