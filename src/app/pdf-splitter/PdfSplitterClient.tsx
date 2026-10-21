@@ -318,19 +318,6 @@ export default function PdfSplitterClient() {
     if (files.length === 0 || hasResult) setSettingsOpen(false);
   }, [files.length, hasResult]);
 
-  // Viewport guard: 'select' and 'smart' exist only in the mobile settings UI.
-  // If the viewport crosses into lg+ while one of them is active, fall back to
-  // the desktop-equivalent mode so the desktop sidebar always shows valid controls.
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const onChange = () => {
-      if (!mq.matches) return;
-      setMode((m) => (m === 'select' ? 'individual' : m === 'smart' ? 'ranges' : m));
-    };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
   // ─── Add files (bulk) ───
   const addFiles = useCallback(async (newFiles: FileList | File[]) => {
     const pdfs = Array.from(newFiles).filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
@@ -882,7 +869,8 @@ export default function PdfSplitterClient() {
                       .compressor-workspace > div > div:first-child, .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
                       .compressor-workspace ::-webkit-scrollbar { display: none !important; }
                       .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
-                      /* ── Mobile-only settings drawer (Split PDF tool — desktop lg+ completely untouched) ── */
+                      /* ── Mobile settings drawer chrome (<lg turns the aside into a drawer;
+                          at lg+ the same column is a static sidebar) ── */
                       @media (max-width: 1023px) {
                         .pdf-mobile-drawer aside {
                           position: fixed !important;
@@ -1041,118 +1029,13 @@ export default function PdfSplitterClient() {
                   }
                   rightPane={
                     <div className="space-y-4">
-                      {/* Mode tabs (3 — Range / Pages / Size) */}
-                      <div className="hidden lg:grid grid-cols-3 gap-2">
-                        <PdfModeTab
-                          active={mode === 'ranges'}
-                          onClick={() => setMode('ranges')}
-                          icon={<Columns2 className="h-full w-full" />}
-                          label="Range"
-                        />
-                        <PdfModeTab
-                          active={mode === 'individual' || mode === 'every'}
-                          onClick={() => setMode(mode === 'every' ? 'every' : 'individual')}
-                          icon={<GitBranch className="h-full w-full" />}
-                          label="Pages"
-                        />
-                        <PdfModeTab
-                          active={mode === 'size'}
-                          onClick={() => setMode('size')}
-                          icon={<HardDrive className="h-full w-full" />}
-                          label="Size"
-                        />
-                      </div>
-
-                      {/* Range mode — text input for ranges like "1-3, 5-7, 10" */}
-                      {mode === 'ranges' && (
-                        <div className="hidden lg:block">
-                          <Label htmlFor="split-ranges" className="text-[10px] font-semibold">Page ranges</Label>
-                          <Input
-                            id="split-ranges"
-                            type="text"
-                            value={rangesInput}
-                            onChange={(e) => setRangesInput(e.target.value)}
-                            placeholder="1-3, 5-7, 10"
-                            className="mt-1 text-sm h-10 tabular-nums"
-                          />
-                          <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
-                            Use commas to separate. 1-3 means pages 1, 2, and 3. A single number means just that page.
-                          </p>
-                        </div>
-                      )}
-
-                      {/* Pages mode — pill select: Extract Every Page | Every N Pages */}
-                      {(mode === 'individual' || mode === 'every') && (
-                        <div className="hidden lg:block space-y-3">
-                          <PdfPillSelect<'individual' | 'every'>
-                            value={mode === 'every' ? 'every' : 'individual'}
-                            onChange={(v) => setMode(v)}
-                            options={[
-                              { value: 'individual', label: 'Every Page', icon: <FileText className="h-3 w-3" /> },
-                              { value: 'every', label: 'Every N Pages', icon: <Layers className="h-3 w-3" /> },
-                            ]}
-                          />
-                          {mode === 'individual' && (
-                            <p className="text-[11px] text-muted-foreground leading-relaxed">
-                              Each page becomes its own small PDF. For a {pageCount}-page PDF you get {pageCount} files in the ZIP.
-                            </p>
-                          )}
-                          {mode === 'every' && (
-                            <div>
-                              <Label htmlFor="split-every-n" className="text-[10px] font-semibold">Pages per split (N)</Label>
-                              <Input
-                                id="split-every-n"
-                                type="number"
-                                min={1}
-                                max={pageCount > 0 ? pageCount : 1000}
-                                value={everyN}
-                                onChange={(e) => setEveryN(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
-                                className="mt-1 text-sm h-10 tabular-nums w-32"
-                              />
-                              <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
-                                A new split starts every N pages. For a {pageCount}-page PDF with N={everyN} you get {Math.max(1, Math.ceil(pageCount / everyN))} splits.
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Size mode — KB target input */}
-                      {mode === 'size' && (
-                        <div className="hidden lg:block">
-                          <Label htmlFor="split-size-kb" className="text-[10px] font-semibold">Target size per split (KB)</Label>
-                          <Input
-                            id="split-size-kb"
-                            type="number"
-                            min={1}
-                            value={sizeKB}
-                            onChange={(e) => setSizeKB(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
-                            className="mt-1 text-sm h-10 tabular-nums w-32"
-                          />
-                          <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
-                            Pages are packed greedily into each split until the next page would exceed {sizeKB} KB. Single pages larger than the limit become their own split. Estimated output: ~{sizeChunksEstimate} split{sizeChunksEstimate === 1 ? '' : 's'}.
-                          </p>
-                        </div>
-                      )}
-
-                      {/* Live preview (ranges mode only — non-ranges are in leftPane) */}
-                      {mode === 'ranges' && previewSplits.length > 0 && (
-                        <div className="hidden lg:block p-2.5 rounded-lg bg-muted/30 border border-border/40">
-                          <div className="text-[10px] font-semibold text-muted-foreground mb-1">
-                            Preview — {previewSplits.length} split{previewSplits.length === 1 ? '' : 's'} will be created:
-                          </div>
-                          <p className="text-[11px] text-foreground font-mono break-words tabular-nums leading-snug">
-                            {buildPreviewLabel(previewSplits)}
-                          </p>
-                        </div>
-                      )}
-
-                      {/* ── Mobile-only settings content (iLovePDF-style Range / Pages / Size).
-                          Desktop lg+ keeps the original controls above — pixel-identical, untouched.
-                          All ids below carry a -m suffix so they never collide with desktop inputs. ── */}
-                      <div className="lg:hidden space-y-4">
-                        {/* Mobile mode tabs — clean iLovePDF semantics: Every-N lives under Range → Fixed,
-                            so the Pages tab always opens the extract options. Desktop grid above untouched. */}
+                      {/* ── Universal settings content (iLovePDF-style Range / Pages / Size).
+                          Single source of truth for BOTH the mobile drawer (<lg) and the desktop
+                          sidebar (lg+) — the same verified UI on every breakpoint.
+                          All ids carry a -m suffix (historical, still unique). ── */}
+                      <div className="space-y-4">
+                        {/* Mode tabs — clean iLovePDF semantics: Every-N lives under Range → Fixed,
+                            so the Pages tab always opens the extract options. */}
                         <div className="grid grid-cols-3 gap-2">
                           <PdfModeTab
                             active={mode === 'ranges' || mode === 'every' || mode === 'smart'}
@@ -1449,7 +1332,8 @@ export default function PdfSplitterClient() {
                 </div>
               )}
 
-              {/* ── Mobile-only settings drawer controls (Split PDF — desktop lg+ uses inline sidebar, untouched) ──
+              {/* ── Mobile drawer chrome (backdrop / close button / Settings pill) — lg:hidden;
+                  desktop sidebar is always visible and needs none of these. ──
                   GATED: only rendered while the split-view workspace exists (file uploaded, no result yet). */}
               {originalFile && !hasResult && (
                 <>
