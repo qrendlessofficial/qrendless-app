@@ -64,8 +64,8 @@ const FAQ_ITEMS = [
   { q: 'How does the PDF watermark tool work?', a: 'The tool loads your PDF in your browser using the pdf-lib JavaScript library. It loops through every page and calls page.drawText() with your text, font size, color, opacity, rotation, and position. The result is saved as a new PDF. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All watermarking happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
   { q: 'Can I pick the position of the watermark?', a: 'Yes. Choose Center, Top-left, Top-right, Bottom-left, Bottom-right, Top-center, Bottom-center, Left-center, or Right-center. The tool calculates the right x and y for each page based on the page size.' },
-  { q: 'Can I make the watermark transparent?', a: 'Yes. The opacity slider runs from 10% to 100%. Lower opacity makes a faint, see-through watermark behind the text. Higher opacity makes a solid, bold watermark on top.' },
-  { q: 'Can I rotate the watermark?', a: 'Yes. Pick any rotation from -180° to +180°. Common choices are 0° (straight), 45° (diagonal), and -45° (the other diagonal). A diagonal watermark across the center is the classic draft stamp look.' },
+  { q: 'Can I make the watermark transparent?', a: 'Yes. The opacity slider runs from 10% to 100%. Lower opacity makes a faint, see-through watermark over the text. Higher opacity makes a solid, bold watermark on top.' },
+  { q: 'Can I rotate the watermark?', a: 'Yes. Pick from preset angles between -180° and +180°: 0° (straight), 45° and -45° (diagonals), 90° and -90° (sideways), and 180° (upside down). A diagonal watermark across the center is the classic draft stamp look.' },
   { q: 'What font does the watermark use?', a: 'The tool uses the Helvetica Bold standard PDF font, which is built into every PDF viewer. Your watermark will look the same on every device. We do not embed a custom font because that would bloat your file.' },
   { q: 'Can I add an image watermark instead of text?', a: 'No. This tool adds text watermarks only. For an image watermark or logo stamp, use a dedicated PDF editor. This tool is the easy, free way to add a text watermark — DRAFT, CONFIDENTIAL, your name, a date, or a brand.' },
 ];
@@ -136,7 +136,7 @@ function fontKeyToStdFont<T extends StdFontLike>(key: WmFont, stdFonts: Record<S
   }
 }
 
-type WmLayer = 'over' | 'under';
+// (the layer type was removed together with the no-op "Under content" option)
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const m = hex.replace('#', '').match(/.{2}/g);
@@ -159,7 +159,6 @@ export default function PdfWatermarkClient() {
   const [position, setPosition] = useState<WmPosition>('center');
   const [rotation, setRotation] = useState<number>(45);
   const [font, setFont] = useState<WmFont>('HelveticaBold');
-  const [layer, setLayer] = useState<WmLayer>('over');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
@@ -329,7 +328,6 @@ export default function PdfWatermarkClient() {
   const onPositionChange = useCallback((v: WmPosition) => { setPosition(v); clearResult(); }, [clearResult]);
   const onRotationChange = useCallback((v: number) => { setRotation(v); clearResult(); }, [clearResult]);
   const onFontChange = useCallback((v: WmFont) => { setFont(v); clearResult(); }, [clearResult]);
-  const onLayerChange = useCallback((v: WmLayer) => { setLayer(v); clearResult(); }, [clearResult]);
 
   // ─── Add watermark using pdf-lib drawText ───
   const handleAddWatermark = useCallback(async () => {
@@ -424,63 +422,17 @@ export default function PdfWatermarkClient() {
             y = (height - rotH) / 2;
             break;
         }
-        // Layer "over": drawText appends ops to the END of the page's content
-        // stream — the watermark sits ON TOP of existing page content.
-        // Layer "under": pdf-lib does not expose a clean "prepend" API, so
-        // for "under" we use page.node's low-level access: snapshot the
-        // existing content stream operators, then redraw them AFTER the
-        // watermark text. The watermark content appears first in the stream
-        // → PDF viewers render it UNDER the original page content.
-        if (layer === 'under') {
-          // Snapshot the original content stream operators so we can
-          // replay them on top of the watermark.
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const node = (page as any).node;
-          let existingOps: unknown[] = [];
-          try {
-            // pdf-lib internal: get normalized content stream operators
-            node.normalizeContentStream?.();
-            const contentStream = node.getOrCreateContentStream?.();
-            if (contentStream?.operators) {
-              existingOps = [...contentStream.operators];
-              // Clear the existing operators so watermark draws first
-              contentStream.operators.length = 0;
-            }
-          } catch {
-            // ignore — fall back to drawing on top
-          }
-          // Draw the watermark — appended to the now-empty stream
-          page.drawText(text, {
-            x,
-            y,
-            size: fontSize,
-            font: fontObj,
-            color: textColor,
-            opacity: op,
-            rotate: degrees(rotation),
-          });
-          // Re-append the original operators so existing page content
-          // renders on top of the watermark (i.e. watermark is "under").
-          try {
-            if (existingOps.length > 0) {
-              // pushOperators accepts PDFOperator[]
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              (page as any).pushOperators(...(existingOps as any[]));
-            }
-          } catch {
-            // ignore — at worst the watermark is the only thing on the page
-          }
-        } else {
-          page.drawText(text, {
-            x,
-            y,
-            size: fontSize,
-            font: fontObj,
-            color: textColor,
-            opacity: op,
-            rotate: degrees(rotation),
-          });
-        }
+        // drawText appends ops to the END of the page's content stream —
+        // the watermark sits ON TOP of existing page content.
+        page.drawText(text, {
+          x,
+          y,
+          size: fontSize,
+          font: fontObj,
+          color: textColor,
+          opacity: op,
+          rotate: degrees(rotation),
+        });
         if (i % 5 === 0 && i > 0) {
           setProgress(50 + Math.round((i / pages.length) * 30));
         }
@@ -505,7 +457,7 @@ export default function PdfWatermarkClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation, font, layer]);
+  }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation, font]);
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
@@ -910,33 +862,21 @@ export default function PdfWatermarkClient() {
                           );
                         })}
 
-                        {/* Layer — button rows (last without border-b) */}
-                        {([
-                          { key: 'over' as const, label: 'Over', subtitle: 'On top of page content — visible above text and images' },
-                          { key: 'under' as const, label: 'Under', subtitle: 'Behind page content — text and images appear above the watermark' },
-                        ]).map((opt, i, arr) => {
-                          const active = layer === opt.key;
-                          const isLast = i === arr.length - 1;
-                          return (
-                            <button
-                              key={opt.key}
-                              type="button"
-                              onClick={() => onLayerChange(opt.key)}
-                              className={`group flex w-full items-center justify-between gap-3 ${isLast ? '' : 'border-b'} border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
-                              aria-pressed={active}
-                            >
-                              <div className="min-w-0 flex-1">
-                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{opt.label}</p>
-                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{opt.subtitle}</p>
-                              </div>
-                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
-                                {active ? (
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                                ) : null}
-                              </div>
-                            </button>
-                          );
-                        })}
+                        {/* Layer — informational row (the watermark always draws on top of page content) */}
+                        <button
+                          type="button"
+                          onClick={() => {}}
+                          className="group flex w-full items-center justify-between gap-3 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          aria-pressed
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-bold uppercase tracking-wide text-primary">Over content</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">The watermark is drawn on top of page text and images</p>
+                          </div>
+                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-primary border-primary text-primary-foreground scale-100">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                          </div>
+                        </button>
                       </div>
                     }
                     actionLabel="Add Watermark"
@@ -1127,10 +1067,10 @@ export default function PdfWatermarkClient() {
                     <strong>Nine positions.</strong> Pick Center, Top-left, Top-right, Bottom-left, Bottom-right, Top-center, Bottom-center, Left-center, or Right-center. The tool calculates the right x and y for each page based on the page size.
                   </li>
                   <li>
-                    <strong>Adjustable opacity.</strong> The opacity slider runs from 10 percent to 100 percent. Lower opacity makes a faint, see-through watermark behind the text. Higher opacity makes a solid, bold watermark on top.
+                    <strong>Adjustable opacity.</strong> The opacity slider runs from 10 percent to 100 percent. Lower opacity makes a faint, see-through watermark over the text. Higher opacity makes a solid, bold watermark on top.
                   </li>
                   <li>
-                    <strong>Adjustable rotation.</strong> Pick any rotation from negative 180 to positive 180 degrees. Common choices are 0 degrees (straight), 45 degrees (diagonal), and negative 45 degrees (the other diagonal). A diagonal watermark across the center is the classic draft stamp look.
+                    <strong>Adjustable rotation.</strong> Pick from preset angles between negative 180 and positive 180 degrees: 0 (straight), 45 and -45 (diagonals), 90 and -90 (sideways), and 180 (upside down). A diagonal watermark across the center is the classic draft stamp look.
                   </li>
                   <li>
                     <strong>Adjustable font size.</strong> Type any size in points. Bigger sizes are more visible but can crowd the page. Smaller sizes are subtle but may be missed. The tool uses the Helvetica Bold standard PDF font, so your watermark looks the same on every device.
@@ -1210,7 +1150,7 @@ export default function PdfWatermarkClient() {
                 <dl>
                   <div>
                     <dt><strong>Watermark</strong></dt>
-                    <dd>A text label written on top of (or behind) the content of every page. Watermarks identify a document as a draft, confidential, branded, or versioned without changing the underlying text.</dd>
+                    <dd>A text label written on top of the content of every page. Watermarks identify a document as a draft, confidential, branded, or versioned without changing the underlying text.</dd>
                   </div>
                   <div>
                     <dt><strong>Opacity</strong></dt>
@@ -1222,7 +1162,7 @@ export default function PdfWatermarkClient() {
                   </div>
                   <div>
                     <dt><strong>Rotation</strong></dt>
-                    <dd>The angle of the watermark text. 0 degrees is straight, 45 degrees is diagonal (the classic draft stamp look), negative 45 degrees is the other diagonal. Any value from negative 180 to positive 180 works.</dd>
+                    <dd>The angle of the watermark text. 0 degrees is straight, 45 degrees is diagonal (the classic draft stamp look), negative 45 degrees is the other diagonal. Preset angles cover the common looks.</dd>
                   </div>
                   <div>
                     <dt><strong>Helvetica Bold</strong></dt>
