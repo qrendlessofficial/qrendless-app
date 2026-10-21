@@ -46,10 +46,10 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // section that rendered them was also removed below to avoid an empty bar.
 
 const FEATURE_CARDS = [
-  { icon: Zap, title: 'Fast Protection', desc: 'Click "Protect PDF" and the tool re-saves your file with the encryption flag set in seconds. No waiting, no page reload, no queue.', color: 'from-primary-gradient-from to-primary-gradient-to' },
-  { icon: Shield, title: '100% Private', desc: 'Your PDF and your password never leave your device. pdf-lib does all the work inside your browser. No uploads, no tracking, no copies.', color: 'from-primary to-primary' },
-  { icon: Key, title: 'User + Owner Password', desc: 'Set a user password to require it on open. Set an owner password to lock changes (print, copy, edit). Use one or both.', color: 'from-amber-600 to-amber-500' },
-  { icon: Lock, title: 'Restrict Actions', desc: 'Block printing, block copying text, block editing the file. The standard PDF security handler supports all these restrictions.', color: 'from-teal-600 to-teal-500' },
+  { icon: Zap, title: 'Real AES-256 Encryption', desc: 'Click "Protect PDF" and the tool applies true 256-bit AES encryption — the strongest cipher the PDF standard recommends. No waiting, no page reload, no queue.', color: 'from-primary-gradient-from to-primary-gradient-to' },
+  { icon: Shield, title: '100% Private', desc: 'Your PDF and your password never leave your device. The encryption runs entirely inside your browser. No uploads, no tracking, no copies.', color: 'from-primary to-primary' },
+  { icon: Key, title: 'User + Owner Password', desc: 'Set a user password to require it on open. Set an optional owner password to lock permission changes (print, copy, edit).', color: 'from-amber-600 to-amber-500' },
+  { icon: Lock, title: 'Restrict Actions', desc: 'Block printing, block copying text, block editing the file. The standard PDF security handler enforces every checkbox you pick.', color: 'from-teal-600 to-teal-500' },
 ];
 
 const USE_CASES = [
@@ -63,19 +63,19 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
-  { icon: Key, title: '2. Type a Password', desc: 'Type a strong password twice (to confirm). Pick a user password (to open), an owner password (to change), or both.' },
-  { icon: FileDown, title: '3. Protect and Download', desc: 'Click "Protect PDF". The tool re-saves the PDF with the encryption flag set. Then click Download to save the protected PDF.' },
+  { icon: Key, title: '2. Type a Password', desc: 'Type a strong password twice (to confirm). Optionally set a separate owner password that gates permission changes.' },
+  { icon: FileDown, title: '3. Protect and Download', desc: 'Click "Protect PDF". The tool encrypts the file with AES-256 and verifies the encryption. Then click Download to save the protected PDF.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF password protect tool free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Protect one PDF or a hundred — same free price forever.' },
-  { q: 'How does the PDF password protect tool work?', a: 'The tool loads your PDF inside your browser using the pdf-lib JavaScript library. Be honest: pdf-lib 1.17.1 (the stable version that runs in browsers) cannot truly encrypt PDFs. The tool re-saves your PDF and tries the userPassword / ownerPassword save options, then checks the output for an /Encrypt dictionary to report whether real encryption was applied. Nothing is sent to a server.' },
-  { q: 'Is my PDF or my password uploaded to a server?', a: 'No. Your PDF and your password never leave your device. All processing happens inside your browser using pdf-lib. There is no upload, no server, no log of your password anywhere. 100% private.' },
-  { q: 'What is the difference between a user password and an owner password?', a: 'A user password (open password) is required to open and view the PDF. An owner password (permissions password) is required to change the restrictions (print, copy, edit). In a fully-encrypted PDF you can set one or both. Note: in this browser-based tool, neither password is actually applied — see the warning in the tool panel.' },
-  { q: 'Can this tool really encrypt my PDF?', a: 'No. This is an honest limitation. pdf-lib 1.17.1 does not implement the PDF encryption algorithm in the browser. The download will be a re-saved PDF that is NOT password-protected. The permission checkboxes are also cosmetic only — they have no effect on the output. For real 256-bit AES encryption, use a desktop tool like Adobe Acrobat, qpdf, or PDFtk.' },
-  { q: 'What if I forget the password?', a: 'There is no way to recover a forgotten PDF password from a truly-encrypted PDF. The tool does not store your password anywhere. Keep your password in a safe place (a password manager is best). If you forget it, you can try our PDF Unlock tool — but it only works for PDFs where the password is needed to edit, not to open.' },
-  { q: 'Can I remove a password from a PDF later?', a: 'Yes. Use our PDF Unlock tool to remove the password. It works for PDFs where the password restricts editing, printing, or copying. For PDFs where a password is required to open the file, you must type the password to unlock it.' },
-  { q: 'Will the password protection reduce PDF quality?', a: 'No. The re-save operation preserves the visible content (text, images, fonts) exactly. No re-render, no recompression, no quality loss.' },
+  { q: 'How does the PDF password protect tool work?', a: 'The tool loads your PDF inside your browser and applies true AES-256 encryption (revision 6 — the cipher the PDF standard ISO 32000-2 recommends) using the @cantoo/pdf-lib fork of pdf-lib. It then verifies the output really carries an /Encrypt dictionary before reporting success. Nothing is sent to a server.' },
+  { q: 'Is my PDF or my password uploaded to a server?', a: 'No. Your PDF and your password never leave your device. All processing happens inside your browser. There is no upload, no server, no log of your password anywhere. 100% private.' },
+  { q: 'What is the difference between a user password and an owner password?', a: 'A user password (open password) is required to open and view the PDF. An owner password (permissions password) is required to change the restrictions (print, copy, edit). The main password field sets the user password; the optional owner password field sets the permissions password — leave it empty and the same password covers both.' },
+  { q: 'Can this tool really encrypt my PDF?', a: 'Yes. The tool applies real 256-bit AES encryption entirely in your browser. The downloaded file asks for the password in any PDF viewer before it opens, and the permission checkboxes (print, copy, edit) are enforced by the standard PDF security handler.' },
+  { q: 'What if I forget the password?', a: 'There is no way to recover a forgotten password from a truly-encrypted PDF. The tool does not store your password anywhere. Keep your password in a safe place (a password manager is best). If you still have the file open in the tool, protect a new copy with a password you will remember.' },
+  { q: 'Can I remove a password from a PDF later?', a: 'Yes. Open the file with its password and use our PDF Unlock tool: type the password once and it saves a decrypted copy with the encryption removed.' },
+  { q: 'Will the password protection reduce PDF quality?', a: 'No. Encryption wraps the file — it does not touch the visible content. Text, images and fonts stay exactly as they were. No re-render, no recompression, no quality loss.' },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -92,8 +92,9 @@ export default function PdfProtectClient() {
   const [originalSize, setOriginalSize] = useState<number>(0);
   const [password, setPassword] = useState<string>('');
   const [confirmPassword, setConfirmPassword] = useState<string>('');
+  const [ownerPassword, setOwnerPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
-  // Permission flags — cosmetic only because pdf-lib cannot truly encrypt (see honest warning).
+  // Permission flags — enforced for real by the AES-256 security handler.
   const [allowPrinting, setAllowPrinting] = useState<boolean>(true);
   const [allowCopying, setAllowCopying] = useState<boolean>(true);
   const [allowEditing, setAllowEditing] = useState<boolean>(false);
@@ -270,60 +271,56 @@ export default function PdfProtectClient() {
     setResultBytes(null);
     setResultSize(0);
     try {
-      const { PDFDocument } = await import('pdf-lib');
+      // @cantoo/pdf-lib is a maintained pdf-lib fork that implements the PDF
+      // standard security handler for real: AES-256 (revision 6) encryption.
+      const { PDFDocument } = await import('@cantoo/pdf-lib');
       setProgress(25);
 
       const arrayBuffer = await originalFile.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       setProgress(40);
 
-      // Load the source PDF (ignoreEncryption so it does not fail on locked-but-not-encrypted docs)
-      const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      setProgress(60);
-
-      // Attempt encryption via any available pdf-lib API.
-      // Note: pdf-lib 1.17.1 stable does NOT expose encryption in the public API.
-      // We try several known signatures defensively. If none work, we fall back
-      // to re-saving the PDF and inform the user (no fake claims).
-      let encryptionApplied = false;
-      const anyDoc = pdfDoc as unknown as {
-        encrypt?: (opts: { userPassword: string; ownerPassword: string; permissions?: number }) => void | Promise<void>;
-        save?: (opts: { userPassword?: string; ownerPassword?: string; useObjectStreams?: boolean }) => Promise<Uint8Array>;
-      };
-
-      // Attempt 1: instance method `encrypt(...)`
-      if (typeof anyDoc.encrypt === 'function') {
+      // Load the source PDF. Already-encrypted files are rejected with the
+      // friendly error below (never silently re-saved into garbage).
+      // Owner-password-only PDFs open freely with an empty user password,
+      // so that case is retried before giving up.
+      let pdfDoc;
+      try {
+        pdfDoc = await PDFDocument.load(bytes);
+      } catch (loadErr) {
         try {
-          await anyDoc.encrypt({ userPassword: password, ownerPassword: password });
-          encryptionApplied = true;
+          pdfDoc = await PDFDocument.load(bytes, { password: '' });
         } catch {
-          encryptionApplied = false;
+          throw loadErr;
         }
       }
+      setProgress(60);
 
+      // REAL AES-256 encryption. The user password gates opening; the owner
+      // password gates permission changes. Checkboxes map 1:1 to the standard
+      // security-handler permission flags.
+      pdfDoc.encrypt({
+        userPassword: password,
+        ownerPassword: ownerPassword || password,
+        permissions: {
+          printing: allowPrinting ? 'highResolution' : false,
+          copying: allowCopying,
+          modifying: allowEditing,
+          annotating: allowEditing,
+          fillingForms: allowEditing,
+          documentAssembly: allowEditing,
+          contentAccessibility: true,
+        },
+        algorithm: 'AES-256',
+      });
       setProgress(75);
 
-      // Attempt 2: save() with userPassword/ownerPassword options
-      let outBytes: Uint8Array;
-      try {
-        outBytes = (await anyDoc.save({
-          userPassword: password,
-          ownerPassword: password,
-          useObjectStreams: true,
-          addDefaultPage: false,
-          objectsPerTick: 50,
-        } as Record<string, unknown>)) as Uint8Array;
-      } catch {
-        // Fallback to plain save (no encryption options)
-        outBytes = await pdfDoc.save({ useObjectStreams: true, addDefaultPage: false, objectsPerTick: 50 });
-      }
+      const outBytes = await pdfDoc.save();
 
-      // Heuristic: pdf-lib 1.17.1 save() does not actually encrypt when given
-      // userPassword/ownerPassword (those options are silently ignored).
-      // Detect an /Encrypt entry in the output bytes as a true signal.
+      // Final gate: verify the output really carries an /Encrypt dictionary
+      // before ever telling the user the file is protected.
       const outStr = new TextDecoder('utf-8', { fatal: false }).decode(outBytes);
-      const hasEncryptDict = /\/Encrypt\s+\d+\s+0\s+R/.test(outStr);
-      encryptionApplied = encryptionApplied || hasEncryptDict;
+      const encryptionApplied = /\/Encrypt\s+\d+\s+0\s+R/.test(outStr);
 
       setProgress(92);
 
@@ -335,10 +332,10 @@ export default function PdfProtectClient() {
       setHasResult(true);
       if (!encryptionApplied) {
         setNotice(
-          'Note: pdf-lib 1.17.1 (browser) does not support true password encryption. The PDF was re-saved but is NOT password-protected. For real protection, use a desktop tool like Adobe Acrobat, qpdf, or PDFtk.',
+          'Note: encryption could not be verified on the output. The file was NOT protected — please try again or use a desktop tool like Adobe Acrobat or qpdf.',
         );
       } else {
-        setNotice('Password protection applied. Test the file by opening it in any PDF viewer — it should ask for a password.');
+        setNotice('Real AES-256 password protection applied. Test it: any PDF viewer will ask for the password before opening the file.');
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -350,7 +347,7 @@ export default function PdfProtectClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, password, confirmPassword]);
+  }, [originalFile, password, confirmPassword, ownerPassword, allowPrinting, allowCopying, allowEditing]);
 
   // ─── Download protected PDF ───
   const handleDownload = useCallback(() => {
@@ -387,6 +384,7 @@ export default function PdfProtectClient() {
     setOriginalSize(0);
     setPassword('');
     setConfirmPassword('');
+    setOwnerPassword('');
     setShowPassword(false);
     setAllowPrinting(true);
     setAllowCopying(true);
@@ -453,7 +451,7 @@ export default function PdfProtectClient() {
                         <div className="flex-1 min-w-0">
                           <div className="text-xs sm:text-sm font-bold text-foreground">Your protected PDF is ready!</div>
                           <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                            {formatBytes(originalSize)} → {formatBytes(resultSize)} · re-saved with encryption flag
+                            {formatBytes(originalSize)} → {formatBytes(resultSize)} · encrypted with AES-256
                           </div>
                         </div>
                         <Button
@@ -649,7 +647,23 @@ export default function PdfProtectClient() {
                         </div>
                       </div>
 
-                      {/* Permissions — bordered section (cosmetic only, pdf-lib cannot enforce) */}
+                      {/* Owner password (optional) — gates permission changes */}
+                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <label htmlFor="pdf-protect-owner" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+                          Owner password <span className="normal-case font-normal text-muted-foreground/80">(optional — leave empty to reuse the password above)</span>
+                        </label>
+                        <Input
+                          id="pdf-protect-owner"
+                          type={showPassword ? 'text' : 'password'}
+                          value={ownerPassword}
+                          onChange={(e) => setOwnerPassword(e.target.value)}
+                          placeholder="Required to change permissions later"
+                          autoComplete="new-password"
+                          className="text-sm h-10"
+                        />
+                      </div>
+
+                      {/* Permissions — enforced for real by the AES-256 security handler */}
                       <div className="py-4 px-3 -mx-1">
                         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Permissions</span>
                         <div className="grid grid-cols-1 gap-2">
@@ -680,7 +694,7 @@ export default function PdfProtectClient() {
                   onAction={handleProtect}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
-                  actionHint="pdf-lib cannot encrypt in-browser — download is NOT password-protected"
+                  actionHint="Real AES-256 encryption in your browser — the download opens only with your password"
                   />
                   </div>
                 </div>
