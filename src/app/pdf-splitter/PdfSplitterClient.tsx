@@ -325,6 +325,13 @@ export default function PdfSplitterClient() {
       setError('Please pick PDF files (.pdf).');
       return;
     }
+    // Split works on ONE PDF at a time. Accepting a second file here would
+    // silently wipe the user's typed ranges, recompute defaults from the WRONG
+    // file, and never split the extra file (it only shows as a card). Guard it.
+    if (files.length > 0) {
+      setError('Split works on one PDF at a time. Click “Start over” to load a different file.');
+      return;
+    }
     setError(null);
     setIsProcessing(false);
     setHasResult(false);
@@ -364,7 +371,7 @@ export default function PdfSplitterClient() {
       }
       setPageCount(0);
     }
-  }, []);
+  }, [files.length]);
 
   // ─── File input + drag/drop + paste handlers ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -957,13 +964,6 @@ export default function PdfSplitterClient() {
                               aria-label="Rotate preview"
                             >
                               <RotateCw className="h-3.5 w-3.5" /> Rotate
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => fileInputRef.current?.click()}
-                              className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                            >
-                              <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
                             </button>
                           </div>
                         </div>
