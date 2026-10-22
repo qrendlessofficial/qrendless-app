@@ -27,7 +27,21 @@ import {
   RotateCw,
   CheckCircle2,
   ArrowLeft,
+  Sparkles,
+  Bold,
+  Italic,
+  Underline,
+  Square,
 } from 'lucide-react';
+import {
+  getFontsByCategory,
+  getFontById,
+  getStandardFontEnum,
+  getPreviewFontCss,
+  FONT_FACE_CSS,
+  type FontDef,
+} from '@/lib/pdf-fonts';
+import { measureTextTracked, drawTextTracked } from '@/lib/pdf-text-tracking';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -40,7 +54,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Watermark', desc: 'Type your text, pick a position, click Add Watermark. The new PDF is ready in seconds. No waiting, no page reload, no queue.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib does all the work inside your browser. No uploads, no tracking, no copies.', color: 'from-primary to-primary' },
-  { icon: Settings2, title: 'Full Control', desc: 'Set the text, font size, color, opacity, position, and rotation. Get exactly the watermark you want — faint and center, or bold and corner.', color: 'from-amber-600 to-amber-500' },
+  { icon: Settings2, title: 'Full Control', desc: '17 fonts with bold, italic, and underline, plus background box, border, letter spacing, size, color, opacity, position, and rotation. Get exactly the watermark you want.', color: 'from-amber-600 to-amber-500' },
   { icon: Stamp, title: 'Stamp Every Page', desc: 'The watermark goes on every page of the PDF in one click. Perfect for DRAFT, CONFIDENTIAL, copyright, or brand labels.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -64,7 +78,7 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
-  { icon: Settings2, title: '2. Type Text and Pick Options', desc: 'Type your watermark text. Pick font size, color, opacity, position, and rotation. See all the options on one panel.' },
+  { icon: Settings2, title: '2. Type Text and Pick Options', desc: 'Type your watermark text. Pick a font (17 choices with bold, italic, underline, background, border, and letter spacing), then size, color, opacity, position, and rotation.' },
   { icon: FileDown, title: '3. Add Watermark and Download', desc: 'Click "Add Watermark". The tool stamps every page with your text. Then click "Download" to save the watermarked PDF.' },
 ];
 
@@ -75,7 +89,7 @@ const FAQ_ITEMS = [
   { q: 'Can I pick the position of the watermark?', a: 'Yes. Choose Center, Top-left, Top-right, Bottom-left, Bottom-right, Top-center, Bottom-center, Left-center, or Right-center. The tool calculates the right x and y for each page based on the page size.' },
   { q: 'Can I make the watermark transparent?', a: 'Yes. The opacity slider runs from 10% to 100%. Lower opacity makes a faint, see-through watermark over the text. Higher opacity makes a solid, bold watermark on top.' },
   { q: 'Can I rotate the watermark?', a: 'Yes. Pick from preset angles between -180° and +180°: 0° (straight), 45° and -45° (diagonals), 90° and -90° (sideways), and 180° (upside down). A diagonal watermark across the center is the classic draft stamp look.' },
-  { q: 'What font does the watermark use?', a: 'You can pick from six standard PDF fonts — including Helvetica Bold, Times Roman, and Courier — all built into every PDF viewer, so your watermark looks the same on every device and adds almost nothing to the file size.' },
+  { q: 'What font does the watermark use?', a: 'You pick the font. There are 17 choices: three standard PDF fonts (Helvetica, Times, Courier — each with bold and italic variants, built into every PDF viewer so they add almost nothing to the file size) plus 14 premium fonts (sans, serif, signature scripts like Dancing Script and Great Vibes, and display faces like Bebas Neue and Anton). Premium fonts are embedded into the watermarked PDF, so they display correctly on any device even without the font installed.' },
   { q: 'Can I add an image watermark instead of text?', a: 'No. This tool adds text watermarks only. For an image watermark or logo stamp, use a dedicated PDF editor. This tool is the easy, free way to add a text watermark — DRAFT, CONFIDENTIAL, your name, a date, or a brand.' },
 ];
 
@@ -118,32 +132,15 @@ const PRESET_COLORS = [
   { name: 'Gray', hex: '#6B7280' },
 ];
 
-// Font options as required by iLovePDF spec. Maps to pdf-lib StandardFonts.
-type WmFont = 'Helvetica' | 'HelveticaBold' | 'Times' | 'TimesBold' | 'Courier' | 'CourierBold';
-const FONT_OPTIONS: { key: WmFont; label: string; css: string }[] = [
-  { key: 'Helvetica', label: 'Helvetica', css: 'Helvetica, Arial, sans-serif' },
-  { key: 'HelveticaBold', label: 'Helvetica Bold', css: 'Helvetica, Arial, sans-serif' },
-  { key: 'Times', label: 'Times', css: 'Times, "Times New Roman", serif' },
-  { key: 'TimesBold', label: 'Times Bold', css: 'Times, "Times New Roman", serif' },
-  { key: 'Courier', label: 'Courier', css: 'Courier, "Courier New", monospace' },
-  { key: 'CourierBold', label: 'Courier Bold', css: 'Courier, "Courier New", monospace' },
-];
+// ─── Font system (same-to-same with the Add Text tool) ───
+// The full font registry lives in @/lib/pdf-fonts: 3 standard PDF fonts
+// (Helvetica / Times / Courier — pdf-lib built-ins, support Bold+Italic via
+// StandardFonts variants) plus 14 premium TTFs bundled in /public/fonts/
+// (fetched same-origin on demand and embedded into the PDF via pdf-lib's
+// embedFont + @pdf-lib/fontkit — no third-party API, still 100% browser-based).
+// The categorized font picker below renders every font in its own typeface.
 
-// Map UI font key to a pdf-lib StandardFonts enum value. The StandardFonts
-// enum is passed in at call-time so we don't need to bundle pdf-lib at module
-// load — keeps the watermark tool's JS light until the user actually clicks
-// "Add Watermark".
-type StdFontLike = 'Helvetica' | 'HelveticaBold' | 'TimesRoman' | 'TimesRomanBold' | 'Courier' | 'CourierBold';
-function fontKeyToStdFont<T extends StdFontLike>(key: WmFont, stdFonts: Record<StdFontLike, T>): T {
-  switch (key) {
-    case 'Helvetica': return stdFonts.Helvetica;
-    case 'HelveticaBold': return stdFonts.HelveticaBold;
-    case 'Times': return stdFonts.TimesRoman;
-    case 'TimesBold': return stdFonts.TimesRomanBold;
-    case 'Courier': return stdFonts.Courier;
-    case 'CourierBold': return stdFonts.CourierBold;
-  }
-}
+// Full WinAnsi sanitize is shared with the Add Text tool (declared above).
 
 // (the layer type was removed together with the no-op "Under content" option)
 
@@ -167,7 +164,24 @@ export default function PdfWatermarkClient() {
   const [opacity, setOpacity] = useState<number>(30);
   const [position, setPosition] = useState<WmPosition>('center');
   const [rotation, setRotation] = useState<number>(45);
-  const [font, setFont] = useState<WmFont>('HelveticaBold');
+  // ─── Font + style settings (same-to-same with the Add Text tool) ───
+  // Default = Helvetica + Bold → identical look to the old 'HelveticaBold'
+  // default, so nothing changes for users who never touch the font picker.
+  const [fontId, setFontId] = useState<string>('helvetica');
+  const [bold, setBold] = useState<boolean>(true);
+  const [italic, setItalic] = useState<boolean>(false);
+  const [underline, setUnderline] = useState<boolean>(false);
+  // Background box behind the watermark text (drawn as a filled rectangle).
+  const [bgEnabled, setBgEnabled] = useState<boolean>(false);
+  const [bgColor, setBgColor] = useState<string>('#FFFFFF');
+  const [bgPadding, setBgPadding] = useState<number>(4);
+  // Border around the watermark text box (rectangle outline).
+  const [borderEnabled, setBorderEnabled] = useState<boolean>(false);
+  const [borderColor, setBorderColor] = useState<string>('#000000');
+  const [borderWidth, setBorderWidth] = useState<number>(1);
+  // Letter spacing (tracking) — drawn per character (see pdf-text-tracking);
+  // pdf-lib has no charSpacing option, so tracking is implemented glyph-by-glyph.
+  const [letterSpacing, setLetterSpacing] = useState<number>(0);
   const [symbolsStripped, setSymbolsStripped] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
@@ -200,6 +214,12 @@ export default function PdfWatermarkClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  // Cache for fetched custom-font TTF ArrayBuffers — keyed by font id. The
+  // PDFFont objects themselves are tied to a specific PDFDocument and can't
+  // be cached, but the raw bytes can be reused across operations.
+  const fontBytesCacheRef = useRef<Map<string, ArrayBuffer>>(new Map());
+
+  const fontDef: FontDef = getFontById(fontId);
 
   // Auto-close the mobile settings drawer whenever the workspace leaves the file state
   useEffect(() => {
@@ -337,9 +357,25 @@ export default function PdfWatermarkClient() {
   const onOpacityChange = useCallback((v: number) => { setOpacity(v); clearResult(); }, [clearResult]);
   const onPositionChange = useCallback((v: WmPosition) => { setPosition(v); clearResult(); }, [clearResult]);
   const onRotationChange = useCallback((v: number) => { setRotation(v); clearResult(); }, [clearResult]);
-  const onFontChange = useCallback((v: WmFont) => { setFont(v); clearResult(); }, [clearResult]);
+  // Font + style change handlers (clear the stale result, same as every other option)
+  const onFontChange = useCallback((v: string) => { setFontId(v); clearResult(); }, [clearResult]);
+  const onBoldChange = useCallback((v: boolean) => { setBold(v); clearResult(); }, [clearResult]);
+  const onItalicChange = useCallback((v: boolean) => { setItalic(v); clearResult(); }, [clearResult]);
+  const onUnderlineChange = useCallback((v: boolean) => { setUnderline(v); clearResult(); }, [clearResult]);
+  const onBgEnabledChange = useCallback((v: boolean) => { setBgEnabled(v); clearResult(); }, [clearResult]);
+  const onBgColorChange = useCallback((v: string) => { setBgColor(v); clearResult(); }, [clearResult]);
+  const onBgPaddingChange = useCallback((v: number) => { setBgPadding(v); clearResult(); }, [clearResult]);
+  const onBorderEnabledChange = useCallback((v: boolean) => { setBorderEnabled(v); clearResult(); }, [clearResult]);
+  const onBorderColorChange = useCallback((v: string) => { setBorderColor(v); clearResult(); }, [clearResult]);
+  const onBorderWidthChange = useCallback((v: number) => { setBorderWidth(v); clearResult(); }, [clearResult]);
+  const onLetterSpacingChange = useCallback((v: number) => { setLetterSpacing(v); clearResult(); }, [clearResult]);
 
   // ─── Add watermark using pdf-lib drawText ───
+  // Same drawing engine as the Add Text tool: standard fonts with Bold/Italic
+  // variants, premium TTF fonts embedded via @pdf-lib/fontkit, optional
+  // background box, border, underline, letter spacing, and page-rotation
+  // compensation (/Rotate 90/180/270) so the stamp lands in the chosen zone
+  // and stays upright on rotated pages too.
   const handleAddWatermark = useCallback(async () => {
     if (!pdfFile || !numPages) return;
     if (!wmText.trim()) {
@@ -356,19 +392,56 @@ export default function PdfWatermarkClient() {
     setResultSize(0);
     try {
       const { PDFDocument, StandardFonts, rgb, degrees } = await import('pdf-lib');
+      // @pdf-lib/fontkit is required to embed custom TTF fonts (Dancing Script,
+      // Great Vibes, etc). Standard pdf-lib fonts don't need it, but registering
+      // it eagerly is harmless and means premium fonts Just Work when picked.
+      const fontkit = (await import('@pdf-lib/fontkit')).default;
       setProgressLabel('Reading file...');
       setProgress(20);
       const bytes = await pdfFile.arrayBuffer();
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      const stdFont = fontKeyToStdFont(font, StandardFonts);
-      const fontObj = await pdfDoc.embedFont(stdFont);
+      pdfDoc.registerFontkit(fontkit);
+
+      // ─── Embed the chosen font ───
+      // Standard fonts (Helvetica/Times/Courier) use pdf-lib's built-in
+      // StandardFonts enum, which also supports Bold/Italic variants at no
+      // extra bytes cost. Premium fonts are fetched as TTF ArrayBuffers
+      // (cached per font id from /fonts/ — same-origin, no external service)
+      // and embedded with subsetting so the file stays small.
+      let fontObj;
+      const standardEnum = getStandardFontEnum(fontDef, bold, italic);
+      if (standardEnum) {
+        // Standard font with optional B/I variant
+        fontObj = await pdfDoc.embedFont(StandardFonts[standardEnum]);
+      } else if (fontDef.source === 'custom' && fontDef.ttfFile) {
+        // Premium font — fetch TTF (cached) then embed
+        setProgressLabel('Loading premium font...');
+        setProgress(35);
+        let ttfBytes = fontBytesCacheRef.current.get(fontDef.id);
+        if (!ttfBytes) {
+          const res = await fetch(`/fonts/${fontDef.ttfFile}`);
+          if (!res.ok) throw new Error(`Could not load font "${fontDef.name}".`);
+          ttfBytes = await res.arrayBuffer();
+          fontBytesCacheRef.current.set(fontDef.id, ttfBytes);
+        }
+        fontObj = await pdfDoc.embedFont(ttfBytes, { subset: true });
+      } else {
+        // Fallback to Helvetica
+        fontObj = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      }
+
       setProgressLabel('Drawing watermark...');
       setProgress(50);
-      const pages = pdfDoc.getPages();
+      const isStandardFont = !!standardEnum || !(fontDef.source === 'custom' && fontDef.ttfFile);
+      // Standard fonts (Helvetica/Times/Courier) can only encode the WinAnsi
+      // charset — any other character makes drawText throw. Strip unsafe
+      // characters up front so the action never crashes, and tell the user
+      // when something was removed. Premium TTF fonts accept the full Latin
+      // set, so no stripping is needed there.
       const rawText = wmText.slice(0, 200); // hard cap to keep file small
-      const text = sanitizeWinAnsi(rawText);
+      const text = isStandardFont ? sanitizeWinAnsi(rawText) : rawText;
       if (text.length === 0) {
-        setError('The watermark text cannot be drawn with standard PDF fonts after removing unsupported characters. Please use letters, numbers, or common punctuation.');
+        setError('The watermark text cannot be drawn with the selected standard PDF font after removing unsupported characters. Please use letters, numbers, or common punctuation.');
         setIsProcessing(false);
         setProgress(0);
         setProgressLabel('');
@@ -379,80 +452,159 @@ export default function PdfWatermarkClient() {
       const op = Math.max(0, Math.min(1, opacity / 100));
       const { r, g, b } = hexToRgb(color);
       const textColor = rgb(r, g, b);
-      // Measure text width for positioning
-      let textWidth = 0;
-      try {
-        textWidth = fontObj.widthOfTextAtSize(text, fontSize);
-      } catch {
-        textWidth = text.length * fontSize * 0.55; // rough fallback
-      }
+      // Measure text width for positioning (includes letter spacing when set)
+      const textWidth = measureTextTracked(text, fontObj, fontSize, letterSpacing);
       const textHeight = fontSize;
       const margin = Math.max(8, fontSize * 0.3); // breath around the text
 
+      // Colors for the optional background box + border
+      const bgRgb = hexToRgb(bgColor);
+      const bgRgbColor = rgb(bgRgb.r, bgRgb.g, bgRgb.b);
+      const borderRgb = hexToRgb(borderColor);
+      const borderRgbColor = rgb(borderRgb.r, borderRgb.g, borderRgb.b);
+
       // The rotation in pdf-lib is applied around the (x, y) origin (bottom-left of text baseline).
-      // For center positioning with rotation, compute the offset so the rotated text stays centered.
+      // For zone positioning with rotation, compute the offset so the rotated text stays in its zone.
       const rad = (rotation * Math.PI) / 180;
       const cos = Math.abs(Math.cos(rad));
       const sin = Math.abs(Math.sin(rad));
       const rotW = textWidth * cos + textHeight * sin;
       const rotH = textWidth * sin + textHeight * cos;
 
+      // ─── Page-rotation compensation (/Rotate 90/180/270) — same-to-same
+      // with the Add Text tool. Scanned PDFs and rotated exports commonly
+      // carry a /Rotate entry. pdf-lib draws in the page's UNROTATED
+      // coordinate space, while the preview shows the ROTATED view the user
+      // sees and picks zones on. We compute the stamp anchor in VIEW space
+      // (x from left, y up from bottom of the DISPLAYED page), convert it to
+      // unrotated PDF space, and add the page rotation to the text rotation
+      // so glyphs render upright in the chosen zone on every page. For
+      // unrotated pages this mapping is the identity — zero change from the
+      // proven zone math.
+      const norm360 = (a: number) => ((Math.round(a || 0) % 360) + 360) % 360;
+      const viewToPage = (vx: number, vy: number, rt: number, W: number, H: number) => {
+        switch (rt) {
+          case 90: return { x: W - vy, y: vx };
+          case 180: return { x: W - vx, y: H - vy };
+          case 270: return { x: vy, y: H - vx };
+          default: return { x: vx, y: vy };
+        }
+      };
+
+      const pages = pdfDoc.getPages();
       for (let i = 0; i < pages.length; i++) {
         const page = pages[i];
-        const { width, height } = page.getSize();
-        let x: number;
-        let y: number;
-        // We want the rotated bounding box centered in the chosen zone.
+        const { width: W, height: H } = page.getSize();
+        const rot = norm360(page.getRotation()?.angle ?? 0);
+        // Visible (view) page dimensions — swapped for quarter-turned pages
+        const viewW = rot === 90 || rot === 270 ? H : W;
+        const viewH = rot === 90 || rot === 270 ? W : H;
+        // We want the rotated bounding box centered in the chosen zone (VIEW space).
+        let vx: number;
+        let vy: number;
         switch (position) {
           case 'top-left':
-            x = margin;
-            y = height - margin - textHeight;
+            vx = margin;
+            vy = viewH - margin - textHeight;
             break;
           case 'top-center':
-            x = (width - rotW) / 2;
-            y = height - margin - textHeight;
+            vx = (viewW - rotW) / 2;
+            vy = viewH - margin - textHeight;
             break;
           case 'top-right':
-            x = width - margin - rotW;
-            y = height - margin - textHeight;
+            vx = viewW - margin - rotW;
+            vy = viewH - margin - textHeight;
             break;
           case 'right-center':
-            x = width - margin - rotW;
-            y = (height - rotH) / 2;
+            vx = viewW - margin - rotW;
+            vy = (viewH - rotH) / 2;
             break;
           case 'bottom-right':
-            x = width - margin - rotW;
-            y = margin;
+            vx = viewW - margin - rotW;
+            vy = margin;
             break;
           case 'bottom-center':
-            x = (width - rotW) / 2;
-            y = margin;
+            vx = (viewW - rotW) / 2;
+            vy = margin;
             break;
           case 'bottom-left':
-            x = margin;
-            y = margin;
+            vx = margin;
+            vy = margin;
             break;
           case 'left-center':
-            x = margin;
-            y = (height - rotH) / 2;
+            vx = margin;
+            vy = (viewH - rotH) / 2;
             break;
           case 'center':
           default:
-            x = (width - rotW) / 2;
-            y = (height - rotH) / 2;
+            vx = (viewW - rotW) / 2;
+            vy = (viewH - rotH) / 2;
             break;
         }
+        const anchorP = viewToPage(vx, vy, rot, W, H);
+
+        // ─── 1. Background rectangle + Border (BEFORE text so text appears on top) ───
+        // The rect hugs the unrotated text box around the same anchor the
+        // text is drawn from, and inherits the same draw rotation.
+        if (bgEnabled || borderEnabled) {
+          const pad = Math.max(0, bgPadding);
+          const ascenderH = fontSize * 0.85;
+          const descenderH = fontSize * 0.20;
+          const rectVX = vx - pad;
+          const rectVY = vy - descenderH - pad;
+          const rectW = textWidth + pad * 2;
+          const rectH = ascenderH + descenderH + pad * 2;
+          const rc = viewToPage(rectVX, rectVY, rot, W, H);
+          page.drawRectangle({
+            x: rc.x,
+            y: rc.y,
+            width: rectW,
+            height: rectH,
+            color: bgEnabled ? bgRgbColor : undefined,
+            opacity: bgEnabled ? op : 0,
+            borderColor: borderEnabled ? borderRgbColor : undefined,
+            borderWidth: borderEnabled ? Math.max(0.5, borderWidth) : 0,
+            borderOpacity: borderEnabled ? op : 0,
+            rotate: degrees(rotation + rot),
+          });
+        }
+
+        // ─── 2. Watermark text ───
         // drawText appends ops to the END of the page's content stream —
-        // the watermark sits ON TOP of existing page content.
-        page.drawText(text, {
-          x,
-          y,
-          size: fontSize,
-          font: fontObj,
-          color: textColor,
-          opacity: op,
-          rotate: degrees(rotation),
-        });
+        // the watermark sits ON TOP of existing page content. Letter spacing
+        // is drawn per character (pdf-lib has no Tc/charSpacing support).
+        drawTextTracked(
+          (t, o) => page.drawText(t, o as unknown as Parameters<typeof page.drawText>[1]),
+          fontObj,
+          text,
+          {
+            x: anchorP.x,
+            y: anchorP.y,
+            size: fontSize,
+            rotateDeg: rotation + rot,
+            degreesFn: degrees,
+            color: textColor,
+            opacity: op,
+            spacing: letterSpacing,
+          },
+        );
+
+        // ─── 3. Underline (AFTER text so it appears on top of bg + below glyphs visually) ───
+        // Drawn as a thin line below the baseline. Both endpoints are
+        // converted through the same view→page mapping so rotated pages
+        // underline correctly.
+        if (underline) {
+          const lineThickness = Math.max(0.5, fontSize / 18);
+          const sp = viewToPage(vx, vy - fontSize * 0.18, rot, W, H);
+          const ep = viewToPage(vx + textWidth, vy - fontSize * 0.18, rot, W, H);
+          page.drawLine({
+            start: { x: sp.x, y: sp.y },
+            end: { x: ep.x, y: ep.y },
+            thickness: lineThickness,
+            color: textColor,
+            opacity: op,
+          });
+        }
         if (i % 5 === 0 && i > 0) {
           setProgress(50 + Math.round((i / pages.length) * 30));
         }
@@ -477,7 +629,7 @@ export default function PdfWatermarkClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation, font]);
+  }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation, fontDef, bold, italic, underline, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, letterSpacing]);
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
@@ -511,7 +663,7 @@ export default function PdfWatermarkClient() {
           <PdfToolHero
             icon={<Stamp className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="PDF Watermark"
-            tagline="Add a text watermark to every page of a PDF. Pick text, font size, color, opacity, position, and rotation. 100% browser-based — your PDF never leaves your device."
+            tagline="Add a text watermark to every page of a PDF. Pick from 17 fonts, set size, color, opacity, position, and rotation. 100% browser-based — your PDF never leaves your device."
           />
         )}
 
@@ -566,7 +718,7 @@ export default function PdfWatermarkClient() {
                       </div>
                       {symbolsStripped && (
                         <div className="rounded-md border border-amber-300/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
-                          Some characters in your watermark text (emoji, symbols like ★, or non-Latin letters) cannot be drawn with standard PDF fonts and were removed. The watermark was applied with the supported characters.
+                          Some characters in your watermark text (emoji, symbols like ★, or non-Latin letters) cannot be drawn with the selected standard PDF font and were removed. The watermark was applied with the supported characters — pick a premium font for wider character support.
                         </div>
                       )}
                       <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
@@ -594,6 +746,12 @@ export default function PdfWatermarkClient() {
                   <PdfToolNavRail activeHref="/pdf-watermark/" />
                   {/* WORKSPACE — existing split-view */}
                   <div ref={drawerWsRef} className={'flex-1 min-w-0 compressor-workspace pdf-mobile-drawer' + (settingsOpen ? ' drawer-open' : '')}>
+                  {/* @font-face declarations for premium fonts (Dancing Script,
+                      Great Vibes, Pacifico, etc) — loads TTFs from /fonts/
+                      on demand for the live preview only. The same TTFs are
+                      fetched + embedded by pdf-lib when the user clicks
+                      "Add Watermark" to draw the stamp into the actual PDF. */}
+                  <style dangerouslySetInnerHTML={{ __html: FONT_FACE_CSS }} />
                   {/* Scoped style: flat (no curve) + ALL page scroll locked + hidden scrollbar (full scroll feel) + hide divider line */}
                   <style>{`
                     .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
@@ -675,29 +833,60 @@ export default function PdfWatermarkClient() {
                               className="absolute inset-0 m-auto bg-white"
                               style={{ maxWidth: '100%', maxHeight: '100%' }}
                             />
-                            {/* Watermark text overlay at chosen position + rotation + opacity */}
+                            {/* Watermark text overlay at chosen position + rotation + opacity.
+                                Font-styled via the shared registry (custom premium fonts render
+                                through the FONT_FACE_CSS declarations above), with the optional
+                                background box + border drawn behind the text. The group rotates
+                                around the text's own anchor point (not the page center) so
+                                corner positions preview honestly. */}
                             <svg viewBox="0 0 300 400" className="absolute inset-0 w-full h-full pointer-events-none" aria-label="Watermark live preview">
-                              <text
-                                x={
-                                  position === 'top-left' || position === 'left-center' || position === 'bottom-left' ? 30 :
-                                  position === 'top-right' || position === 'right-center' || position === 'bottom-right' ? 270 :
-                                  150
-                                }
-                                y={
-                                  position === 'top-left' || position === 'top-center' || position === 'top-right' ? 30 + fontSize * 0.6 :
-                                  position === 'bottom-left' || position === 'bottom-center' || position === 'bottom-right' ? 370 :
-                                  200
-                                }
-                                textAnchor="middle"
-                                fontFamily={(FONT_OPTIONS.find((f) => f.key === font)?.css) || 'Helvetica, Arial, sans-serif'}
-                                fontSize={Math.max(12, Math.min(fontSize, 64))}
-                                fontWeight={font.endsWith('Bold') ? 700 : 400}
-                                fill={color}
-                                opacity={opacity / 100}
-                                transform={`rotate(${rotation} 150 200)`}
-                              >
-                                {wmText.slice(0, 50) || 'DRAFT'}
-                              </text>
+                              {(() => {
+                                const onLeft = position === 'top-left' || position === 'left-center' || position === 'bottom-left';
+                                const onRight = position === 'top-right' || position === 'right-center' || position === 'bottom-right';
+                                const onTop = position === 'top-left' || position === 'top-center' || position === 'top-right';
+                                const onBottom = position === 'bottom-left' || position === 'bottom-center' || position === 'bottom-right';
+                                const tx = onLeft ? 30 : onRight ? 270 : 150;
+                                const ty = onTop ? 34 + Math.min(fontSize, 64) * 0.6 : onBottom ? 370 : 200;
+                                const anchor = onLeft ? 'start' : onRight ? 'end' : 'middle';
+                                const previewCss = getPreviewFontCss(fontDef, bold, italic);
+                                const padPx = Math.max(0, bgPadding);
+                                const estW = Math.max(20, (wmText.slice(0, 50).length || 5) * Math.min(fontSize, 64) * 0.6) + padPx * 2;
+                                const estH = Math.min(fontSize, 64) * 1.05 + padPx * 2;
+                                const rx = anchor === 'start' ? tx - padPx : anchor === 'end' ? tx - estW + padPx : tx - estW / 2;
+                                const ry = ty - Math.min(fontSize, 64) * 0.85 - padPx;
+                                return (
+                                  <g transform={`rotate(${rotation} ${tx} ${ty})`}>
+                                    {(bgEnabled || borderEnabled) && (
+                                      <rect
+                                        x={rx}
+                                        y={ry}
+                                        width={estW}
+                                        height={estH}
+                                        fill={bgEnabled ? bgColor : 'none'}
+                                        fillOpacity={bgEnabled ? opacity / 100 : 0}
+                                        stroke={borderEnabled ? borderColor : 'none'}
+                                        strokeWidth={borderEnabled ? Math.max(0.5, borderWidth) : 0}
+                                        strokeOpacity={borderEnabled ? opacity / 100 : 0}
+                                      />
+                                    )}
+                                    <text
+                                      x={tx}
+                                      y={ty}
+                                      textAnchor={anchor}
+                                      fontFamily={previewCss.fontFamily}
+                                      fontWeight={previewCss.fontWeight}
+                                      fontStyle={previewCss.fontStyle}
+                                      textDecoration={underline ? 'underline' : undefined}
+                                      letterSpacing={letterSpacing > 0 ? `${letterSpacing}px` : undefined}
+                                      fontSize={Math.max(12, Math.min(fontSize, 64))}
+                                      fill={color}
+                                      opacity={opacity / 100}
+                                    >
+                                      {wmText.slice(0, 50) || 'DRAFT'}
+                                    </text>
+                                  </g>
+                                );
+                              })()}
                             </svg>
                           </div>
                           <p className="mt-2 text-center text-[10px] text-muted-foreground/80 leading-snug">
@@ -723,29 +912,258 @@ export default function PdfWatermarkClient() {
                           <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">Up to 200 characters. Common stamps: DRAFT, CONFIDENTIAL, SAMPLE, DO NOT COPY.</p>
                         </div>
 
-                        {/* Font — button rows */}
-                        {FONT_OPTIONS.map((f) => {
-                          const active = font === f.key;
-                          return (
+                        {/* ─── PREMIUM FONT PICKER (same-to-same with Add Text) ───
+                            Categorized grid: Sans / Serif / Signature / Display / Mono.
+                            Each font button is rendered in its own typeface so users
+                            see exactly what they're picking — like Canva / Word.
+                            Standard fonts (Helvetica/Times/Courier) are pdf-lib
+                            built-ins; premium fonts are TTFs bundled on this site
+                            and embedded into the PDF on apply. */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <Sparkles className="h-3 w-3 text-primary" />
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font · 17 choices</span>
+                          </div>
+                          <div className="max-h-64 overflow-y-auto -mr-1 pr-1 space-y-3">
+                            {getFontsByCategory().map((group) => (
+                              <div key={group.label}>
+                                <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 mb-1.5 px-0.5">{group.label}</div>
+                                <div className="grid grid-cols-2 gap-1.5">
+                                  {group.fonts.map((f) => {
+                                    const active = fontId === f.id;
+                                    return (
+                                      <button
+                                        key={f.id}
+                                        type="button"
+                                        onClick={() => onFontChange(f.id)}
+                                        className={`group relative flex flex-col items-start justify-center px-2.5 py-2 text-left border transition-all ${active
+                                          ? 'border-primary bg-primary/5 ring-1 ring-primary/40'
+                                          : 'border-border/60 hover:border-primary/40 hover:bg-muted/40'}`}
+                                        aria-pressed={active}
+                                        title={f.name}
+                                      >
+                                        <span
+                                          className="block text-foreground truncate w-full"
+                                          style={{ fontFamily: f.cssFamily, fontSize: '18px', lineHeight: 1.1, fontWeight: 400 }}
+                                        >
+                                          {f.preview}
+                                        </span>
+                                        <span className="block text-[9px] text-muted-foreground uppercase tracking-wider mt-0.5 truncate w-full">{f.name}</span>
+                                        {active && (
+                                          <svg className="absolute top-1 right-1 h-3 w-3 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* ─── STYLE TOOLBAR: Bold / Italic / Underline (same-to-same with Add Text) ───
+                            B/I only work for built-in fonts (Helvetica/Times/Courier)
+                            since they have multiple weights in pdf-lib's StandardFonts.
+                            Premium fonts only have one weight bundled, so B/I are
+                            disabled there — but U (underline) is always available. */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Style</span>
+                          <div className="flex items-center gap-1.5">
                             <button
-                              key={f.key}
                               type="button"
-                              onClick={() => onFontChange(f.key)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
-                              aria-pressed={active}
+                              onClick={() => onBoldChange(!bold)}
+                              disabled={!fontDef.supportsBold}
+                              className={`inline-flex items-center justify-center h-9 w-9 text-sm font-bold border transition-all ${bold && fontDef.supportsBold ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'} ${!fontDef.supportsBold ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+                              aria-pressed={bold}
+                              title={fontDef.supportsBold ? 'Bold' : `Bold not available for ${fontDef.name}`}
                             >
-                              <div className="min-w-0 flex-1">
-                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`} style={{ fontFamily: f.css }}>{f.label}</p>
-                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug" style={{ fontFamily: f.css }}>The quick brown fox</p>
-                              </div>
-                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
-                                {active ? (
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                                ) : null}
-                              </div>
+                              <Bold className="h-4 w-4" />
                             </button>
-                          );
-                        })}
+                            <button
+                              type="button"
+                              onClick={() => onItalicChange(!italic)}
+                              disabled={!fontDef.supportsItalic}
+                              className={`inline-flex items-center justify-center h-9 w-9 text-sm italic border transition-all ${italic && fontDef.supportsItalic ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'} ${!fontDef.supportsItalic ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+                              aria-pressed={italic}
+                              title={fontDef.supportsItalic ? 'Italic' : `Italic not available for ${fontDef.name}`}
+                            >
+                              <Italic className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onUnderlineChange(!underline)}
+                              className={`inline-flex items-center justify-center h-9 w-9 text-sm underline border transition-all ${underline ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'} cursor-pointer`}
+                              aria-pressed={underline}
+                              title="Underline"
+                            >
+                              <Underline className="h-4 w-4" />
+                            </button>
+                          </div>
+                          {(!fontDef.supportsBold || !fontDef.supportsItalic) && (
+                            <p className="mt-1.5 text-[10px] text-muted-foreground leading-tight">
+                              B/I not supported for {fontDef.name} (single weight bundled).
+                            </p>
+                          )}
+                        </div>
+
+                        {/* ─── BACKGROUND SECTION (box behind the watermark text) ─── */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                              <Square className="h-3 w-3" /> Background
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onBgEnabledChange(!bgEnabled)}
+                              className="keep-rounded relative inline-flex h-5 w-9 items-center rounded-full transition-colors bg-primary"
+                              aria-pressed={bgEnabled}
+                              aria-label={bgEnabled ? 'Disable watermark background' : 'Enable watermark background'}
+                            >
+                              <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${bgEnabled ? 'translate-x-5' : 'translate-x-1'}`} />
+                            </button>
+                          </div>
+                          {bgEnabled && (
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="color"
+                                  value={bgColor}
+                                  onChange={(e) => onBgColorChange(e.target.value)}
+                                  className="h-9 w-12 cursor-pointer bg-background p-0.5 border border-border/60"
+                                  aria-label="Pick background color"
+                                />
+                                <input
+                                  type="text"
+                                  value={bgColor}
+                                  onChange={(e) => onBgColorChange(e.target.value)}
+                                  className="h-9 flex-1 px-2 bg-background text-xs font-mono text-foreground border border-border/60"
+                                  maxLength={7}
+                                  spellCheck={false}
+                                  aria-label="Type hex background color"
+                                />
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] text-muted-foreground">Padding</span>
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  max={40}
+                                  value={bgPadding}
+                                  onChange={(e) => {
+                                    const n = parseInt(e.target.value, 10);
+                                    if (!isNaN(n) && n >= 0 && n <= 40) onBgPaddingChange(n);
+                                  }}
+                                  className="w-20 text-sm h-8"
+                                  aria-label="Background padding in points"
+                                />
+                              </div>
+                              {/* Quick swatches */}
+                              <div className="flex items-center gap-1 flex-wrap">
+                                {['#FFFFFF', '#000000', '#FFD600', '#FFEB3B', '#4CAF50', '#2196F3', '#FF9800', '#F44336'].map((c) => (
+                                  <button
+                                    key={c}
+                                    type="button"
+                                    onClick={() => onBgColorChange(c)}
+                                    className="keep-rounded h-6 w-6 border border-border/60 hover:scale-110 transition-transform"
+                                    style={{ background: c }}
+                                    aria-label={`Background color ${c}`}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* ─── BORDER SECTION (outline around the watermark text box) ─── */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                              <Square className="h-3 w-3" /> Border
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onBorderEnabledChange(!borderEnabled)}
+                              className="keep-rounded relative inline-flex h-5 w-9 items-center rounded-full transition-colors bg-primary"
+                              aria-pressed={borderEnabled}
+                              aria-label={borderEnabled ? 'Disable watermark border' : 'Enable watermark border'}
+                            >
+                              <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${borderEnabled ? 'translate-x-5' : 'translate-x-1'}`} />
+                            </button>
+                          </div>
+                          {borderEnabled && (
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="color"
+                                  value={borderColor}
+                                  onChange={(e) => onBorderColorChange(e.target.value)}
+                                  className="h-9 w-12 cursor-pointer bg-background p-0.5 border border-border/60"
+                                  aria-label="Pick border color"
+                                />
+                                <input
+                                  type="text"
+                                  value={borderColor}
+                                  onChange={(e) => onBorderColorChange(e.target.value)}
+                                  className="h-9 flex-1 px-2 bg-background text-xs font-mono text-foreground border border-border/60"
+                                  maxLength={7}
+                                  spellCheck={false}
+                                  aria-label="Type hex border color"
+                                />
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] text-muted-foreground">Width</span>
+                                <Input
+                                  type="number"
+                                  min={0.5}
+                                  max={10}
+                                  step={0.5}
+                                  value={borderWidth}
+                                  onChange={(e) => {
+                                    const n = parseFloat(e.target.value);
+                                    if (!isNaN(n) && n >= 0.5 && n <= 10) onBorderWidthChange(n);
+                                  }}
+                                  className="w-20 text-sm h-8"
+                                  aria-label="Border width in points"
+                                />
+                              </div>
+                              {/* Quick border color swatches */}
+                              <div className="flex items-center gap-1 flex-wrap">
+                                {['#000000', '#525252', '#DC2626', '#16A34A', '#2563EB', '#CA8A04', '#7C3AED', '#FFFFFF'].map((c) => (
+                                  <button
+                                    key={c}
+                                    type="button"
+                                    onClick={() => onBorderColorChange(c)}
+                                    className={`keep-rounded h-6 w-6 border ${c === '#FFFFFF' ? 'border-border' : 'border-border/60'} hover:scale-110 transition-transform`}
+                                    style={{ background: c }}
+                                    aria-label={`Border color ${c}`}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* ─── LETTER SPACING (tracking) slider ─── */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Letter spacing</span>
+                            <span className="text-xs font-bold text-primary tabular-nums">{letterSpacing > 0 ? '+' : ''}{letterSpacing} pt</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={-3}
+                            max={15}
+                            step={0.5}
+                            value={letterSpacing}
+                            onChange={(e) => onLetterSpacingChange(Number(e.target.value))}
+                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
+                            aria-label="Letter spacing"
+                          />
+                          <div className="flex justify-between text-[9px] text-muted-foreground mt-1 tabular-nums">
+                            <span>-3pt (tight)</span>
+                            <span>15pt (loose)</span>
+                          </div>
+                        </div>
 
                         {/* Font size — raw slider bordered section */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
@@ -909,7 +1327,7 @@ export default function PdfWatermarkClient() {
                     isProcessing={isProcessing}
                     actionDisabled={!numPages || !wmText.trim()}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'The live preview on the left reflects your text, color, opacity, position, and rotation. Opacity is approximate — most modern viewers honor it, but a few older viewers may render at full color.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'The live preview on the left reflects your text, font, style, background, border, spacing, color, opacity, position, and rotation. Opacity is approximate — most modern viewers honor it, but a few older viewers may render at full color.'}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
@@ -968,7 +1386,7 @@ export default function PdfWatermarkClient() {
                 The Best Free PDF Watermark
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Text, color, opacity, position, rotation — full control. No signup, no watermark from us, no limits. 100% browser-based.
+                Text, fonts, color, opacity, position, rotation — full control. No signup, no watermark from us, no limits. 100% browser-based.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -1082,14 +1500,17 @@ export default function PdfWatermarkClient() {
                   A <strong>PDF watermark</strong> is a tool that adds a text label across every page of a PDF. Instead of opening the PDF in an editor, drawing the text by hand on each page, and re-exporting, you drop the file onto the tool, type your text, pick a position, opacity, rotation, and font size, click one button, and get back a new PDF with the watermark stamped on every page.
                 </p>
                 <p>
-                  Think of it as a rubber stamp for digital documents. You tell the tool what to print (DRAFT, CONFIDENTIAL, your name, a date, a brand) and how it should look (where on the page, how solid, what angle, how big). The tool writes the text onto every page using the Helvetica Bold font, which is built into every PDF viewer. The change is permanent — the watermark opens the same way in any reader. Nothing is uploaded. Nothing is sent to a server. Everything happens inside your browser.
+                  Think of it as a rubber stamp for digital documents. You tell the tool what to print (DRAFT, CONFIDENTIAL, your name, a date, a brand) and how it should look (which of the 17 fonts, where on the page, how solid, what angle, how big). Standard PDF fonts (Helvetica, Times, Courier) are built into every viewer; premium fonts are embedded into the file, so the watermark opens the same way in any reader. Nothing is uploaded. Nothing is sent to a server. Everything happens inside your browser.
                 </p>
 
                 <h3>Why Use Our Free PDF Watermark?</h3>
-                <p>Here are five reasons people pick our tool:</p>
+                <p>Here are six reasons people pick our tool:</p>
                 <ul>
                   <li>
                     <strong>Nine positions.</strong> Pick Center, Top-left, Top-right, Bottom-left, Bottom-right, Top-center, Bottom-center, Left-center, or Right-center. The tool calculates the right x and y for each page based on the page size.
+                  </li>
+                  <li>
+                    <strong>17 fonts with full styling.</strong> Standard PDF fonts (Helvetica, Times, Courier) with bold and italic variants, plus 14 premium fonts — signature scripts for name stamps, display faces for big DRAFT marks. Bold, italic, underline, letter spacing, a background box, and a border box are all one click away.
                   </li>
                   <li>
                     <strong>Adjustable opacity.</strong> The opacity slider runs from 10 percent to 100 percent. Lower opacity makes a faint, see-through watermark over the text. Higher opacity makes a solid, bold watermark on top.
@@ -1098,7 +1519,7 @@ export default function PdfWatermarkClient() {
                     <strong>Adjustable rotation.</strong> Pick from preset angles between negative 180 and positive 180 degrees: 0 (straight), 45 and -45 (diagonals), 90 and -90 (sideways), and 180 (upside down). A diagonal watermark across the center is the classic draft stamp look.
                   </li>
                   <li>
-                    <strong>Adjustable font size.</strong> Type any size in points. Bigger sizes are more visible but can crowd the page. Smaller sizes are subtle but may be missed. The tool uses the Helvetica Bold standard PDF font, so your watermark looks the same on every device.
+                    <strong>Adjustable font size.</strong> Type any size in points. Bigger sizes are more visible but can crowd the page. Smaller sizes are subtle but may be missed. Standard fonts render identically on every device; premium fonts are embedded so they travel with the file.
                   </li>
                   <li>
                     <strong>100% browser-based.</strong> No software to install. No sign up. No PDF is ever uploaded to a server. The whole job runs inside your browser using the pdf-lib JavaScript library.
@@ -1110,7 +1531,7 @@ export default function PdfWatermarkClient() {
                   Behind the screen, the tool uses the <strong>pdf-lib</strong> JavaScript library. When you click Watermark &amp; Download, the tool does four things:
                 </p>
                 <p>
-                  First, it loads your PDF into memory and reads the page count and size. Second, it reads your settings — the text, position, opacity, rotation, font size, and color. Third, it loops through every page and calls page.drawText() with your text and the calculated x and y coordinates. Fourth, it saves the new PDF and offers it for download.
+                  First, it loads your PDF into memory and reads the page count and size. Second, it reads your settings — the text, font, style, position, opacity, rotation, font size, and color. Third, it loops through every page and calls page.drawText() with your text and the calculated x and y coordinates (compensating for any page rotation so the stamp lands upright). Fourth, it saves the new PDF and offers it for download.
                 </p>
                 <p>
                   All of this happens inside your browser. The original PDF never leaves your device. That means your contracts, client work, or internal documents stay completely private — perfect for sensitive material you cannot risk uploading to a random website.
@@ -1190,8 +1611,8 @@ export default function PdfWatermarkClient() {
                     <dd>The angle of the watermark text. 0 degrees is straight, 45 degrees is diagonal (the classic draft stamp look), negative 45 degrees is the other diagonal. Preset angles cover the common looks.</dd>
                   </div>
                   <div>
-                    <dt><strong>Helvetica Bold</strong></dt>
-                    <dd>The standard PDF font built into every PDF viewer. The tool uses this font so your watermark looks the same on every device without bloating the file with an embedded font.</dd>
+                    <dt><strong>Standard vs embedded fonts</strong></dt>
+                    <dd>Standard PDF fonts (Helvetica, Times, Courier) are built into every viewer and add almost nothing to the file size. Premium fonts (like Dancing Script or Bebas Neue) are embedded into the watermarked PDF — a slightly bigger file, but the exact typeface displays on every device.</dd>
                   </div>
                   <div>
                     <dt><strong>pdf-lib</strong></dt>
@@ -1298,7 +1719,7 @@ export default function PdfWatermarkClient() {
               Ready to Watermark Your PDF?
             </h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no watermark from us. Pick text, color, opacity, position, rotation. 100% browser-based.
+              Free, no signup, no watermark from us. Pick from 17 fonts, set color, opacity, position, rotation. 100% browser-based.
             </p>
             <a
               href="#tool"
