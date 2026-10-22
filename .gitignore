@@ -137,3 +137,8 @@ public/og-image.png.bak
 # Allow public/ images (deployed assets)
 !public/
 .cf-token
+
+# v89: Agent test/debug scratch files — never deploy these
+/.tmp-*
+/public/tmp-*
+*.tmp.cjs

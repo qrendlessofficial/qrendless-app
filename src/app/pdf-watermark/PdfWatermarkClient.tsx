@@ -1733,7 +1733,7 @@ export default function PdfWatermarkClient() {
                 <p>Here are six reasons people pick our tool:</p>
                 <ul>
                   <li>
-                    <strong>Nine positions.</strong> Pick Center, Top-left, Top-right, Bottom-left, Bottom-right, Top-center, Bottom-center, Left-center, or Right-center. The tool calculates the right x and y for each page based on the page size.
+                    <strong>Nine positions + Mosaic tiling.</strong> Tap a cell in the 3×3 position grid — Center, the four corners, or the four edges — and the tool calculates the right x and y for each page. Want all-over coverage? Flip on Mosaic and the stamp repeats across the whole page.
                   </li>
                   <li>
                     <strong>17 fonts with full styling.</strong> Standard PDF fonts (Helvetica, Times, Courier) with bold and italic variants, plus 14 premium fonts — signature scripts for name stamps, display faces for big DRAFT marks. Bold, italic, underline, letter spacing, a background box, and a border box are all one click away.
@@ -1742,10 +1742,10 @@ export default function PdfWatermarkClient() {
                     <strong>Adjustable opacity.</strong> The opacity slider runs from 10 percent to 100 percent. Lower opacity makes a faint, see-through watermark over the text. Higher opacity makes a solid, bold watermark on top.
                   </li>
                   <li>
-                    <strong>Adjustable rotation.</strong> Pick from preset angles between negative 180 and positive 180 degrees: 0 (straight), 45 and -45 (diagonals), 90 and -90 (sideways), and 180 (upside down). A diagonal watermark across the center is the classic draft stamp look.
+                    <strong>Adjustable rotation.</strong> Drag the rotation slider anywhere from -180 to +180 degrees in 5-degree steps, or tap a preset: 0 (straight), 45 and -45 (diagonals), 90 and -90 (sideways), 135, and 180 (upside down). A diagonal watermark across the center is the classic draft stamp look.
                   </li>
                   <li>
-                    <strong>Adjustable font size.</strong> Type any size in points. Bigger sizes are more visible but can crowd the page. Smaller sizes are subtle but may be missed. Standard fonts render identically on every device; premium fonts are embedded so they travel with the file.
+                    <strong>Adjustable font size.</strong> Drag the slider from 8 to 144 points. Bigger sizes are more visible but can crowd the page. Smaller sizes are subtle but may be missed. Standard fonts render identically on every device; premium fonts are embedded so they travel with the file.
                   </li>
                   <li>
                     <strong>100% browser-based.</strong> No software to install. No sign up. No PDF is ever uploaded to a server. The whole job runs inside your browser using the pdf-lib JavaScript library.
@@ -1770,13 +1770,13 @@ export default function PdfWatermarkClient() {
                     <strong>Add your PDF.</strong> Click the drop zone and pick a file, drag a PDF onto the zone, or paste from clipboard with Ctrl/Cmd + V. The file name, page count, and size appear in the panel below.
                   </li>
                   <li>
-                    <strong>Type your watermark text.</strong> Type the words you want stamped on every page. Common choices are DRAFT, CONFIDENTIAL, INTERNAL ONLY, your name, a date, or a brand. Keep it short — long text wraps oddly.
+                    <strong>Type your watermark text.</strong> Type the words you want stamped on every page. Common choices are DRAFT, CONFIDENTIAL, INTERNAL ONLY, your name, a date, or a brand. Keep it short — long text can run past the page edges.
                   </li>
                   <li>
-                    <strong>Pick a position.</strong> Choose one of nine positions. Center is the classic draft stamp look. Top-right or Bottom-right are good for small brand marks. Top-center and Bottom-center work for headers and footers.
+                    <strong>Pick a position.</strong> Tap a cell in the 3×3 grid — or turn on Mosaic to repeat the stamp across the whole page. Center is the classic draft stamp look. Top-right or Bottom-right are good for small brand marks. Top-center and Bottom-center work for headers and footers.
                   </li>
                   <li>
-                    <strong>Set opacity, rotation, and font size.</strong> Drag the opacity slider (10 to 100 percent). Pick a rotation (0 straight, 45 diagonal). Type a font size in points (24 is small, 72 is large). Adjust until the preview looks right.
+                    <strong>Set opacity, rotation, and font size.</strong> Drag the opacity slider (10 to 100 percent). Drag the rotation slider (0 straight, 45 diagonal). Drag the font size slider (24 is small, 72 is large). Adjust until the preview looks right.
                   </li>
                   <li>
                     <strong>Click Watermark &amp; Download.</strong> The tool writes the text onto every page in your browser, saves the new PDF, and offers it for download. Open it in any PDF viewer to confirm the result.
@@ -1830,11 +1830,11 @@ export default function PdfWatermarkClient() {
                   </div>
                   <div>
                     <dt><strong>Position</strong></dt>
-                    <dd>Where on the page the watermark sits. The tool offers nine positions (Center, four corners, four edges) and calculates the right x and y for each page size.</dd>
+                    <dd>Where on the page the watermark sits. The 3×3 grid offers nine positions (Center, four corners, four edges); the tool calculates the right x and y for each page size. Mosaic tiling overrides the position and repeats the stamp everywhere.</dd>
                   </div>
                   <div>
                     <dt><strong>Rotation</strong></dt>
-                    <dd>The angle of the watermark text. 0 degrees is straight, 45 degrees is diagonal (the classic draft stamp look), negative 45 degrees is the other diagonal. Preset angles cover the common looks.</dd>
+                    <dd>The angle of the watermark text. 0 degrees is straight, 45 degrees is diagonal (the classic draft stamp look), negative 45 degrees is the other diagonal. A slider plus one-tap presets cover the common looks.</dd>
                   </div>
                   <div>
                     <dt><strong>Standard vs embedded fonts</strong></dt>
