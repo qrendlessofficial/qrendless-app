@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 /**
  * ImageToolShell — shared split-view workspace layout for ALL image tools.
@@ -39,7 +39,7 @@ import type { ReactNode, RefObject, ComponentType } from 'react';
 import dynamic from 'next/dynamic';
 import {
   FileImage, Settings2, Globe,
-  ArrowLeft, ChevronDown, ChevronUp, Download,
+  ArrowLeft, ChevronDown, Download,
   Crop, RotateCw, FlipHorizontal, Boxes, Aperture, Grid3x3,
   Contrast, ZoomIn, Brush, FileText, Layers, Eye, Lock, Shield, Camera,
 } from 'lucide-react';
@@ -123,8 +123,41 @@ export default function ImageToolShell({
   seoTitle: _seoTitle, seoDescription: _seoDesc,
   features, howItWorks, useCases, faqs, guideContent, relatedTools,
 }: ImageToolShellProps) {
-  // Picsart-style expandable bottom sheet (mobile only)
-  const [settingsExpanded, setSettingsExpanded] = useState(false);
+  // ── Mobile-only settings drawer (same tap-to-open / tap-to-close pattern
+  // as PDF Watermark) ──
+  // Below md: the preview owns the screen and a "Settings" pill (bottom
+  // right) slides the settings pane in as a right-side drawer; the ✕ button
+  // or the backdrop tap closes it. Desktop (md+) keeps the inline split view
+  // and is completely untouched by the drawer CSS.
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  // Instant drawer response: flip the drawer DOM synchronously in the tap
+  // frame. React's async commit (measured ~40ms desktop dev; 100–300ms on
+  // phones) must never delay the first animation frame. State stays the
+  // source of truth — the re-render that follows writes the exact same
+  // values, so DOM and state agree.
+  const rootRef = useRef<HTMLElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const openSettingsNow = () => {
+    if (rootRef.current) rootRef.current.classList.add('drawer-open');
+    if (backdropRef.current) backdropRef.current.style.display = 'block';
+    if (closeBtnRef.current) closeBtnRef.current.style.display = 'inline-flex';
+    setSettingsOpen(true);
+  };
+  const closeSettingsNow = () => {
+    if (rootRef.current) rootRef.current.classList.remove('drawer-open');
+    if (backdropRef.current) backdropRef.current.style.display = 'none';
+    if (closeBtnRef.current) closeBtnRef.current.style.display = 'none';
+    setSettingsOpen(false);
+  };
+  // Auto-close whenever the workspace goes away (Back / reset / new upload flow)
+  useEffect(() => {
+    if (hasImage) return;
+    if (rootRef.current) rootRef.current.classList.remove('drawer-open');
+    if (backdropRef.current) backdropRef.current.style.display = 'none';
+    if (closeBtnRef.current) closeBtnRef.current.style.display = 'none';
+    setSettingsOpen(false);
+  }, [hasImage]);
   return (
     <ContentPageShell>
       <div className={hasImage ? 'flex h-full flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}>
@@ -388,9 +421,37 @@ export default function ImageToolShell({
 
         {/* POST-UPLOAD: SPLIT-VIEW (section IS the split-view directly — no extra wrappers!) */}
         {hasImage && (
-          <section className="flex-1 min-h-0 flex flex-col md:flex-row bg-background" id="tool">
+          <section ref={rootRef} className={'img-settings-root flex-1 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="tool">
+            {/* Scoped style: mobile-only right-side settings drawer — identical
+                pattern to the PDF Watermark tool. Desktop (md+) ignores every
+                rule below (all scoped inside the max-width media query). */}
+            <style>{`
+              @media (max-width: 767px) {
+                .img-settings-root .img-settings-pane {
+                  position: fixed !important;
+                  top: 57px !important;
+                  right: 0 !important;
+                  left: auto !important;
+                  bottom: auto !important;
+                  width: min(85vw, 360px) !important;
+                  height: calc(100dvh - 57px) !important;
+                  max-height: calc(100dvh - 57px) !important;
+                  border-top: 0 !important;
+                  border-left: 1px solid rgba(0, 0, 0, 0.12) !important;
+                  z-index: 190 !important;
+                  transform: translateX(105%) !important;
+                  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+                  will-change: transform !important;
+                  box-shadow: -10px 0 34px rgba(0, 0, 0, 0.28) !important;
+                }
+                .img-settings-root.drawer-open .img-settings-pane { transform: translateX(0) !important; }
+                .img-settings-root .img-settings-scroll { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+                .img-drawer-backdrop { animation: imgBackdropIn 0.15s ease both; will-change: opacity; }
+              }
+              @keyframes imgBackdropIn { from { opacity: 0; } to { opacity: 1; } }
+            `}</style>
             {/* LEFT PANE: preview on gradient bg */}
-            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to" style={{ minHeight: settingsExpanded ? '35vh' : '55vh', transition: 'min-height 0.3s ease' }}>
+            <div className="flex-1 min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl hidden md:block" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl hidden md:block" aria-hidden="true" />
               <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
@@ -415,12 +476,9 @@ export default function ImageToolShell({
                 </div>
               </div>
             </div>
-            {/* RIGHT PANE: settings on white bg */}
-            <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t-0 md:border-t-0 md:border-l border-border/40 rounded-t-2xl md:rounded-none shadow-2xl md:shadow-none relative z-10 md:z-auto">
-              {/* Drag handle — Picsart-style: tap to expand/collapse settings (mobile only) */}
-              <button type="button" onClick={() => setSettingsExpanded(!settingsExpanded)} className="md:hidden shrink-0 flex items-center justify-center py-1.5 bg-background/95 backdrop-blur-sm rounded-t-2xl w-full" aria-label={settingsExpanded ? 'Collapse settings' : 'Expand settings'}>
-                <div className='w-10 h-1 rounded-full bg-muted-foreground/30' />
-              </button>
+            {/* RIGHT PANE: settings on white bg — becomes a tap-to-open /
+                tap-to-close right drawer on mobile (see scoped style above) */}
+            <div className="img-settings-pane md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t-0 md:border-t-0 md:border-l border-border/40 rounded-none md:rounded-none shadow-2xl md:shadow-none relative z-10 md:z-auto">
               {/* Sticky header — compact on mobile for thumb-zone reachability */}
               <div className="shrink-0 border-b border-border/40 px-3 py-2 sm:px-5 sm:py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm md:rounded-none">
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -441,25 +499,40 @@ export default function ImageToolShell({
                 </div>
               )}
               {/* Scrollable settings — Picsart-style bottom sheet: compact, thumb-friendly, scrollable */}
-              <div ref={(el) => { (window as { __settingsScrollRef?: HTMLDivElement }).__settingsScrollRef = el ?? undefined; }} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3 sm:space-y-5 text-sm" style={{ WebkitOverflowScrolling: 'touch' }}>
+              <div ref={(el) => { (window as { __settingsScrollRef?: HTMLDivElement }).__settingsScrollRef = el ?? undefined; }} className="img-settings-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3 sm:space-y-5 text-sm" style={{ WebkitOverflowScrolling: 'touch' }}>
                 {rightPane}
               </div>
-              {/* Bottom dock — iOS/Picsart-style fixed bottom bar (mobile only, thumb zone) */}
-              <div className="md:hidden shrink-0 flex items-center justify-around gap-2 py-2 px-3 border-t border-border/20 bg-background/95 backdrop-blur-sm safe-bottom">
-                <button type="button" onClick={onReset} className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors" aria-label="Back">
-                  <ArrowLeft className="h-4 w-4" />
-                  <span className="text-[9px] font-medium">Back</span>
-                </button>
-                <button type="button" onClick={() => setSettingsExpanded(!settingsExpanded)} className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors" aria-label={settingsExpanded ? 'Collapse' : 'Expand'}>
-                  {settingsExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
-                  <span className="text-[9px] font-medium">{settingsExpanded ? 'Less' : 'More'}</span>
-                </button>
-                <button type="button" onClick={() => { const ref = (window as { __settingsScrollRef?: HTMLDivElement }).__settingsScrollRef; if (ref) ref.scrollTo({ top: ref.scrollHeight, behavior: 'smooth' }); }} className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-primary hover:bg-primary/10 transition-colors" aria-label="Go to download">
-                  <Download className="h-4 w-4" />
-                  <span className="text-[9px] font-medium">Export</span>
-                </button>
-              </div>
             </div>
+
+            {/* ── Mobile-only settings drawer controls (same pattern as PDF
+                Watermark — desktop md+ untouched; all fixed, md:hidden) ── */}
+            <div
+              ref={backdropRef}
+              className="img-drawer-backdrop md:hidden fixed inset-0 top-[57px] z-[180] bg-black/45"
+              style={{ display: settingsOpen ? 'block' : 'none' }}
+              onClick={closeSettingsNow}
+              aria-hidden="true"
+            />
+            <button
+              ref={closeBtnRef}
+              type="button"
+              onClick={closeSettingsNow}
+              className="md:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 dark:bg-slate-800/95 text-slate-700 dark:text-slate-200 shadow-lg border border-slate-200 dark:border-slate-700"
+              style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
+              aria-label="Close settings panel"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+            <button
+              type="button"
+              onClick={openSettingsNow}
+              aria-expanded={settingsOpen}
+              aria-label="Open settings panel"
+              className="md:hidden fixed bottom-5 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-xl active:scale-95 transition-transform"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
+              Settings
+            </button>
           </section>
         )}
       </div>
