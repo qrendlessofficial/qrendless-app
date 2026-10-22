@@ -87,7 +87,7 @@ const FAQ_ITEMS = [
   { q: 'Is the PDF watermark tool free?', a: 'Yes. 100% free. No signup, no account, no daily limit. We do not add our own watermark to your file. Watermark one PDF or a hundred — same free price forever.' },
   { q: 'How does the PDF watermark tool work?', a: 'The tool loads your PDF in your browser using the pdf-lib JavaScript library. It loops through every page and calls page.drawText() with your text, font size, color, opacity, rotation, and position. The result is saved as a new PDF. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All watermarking happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
-  { q: 'Can I pick the position of the watermark?', a: 'Yes. Tap a cell in the 3×3 position grid — nine zones from Top Left to Bottom Right. Want all-over coverage? Turn on Mosaic and the watermark repeats across the whole page in a grid, with your rotation and opacity applied to every stamp.' },
+  { q: 'Can I pick the position of the watermark?', a: 'Yes. Tap a cell in the 3×3 position grid — nine zones from Top Left to Bottom Right — or drag the watermark right in the live preview to place it anywhere, clicking the page to jump it. Want all-over coverage? Turn on Mosaic and the watermark repeats across the whole page in a grid, with your rotation and opacity applied to every stamp.' },
   { q: 'Can I make the watermark transparent?', a: 'Yes. The opacity slider runs from 10% to 100%. Lower opacity makes a faint, see-through watermark over the text. Higher opacity makes a solid, bold watermark on top.' },
   { q: 'Can I rotate the watermark?', a: 'Yes. Drag the rotation slider anywhere from -180° to +180° in 5° steps, or tap a preset: 0° (straight), 45° and -45° (diagonals), 90° and -90° (sideways), 135°, and 180° (upside down). A diagonal watermark across the center is the classic draft stamp look.' },
   { q: 'What font does the watermark use?', a: 'You pick the font. There are 17 choices: three standard PDF fonts (Helvetica, Times, Courier — each with bold and italic variants, built into every PDF viewer so they add almost nothing to the file size) plus 14 premium fonts (sans, serif, signature scripts like Dancing Script and Great Vibes, and display faces like Bebas Neue and Anton). Premium fonts are embedded into the watermarked PDF, so they display correctly on any device even without the font installed.' },
@@ -102,7 +102,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-type WmPosition = 'center' | 'top-left' | 'top-center' | 'top-right' | 'right-center' | 'bottom-right' | 'bottom-center' | 'bottom-left' | 'left-center';
+type WmPosition = 'center' | 'top-left' | 'top-center' | 'top-right' | 'right-center' | 'bottom-right' | 'bottom-center' | 'bottom-left' | 'left-center' | 'custom';
 
 const POSITION_LABELS: Record<WmPosition, string> = {
   'center': 'Center',
@@ -114,6 +114,7 @@ const POSITION_LABELS: Record<WmPosition, string> = {
   'bottom-center': 'Bottom Center',
   'bottom-left': 'Bottom Left',
   'left-center': 'Left Center',
+  'custom': 'Custom',
 };
 
 const POSITION_OPTIONS: WmPosition[] = [
@@ -164,6 +165,16 @@ export default function PdfWatermarkClient() {
   const [color, setColor] = useState<string>('#FF0000');
   const [opacity, setOpacity] = useState<number>(30);
   const [position, setPosition] = useState<WmPosition>('center');
+  // Free placement — set by DRAGGING the watermark in the live preview (or
+  // clicking anywhere on the page), same-to-same with the Add Text tool.
+  // PDF view-space points (x from left, y up from bottom). While set, the
+  // 3×3 grid shows no active cell and the engine uses this exact anchor
+  // instead of a zone. Picking a grid zone (or Reset) clears it.
+  const [customPos, setCustomPos] = useState<{ x: number; y: number } | null>(null);
+  const [isDraggingStamp, setIsDraggingStamp] = useState<boolean>(false);
+  // True once a drag actually moved — lets the click-to-jump handler ignore
+  // the click event that fires right after a drag ends.
+  const stampDragMovedRef = useRef<boolean>(false);
   const [rotation, setRotation] = useState<number>(45);
   // Mosaic — repeat the watermark across the whole page (position is ignored
   // while it's on; the 3×3 grid dims to show that).
@@ -350,6 +361,14 @@ export default function PdfWatermarkClient() {
     const rotW = Wpt * c + Hpt * s;
     const rotH = Wpt * s + Hpt * c;
     const toDisp = (vx: number, vy: number) => ({ x: vx * previewScale, y: dispH - vy * previewScale });
+    if (!mosaic && customPos) {
+      // Free placement (drag/click in the preview) — the stored view-space
+      // anchor is used exactly as-is (clamped to the page), the same point
+      // the PDF engine draws from.
+      const vx = Math.max(0, Math.min(viewWpt, customPos.x));
+      const vy = Math.max(0, Math.min(viewHpt, customPos.y));
+      return [toDisp(vx, vy)];
+    }
     if (mosaic) {
       // Same centered, overlap-free tile grid as the engine (incl. the
       // 200-tile safety valve that stretches spacing on tiny text).
@@ -515,7 +534,72 @@ export default function PdfWatermarkClient() {
   const onFontSizeChange = useCallback((v: number) => { setFontSize(v); clearResult(); }, [clearResult]);
   const onColorChange = useCallback((v: string) => { setColor(v); clearResult(); }, [clearResult]);
   const onOpacityChange = useCallback((v: number) => { setOpacity(v); clearResult(); }, [clearResult]);
-  const onPositionChange = useCallback((v: WmPosition) => { setPosition(v); clearResult(); }, [clearResult]);
+  const onPositionChange = useCallback((v: WmPosition) => { setPosition(v); setCustomPos(null); clearResult(); }, [clearResult]);
+
+  // ─── Drag / click placement in the live preview (same-to-same with Add Text) ───
+  // Convert a mouse/touch client coordinate → PDF view-space points using the
+  // preview box's on-screen rect (it carries the real page aspect).
+  const previewBoxToView = useCallback((clientX: number, clientY: number): { x: number; y: number } | null => {
+    const el = previewBoxRef.current;
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    return {
+      x: Math.max(0, Math.min(viewWpt, (px / rect.width) * viewWpt)),
+      y: Math.max(0, Math.min(viewHpt, viewHpt - (py / rect.height) * viewHpt)),
+    };
+  }, [viewWpt, viewHpt]);
+
+  // Click anywhere on the page preview to JUMP the watermark there (fast
+  // placement); dragging the stamp itself fine-tunes. Ignored while Mosaic
+  // repeats the stamp (position is meaningless there) and for clicks that
+  // end a drag.
+  const handlePreviewClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (mosaic || isDraggingStamp || stampDragMovedRef.current) return;
+    const pt = previewBoxToView(e.clientX, e.clientY);
+    if (!pt) return;
+    setCustomPos({ x: Math.round(pt.x), y: Math.round(pt.y) });
+    clearResult();
+  }, [mosaic, isDraggingStamp, previewBoxToView, clearResult]);
+
+  // Drag the stamp: mousedown/touchstart on it → document-level move updates
+  // the anchor in real time, release ends. Same gesture model as the Add Text
+  // overlay: the cursor becomes the stamp's anchor point.
+  const handleStampDragStart = useCallback((e: React.MouseEvent<HTMLSpanElement> | React.TouchEvent<HTMLSpanElement>) => {
+    if (mosaic || !wmText.trim()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    stampDragMovedRef.current = false;
+    setIsDraggingStamp(true);
+    const onMove = (ev: MouseEvent | TouchEvent) => {
+      stampDragMovedRef.current = true;
+      const mx = 'touches' in ev ? ev.touches[0]?.clientX ?? 0 : (ev as MouseEvent).clientX;
+      const my = 'touches' in ev ? ev.touches[0]?.clientY ?? 0 : (ev as MouseEvent).clientY;
+      const pt = previewBoxToView(mx, my);
+      if (!pt) return;
+      setCustomPos({ x: Math.round(pt.x), y: Math.round(pt.y) });
+    };
+    const onUp = () => {
+      setIsDraggingStamp(false);
+      if (stampDragMovedRef.current) clearResult();
+      // Reset the moved-flag AFTER the click event that trails this mouseup
+      // has been seen (the click handler uses it to ignore drag-ending
+      // clicks) — otherwise every later click-to-jump stays blocked.
+      setTimeout(() => { stampDragMovedRef.current = false; }, 0);
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      document.removeEventListener('touchmove', onMove);
+      document.removeEventListener('touchend', onUp);
+      document.removeEventListener('touchcancel', onUp);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('touchend', onUp);
+    document.addEventListener('touchcancel', onUp);
+  }, [mosaic, wmText, previewBoxToView, clearResult]);
   const onRotationChange = useCallback((v: number) => { setRotation(v); clearResult(); }, [clearResult]);
   const onMosaicChange = useCallback((v: boolean) => { setMosaic(v); clearResult(); }, [clearResult]);
   // Font + style change handlers (clear the stale result, same as every other option)
@@ -842,7 +926,15 @@ export default function PdfWatermarkClient() {
           // Single stamp — rotated bounding box centered in the chosen zone (VIEW space).
           let vx: number;
           let vy: number;
-          switch (position) {
+          if (customPos) {
+            // Free placement from drag/click in the live preview — the stored
+            // view-space anchor is used exactly as-is (clamped to the page),
+            // same-to-same with what the preview shows. Per-page clamping
+            // keeps the anchor inside pages of a different size.
+            vx = Math.max(0, Math.min(viewW, customPos.x));
+            vy = Math.max(0, Math.min(viewH, customPos.y));
+          } else {
+            switch (position) {
             case 'top-left':
               vx = margin;
               vy = viewH - margin - textHeight;
@@ -880,6 +972,7 @@ export default function PdfWatermarkClient() {
               vx = (viewW - rotW) / 2;
               vy = (viewH - rotH) / 2;
               break;
+            }
           }
           drawStampAt(vx, vy);
         }
@@ -907,7 +1000,7 @@ export default function PdfWatermarkClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation, mosaic, fontDef, bold, italic, underline, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, letterSpacing]);
+  }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation, mosaic, customPos, fontDef, bold, italic, underline, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, letterSpacing]);
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
@@ -929,6 +1022,9 @@ export default function PdfWatermarkClient() {
     setProgress(0);
     setProgressLabel('');
     setError(null);
+    setCustomPos(null);
+    setIsDraggingStamp(false);
+    stampDragMovedRef.current = false;
   }, []);
 
   return (
@@ -941,7 +1037,7 @@ export default function PdfWatermarkClient() {
           <PdfToolHero
             icon={<Stamp className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="PDF Watermark"
-            tagline="Add a text watermark to every page of a PDF. Pick from 17 fonts, set size, color, opacity, position, Mosaic tiling, and rotation. 100% browser-based — your PDF never leaves your device."
+            tagline="Add a text watermark to every page of a PDF. Pick from 17 fonts, set size, color, opacity, position (or drag it anywhere in the preview), Mosaic tiling, and rotation. 100% browser-based — your PDF never leaves your device."
           />
         )}
 
@@ -1105,6 +1201,7 @@ export default function PdfWatermarkClient() {
                         <div className="flex flex-col items-center justify-center flex-1 py-4">
                           <div
                             ref={attachPreviewBox}
+                            onClick={handlePreviewClick}
                             className="mx-auto rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative"
                             style={previewDims
                               ? { width: `${Math.min(260, Math.round(420 * (previewDims.w / previewDims.h)))}px`, aspectRatio: `${previewDims.w} / ${previewDims.h}` }
@@ -1114,7 +1211,7 @@ export default function PdfWatermarkClient() {
                             <canvas
                               ref={previewCanvasRef}
                               data-file-idx={0}
-                              className="absolute inset-0 m-auto bg-white"
+                              className="absolute inset-0 m-auto bg-white cursor-crosshair"
                               style={{ maxWidth: '100%', maxHeight: '100%' }}
                             />
                             {/* Hidden measurer — measures the REAL rendered
@@ -1135,17 +1232,52 @@ export default function PdfWatermarkClient() {
                                 is anchored with the EXACT same zone/tile math
                                 the PDF engine uses — left stays left, right
                                 stays right, rotation pivots at the text's own
-                                baseline like drawText does. */}
+                                baseline like drawText does. The single stamp is
+                                DRAGGABLE with mouse/touch and clicking the page
+                                jumps it there — same-to-same with Add Text
+                                (Mosaic tiles stay non-interactive). */}
                             {previewDims && previewScale > 0 && textWpx !== null && wmText.trim() && (
-                              <div className="absolute inset-0 pointer-events-none" role="img" aria-label="Watermark live preview">
-                                {computeStampAnchors().map((a, i) => (
-                                  <span key={i} style={stampStyle(a.x, a.y)}>{wmText}</span>
-                                ))}
+                              <div
+                                className={`absolute inset-0 ${mosaic ? 'pointer-events-none' : ''}`}
+                                {...(mosaic ? { role: 'img', 'aria-label': 'Watermark live preview' } : {})}
+                              >
+                                {computeStampAnchors().map((a, i) => {
+                                  const interactive = !mosaic;
+                                  return (
+                                    <span
+                                      key={i}
+                                      {...(interactive ? {
+                                        onMouseDown: handleStampDragStart,
+                                        onTouchStart: handleStampDragStart,
+                                        onClick: (e: React.MouseEvent) => e.stopPropagation(),
+                                        role: 'slider',
+                                        'aria-label': 'Drag to move the watermark on the page',
+                                        'aria-valuemin': 0,
+                                        'aria-valuemax': Math.round(viewWpt),
+                                        'aria-valuenow': Math.round(customPos ? customPos.x : a.x / (previewScale || 1)),
+                                      } : {})}
+                                      style={{
+                                        ...stampStyle(a.x, a.y),
+                                        ...(interactive ? {
+                                          pointerEvents: 'auto',
+                                          cursor: isDraggingStamp ? 'grabbing' : 'grab',
+                                          userSelect: 'none',
+                                          touchAction: 'none',
+                                          border: isDraggingStamp ? '1.5px solid rgba(220,38,38,0.85)' : '1px dashed rgba(220,38,38,0.55)',
+                                          boxShadow: isDraggingStamp ? '0 0 0 3px rgba(220,38,38,0.18)' : 'none',
+                                          zIndex: 6,
+                                        } : {}),
+                                      }}
+                                    >
+                                      {wmText}
+                                    </span>
+                                  );
+                                })}
                               </div>
                             )}
                           </div>
                           <p className="mt-2 text-center text-[10px] text-muted-foreground/80 leading-snug">
-                            Shows the watermark on the first page of your PDF. Final placement may differ slightly.
+                            Drag the watermark to move it anywhere, or click the page to jump it there. Shows the first page — final placement may differ slightly.
                           </p>
                         </div>
                       </div>
@@ -1510,10 +1642,11 @@ export default function PdfWatermarkClient() {
                           </div>
                         </div>
 
-                        {/* Position — 3×3 grid picker + Mosaic (compact ilovepdf-style pattern).
-                            Same nine zones as before — the grid just makes picking instant.
-                            Mosaic ignores the zone and repeats the stamp across the whole page,
-                            so the grid dims while it's on. */}
+                        {/* Position — 3×3 grid picker + Mosaic + free drag placement.
+                            Nine zones make picking instant; dragging the stamp
+                            in the live preview places it anywhere (Custom).
+                            Mosaic ignores the zone and repeats the stamp across
+                            the whole page, so the grid dims while it's on. */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2.5">Position</span>
                           <div className="flex items-center gap-4 sm:gap-5">
@@ -1523,7 +1656,7 @@ export default function PdfWatermarkClient() {
                               className={`grid shrink-0 grid-cols-3 border border-border/70 transition-opacity ${mosaic ? 'pointer-events-none opacity-35' : ''}`}
                             >
                               {POSITION_OPTIONS.map((pos) => {
-                                const active = !mosaic && position === pos;
+                                const active = !mosaic && !customPos && position === pos;
                                 return (
                                   <button
                                     key={pos}
@@ -1557,6 +1690,13 @@ export default function PdfWatermarkClient() {
                                 {mosaic
                                   ? 'Repeats the watermark across the whole page — position is ignored.'
                                   : 'Repeat the watermark all over the page.'}
+                              </p>
+                              <p className="mt-1 text-[10px] leading-snug" aria-live="polite">
+                                {customPos && !mosaic ? (
+                                  <span className="font-semibold text-primary">Custom — drag the watermark in the preview to fine-tune, or tap a zone to snap back.</span>
+                                ) : (
+                                  <span className="text-muted-foreground">Or drag the watermark in the preview to place it anywhere.</span>
+                                )}
                               </p>
                             </div>
                           </div>
@@ -1626,7 +1766,7 @@ export default function PdfWatermarkClient() {
                     isProcessing={isProcessing}
                     actionDisabled={!numPages || !wmText.trim()}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'The live preview on the left reflects your text, font, style, background, border, spacing, color, opacity, position (or Mosaic tiling), and rotation. Opacity is approximate — most modern viewers honor it, but a few older viewers may render at full color.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'The live preview on the left reflects your text, font, style, background, border, spacing, color, opacity, position, and rotation — drag the watermark there to place it anywhere (or use Mosaic tiling). Opacity is approximate — most modern viewers honor it, but a few older viewers may render at full color.'}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
@@ -1846,7 +1986,7 @@ export default function PdfWatermarkClient() {
                     <strong>Type your watermark text.</strong> Type the words you want stamped on every page. Common choices are DRAFT, CONFIDENTIAL, INTERNAL ONLY, your name, a date, or a brand. Keep it short — long text can run past the page edges.
                   </li>
                   <li>
-                    <strong>Pick a position.</strong> Tap a cell in the 3×3 grid — or turn on Mosaic to repeat the stamp across the whole page. Center is the classic draft stamp look. Top-right or Bottom-right are good for small brand marks. Top-center and Bottom-center work for headers and footers.
+                    <strong>Pick a position.</strong> Tap a cell in the 3×3 grid, or simply drag the watermark in the live preview to place it anywhere on the page (clicking the page jumps it there). Turn on Mosaic to repeat the stamp across the whole page. Center is the classic draft stamp look. Top-right or Bottom-right are good for small brand marks. Top-center and Bottom-center work for headers and footers.
                   </li>
                   <li>
                     <strong>Set opacity, rotation, and font size.</strong> Drag the opacity slider (10 to 100 percent). Drag the rotation slider (0 straight, 45 diagonal). Drag the font size slider (24 is small, 72 is large). Adjust until the preview looks right.
