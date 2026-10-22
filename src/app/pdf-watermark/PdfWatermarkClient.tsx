@@ -60,7 +60,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Watermark', desc: 'Type your text or upload your logo, pick a position, click Add Watermark. The new PDF is ready in seconds. No waiting, no page reload, no queue.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF and logo never leave your device. pdf-lib does all the work inside your browser. No uploads, no tracking, no copies.', color: 'from-primary to-primary' },
-  { icon: Settings2, title: 'Full Control', desc: '17 fonts with bold, italic, and underline, background box, border, letter spacing, size, color, opacity, a 3×3 position grid, Mosaic tiling, and rotation — or stamp an image logo with the same controls. Get exactly the watermark you want.', color: 'from-amber-600 to-amber-500' },
+  { icon: Settings2, title: 'Full Control', desc: 'Start from 15 curated style presets for an instant pro look, or set everything yourself: 17 fonts with bold, italic, and underline, background box, border, letter spacing, size, color, opacity, a 3×3 position grid, Mosaic tiling, and rotation — or stamp an image logo with the same controls.', color: 'from-amber-600 to-amber-500' },
   { icon: Stamp, title: 'Stamp Every Page', desc: 'The watermark goes on every page of the PDF in one click. Perfect for DRAFT, CONFIDENTIAL, copyright, or brand labels.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -84,7 +84,7 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
-  { icon: Settings2, title: '2. Type Text or Upload a Logo', desc: 'Text: pick a font (17 choices with bold, italic, underline, background, border, and letter spacing). Logo: upload a PNG, JPG, WebP, GIF, BMP, or SVG image. Both share size, color/opacity, position (or Mosaic tiling), and rotation.' },
+  { icon: Settings2, title: '2. Type Text or Upload a Logo', desc: 'Text: type your own words, tap one of 15 style presets, or pick a font (17 choices with bold, italic, underline, background, border, and letter spacing). Logo: upload a PNG, JPG, WebP, GIF, BMP, or SVG image. Both share size, color/opacity, position (or Mosaic tiling), and rotation.' },
   { icon: FileDown, title: '3. Add Watermark and Download', desc: 'Click "Add Watermark". The tool stamps every page with your text. Then click "Download" to save the watermarked PDF.' },
 ];
 
@@ -96,6 +96,7 @@ const FAQ_ITEMS = [
   { q: 'Can I make the watermark transparent?', a: 'Yes. The opacity slider runs from 10% to 100%. Lower opacity makes a faint, see-through watermark over the text. Higher opacity makes a solid, bold watermark on top.' },
   { q: 'Can I rotate the watermark?', a: 'Yes. Drag the rotation slider anywhere from -180° to +180° in 5° steps, or tap a preset: 0° (straight), 45° and -45° (diagonals), 90° and -90° (sideways), 135°, and 180° (upside down). A diagonal watermark across the center is the classic draft stamp look.' },
   { q: 'What font does the watermark use?', a: 'You pick the font. There are 17 choices: three standard PDF fonts (Helvetica, Times, Courier — each with bold and italic variants, built into every PDF viewer so they add almost nothing to the file size) plus 14 premium fonts (sans, serif, signature scripts like Dancing Script and Great Vibes, and display faces like Bebas Neue and Anton). Premium fonts are embedded into the watermarked PDF, so they display correctly on any device even without the font installed.' },
+  { q: 'Can I get a styled watermark without fiddling with settings?', a: 'Yes — 15 curated style presets are built in: Classic Diagonal, Ghost Oversize, Rubber Stamp, Luxe Serif, Signature Ink, Minimal Header, Corner Brand, Vertical Edge, Tiled Security, Neon Pop, Blueprint Tag, Vintage Sepia, Legal Underline, Soft Pastel, and Solid Banner. Type your own text, tap a preset, and it sets the font, size, color, opacity, rotation, position (or Mosaic tiling), letter spacing, and background/border in one tap. Every value stays editable — tweak anything afterwards to make the look yours.' },
   { q: 'Can I add an image or logo watermark instead of text?', a: 'Yes. Switch the Watermark type toggle to “Logo (image)” and upload your image — PNG (keeps transparent backgrounds), JPG, WebP, GIF, BMP, or SVG. Set the logo size, opacity, position (or drag it in the live preview), rotation, and Mosaic tiling exactly like a text watermark. The image is embedded into the PDF right in your browser — it is never uploaded to a server.' },
 ];
 
@@ -137,6 +138,148 @@ const PRESET_COLORS = [
   { name: 'Blue', hex: '#2563EB' },
   { name: 'Purple', hex: '#7C3AED' },
   { name: 'Gray', hex: '#6B7280' },
+];
+
+// ─── 15 curated text watermark style presets ───
+// One-tap looks for the user's OWN typed text (the text is never replaced —
+// only style controls change; an empty box gets the preset's sample text).
+// Every value maps 1:1 onto an existing control and respects the slider
+// bounds (opacity 10–100 step 5, rotation −180..180 step 5, size 8–144,
+// spacing −3..15, padding 0–40, border width 0.5–10). Applying sets the
+// activePresetId highlight; any manual tweak afterwards clears it (see the
+// divergence effect) and the look simply becomes the user's custom one.
+type TextPreset = {
+  id: string;
+  name: string;
+  blurb: string;
+  sampleText: string; // dropped in only when the text box is empty
+  config: {
+    fontId: string;
+    bold: boolean;
+    italic: boolean;
+    underline: boolean;
+    fontSize: number;
+    color: string;
+    opacity: number;
+    position: WmPosition;
+    mosaic: boolean;
+    rotation: number;
+    letterSpacing: number;
+    bgEnabled: boolean;
+    bgColor: string;
+    bgPadding: number;
+    borderEnabled: boolean;
+    borderColor: string;
+    borderWidth: number;
+  };
+};
+
+const TEXT_PRESETS: TextPreset[] = [
+  {
+    id: 'classic-diagonal',
+    name: 'Classic Diagonal',
+    blurb: 'The timeless draft look — big red diagonal across the center.',
+    sampleText: 'DRAFT',
+    config: { fontId: 'helvetica', bold: true, italic: false, underline: false, fontSize: 72, color: '#FF0000', opacity: 35, position: 'center', mosaic: false, rotation: 45, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'ghost-oversize',
+    name: 'Ghost Oversize',
+    blurb: 'Huge, see-through statement mark that never hides the page.',
+    sampleText: 'DRAFT',
+    config: { fontId: 'anton', bold: false, italic: false, underline: false, fontSize: 110, color: '#111827', opacity: 15, position: 'center', mosaic: false, rotation: 0, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'rubber-stamp',
+    name: 'Rubber Stamp',
+    blurb: 'Bordered red stamp — typewriter type, tracking, slight tilt.',
+    sampleText: 'CONFIDENTIAL',
+    config: { fontId: 'courier', bold: true, italic: false, underline: false, fontSize: 46, color: '#DC2626', opacity: 85, position: 'center', mosaic: false, rotation: -10, letterSpacing: 2, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: true, borderColor: '#DC2626', borderWidth: 2 },
+  },
+  {
+    id: 'luxe-serif',
+    name: 'Luxe Serif',
+    blurb: 'Elegant bronze serif for premium brands and catalogs.',
+    sampleText: 'Your Brand',
+    config: { fontId: 'playfair', bold: false, italic: false, underline: false, fontSize: 46, color: '#B45309', opacity: 55, position: 'bottom-center', mosaic: false, rotation: 0, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'signature-ink',
+    name: 'Signature Ink',
+    blurb: 'Handwritten signature script in royal purple.',
+    sampleText: 'Alex Morgan',
+    config: { fontId: 'greatvibes', bold: false, italic: false, underline: false, fontSize: 64, color: '#7C3AED', opacity: 45, position: 'center', mosaic: false, rotation: -15, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'minimal-header',
+    name: 'Minimal Header',
+    blurb: 'Quiet tracked-out label pinned to the top of every page.',
+    sampleText: 'INTERNAL COPY',
+    config: { fontId: 'inter', bold: false, italic: false, underline: false, fontSize: 16, color: '#6B7280', opacity: 100, position: 'top-center', mosaic: false, rotation: 0, letterSpacing: 5, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'corner-brand',
+    name: 'Corner Brand',
+    blurb: 'Clean small brand mark in the bottom-right corner.',
+    sampleText: 'Your Brand',
+    config: { fontId: 'montserrat', bold: false, italic: false, underline: false, fontSize: 18, color: '#111827', opacity: 80, position: 'bottom-right', mosaic: false, rotation: 0, letterSpacing: 1, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'vertical-edge',
+    name: 'Vertical Edge',
+    blurb: 'Sideways spine text running down the right edge.',
+    sampleText: 'SAMPLE',
+    config: { fontId: 'oswald', bold: false, italic: false, underline: false, fontSize: 64, color: '#6B7280', opacity: 40, position: 'right-center', mosaic: false, rotation: 90, letterSpacing: 8, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'tiled-security',
+    name: 'Tiled Security',
+    blurb: 'Banknote-style all-over tiling for secure copies.',
+    sampleText: 'SECURE COPY',
+    config: { fontId: 'courier', bold: false, italic: false, underline: false, fontSize: 16, color: '#6B7280', opacity: 30, position: 'center', mosaic: true, rotation: 0, letterSpacing: 2, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'neon-pop',
+    name: 'Neon Pop',
+    blurb: 'Loud pop-pink statement for promos and launches.',
+    sampleText: 'BIG SALE',
+    config: { fontId: 'poppins', bold: true, italic: false, underline: false, fontSize: 52, color: '#EC4899', opacity: 85, position: 'center', mosaic: false, rotation: -30, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'blueprint-tag',
+    name: 'Blueprint Tag',
+    blurb: 'Boxed engineering tag with a blue frame, top-left.',
+    sampleText: 'BLUEPRINT',
+    config: { fontId: 'helvetica', bold: true, italic: false, underline: false, fontSize: 22, color: '#2563EB', opacity: 100, position: 'top-left', mosaic: false, rotation: 0, letterSpacing: 3, bgEnabled: true, bgColor: '#FFFFFF', bgPadding: 8, borderEnabled: true, borderColor: '#2563EB', borderWidth: 1.5 },
+  },
+  {
+    id: 'vintage-sepia',
+    name: 'Vintage Sepia',
+    blurb: 'Aged sepia script for books, menus, and invitations.',
+    sampleText: 'First Edition',
+    config: { fontId: 'satisfy', bold: false, italic: false, underline: false, fontSize: 44, color: '#92400E', opacity: 50, position: 'bottom-left', mosaic: false, rotation: -10, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'legal-underline',
+    name: 'Legal Underline',
+    blurb: 'Underlined serif footer for copyright notices.',
+    sampleText: '© 2025 Your Company',
+    config: { fontId: 'times', bold: true, italic: false, underline: true, fontSize: 30, color: '#1F2937', opacity: 85, position: 'bottom-center', mosaic: false, rotation: 0, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'soft-pastel',
+    name: 'Soft Pastel',
+    blurb: 'Delicate pastel script for weddings and events.',
+    sampleText: 'With Love',
+    config: { fontId: 'sacramento', bold: false, italic: false, underline: false, fontSize: 58, color: '#EC4899', opacity: 35, position: 'center', mosaic: false, rotation: 0, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'solid-banner',
+    name: 'Solid Banner',
+    blurb: 'Solid dark banner with white text — impossible to miss.',
+    sampleText: 'SOLD',
+    config: { fontId: 'anton', bold: false, italic: false, underline: false, fontSize: 26, color: '#FFFFFF', opacity: 100, position: 'top-center', mosaic: false, rotation: 0, letterSpacing: 3, bgEnabled: true, bgColor: '#111827', bgPadding: 6, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
 ];
 
 // ─── Font system (same-to-same with the Add Text tool) ───
@@ -221,7 +364,9 @@ export default function PdfWatermarkClient() {
   const [wmText, setWmText] = useState<string>('DRAFT');
   const [fontSize, setFontSize] = useState<number>(48);
   const [color, setColor] = useState<string>('#FF0000');
-  const [opacity, setOpacity] = useState<number>(30);
+  // Default 50% — a clearly visible classic watermark out of the box (30% read
+  // as "almost invisible" on white pages; the slider still runs 10–100%).
+  const [opacity, setOpacity] = useState<number>(50);
   const [position, setPosition] = useState<WmPosition>('center');
   // Free placement — set by DRAGGING the watermark in the live preview (or
   // clicking anywhere on the page), same-to-same with the Add Text tool.
@@ -257,6 +402,11 @@ export default function PdfWatermarkClient() {
   // Letter spacing (tracking) — drawn per character (see pdf-text-tracking);
   // pdf-lib has no charSpacing option, so tracking is implemented glyph-by-glyph.
   const [letterSpacing, setLetterSpacing] = useState<number>(0);
+  // ─── Style presets: 15 curated one-tap looks ───
+  // Tracks which preset is applied so its chip stays highlighted. Cleared by
+  // the divergence effect below whenever a preset-controlled setting is
+  // changed by hand (slider, font, zone, drag-to-place, Mosaic toggle…).
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
   // ─── Watermark type: typed text OR uploaded logo image ───
   // Both modes share opacity, position (grid + drag/custom), rotation, and
   // Mosaic tiling; only the stamp painter differs (drawText vs drawImage).
@@ -878,6 +1028,69 @@ export default function PdfWatermarkClient() {
   const onBorderWidthChange = useCallback((v: number) => { setBorderWidth(v); clearResult(); }, [clearResult]);
   const onLetterSpacingChange = useCallback((v: number) => { setLetterSpacing(v); clearResult(); }, [clearResult]);
 
+  // ─── Style presets: one-tap curated looks ───
+  // Applies the preset's full recipe to the CURRENTLY TYPED text — the text
+  // is the user's own and is never replaced (an empty box gets the preset's
+  // sample so the result is never blank). Every value is a plain existing
+  // control, so the user can keep fine-tuning afterwards.
+  const applyPreset = useCallback((preset: TextPreset) => {
+    const c = preset.config;
+    if (!wmText.trim()) setWmText(preset.sampleText);
+    setFontId(c.fontId);
+    setBold(c.bold);
+    setItalic(c.italic);
+    setUnderline(c.underline);
+    setFontSize(c.fontSize);
+    setColor(c.color);
+    setOpacity(c.opacity);
+    setPosition(c.position);
+    setMosaic(c.mosaic);
+    setRotation(c.rotation);
+    setLetterSpacing(c.letterSpacing);
+    setBgEnabled(c.bgEnabled);
+    setBgColor(c.bgColor);
+    setBgPadding(c.bgPadding);
+    setBorderEnabled(c.borderEnabled);
+    setBorderColor(c.borderColor);
+    setBorderWidth(c.borderWidth);
+    setCustomPos(null);
+    setActivePresetId(preset.id);
+    clearResult();
+  }, [wmText, clearResult]);
+
+  // Truthful highlight: the active preset chip stays lit only while every
+  // preset-controlled setting still matches the preset exactly. Any manual
+  // tweak drops the highlight — the look is now the user's custom one.
+  useEffect(() => {
+    if (!activePresetId) return;
+    const preset = TEXT_PRESETS.find((p) => p.id === activePresetId);
+    if (!preset) {
+      setActivePresetId(null);
+      return;
+    }
+    const c = preset.config;
+    const matches =
+      fontId === c.fontId &&
+      bold === c.bold &&
+      italic === c.italic &&
+      underline === c.underline &&
+      fontSize === c.fontSize &&
+      color.toLowerCase() === c.color.toLowerCase() &&
+      opacity === c.opacity &&
+      position === c.position &&
+      mosaic === c.mosaic &&
+      rotation === c.rotation &&
+      letterSpacing === c.letterSpacing &&
+      bgEnabled === c.bgEnabled &&
+      bgColor.toLowerCase() === c.bgColor.toLowerCase() &&
+      bgPadding === c.bgPadding &&
+      borderEnabled === c.borderEnabled &&
+      borderColor.toLowerCase() === c.borderColor.toLowerCase() &&
+      borderWidth === c.borderWidth &&
+      customPos === null;
+    if (!matches) setActivePresetId(null);
+  }, [activePresetId, fontId, bold, italic, underline, fontSize, color, opacity, position, mosaic, rotation, letterSpacing, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, customPos]);
+
   // ─── Add watermark using pdf-lib drawText ───
   // Same drawing engine as the Add Text tool: standard fonts with Bold/Italic
   // variants, premium TTF fonts embedded via @pdf-lib/fontkit, optional
@@ -1488,7 +1701,7 @@ export default function PdfWatermarkClient() {
           <PdfToolHero
             icon={<Stamp className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="PDF Watermark"
-            tagline="Add a text or logo watermark to every page of a PDF. Type text (17 fonts, styles) or upload a PNG/JPG logo, then set size, opacity, position (or drag it anywhere in the preview), Mosaic tiling, and rotation. 100% browser-based — your files never leave your device."
+            tagline="Add a text or logo watermark to every page of a PDF. Type text — start from 15 style presets or 17 fonts — or upload a PNG/JPG logo, then set size, opacity, position (or drag it anywhere in the preview), Mosaic tiling, and rotation. 100% browser-based — your files never leave your device."
           />
         )}
 
@@ -1874,6 +2087,75 @@ export default function PdfWatermarkClient() {
                             className="text-base h-12"
                           />
                           <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">Up to 200 characters. Common stamps: DRAFT, CONFIDENTIAL, SAMPLE, DO NOT COPY.</p>
+                        </div>
+
+                        {/* ─── STYLE PRESETS: 15 curated one-tap looks ───
+                            Sits right under the text box: type your text, tap a
+                            look, done. A preset sets font, style, size, color,
+                            opacity, angle, position (or Mosaic), letter spacing,
+                            and background/border — using only the controls below,
+                            so anything can still be fine-tuned by hand. The chip
+                            highlight clears as soon as a setting is changed. */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <Sparkles className="h-3 w-3 text-primary" />
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Style presets · 15 looks</span>
+                          </div>
+                          <div className="max-h-72 overflow-y-auto -mr-1 pr-1">
+                            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                              {TEXT_PRESETS.map((p) => {
+                                const active = activePresetId === p.id;
+                                const pf = getFontById(p.config.fontId);
+                                return (
+                                  <button
+                                    key={p.id}
+                                    type="button"
+                                    onClick={() => applyPreset(p)}
+                                    aria-pressed={active}
+                                    title={p.blurb}
+                                    className={`group relative flex items-center gap-2 px-2 py-2 text-left border transition-all ${active
+                                      ? 'border-primary bg-primary/5 ring-1 ring-primary/40'
+                                      : 'border-border/60 hover:border-primary/40 hover:bg-muted/40'}`}
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden border border-border/40 bg-muted/40"
+                                    >
+                                      <span
+                                        className="block leading-none"
+                                        style={{
+                                          fontFamily: pf.cssFamily,
+                                          fontWeight: pf.supportsBold && p.config.bold ? 700 : 400,
+                                          fontStyle: pf.supportsItalic && p.config.italic ? 'italic' : 'normal',
+                                          color: p.config.color,
+                                          opacity: Math.max(0.3, p.config.opacity / 100),
+                                          fontSize: '15px',
+                                          transform: `rotate(${-p.config.rotation}deg)`,
+                                          textDecoration: p.config.underline ? 'underline' : undefined,
+                                          background: p.config.bgEnabled ? p.config.bgColor : undefined,
+                                          outline: p.config.borderEnabled ? `1.5px solid ${p.config.borderColor}` : undefined,
+                                          outlineOffset: '1px',
+                                          padding: p.config.bgEnabled || p.config.borderEnabled ? '1px 2px' : undefined,
+                                        }}
+                                      >
+                                        Aa
+                                      </span>
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                      <span className="block text-xs font-bold text-foreground truncate">{p.name}</span>
+                                      <span className="block text-[9px] text-muted-foreground truncate tabular-nums">
+                                        {p.config.fontSize} pt · {p.config.mosaic ? 'Mosaic' : POSITION_LABELS[p.config.position]} · {p.config.rotation}°
+                                      </span>
+                                    </span>
+                                    {active && (
+                                      <svg className="absolute top-1 right-1 h-3 w-3 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                          <p className="mt-2 text-[10px] text-muted-foreground leading-snug">Type your text, tap a look — it sets the font, size, color, opacity, angle, position, and extras in one tap. Keep tweaking any control below; the highlight clears once you customize.</p>
                         </div>
 
                         {/* ─── PREMIUM FONT PICKER (same-to-same with Add Text) ───
@@ -2711,7 +2993,7 @@ export default function PdfWatermarkClient() {
                   </div>
                   <div>
                     <dt><strong>Opacity</strong></dt>
-                    <dd>How solid the watermark looks. 100 percent means fully solid (the watermark sits on top of everything). 10 percent means almost see-through. Most draft stamps use 20 to 40 percent opacity.</dd>
+                    <dd>How solid the watermark looks. 100 percent means fully solid (the watermark sits on top of everything). 10 percent means almost see-through. Most draft stamps use 25 to 50 percent opacity.</dd>
                   </div>
                   <div>
                     <dt><strong>Position</strong></dt>
@@ -2830,7 +3112,7 @@ export default function PdfWatermarkClient() {
               Ready to Watermark Your PDF?
             </h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no watermark from us. Pick from 17 fonts, set color, opacity, position, rotation. 100% browser-based.
+              Free, no signup, no watermark from us. Start from 15 style presets or pick from 17 fonts, set color, opacity, position, rotation. 100% browser-based.
             </p>
             <a
               href="#tool"
