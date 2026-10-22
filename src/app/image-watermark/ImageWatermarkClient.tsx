@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import {
-  Type, Download, Zap, Shield, Star,
+  Type, Download, Zap, Shield, Star, Sparkles, Check,
   ArrowUpLeft, ArrowUp, ArrowUpRight,
   ArrowLeft, ArrowRight,
   ArrowDownLeft, ArrowDown, ArrowDownRight,
@@ -101,6 +101,58 @@ const POSITIONS: { key: Position; icon: LucideIcon; label: string; row: number; 
   { key: 'bottom-right', icon: ArrowDownRight, label: 'Bottom Right', row: 2, col: 2 },
 ];
 
+// ─── Style presets ─────────────────────────────────────────────────────────
+// One tap applies the whole look (font, size, color, weight, position,
+// opacity, tile mode + angle) to the user's own text. Every value maps 1:1
+// onto the controls below, so a preset is just a recipe — fully tweakable
+// afterwards. Tile/ghost looks intentionally run at lower opacity: that is
+// what keeps them readable OVER a photo (the engine also caps tile alpha at
+// 60%), while solid single-stamp looks run 75–100% so they always read.
+type WatermarkPreset = {
+  id: string;
+  name: string;
+  blurb: string;
+  sampleText: string;
+  config: {
+    fontFamily: FontFamily;
+    fontSize: number;
+    color: string;
+    bold: boolean;
+    italic: boolean;
+    position: Position;
+    opacity: number;
+    tile: boolean;
+    tileAngle: number;
+  };
+};
+
+const TEXT_PRESETS: WatermarkPreset[] = [
+  { id: 'proof-tile', name: 'Proof Tile', blurb: 'Diagonal PROOF repeat — the stock-photo proof look', sampleText: 'PROOF',
+    config: { fontFamily: 'mono', fontSize: 40, color: '#FFFFFF', bold: true, italic: false, position: 'center', opacity: 35, tile: true, tileAngle: 45 } },
+  { id: 'classic-draft', name: 'Classic Draft', blurb: 'The classic diagonal DRAFT overlay', sampleText: 'DRAFT',
+    config: { fontFamily: 'sans', fontSize: 48, color: '#FFFFFF', bold: true, italic: false, position: 'center', opacity: 30, tile: true, tileAngle: 30 } },
+  { id: 'confidential', name: 'Confidential', blurb: 'Red typewriter warning across the photo', sampleText: 'CONFIDENTIAL',
+    config: { fontFamily: 'mono', fontSize: 30, color: '#DC2626', bold: true, italic: false, position: 'center', opacity: 45, tile: true, tileAngle: 15 } },
+  { id: 'dark-tile', name: 'Dark Tile', blurb: 'Ink tiling that shows up on bright or white photos', sampleText: 'SAMPLE',
+    config: { fontFamily: 'sans', fontSize: 36, color: '#111827', bold: true, italic: false, position: 'center', opacity: 30, tile: true, tileAngle: 45 } },
+  { id: 'center-brand', name: 'Center Brand', blurb: 'Bold centered brand mark', sampleText: 'YOUR BRAND',
+    config: { fontFamily: 'sans', fontSize: 56, color: '#FFFFFF', bold: true, italic: false, position: 'center', opacity: 80, tile: false, tileAngle: 30 } },
+  { id: 'ghost-center', name: 'Ghost Center', blurb: 'Huge soft ghost stamp across the middle', sampleText: 'SAMPLE',
+    config: { fontFamily: 'sans', fontSize: 96, color: '#FFFFFF', bold: true, italic: false, position: 'center', opacity: 18, tile: false, tileAngle: 30 } },
+  { id: 'solid-sold', name: 'Solid Sold', blurb: 'Full-strength center stamp — listings & sales', sampleText: 'SOLD',
+    config: { fontFamily: 'sans', fontSize: 88, color: '#FFFFFF', bold: true, italic: false, position: 'center', opacity: 100, tile: false, tileAngle: 30 } },
+  { id: 'studio-credit', name: 'Studio Credit', blurb: 'Discreet copyright line in the corner', sampleText: '© Your Studio',
+    config: { fontFamily: 'sans', fontSize: 24, color: '#FFFFFF', bold: false, italic: false, position: 'bottom-right', opacity: 75, tile: false, tileAngle: 30 } },
+  { id: 'photo-credit', name: 'Photo Credit', blurb: 'Classic @handle credit, bottom corner', sampleText: '@yourhandle',
+    config: { fontFamily: 'sans', fontSize: 22, color: '#FFFFFF', bold: false, italic: false, position: 'bottom-left', opacity: 80, tile: false, tileAngle: 30 } },
+  { id: 'elegant-serif', name: 'Elegant Serif', blurb: 'Italic serif caption along the bottom', sampleText: 'Your Name',
+    config: { fontFamily: 'serif', fontSize: 36, color: '#FFFFFF', bold: false, italic: true, position: 'bottom-center', opacity: 85, tile: false, tileAngle: 30 } },
+  { id: 'script-signature', name: 'Script Signature', blurb: 'Handwritten-style signature mark', sampleText: 'Alex Morgan',
+    config: { fontFamily: 'cursive', fontSize: 48, color: '#FFFFFF', bold: false, italic: false, position: 'bottom-right', opacity: 90, tile: false, tileAngle: 30 } },
+  { id: 'top-handle', name: 'Top Handle', blurb: 'Social handle tag in the top corner', sampleText: '@yourbrand',
+    config: { fontFamily: 'sans', fontSize: 26, color: '#FFFFFF', bold: true, italic: false, position: 'top-left', opacity: 85, tile: false, tileAngle: 30 } },
+];
+
 export default function ImageWatermarkClient() {
   // Upload state
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
@@ -118,6 +170,7 @@ export default function ImageWatermarkClient() {
   const [opacity, setOpacity] = useState(100);
   const [tile, setTile] = useState(false);
   const [tileAngle, setTileAngle] = useState(30);
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
 
   // Output
   const [resultUrl, setResultUrl] = useState<string | null>(null);
@@ -171,6 +224,7 @@ export default function ImageWatermarkClient() {
     setOpacity(100);
     setTile(false);
     setTileAngle(30);
+    setActivePresetId(null);
     setFormat('png');
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, []);
@@ -181,6 +235,38 @@ export default function ImageWatermarkClient() {
     if (checked) setOpacity(30);
     else setOpacity(100);
   }, []);
+
+  // One tap = the whole look. The user's own text is kept — only an empty
+  // or untouched box adopts the preset's sample wording.
+  const applyPreset = useCallback((preset: WatermarkPreset) => {
+    const c = preset.config;
+    if (!text.trim() || text === 'Sample Text') setText(preset.sampleText);
+    setFontFamily(c.fontFamily);
+    setFontSize(c.fontSize);
+    setColor(c.color);
+    setBold(c.bold);
+    setItalic(c.italic);
+    setPosition(c.position);
+    setOpacity(c.opacity);
+    setTile(c.tile);
+    setTileAngle(c.tileAngle);
+    setActivePresetId(preset.id);
+  }, [text]);
+
+  // Truthful highlight: the chip stays lit only while every preset-controlled
+  // setting still matches the preset exactly. Any manual tweak clears it.
+  useEffect(() => {
+    if (!activePresetId) return;
+    const preset = TEXT_PRESETS.find((p) => p.id === activePresetId);
+    if (!preset) { setActivePresetId(null); return; }
+    const c = preset.config;
+    const matches =
+      fontFamily === c.fontFamily && fontSize === c.fontSize &&
+      color.toLowerCase() === c.color.toLowerCase() && bold === c.bold &&
+      italic === c.italic && position === c.position && opacity === c.opacity &&
+      tile === c.tile && tileAngle === c.tileAngle;
+    if (!matches) setActivePresetId(null);
+  }, [activePresetId, fontFamily, fontSize, color, bold, italic, position, opacity, tile, tileAngle]);
 
   useEffect(() => {
     if (!imgRef.current || !originalDims) return;
@@ -390,6 +476,64 @@ export default function ImageWatermarkClient() {
             />
           </div>
 
+          {/* Style presets — one-tap looks */}
+          <div>
+            <div className="flex items-center gap-1.5 mb-2">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Style presets · 12 looks</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-72 overflow-y-auto pr-1">
+              {TEXT_PRESETS.map((p) => {
+                const active = activePresetId === p.id;
+                const c = p.config;
+                const stack = FONT_FAMILIES.find((f) => f.key === c.fontFamily)?.stack ?? 'sans-serif';
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => applyPreset(p)}
+                    aria-pressed={active}
+                    title={p.blurb}
+                    className={`relative flex flex-col items-start gap-1 rounded-lg border p-2 text-left transition-all ${
+                      active
+                        ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                        : 'border-border/50 bg-muted/40 hover:bg-muted hover:border-border'
+                    }`}
+                  >
+                    {active && <Check className="absolute right-1.5 top-1.5 h-3 w-3 text-primary" />}
+                    {/* Mini swatch on a photo-like slate backdrop so light AND dark watermark colors both read truthfully */}
+                    <span
+                      className="inline-flex h-8 w-full items-center justify-center overflow-hidden rounded-md border border-border/40"
+                      style={{ background: 'linear-gradient(135deg, #8ea3b8, #64748b)' }}
+                      aria-hidden="true"
+                    >
+                      <span
+                        style={{
+                          fontFamily: stack,
+                          color: c.color,
+                          opacity: Math.max(0.35, c.opacity / 100),
+                          fontWeight: c.bold ? 700 : 400,
+                          fontStyle: c.italic ? 'italic' : 'normal',
+                          fontSize: c.tile ? 11 : 15,
+                        }}
+                        className="leading-none"
+                      >
+                        Aa
+                      </span>
+                    </span>
+                    <span className="text-[11px] font-bold text-foreground leading-tight w-full truncate">{p.name}</span>
+                    <span className="text-[9px] text-muted-foreground leading-tight w-full truncate">
+                      {c.tile ? `Tile ${c.tileAngle}°` : POSITIONS.find((pos) => pos.key === c.position)?.label} · {c.fontSize}px · {c.opacity}%
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-[10px] text-muted-foreground leading-relaxed">
+              One tap applies the whole look to your text — tile presets repeat it across the photo at a softer opacity so the photo stays visible. Everything stays adjustable below.
+            </p>
+          </div>
+
           {/* Font family */}
           <div>
             <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Font Family</label>
@@ -560,6 +704,7 @@ export default function ImageWatermarkClient() {
         },
       ]}
       faqs={[
+        { q: 'Can I get a styled watermark without fiddling with settings?', a: 'Yes — the settings panel opens with 12 one-tap style presets: Proof Tile, Classic Draft, Confidential, Dark Tile, Center Brand, Ghost Center, Solid Sold, Studio Credit, Photo Credit, Elegant Serif, Script Signature, and Top Handle. One tap applies the entire look (font, size, color, position, opacity, tile mode) to your own text, and every setting stays adjustable afterwards.' },
         { q: 'Is the text on image tool free?', a: 'Yes. 100% free, no signup, no watermark on output, no daily limit. Add text to as many images as you want.' },
         { q: 'Can I add multiple lines of text?', a: 'Yes. Type your text in the Text Content box and press Enter for a new line. Each line is rendered with the chosen font, size, color, and style. Multi-line text is positioned as a single block at your chosen position — so the whole block stays correctly centered, top-aligned, or bottom-aligned.' },
         { q: 'How does the tile / repeat watermark work?', a: 'When you enable "Tile / Repeat Watermark", your text is drawn in a grid pattern across the entire image, then the whole grid is rotated by the tile angle (0-90°) around the image center. The text repeats at ~200px spacing (scaled with font size) so it covers the whole image — perfect for protecting stock photos, design proofs, or any image you want to credit. Tile alpha is auto-capped lower (~30-60%) so the watermark does not overpower the underlying image.' },
