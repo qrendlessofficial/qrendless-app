@@ -19,6 +19,7 @@ import {
   FONT_FACE_CSS,
   type FontDef,
 } from '@/lib/pdf-fonts';
+import { measureTextTracked, drawTextTracked } from '@/lib/pdf-text-tracking';
 import {
   Type,
   Download,
@@ -265,7 +266,8 @@ export default function PdfAddTextClient() {
   // Text alignment (left / center / right) — affects multi-line text and
   // how posX is interpreted (left edge / center / right edge of text).
   const [alignment, setAlignment] = useState<TextAlignment>('left');
-  // Letter spacing (tracking) — pdf-lib charSpacing option in PDF points.
+  // Letter spacing (tracking) — drawn per character (see pdf-text-tracking);
+  // pdf-lib has no charSpacing option, so tracking is implemented glyph-by-glyph.
   const [letterSpacing, setLetterSpacing] = useState<number>(0);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
@@ -717,11 +719,8 @@ export default function PdfAddTextClient() {
       const lines = safeText.split('\n');
       const lineHeight = fontSize * 1.2;
       // Measure each line and find the max width (used for background,
-      // border, and underline math).
-      const lineWidths = lines.map((line) => {
-        try { return fontObj.widthOfText(line, { size: fontSize }); }
-        catch { return line.length * fontSize * 0.5; }
-      });
+      // border, and underline math). Includes letter spacing when set.
+      const lineWidths = lines.map((line) => measureTextTracked(line, fontObj, fontSize, letterSpacing));
       const textWidth = lineWidths.reduce((m, w) => Math.max(m, w), 0);
 
       // Colors for bg + border
@@ -804,22 +803,28 @@ export default function PdfAddTextClient() {
           });
         }
 
-        // ─── 2. Text (drawn line-by-line for alignment support) ───
+        // ─── 2. Text (drawn line-by-line for alignment support; letter
+        // spacing is drawn per character — pdf-lib has no Tc/charSpacing) ───
         lines.forEach((line, lineIdx) => {
           const lw = lineWidths[lineIdx];
           const lineVX = posX + alignOffset(lw);
           const lineVY = posY - lineIdx * lineHeight;
           const lp = viewToPage(lineVX, lineVY, rot, pgW, pgH);
-          page.drawText(line, {
-            x: lp.x,
-            y: lp.y,
-            size: fontSize,
-            font: fontObj,
-            color: textColor,
-            opacity: op,
-            rotate: degrees(drawRot),
-            charSpacing: letterSpacing,
-          });
+          drawTextTracked(
+            (t, o) => page.drawText(t, o as unknown as Parameters<typeof page.drawText>[1]),
+            fontObj,
+            line,
+            {
+              x: lp.x,
+              y: lp.y,
+              size: fontSize,
+              rotateDeg: drawRot,
+              degreesFn: degrees,
+              color: textColor,
+              opacity: op,
+              spacing: letterSpacing,
+            },
+          );
         });
 
         // ─── 3. Underline (AFTER text so it appears on top of bg + below glyphs visually) ───
@@ -829,7 +834,7 @@ export default function PdfAddTextClient() {
         // the same view→page mapping so rotated pages underline correctly.
         if (underline) {
           const lineThickness = Math.max(0.5, fontSize / 18);
-          lines.forEach((line, lineIdx) => {
+          lines.forEach((_line, lineIdx) => {
             const lw = lineWidths[lineIdx];
             const lineVX = posX + alignOffset(lw);
             const lineVY = posY - lineIdx * lineHeight - fontSize * 0.18;
