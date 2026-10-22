@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
@@ -218,6 +218,35 @@ export default function PdfWatermarkClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  // ─── Live preview geometry (same-to-same with the Add Text preview) ───
+  // previewDims = page-1 VIEW dimensions in PDF points (the pdf.js viewport
+  // already includes /Rotate) — drives the preview box's real page aspect.
+  // previewBoxW = measured on-screen width of that box (ResizeObserver) so
+  // the overlay can scale pt→px with the exact ratio the engine uses.
+  // textWpx = measured pixel width of the typed text in the preview font, so
+  // right/center/middle anchoring and every Mosaic tile hug the REAL glyphs
+  // instead of the old char-count guess.
+  const [previewDims, setPreviewDims] = useState<{ w: number; h: number } | null>(null);
+  const [previewBoxW, setPreviewBoxW] = useState<number>(0);
+  const [textWpx, setTextWpx] = useState<number | null>(null);
+  const previewBoxRef = useRef<HTMLDivElement | null>(null);
+  const previewRoRef = useRef<ResizeObserver | null>(null);
+  const measSpanRef = useRef<HTMLSpanElement | null>(null);
+  // Callback ref: the preview box mounts only after a file is uploaded, so
+  // the ResizeObserver must attach on mount (not in a mount-time effect).
+  const attachPreviewBox = useCallback((el: HTMLDivElement | null) => {
+    previewBoxRef.current = el;
+    previewRoRef.current?.disconnect();
+    previewRoRef.current = null;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver((entries) => {
+        const w = entries[0]?.contentRect?.width ?? 0;
+        setPreviewBoxW((prev) => (Math.abs(prev - w) < 0.5 ? prev : Math.round(w * 10) / 10));
+      });
+      ro.observe(el);
+      previewRoRef.current = ro;
+    }
+  }, []);
   // Cache for fetched custom-font TTF ArrayBuffers — keyed by font id. The
   // PDFFont objects themselves are tied to a specific PDFDocument and can't
   // be cached, but the raw bytes can be reused across operations.
@@ -242,6 +271,7 @@ export default function PdfWatermarkClient() {
     let cancelled = false;
     async function renderPreview() {
       if (!pdfFile) return;
+      setPreviewDims(null);
       try {
         const pdfjs = await import('pdfjs-dist');
         // @ts-expect-error – worker URL is fine at runtime
@@ -254,8 +284,12 @@ export default function PdfWatermarkClient() {
         const page = await doc.getPage(1);
         const ctx = canvas.getContext('2d');
         if (!ctx || cancelled) return;
-        const targetWidth = 260;
+        const targetWidth = 520; // 2× render for crisp text on retina screens
         const viewportBase = page.getViewport({ scale: 1 });
+        // Real page-1 VIEW dimensions in points (pdf.js viewport already
+        // includes /Rotate) — the preview box takes the true page aspect and
+        // the overlay scales pt→px with the same ratio the engine uses.
+        setPreviewDims({ w: viewportBase.width, h: viewportBase.height });
         const scale = targetWidth / viewportBase.width;
         const viewport = page.getViewport({ scale });
         canvas.width = viewport.width;
@@ -272,6 +306,128 @@ export default function PdfWatermarkClient() {
     renderPreview();
     return () => { cancelled = true; };
   }, [pdfFile]);
+
+  // ─── Preview font + scale (computed once per render, shared by the
+  // measurer span, the overlay stamps, and the anchor math below) ───
+  const previewCss = getPreviewFontCss(fontDef, bold, italic);
+  // Premium fonts ship one weight — the browser synthesizes bold/italic the
+  // same way the PDF engine simulates them (fill+stroke / slant), so what you
+  // see matches the output. Standard fonts get their real CSS B/I.
+  const effPreviewCss = fontDef.source === 'custom'
+    ? { fontFamily: previewCss.fontFamily, fontWeight: bold ? 700 : 400, fontStyle: italic ? 'italic' : 'normal' }
+    : previewCss;
+  const viewWpt = previewDims?.w ?? 595;
+  const viewHpt = previewDims?.h ?? 842;
+  const previewScale = previewBoxW > 0 && viewWpt > 0 ? previewBoxW / viewWpt : 0;
+  const previewFontPx = previewScale > 0 ? fontSize * previewScale : 0;
+  const previewLsPx = letterSpacing * previewScale;
+
+  // Measure the REAL rendered text width in the preview font (two-pass,
+  // settled before paint): the overlay anchors — right/center/middle zones
+  // and every Mosaic tile — use this instead of a char-count estimate, so
+  // typed text sits properly left/right and the size slider drives the
+  // preview 1:1 with what the PDF engine will draw.
+  useLayoutEffect(() => {
+    const el = measSpanRef.current;
+    if (!el) return;
+    const w = el.getBoundingClientRect().width; // fractional — offsetWidth rounds
+    setTextWpx((prev) => (prev !== null && Math.abs(prev - w) < 0.5 ? prev : w));
+  }, [wmText, fontId, bold, italic, letterSpacing, previewFontPx, previewDims]);
+
+  // pt→display anchor computation — EXACT same zone/tile math as the drawing
+  // engine (handleAddWatermark), mapped into preview space. In PDF space the
+  // anchor (vx, vy) is the text's baseline-left point; here it becomes a
+  // top-left pixel position with the baseline at ~78% of the line box.
+  const computeStampAnchors = (): Array<{ x: number; y: number }> => {
+    if (!previewDims || !textWpx || previewScale <= 0 || previewFontPx <= 0) return [];
+    const dispH = viewHpt * previewScale;
+    const marginPt = Math.max(8, fontSize * 0.3);
+    const Wpt = textWpx / previewScale;
+    const Hpt = fontSize;
+    const rad = (rotation * Math.PI) / 180;
+    const c = Math.abs(Math.cos(rad));
+    const s = Math.abs(Math.sin(rad));
+    const rotW = Wpt * c + Hpt * s;
+    const rotH = Wpt * s + Hpt * c;
+    const toDisp = (vx: number, vy: number) => ({ x: vx * previewScale, y: dispH - vy * previewScale });
+    if (mosaic) {
+      // Same centered, overlap-free tile grid as the engine (incl. the
+      // 200-tile safety valve that stretches spacing on tiny text).
+      const gapX = Math.max(fontSize * 0.6, rotW * 0.55);
+      const gapY = Math.max(fontSize * 0.8, rotH * 0.55);
+      let stepX = Math.max(rotW + gapX, 12);
+      let stepY = Math.max(rotH + gapY, 12);
+      const tileCount = (span: number, step: number, tile: number) => Math.max(1, Math.floor((span - tile) / step) + 1);
+      let nX = tileCount(viewWpt, stepX, rotW);
+      let nY = tileCount(viewHpt, stepY, rotH);
+      const MAX_TILES = 200;
+      if (nX * nY > MAX_TILES) {
+        const k = Math.sqrt((nX * nY) / MAX_TILES);
+        stepX *= k;
+        stepY *= k;
+        nX = tileCount(viewWpt, stepX, rotW);
+        nY = tileCount(viewHpt, stepY, rotH);
+      }
+      const gridW = (nX - 1) * stepX + rotW;
+      const gridH = (nY - 1) * stepY + rotH;
+      const startX = (viewWpt - gridW) / 2;
+      const startY = (viewHpt - gridH) / 2;
+      const out: Array<{ x: number; y: number }> = [];
+      for (let ix = 0; ix < nX; ix++) {
+        for (let iy = 0; iy < nY; iy++) {
+          out.push(toDisp(startX + ix * stepX, startY + iy * stepY));
+        }
+      }
+      return out;
+    }
+    let vx = 0;
+    let vy = 0;
+    switch (position) {
+      case 'top-left': vx = marginPt; vy = viewHpt - marginPt - Hpt; break;
+      case 'top-center': vx = (viewWpt - rotW) / 2; vy = viewHpt - marginPt - Hpt; break;
+      case 'top-right': vx = viewWpt - marginPt - rotW; vy = viewHpt - marginPt - Hpt; break;
+      case 'right-center': vx = viewWpt - marginPt - rotW; vy = (viewHpt - rotH) / 2; break;
+      case 'bottom-right': vx = viewWpt - marginPt - rotW; vy = marginPt; break;
+      case 'bottom-center': vx = (viewWpt - rotW) / 2; vy = marginPt; break;
+      case 'bottom-left': vx = marginPt; vy = marginPt; break;
+      case 'left-center': vx = marginPt; vy = (viewHpt - rotH) / 2; break;
+      case 'center':
+      default: vx = (viewWpt - rotW) / 2; vy = (viewHpt - rotH) / 2; break;
+    }
+    return [toDisp(vx, vy)];
+  };
+
+  // Style for one preview stamp — mirrors what the engine draws for that
+  // stamp: real font (CSS B/I for standard fonts, browser-synthesized for
+  // premium), scaled padding/border/underline/spacing, and rotation around
+  // the text's own baseline-left point (the exact pivot pdf-lib uses).
+  // `top` is the BASELINE position; translateY(-78%) lifts the line box so
+  // its baseline (~78% down, same empirical ratio as the Add Text overlay)
+  // sits exactly on that point, then rotate pivots around it — pdf-lib's
+  // drawText rotates around the pen anchor too, so glyphs land where the
+  // PDF puts them.
+  const stampStyle = (ax: number, ay: number): React.CSSProperties => ({
+    position: 'absolute',
+    left: `${ax}px`,
+    top: `${ay}px`,
+    transformOrigin: '0 78%',
+    transform: `translateY(-78%)${rotation !== 0 ? ` rotate(${-rotation}deg)` : ''}`,
+    fontFamily: effPreviewCss.fontFamily,
+    fontWeight: effPreviewCss.fontWeight,
+    fontStyle: effPreviewCss.fontStyle,
+    fontSize: `${previewFontPx}px`,
+    color,
+    opacity: Math.max(0, Math.min(1, opacity / 100)),
+    whiteSpace: 'pre',
+    lineHeight: 1.2,
+    letterSpacing: previewLsPx ? `${previewLsPx}px` : undefined,
+    background: bgEnabled ? bgColor : undefined,
+    padding: bgEnabled ? `${Math.max(0, bgPadding) * previewScale}px` : undefined,
+    outline: borderEnabled ? `${Math.max(0.5, borderWidth) * previewScale}px solid ${borderColor}` : undefined,
+    textDecoration: underline ? 'underline' : undefined,
+    textDecorationThickness: `${Math.max(1, previewFontPx / 18)}px`,
+    textUnderlineOffset: `${previewFontPx * 0.08}px`,
+  });
 
   // ─── Load PDF to read page count ───
   const loadPdf = useCallback(async (file: File) => {
@@ -947,7 +1103,13 @@ export default function PdfWatermarkClient() {
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {/* Live watermark preview — real PDF first page + watermark overlay */}
                         <div className="flex flex-col items-center justify-center flex-1 py-4">
-                          <div className="mx-auto max-w-[260px] w-full aspect-[3/4] rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative">
+                          <div
+                            ref={attachPreviewBox}
+                            className="mx-auto rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative"
+                            style={previewDims
+                              ? { width: `${Math.min(260, Math.round(420 * (previewDims.w / previewDims.h)))}px`, aspectRatio: `${previewDims.w} / ${previewDims.h}` }
+                              : { width: '260px', aspectRatio: '3 / 4' }}
+                          >
                             {/* Real PDF first page rendered to canvas (background) */}
                             <canvas
                               ref={previewCanvasRef}
@@ -955,122 +1117,32 @@ export default function PdfWatermarkClient() {
                               className="absolute inset-0 m-auto bg-white"
                               style={{ maxWidth: '100%', maxHeight: '100%' }}
                             />
-                            {/* Watermark text overlay at chosen position + rotation + opacity.
-                                Font-styled via the shared registry (custom premium fonts render
-                                through the FONT_FACE_CSS declarations above), with the optional
-                                background box + border drawn behind the text. The group rotates
-                                around the text's own anchor point (not the page center) so
-                                corner positions preview honestly. */}
-                            <svg viewBox="0 0 300 400" className="absolute inset-0 w-full h-full pointer-events-none" aria-label="Watermark live preview">
-                              {(() => {
-                                const fs = Math.max(12, Math.min(fontSize, 64));
-                                const previewCss = getPreviewFontCss(fontDef, bold, italic);
-                                // Premium fonts ship one weight — the browser
-                                // synthesizes bold/italic for the preview the same
-                                // way the PDF engine simulates them (fill+stroke /
-                                // slant), so what you see matches the output.
-                                const effCss = fontDef.source === 'custom'
-                                  ? { fontFamily: previewCss.fontFamily, fontWeight: bold ? 700 : 400, fontStyle: italic ? 'italic' : 'normal' }
-                                  : previewCss;
-                                const padPx = Math.max(0, bgPadding);
-                                const estW = Math.max(20, (wmText.slice(0, 50).length || 5) * fs * 0.6) + padPx * 2;
-                                const estH = fs * 1.05 + padPx * 2;
-                                const label = wmText.slice(0, 50) || 'DRAFT';
-                                if (mosaic) {
-                                  // Tiled preview — same centered-grid math as the
-                                  // engine (cell step ≈ 1.55× / 1.75× the tile box).
-                                  const stepX = estW * 1.55;
-                                  const stepY = estH * 1.75;
-                                  const nX = Math.min(6, Math.max(1, Math.floor(300 / stepX) + 1));
-                                  const nY = Math.min(6, Math.max(1, Math.floor(400 / stepY) + 1));
-                                  const gridW = (nX - 1) * stepX + estW;
-                                  const gridH = (nY - 1) * stepY + estH;
-                                  const sx = (300 - gridW) / 2;
-                                  const sy = (400 - gridH) / 2;
-                                  const tiles: React.ReactNode[] = [];
-                                  for (let ix = 0; ix < nX; ix++) {
-                                    for (let iy = 0; iy < nY; iy++) {
-                                      const cx = sx + ix * stepX + estW / 2;
-                                      const cy = sy + iy * stepY + fs * 0.85;
-                                      tiles.push(
-                                        <g key={`t${ix}-${iy}`} transform={`rotate(${rotation} ${cx} ${cy})`}>
-                                          {(bgEnabled || borderEnabled) && (
-                                            <rect
-                                              x={cx - estW / 2}
-                                              y={cy - fs * 0.85 - padPx}
-                                              width={estW}
-                                              height={estH}
-                                              fill={bgEnabled ? bgColor : 'none'}
-                                              fillOpacity={bgEnabled ? opacity / 100 : 0}
-                                              stroke={borderEnabled ? borderColor : 'none'}
-                                              strokeWidth={borderEnabled ? Math.max(0.5, borderWidth) : 0}
-                                              strokeOpacity={borderEnabled ? opacity / 100 : 0}
-                                            />
-                                          )}
-                                          <text
-                                            x={cx}
-                                            y={cy}
-                                            textAnchor="middle"
-                                            fontFamily={effCss.fontFamily}
-                                            fontWeight={effCss.fontWeight}
-                                            fontStyle={effCss.fontStyle}
-                                            textDecoration={underline ? 'underline' : undefined}
-                                            letterSpacing={letterSpacing > 0 ? `${letterSpacing}px` : undefined}
-                                            fontSize={fs}
-                                            fill={color}
-                                            opacity={opacity / 100}
-                                          >
-                                            {label}
-                                          </text>
-                                        </g>,
-                                      );
-                                    }
-                                  }
-                                  return <>{tiles}</>;
-                                }
-                                const onLeft = position === 'top-left' || position === 'left-center' || position === 'bottom-left';
-                                const onRight = position === 'top-right' || position === 'right-center' || position === 'bottom-right';
-                                const onTop = position === 'top-left' || position === 'top-center' || position === 'top-right';
-                                const onBottom = position === 'bottom-left' || position === 'bottom-center' || position === 'bottom-right';
-                                const tx = onLeft ? 30 : onRight ? 270 : 150;
-                                const ty = onTop ? 34 + fs * 0.6 : onBottom ? 370 : 200;
-                                const anchor = onLeft ? 'start' : onRight ? 'end' : 'middle';
-                                const rx = anchor === 'start' ? tx - padPx : anchor === 'end' ? tx - estW + padPx : tx - estW / 2;
-                                const ry = ty - fs * 0.85 - padPx;
-                                return (
-                                  <g transform={`rotate(${rotation} ${tx} ${ty})`}>
-                                    {(bgEnabled || borderEnabled) && (
-                                      <rect
-                                        x={rx}
-                                        y={ry}
-                                        width={estW}
-                                        height={estH}
-                                        fill={bgEnabled ? bgColor : 'none'}
-                                        fillOpacity={bgEnabled ? opacity / 100 : 0}
-                                        stroke={borderEnabled ? borderColor : 'none'}
-                                        strokeWidth={borderEnabled ? Math.max(0.5, borderWidth) : 0}
-                                        strokeOpacity={borderEnabled ? opacity / 100 : 0}
-                                      />
-                                    )}
-                                    <text
-                                      x={tx}
-                                      y={ty}
-                                      textAnchor={anchor}
-                                      fontFamily={effCss.fontFamily}
-                                      fontWeight={effCss.fontWeight}
-                                      fontStyle={effCss.fontStyle}
-                                      textDecoration={underline ? 'underline' : undefined}
-                                      letterSpacing={letterSpacing > 0 ? `${letterSpacing}px` : undefined}
-                                      fontSize={fs}
-                                      fill={color}
-                                      opacity={opacity / 100}
-                                    >
-                                      {label}
-                                    </text>
-                                  </g>
-                                );
-                              })()}
-                            </svg>
+                            {/* Hidden measurer — measures the REAL rendered
+                                width of the typed text in the preview font so
+                                right/center anchoring and every Mosaic tile
+                                hug the true glyphs instead of an estimate. */}
+                            <span
+                              ref={measSpanRef}
+                              aria-hidden="true"
+                              style={{ position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: -99999, top: 0, lineHeight: 1.2, padding: 0, margin: 0, fontFamily: effPreviewCss.fontFamily, fontWeight: effPreviewCss.fontWeight, fontStyle: effPreviewCss.fontStyle, fontSize: `${previewFontPx}px`, letterSpacing: previewLsPx ? `${previewLsPx}px` : undefined }}
+                            >
+                              {wmText || 'DRAFT'}
+                            </span>
+                            {/* Watermark overlay — HTML like the Add Text
+                                preview: the browser lays out the REAL typed
+                                text, size scales pt→px 1:1 with the page (the
+                                size slider drives it directly), and each stamp
+                                is anchored with the EXACT same zone/tile math
+                                the PDF engine uses — left stays left, right
+                                stays right, rotation pivots at the text's own
+                                baseline like drawText does. */}
+                            {previewDims && previewScale > 0 && textWpx !== null && wmText.trim() && (
+                              <div className="absolute inset-0 pointer-events-none" role="img" aria-label="Watermark live preview">
+                                {computeStampAnchors().map((a, i) => (
+                                  <span key={i} style={stampStyle(a.x, a.y)}>{wmText}</span>
+                                ))}
+                              </div>
+                            )}
                           </div>
                           <p className="mt-2 text-center text-[10px] text-muted-foreground/80 leading-snug">
                             Shows the watermark on the first page of your PDF. Final placement may differ slightly.
@@ -1090,7 +1162,8 @@ export default function PdfWatermarkClient() {
                             onChange={(e) => onTextChange(e.target.value)}
                             placeholder="DRAFT, CONFIDENTIAL, your name, © 2024 ..."
                             maxLength={200}
-                            className="text-sm h-10"
+                            autoComplete="off"
+                            className="text-base h-12"
                           />
                           <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">Up to 200 characters. Common stamps: DRAFT, CONFIDENTIAL, SAMPLE, DO NOT COPY.</p>
                         </div>
