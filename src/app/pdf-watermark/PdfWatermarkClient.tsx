@@ -32,6 +32,11 @@ import {
   Italic,
   Underline,
   Square,
+  Type,
+  Image as ImageIcon,
+  ImagePlus,
+  X,
+  Loader2,
 } from 'lucide-react';
 import {
   getFontsByCategory,
@@ -42,7 +47,7 @@ import {
   type FontDef,
 } from '@/lib/pdf-fonts';
 import { measureTextTracked, drawTextTracked } from '@/lib/pdf-text-tracking';
-import type { PDFName } from 'pdf-lib';
+import type { PDFName, PDFDocument, PDFImage } from 'pdf-lib';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -53,9 +58,9 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // section that rendered them was also removed below to avoid an empty bar.
 
 const FEATURE_CARDS = [
-  { icon: Zap, title: 'Fast Watermark', desc: 'Type your text, pick a position, click Add Watermark. The new PDF is ready in seconds. No waiting, no page reload, no queue.', color: 'from-primary-gradient-from to-primary-gradient-to' },
-  { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib does all the work inside your browser. No uploads, no tracking, no copies.', color: 'from-primary to-primary' },
-  { icon: Settings2, title: 'Full Control', desc: '17 fonts with bold, italic, and underline, plus background box, border, letter spacing, size, color, opacity, a 3×3 position grid, Mosaic tiling, and rotation. Get exactly the watermark you want.', color: 'from-amber-600 to-amber-500' },
+  { icon: Zap, title: 'Fast Watermark', desc: 'Type your text or upload your logo, pick a position, click Add Watermark. The new PDF is ready in seconds. No waiting, no page reload, no queue.', color: 'from-primary-gradient-from to-primary-gradient-to' },
+  { icon: Shield, title: '100% Private', desc: 'Your PDF and logo never leave your device. pdf-lib does all the work inside your browser. No uploads, no tracking, no copies.', color: 'from-primary to-primary' },
+  { icon: Settings2, title: 'Full Control', desc: '17 fonts with bold, italic, and underline, background box, border, letter spacing, size, color, opacity, a 3×3 position grid, Mosaic tiling, and rotation — or stamp an image logo with the same controls. Get exactly the watermark you want.', color: 'from-amber-600 to-amber-500' },
   { icon: Stamp, title: 'Stamp Every Page', desc: 'The watermark goes on every page of the PDF in one click. Perfect for DRAFT, CONFIDENTIAL, copyright, or brand labels.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -71,7 +76,7 @@ function sanitizeWinAnsi(input: string): string {
 const USE_CASES = [
   { icon: FileText, name: 'Mark Drafts', desc: 'Add a big "DRAFT" watermark across the center of every page so readers know the file is not final. Set opacity low so text stays readable.' },
   { icon: Shield, name: 'Label Confidential', desc: 'Stamp "CONFIDENTIAL" diagonally on every page before you share a contract, a report, or an internal document.' },
-  { icon: Stamp, name: 'Brand Your PDFs', desc: 'Add your company or website name to the corner of every page. Free branding for slide decks, white papers, and ebooks.' },
+  { icon: Stamp, name: 'Brand Your PDFs', desc: 'Add your company name — or your actual logo image — to the corner of every page. Free branding for slide decks, white papers, and ebooks.' },
   { icon: Smartphone, name: 'Date and Time', desc: 'Add the date a document was approved or printed. The text watermark can include any text — dates, names, version numbers.' },
   { icon: Boxes, name: 'Version Stamps', desc: 'Mark slide decks with "v1.0", "v2.0", or "REVIEW COPY" so readers always know which version they are reading.' },
   { icon: FileType, name: 'Copyright Notice', desc: 'Add a small "© 2024 Your Name" to the bottom corner of every page so anyone who copies the PDF knows who owns it.' },
@@ -79,19 +84,19 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
-  { icon: Settings2, title: '2. Type Text and Pick Options', desc: 'Type your watermark text. Pick a font (17 choices with bold, italic, underline, background, border, and letter spacing), then size, color, opacity, position (or Mosaic tiling), and rotation.' },
+  { icon: Settings2, title: '2. Type Text or Upload a Logo', desc: 'Text: pick a font (17 choices with bold, italic, underline, background, border, and letter spacing). Logo: upload a PNG, JPG, WebP, GIF, BMP, or SVG image. Both share size, color/opacity, position (or Mosaic tiling), and rotation.' },
   { icon: FileDown, title: '3. Add Watermark and Download', desc: 'Click "Add Watermark". The tool stamps every page with your text. Then click "Download" to save the watermarked PDF.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF watermark tool free?', a: 'Yes. 100% free. No signup, no account, no daily limit. We do not add our own watermark to your file. Watermark one PDF or a hundred — same free price forever.' },
-  { q: 'How does the PDF watermark tool work?', a: 'The tool loads your PDF in your browser using the pdf-lib JavaScript library. It loops through every page and calls page.drawText() with your text, font size, color, opacity, rotation, and position. The result is saved as a new PDF. Nothing is sent to a server.' },
+  { q: 'How does the PDF watermark tool work?', a: 'The tool loads your PDF in your browser using the pdf-lib JavaScript library. It loops through every page and draws your stamp — text via page.drawText() with your font, size, color, opacity, rotation, and position, or an uploaded logo via embedPng/embedJpg + page.drawImage(). The result is saved as a new PDF. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All watermarking happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
   { q: 'Can I pick the position of the watermark?', a: 'Yes. Tap a cell in the 3×3 position grid — nine zones from Top Left to Bottom Right — or drag the watermark right in the live preview to place it anywhere, clicking the page to jump it. Want all-over coverage? Turn on Mosaic and the watermark repeats across the whole page in a grid, with your rotation and opacity applied to every stamp.' },
   { q: 'Can I make the watermark transparent?', a: 'Yes. The opacity slider runs from 10% to 100%. Lower opacity makes a faint, see-through watermark over the text. Higher opacity makes a solid, bold watermark on top.' },
   { q: 'Can I rotate the watermark?', a: 'Yes. Drag the rotation slider anywhere from -180° to +180° in 5° steps, or tap a preset: 0° (straight), 45° and -45° (diagonals), 90° and -90° (sideways), 135°, and 180° (upside down). A diagonal watermark across the center is the classic draft stamp look.' },
   { q: 'What font does the watermark use?', a: 'You pick the font. There are 17 choices: three standard PDF fonts (Helvetica, Times, Courier — each with bold and italic variants, built into every PDF viewer so they add almost nothing to the file size) plus 14 premium fonts (sans, serif, signature scripts like Dancing Script and Great Vibes, and display faces like Bebas Neue and Anton). Premium fonts are embedded into the watermarked PDF, so they display correctly on any device even without the font installed.' },
-  { q: 'Can I add an image watermark instead of text?', a: 'No. This tool adds text watermarks only. For an image watermark or logo stamp, use a dedicated PDF editor. This tool is the easy, free way to add a text watermark — DRAFT, CONFIDENTIAL, your name, a date, or a brand.' },
+  { q: 'Can I add an image or logo watermark instead of text?', a: 'Yes. Switch the Watermark type toggle to “Logo (image)” and upload your image — PNG (keeps transparent backgrounds), JPG, WebP, GIF, BMP, or SVG. Set the logo size, opacity, position (or drag it in the live preview), rotation, and Mosaic tiling exactly like a text watermark. The image is embedded into the PDF right in your browser — it is never uploaded to a server.' },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -146,6 +151,59 @@ const PRESET_COLORS = [
 
 // (the layer type was removed together with the no-op "Under content" option)
 
+// A logo (image) watermark ready to embed: original file name, embed-ready
+// bytes (PNG or JPEG — the two formats pdf-lib embeds natively), a data URL
+// for the live preview <img>, and the decoded natural pixel dimensions.
+type LogoData = {
+  name: string;
+  bytes: Uint8Array;
+  type: 'png' | 'jpg';
+  dataUrl: string;
+  w: number;
+  h: number;
+};
+
+// FileReader data URL → embed-ready binary bytes.
+function dataUrlToBytes(dataUrl: string): Uint8Array {
+  const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+// Displayed/embedded logo stamp size in pt — width = the user's slider value,
+// height keeps the image's aspect ratio. Single source of truth shared by the
+// live preview and the PDF engine so what you see is what gets drawn.
+function logoStampDims(logo: { w: number; h: number }, widthPt: number): { w: number; h: number } {
+  const w = Math.max(12, Math.min(1000, widthPt));
+  return { w, h: w * (logo.h / logo.w) };
+}
+
+// Embed the uploaded logo into the PDF. PNG/JPEG go straight through pdf-lib's
+// native embedders; rare encodings its own decoder rejects (interlaced PNG,
+// CMYK / exotic progressive JPEG) fall back to a browser-canvas re-encode to
+// PNG — still 100% client-side, nothing is uploaded anywhere.
+async function embedLogoImage(pdfDoc: PDFDocument, logo: LogoData): Promise<PDFImage> {
+  try {
+    return logo.type === 'png' ? await pdfDoc.embedPng(logo.bytes) : await pdfDoc.embedJpg(logo.bytes);
+  } catch {
+    const img = new window.Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('The logo image could not be decoded.'));
+      img.src = logo.dataUrl;
+    });
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, logo.w);
+    cv.height = Math.max(1, logo.h);
+    const cx = cv.getContext('2d');
+    if (!cx) throw new Error('The logo image could not be re-encoded.');
+    cx.drawImage(img, 0, 0, cv.width, cv.height);
+    return pdfDoc.embedPng(dataUrlToBytes(cv.toDataURL('image/png')));
+  }
+}
+
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const m = hex.replace('#', '').match(/.{2}/g);
   if (!m || m.length < 3) return { r: 0, g: 0, b: 0 };
@@ -175,8 +233,8 @@ export default function PdfWatermarkClient() {
   // True once a drag actually moved — lets the click-to-jump handler ignore
   // the click event that fires right after a drag ends.
   const stampDragMovedRef = useRef<boolean>(false);
-  // Two-finger pinch state for frame zoom (start distance + start font size).
-  const stampPinchRef = useRef<{ d0: number; fs0: number } | null>(null);
+  // Two-finger pinch state for frame zoom (start distance + start stamp size).
+  const stampPinchRef = useRef<{ d0: number; s0: number } | null>(null);
   const [rotation, setRotation] = useState<number>(45);
   // Mosaic — repeat the watermark across the whole page (position is ignored
   // while it's on; the 3×3 grid dims to show that).
@@ -199,6 +257,20 @@ export default function PdfWatermarkClient() {
   // Letter spacing (tracking) — drawn per character (see pdf-text-tracking);
   // pdf-lib has no charSpacing option, so tracking is implemented glyph-by-glyph.
   const [letterSpacing, setLetterSpacing] = useState<number>(0);
+  // ─── Watermark type: typed text OR uploaded logo image ───
+  // Both modes share opacity, position (grid + drag/custom), rotation, and
+  // Mosaic tiling; only the stamp painter differs (drawText vs drawImage).
+  const [wmMode, setWmMode] = useState<'text' | 'image'>('text');
+  const [logo, setLogo] = useState<LogoData | null>(null);
+  const [logoBusy, setLogoBusy] = useState<boolean>(false);
+  const [logoError, setLogoError] = useState<string | null>(null);
+  const [logoWidth, setLogoWidth] = useState<number>(120);
+  // Live mirror for gesture handlers (pinch zoom reads the current value
+  // without re-binding listeners mid-gesture).
+  const logoWidthRef = useRef<number>(120);
+  logoWidthRef.current = logoWidth;
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const [logoDragOver, setLogoDragOver] = useState<boolean>(false);
   const [symbolsStripped, setSymbolsStripped] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
@@ -348,6 +420,12 @@ export default function PdfWatermarkClient() {
   const previewScale = previewBoxW > 0 && viewWpt > 0 ? previewBoxW / viewWpt : 0;
   const previewFontPx = previewScale > 0 ? fontSize * previewScale : 0;
   const previewLsPx = letterSpacing * previewScale;
+  // Logo stamp display size — same pt→px 1:1 scaling as the text stamp, from
+  // the shared logoStampDims (width slider + aspect ratio).
+  const logoWpt = logo ? logoStampDims(logo, logoWidth).w : 0;
+  const logoHpt = logo ? logoStampDims(logo, logoWidth).h : 0;
+  const logoWpx = logoWpt * previewScale;
+  const logoHpx = logoHpt * previewScale;
 
   // Measure the REAL rendered text width in the preview font (two-pass,
   // settled before paint): the overlay anchors — right/center/middle zones
@@ -362,15 +440,16 @@ export default function PdfWatermarkClient() {
   }, [wmText, fontId, bold, italic, letterSpacing, previewFontPx, previewDims]);
 
   // pt→display anchor computation — EXACT same zone/tile math as the drawing
-  // engine (handleAddWatermark), mapped into preview space. In PDF space the
-  // anchor (vx, vy) is the text's baseline-left point; here it becomes a
-  // top-left pixel position with the baseline at ~78% of the line box.
-  const computeStampAnchors = (): Array<{ x: number; y: number }> => {
-    if (!previewDims || !textWpx || previewScale <= 0 || previewFontPx <= 0) return [];
+  // engines (handleAddWatermark for text, handleAddLogoWatermark for logos),
+  // mapped into preview space. In PDF space the anchor (vx, vy) sits at the
+  // stamp's baseline-left (text) or unrotated bottom-left (logo); here it
+  // becomes a top-left pixel position (text lifts its baseline onto it).
+  // Generic in the stamp's unrotated pt size (Wpt × Hpt) so text and logo
+  // share ONE proven implementation — the two modes cannot drift apart.
+  const computeAnchorsFor = useCallback((Wpt: number, Hpt: number): Array<{ x: number; y: number }> => {
+    if (!previewDims || previewScale <= 0 || Wpt <= 0 || Hpt <= 0) return [];
     const dispH = viewHpt * previewScale;
-    const marginPt = Math.max(8, fontSize * 0.3);
-    const Wpt = textWpx / previewScale;
-    const Hpt = fontSize;
+    const marginPt = Math.max(8, Hpt * 0.3);
     const rad = (rotation * Math.PI) / 180;
     const c = Math.abs(Math.cos(rad));
     const s = Math.abs(Math.sin(rad));
@@ -386,10 +465,10 @@ export default function PdfWatermarkClient() {
       return [toDisp(vx, vy)];
     }
     if (mosaic) {
-      // Same centered, overlap-free tile grid as the engine (incl. the
-      // 200-tile safety valve that stretches spacing on tiny text).
-      const gapX = Math.max(fontSize * 0.6, rotW * 0.55);
-      const gapY = Math.max(fontSize * 0.8, rotH * 0.55);
+      // Same centered, overlap-free tile grid as the engines (incl. the
+      // 200-tile safety valve that stretches spacing on tiny stamps).
+      const gapX = Math.max(Hpt * 0.6, rotW * 0.55);
+      const gapY = Math.max(Hpt * 0.8, rotH * 0.55);
       let stepX = Math.max(rotW + gapX, 12);
       let stepY = Math.max(rotH + gapY, 12);
       const tileCount = (span: number, step: number, tile: number) => Math.max(1, Math.floor((span - tile) / step) + 1);
@@ -430,6 +509,20 @@ export default function PdfWatermarkClient() {
       default: vx = (viewWpt - rotW) / 2; vy = (viewHpt - rotH) / 2; break;
     }
     return [toDisp(vx, vy)];
+  }, [previewDims, previewScale, viewWpt, viewHpt, rotation, mosaic, customPos, position]);
+
+  // Text stamps anchor at baseline-left with the measured pixel width.
+  const computeStampAnchors = (): Array<{ x: number; y: number }> => {
+    if (!previewDims || !textWpx || previewScale <= 0 || previewFontPx <= 0) return [];
+    return computeAnchorsFor(textWpx / previewScale, fontSize);
+  };
+
+  // Logo stamps anchor at the unrotated logo's bottom-left corner (the
+  // pdf-lib drawImage pivot).
+  const computeImageStampAnchors = (): Array<{ x: number; y: number }> => {
+    if (!logo || previewScale <= 0) return [];
+    const dims = logoStampDims(logo, logoWidth);
+    return computeAnchorsFor(dims.w, dims.h);
   };
 
   // Style for one preview stamp — mirrors what the engine draws for that
@@ -462,6 +555,24 @@ export default function PdfWatermarkClient() {
     textDecoration: underline ? 'underline' : undefined,
     textDecorationThickness: `${Math.max(1, previewFontPx / 18)}px`,
     textUnderlineOffset: `${previewFontPx * 0.08}px`,
+  });
+
+  // Style for one preview LOGO stamp — mirrors page.drawImage: the image's
+  // unrotated bottom-left corner sits on the anchor and rotation pivots
+  // around exactly that point (transformOrigin '0 100%' + CSS angle
+  // -rotation = pdf-lib's counterclockwise degrees). Visual only — the
+  // straight selection frame on top carries all interaction.
+  const imgStampStyle = (ax: number, ay: number): React.CSSProperties => ({
+    position: 'absolute',
+    left: `${ax}px`,
+    top: `${ay - logoHpx}px`,
+    width: `${logoWpx}px`,
+    height: `${logoHpx}px`,
+    transformOrigin: '0 100%',
+    transform: rotation !== 0 ? `rotate(${-rotation}deg)` : undefined,
+    opacity: Math.max(0, Math.min(1, opacity / 100)),
+    userSelect: 'none',
+    pointerEvents: 'none',
   });
 
   // ─── Load PDF to read page count ───
@@ -552,15 +663,101 @@ export default function PdfWatermarkClient() {
   // value without re-binding listeners mid-gesture).
   const fontSizeRef = useRef<number>(fontSize);
   fontSizeRef.current = fontSize;
-  // Zoom the watermark text straight from the preview frame (wheel / pinch) —
-  // same clamp as the Font size slider (8–144 pt).
-  const zoomStampFontSize = useCallback((steps: number) => {
-    setFontSize((fs) => Math.max(8, Math.min(144, Math.round(fs + steps))));
+  // Zoom the watermark straight from the preview frame (wheel / pinch) —
+  // clamps match the sliders (text font 8–144 pt, logo width 24–432 pt).
+  const zoomStampSize = useCallback((steps: number) => {
+    if (wmMode === 'image') setLogoWidth((w) => Math.max(24, Math.min(432, Math.round(w + steps))));
+    else setFontSize((fs) => Math.max(8, Math.min(144, Math.round(fs + steps))));
     clearResult();
-  }, [clearResult]);
+  }, [wmMode, clearResult]);
   const onColorChange = useCallback((v: string) => { setColor(v); clearResult(); }, [clearResult]);
   const onOpacityChange = useCallback((v: number) => { setOpacity(v); clearResult(); }, [clearResult]);
   const onPositionChange = useCallback((v: WmPosition) => { setPosition(v); setCustomPos(null); clearResult(); }, [clearResult]);
+
+  // ─── Watermark type + logo image handlers ───
+  const onWmModeChange = useCallback((v: 'text' | 'image') => { setWmMode(v); clearResult(); }, [clearResult]);
+  const onLogoWidthChange = useCallback((v: number) => { setLogoWidth(v); clearResult(); }, [clearResult]);
+  const removeLogo = useCallback(() => { setLogo(null); setLogoError(null); clearResult(); }, [clearResult]);
+  // Logo upload (100% client-side): reads the image with FileReader, decodes
+  // its natural size, and stores embed-ready bytes — PNG and JPEG are kept
+  // as-is (pdf-lib embeds them natively, transparency preserved); every other
+  // browser-decodable type (WebP, GIF, BMP, SVG) and oversized files (>4 MB
+  // or >2000 px on the long side) are re-encoded through a canvas so the
+  // watermarked PDF stays small. Nothing ever leaves the device.
+  const processLogoFile = useCallback(async (file: File) => {
+    setLogoError(null);
+    const looksImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(file.name);
+    if (!looksImage) {
+      setLogoError('Please pick an image file — PNG, JPG, WebP, GIF, BMP, or SVG.');
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      setLogoError('That image is larger than 20 MB. Please pick a smaller logo.');
+      return;
+    }
+    setLogoBusy(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result));
+        fr.onerror = () => reject(new Error('read-failed'));
+        fr.readAsDataURL(file);
+      });
+      const img = new window.Image();
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('decode-failed'));
+        img.src = dataUrl;
+      });
+      const natW = img.naturalWidth || img.width;
+      const natH = img.naturalHeight || img.height;
+      if (!natW || !natH) throw new Error('no-dimensions');
+      const isPng = file.type === 'image/png';
+      const isJpg = file.type === 'image/jpeg';
+      const MAX_SIDE = 2000;
+      const needsReencode = (!isPng && !isJpg) || file.size > 4 * 1024 * 1024 || Math.max(natW, natH) > MAX_SIDE;
+      if (needsReencode) {
+        const scale = Math.min(1, MAX_SIDE / Math.max(natW, natH));
+        const cw = Math.max(1, Math.round(natW * scale));
+        const ch = Math.max(1, Math.round(natH * scale));
+        const cv = document.createElement('canvas');
+        cv.width = cw;
+        cv.height = ch;
+        const cx = cv.getContext('2d');
+        if (!cx) throw new Error('canvas-failed');
+        cx.drawImage(img, 0, 0, cw, ch);
+        if (isJpg) {
+          // Photos stay JPEG so the PDF does not balloon — no transparency to lose.
+          const jpgUrl = cv.toDataURL('image/jpeg', 0.92);
+          setLogo({ name: file.name, bytes: dataUrlToBytes(jpgUrl), type: 'jpg', dataUrl: jpgUrl, w: cw, h: ch });
+        } else {
+          const pngUrl = cv.toDataURL('image/png');
+          setLogo({ name: file.name, bytes: dataUrlToBytes(pngUrl), type: 'png', dataUrl: pngUrl, w: cw, h: ch });
+        }
+      } else {
+        const raw = new Uint8Array(await file.arrayBuffer());
+        setLogo({ name: file.name, bytes: raw, type: isPng ? 'png' : 'jpg', dataUrl, w: natW, h: natH });
+      }
+      clearResult();
+    } catch {
+      setLogoError('Could not read that image. Try a PNG or JPG logo.');
+    } finally {
+      setLogoBusy(false);
+    }
+  }, [clearResult]);
+  const handleLogoInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) void processLogoFile(file);
+    e.target.value = '';
+  }, [processLogoFile]);
+  const handleLogoDrop = useCallback((e: React.DragEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    setLogoDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) void processLogoFile(file);
+  }, [processLogoFile]);
+  const handleLogoDragOver = useCallback((e: React.DragEvent<HTMLButtonElement>) => { e.preventDefault(); setLogoDragOver(true); }, []);
+  const handleLogoDragLeave = useCallback((e: React.DragEvent<HTMLButtonElement>) => { e.preventDefault(); setLogoDragOver(false); }, []);
 
   // ─── Drag / click placement in the live preview (same-to-same with Add Text) ───
   // Convert a mouse/touch client coordinate → PDF view-space points using the
@@ -596,7 +793,7 @@ export default function PdfWatermarkClient() {
   // anchor point. Starting with TWO fingers is a pinch-zoom instead of a
   // drag — the finger distance scales the font size (8–144 pt clamp).
   const handleStampDragStart = useCallback((e: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>) => {
-    if (mosaic || !wmText.trim()) return;
+    if (mosaic || (wmMode === 'text' ? !wmText.trim() : !logo)) return;
     e.preventDefault();
     e.stopPropagation();
     stampDragMovedRef.current = false;
@@ -605,7 +802,7 @@ export default function PdfWatermarkClient() {
     if (startTouches && startTouches.length >= 2) {
       stampPinchRef.current = {
         d0: Math.max(1, Math.hypot(startTouches[0].clientX - startTouches[1].clientX, startTouches[0].clientY - startTouches[1].clientY)),
-        fs0: fontSizeRef.current,
+        s0: wmMode === 'image' ? logoWidthRef.current : fontSizeRef.current,
       };
     }
     const twoFingerDist = (ev: MouseEvent | TouchEvent) => {
@@ -615,10 +812,13 @@ export default function PdfWatermarkClient() {
     const onMove = (ev: MouseEvent | TouchEvent) => {
       stampDragMovedRef.current = true;
       if (stampPinchRef.current) {
-        // Pinch-zoom in progress: finger distance scales the font size.
+        // Pinch-zoom in progress: finger distance scales the stamp size
+        // (logo width in logo mode, font size in text mode).
         const d = twoFingerDist(ev);
         if (d > 0) {
-          setFontSize(Math.max(8, Math.min(144, Math.round((stampPinchRef.current.fs0 * d) / stampPinchRef.current.d0))));
+          const scaled = Math.round((stampPinchRef.current.s0 * d) / stampPinchRef.current.d0);
+          if (wmMode === 'image') setLogoWidth(Math.max(24, Math.min(432, scaled)));
+          else setFontSize(Math.max(8, Math.min(144, scaled)));
           clearResult();
         }
         return;
@@ -648,7 +848,7 @@ export default function PdfWatermarkClient() {
     document.addEventListener('touchmove', onMove, { passive: false });
     document.addEventListener('touchend', onUp);
     document.addEventListener('touchcancel', onUp);
-  }, [mosaic, wmText, previewBoxToView, clearResult]);
+  }, [mosaic, wmMode, wmText, logo, previewBoxToView, clearResult]);
 
   // Wheel zoom on the selection frame — zooms ONLY when the cursor hovers
   // the frame itself (checked via [data-stamp-frame]); elsewhere the page
@@ -658,10 +858,10 @@ export default function PdfWatermarkClient() {
   // through a ref because the box outlives re-renders.
   const stampWheelHandlerRef = useRef<(e: WheelEvent) => void>(() => {});
   stampWheelHandlerRef.current = (e: WheelEvent) => {
-    if (mosaic || !wmText.trim()) return;
+    if (mosaic || (wmMode === 'text' ? !wmText.trim() : !logo)) return;
     if (!(e.target instanceof Element) || !e.target.closest('[data-stamp-frame]')) return;
     e.preventDefault();
-    zoomStampFontSize(e.deltaY < 0 ? 2 : -2);
+    zoomStampSize(e.deltaY < 0 ? 2 : -2);
   };
   const onRotationChange = useCallback((v: number) => { setRotation(v); clearResult(); }, [clearResult]);
   const onMosaicChange = useCallback((v: boolean) => { setMosaic(v); clearResult(); }, [clearResult]);
@@ -1065,6 +1265,194 @@ export default function PdfWatermarkClient() {
     }
   }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation, mosaic, customPos, fontDef, bold, italic, underline, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, letterSpacing]);
 
+  // ─── Add LOGO watermark using pdf-lib drawImage (Logo mode) ───
+  // Mirrors the text engine's proven placement math — same zone switch, same
+  // centered overlap-free Mosaic tile grid with the 200-tile valve, same
+  // custom-anchor clamping, same /Rotate page-rotation compensation — but
+  // paints with page.drawImage instead of drawText. The uploaded image is
+  // embedded with embedPng / embedJpg (canvas re-encode fallback for rare
+  // encodings), 100% browser-based. The anchor (vx, vy) is the unrotated
+  // logo's bottom-left corner in VIEW space — the exact point pdf-lib
+  // rotates around, and the exact point the preview pins the <img> to.
+  const handleAddLogoWatermark = useCallback(async () => {
+    if (!pdfFile || !numPages) return;
+    if (!logo) {
+      setError('Upload a logo image first.');
+      return;
+    }
+    setError(null);
+    setIsProcessing(true);
+    setProgress(0);
+    setProgressLabel('Loading PDF...');
+    if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+    setResultBlobUrl(null);
+    setResultSize(0);
+    try {
+      const { PDFDocument, degrees } = await import('pdf-lib');
+      setProgressLabel('Reading file...');
+      setProgress(20);
+      const bytes = await pdfFile.arrayBuffer();
+      const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+
+      setProgressLabel('Embedding logo...');
+      setProgress(40);
+      const imgObj = await embedLogoImage(pdfDoc, logo);
+      const dims = logoStampDims(logo, logoWidth);
+      const stampW = dims.w;
+      const stampH = dims.h;
+      const stampMargin = Math.max(8, stampH * 0.3);
+      const op = Math.max(0, Math.min(1, opacity / 100));
+      const rad = (rotation * Math.PI) / 180;
+      const cos = Math.abs(Math.cos(rad));
+      const sin = Math.abs(Math.sin(rad));
+      const rotW = stampW * cos + stampH * sin;
+      const rotH = stampW * sin + stampH * cos;
+
+      // ─── Page-rotation compensation — identical to the text engine ───
+      const norm360 = (a: number) => ((Math.round(a || 0) % 360) + 360) % 360;
+      const viewToPage = (vx: number, vy: number, rt: number, W: number, H: number) => {
+        switch (rt) {
+          case 90: return { x: W - vy, y: vx };
+          case 180: return { x: W - vx, y: H - vy };
+          case 270: return { x: vy, y: H - vx };
+          default: return { x: vx, y: vy };
+        }
+      };
+
+      setProgressLabel('Drawing logo...');
+      setProgress(50);
+      const pages = pdfDoc.getPages();
+      for (let i = 0; i < pages.length; i++) {
+        const page = pages[i];
+        const { width: W, height: H } = page.getSize();
+        const rot = norm360(page.getRotation()?.angle ?? 0);
+        const viewW = rot === 90 || rot === 270 ? H : W;
+        const viewH = rot === 90 || rot === 270 ? W : H;
+
+        const drawLogoAt = (vx: number, vy: number) => {
+          const anchorP = viewToPage(vx, vy, rot, W, H);
+          page.drawImage(imgObj, {
+            x: anchorP.x,
+            y: anchorP.y,
+            width: stampW,
+            height: stampH,
+            rotate: degrees(rotation + rot),
+            opacity: op,
+          });
+        };
+
+        if (mosaic) {
+          // Same centered, overlap-free tile grid as the text engine.
+          const gapX = Math.max(stampH * 0.6, rotW * 0.55);
+          const gapY = Math.max(stampH * 0.8, rotH * 0.55);
+          let stepX = Math.max(rotW + gapX, 12);
+          let stepY = Math.max(rotH + gapY, 12);
+          const tileCount = (span: number, step: number, tile: number) => Math.max(1, Math.floor((span - tile) / step) + 1);
+          let nX = tileCount(viewW, stepX, rotW);
+          let nY = tileCount(viewH, stepY, rotH);
+          const MAX_TILES = 200;
+          if (nX * nY > MAX_TILES) {
+            const k = Math.sqrt((nX * nY) / MAX_TILES);
+            stepX *= k;
+            stepY *= k;
+            nX = tileCount(viewW, stepX, rotW);
+            nY = tileCount(viewH, stepY, rotH);
+          }
+          const gridW = (nX - 1) * stepX + rotW;
+          const gridH = (nY - 1) * stepY + rotH;
+          const startX = (viewW - gridW) / 2;
+          const startY = (viewH - gridH) / 2;
+          for (let ix = 0; ix < nX; ix++) {
+            for (let iy = 0; iy < nY; iy++) {
+              drawLogoAt(startX + ix * stepX, startY + iy * stepY);
+            }
+          }
+        } else {
+          // Single stamp — rotated bounding box centered in the chosen zone
+          // (VIEW space), identical formula to the text engine with the
+          // logo's stamp size swapped in.
+          let vx: number;
+          let vy: number;
+          if (customPos) {
+            vx = Math.max(0, Math.min(viewW, customPos.x));
+            vy = Math.max(0, Math.min(viewH, customPos.y));
+          } else {
+            switch (position) {
+              case 'top-left':
+                vx = stampMargin;
+                vy = viewH - stampMargin - stampH;
+                break;
+              case 'top-center':
+                vx = (viewW - rotW) / 2;
+                vy = viewH - stampMargin - stampH;
+                break;
+              case 'top-right':
+                vx = viewW - stampMargin - rotW;
+                vy = viewH - stampMargin - stampH;
+                break;
+              case 'right-center':
+                vx = viewW - stampMargin - rotW;
+                vy = (viewH - rotH) / 2;
+                break;
+              case 'bottom-right':
+                vx = viewW - stampMargin - rotW;
+                vy = stampMargin;
+                break;
+              case 'bottom-center':
+                vx = (viewW - rotW) / 2;
+                vy = stampMargin;
+                break;
+              case 'bottom-left':
+                vx = stampMargin;
+                vy = stampMargin;
+                break;
+              case 'left-center':
+                vx = stampMargin;
+                vy = (viewH - rotH) / 2;
+                break;
+              case 'center':
+              default:
+                vx = (viewW - rotW) / 2;
+                vy = (viewH - rotH) / 2;
+                break;
+            }
+          }
+          drawLogoAt(vx, vy);
+        }
+        if (i % 5 === 0 && i > 0) {
+          setProgress(50 + Math.round((i / pages.length) * 30));
+        }
+      }
+      setProgressLabel('Saving PDF...');
+      setProgress(85);
+      const outBytes = await pdfDoc.save();
+      // `as unknown as BlobPart` — pdf-lib's Uint8Array view type vs the DOM
+      // lib's BlobPart generic mismatch (same quirk as the text engine).
+      const blob = new Blob([outBytes as unknown as BlobPart], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      setResultBlobUrl(url);
+      resultBlobUrlRef.current = url;
+      setResultSize(blob.size);
+      setProgress(100);
+      setProgressLabel('Done!');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Something went wrong while adding the logo watermark. Please try again.';
+      if (/encrypted|password/i.test(message)) {
+        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+      } else {
+        setError(`Could not add the logo watermark to that PDF: ${message}`);
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [pdfFile, numPages, logo, logoWidth, opacity, position, rotation, mosaic, customPos]);
+
+  // Apply dispatches to the right engine for the active watermark type.
+  const handleApplyWatermark = useCallback(() => {
+    if (wmMode === 'image') void handleAddLogoWatermark();
+    else void handleAddWatermark();
+  }, [wmMode, handleAddLogoWatermark, handleAddWatermark]);
+
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
     if (!resultBlobUrl || !pdfFile) return;
@@ -1100,7 +1488,7 @@ export default function PdfWatermarkClient() {
           <PdfToolHero
             icon={<Stamp className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="PDF Watermark"
-            tagline="Add a text watermark to every page of a PDF. Pick from 17 fonts, set size, color, opacity, position (or drag it anywhere in the preview), Mosaic tiling, and rotation. 100% browser-based — your PDF never leaves your device."
+            tagline="Add a text or logo watermark to every page of a PDF. Type text (17 fonts, styles) or upload a PNG/JPG logo, then set size, opacity, position (or drag it anywhere in the preview), Mosaic tiling, and rotation. 100% browser-based — your files never leave your device."
           />
         )}
 
@@ -1143,7 +1531,7 @@ export default function PdfWatermarkClient() {
                         <div className="flex-1 min-w-0">
                           <div className="text-xs sm:text-sm font-bold text-foreground">Your watermarked PDF is ready!</div>
                           <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                            {numPages} page{numPages === 1 ? '' : 's'} stamped · &quot;{wmText.slice(0, 30)}{wmText.length > 30 ? '…' : ''}&quot; · {formatBytes(resultSize)}
+                            {numPages} page{numPages === 1 ? '' : 's'} stamped · {wmMode === 'image' && logo ? <>logo &quot;{logo.name.slice(0, 30)}{logo.name.length > 30 ? '…' : ''}&quot;</> : <>&quot;{wmText.slice(0, 30)}{wmText.length > 30 ? '…' : ''}&quot;</>} · {formatBytes(resultSize)}
                           </div>
                         </div>
                         <Button
@@ -1300,7 +1688,77 @@ export default function PdfWatermarkClient() {
                                 frame is the drag handle: grab it to move,
                                 scroll or pinch it to resize. Mosaic tiles stay
                                 non-interactive. */}
-                            {previewDims && previewScale > 0 && textWpx !== null && wmText.trim() && (() => {
+                            {previewDims && previewScale > 0 && wmMode === 'image' && logo && (() => {
+                              const anchors = computeImageStampAnchors();
+                              // Straight selection frame around the ROTATED logo —
+                              // exact rotated-AABB of the image rect (pivot = the
+                              // bottom-left anchor, the page.drawImage convention)
+                              // plus a small padding. The frame never rotates, so
+                              // it stays a straight, draggable box at any angle;
+                              // only the logo itself rotates inside it.
+                              const frameForImage = (a: { x: number; y: number }) => {
+                                const phi = (-rotation * Math.PI) / 180;
+                                const cosP = Math.cos(phi);
+                                const sinP = Math.sin(phi);
+                                const corners: Array<[number, number]> = [[0, -logoHpx], [logoWpx, -logoHpx], [0, 0], [logoWpx, 0]];
+                                let minX = Infinity;
+                                let maxX = -Infinity;
+                                let minY = Infinity;
+                                let maxY = -Infinity;
+                                for (const [cx0, cy0] of corners) {
+                                  const rx = cx0 * cosP - cy0 * sinP;
+                                  const ry = cx0 * sinP + cy0 * cosP;
+                                  if (rx < minX) minX = rx;
+                                  if (rx > maxX) maxX = rx;
+                                  if (ry < minY) minY = ry;
+                                  if (ry > maxY) maxY = ry;
+                                }
+                                const pad = 4;
+                                return { left: a.x + minX - pad, top: a.y + minY - pad, width: maxX - minX + pad * 2, height: maxY - minY + pad * 2 };
+                              };
+                              return (
+                                <div
+                                  className={`absolute inset-0 ${mosaic ? 'pointer-events-none' : ''}`}
+                                  {...(mosaic ? { role: 'img', 'aria-label': 'Watermark live preview' } : {})}
+                                >
+                                  {anchors.map((a, i) => (
+                                    <img key={i} src={logo.dataUrl} alt="" draggable={false} style={imgStampStyle(a.x, a.y)} />
+                                  ))}
+                                  {!mosaic && anchors[0] && (() => {
+                                    const f = frameForImage(anchors[0]);
+                                    return (
+                                      <div
+                                        data-stamp-frame
+                                        onMouseDown={handleStampDragStart}
+                                        onTouchStart={handleStampDragStart}
+                                        onClick={(e) => e.stopPropagation()}
+                                        role="slider"
+                                        aria-label="Drag to move the watermark on the page — scroll or pinch to resize"
+                                        aria-valuemin={0}
+                                        aria-valuemax={Math.round(viewWpt)}
+                                        aria-valuenow={Math.round(customPos ? customPos.x : anchors[0].x / (previewScale || 1))}
+                                        style={{
+                                          position: 'absolute',
+                                          left: `${f.left}px`,
+                                          top: `${f.top}px`,
+                                          width: `${f.width}px`,
+                                          height: `${f.height}px`,
+                                          border: isDraggingStamp ? '1.5px solid rgba(220,38,38,0.85)' : '1px dashed rgba(220,38,38,0.55)',
+                                          boxShadow: isDraggingStamp ? '0 0 0 3px rgba(220,38,38,0.18)' : 'none',
+                                          borderRadius: '2px',
+                                          cursor: isDraggingStamp ? 'grabbing' : 'grab',
+                                          pointerEvents: 'auto',
+                                          userSelect: 'none',
+                                          touchAction: 'none',
+                                          zIndex: 6,
+                                        }}
+                                      />
+                                    );
+                                  })()}
+                                </div>
+                              );
+                            })()}
+                            {previewDims && previewScale > 0 && wmMode === 'text' && textWpx !== null && wmText.trim() && (() => {
                               const anchors = computeStampAnchors();
                               // Straight selection frame around the ROTATED text
                               // — rotated-AABB math around the baseline-left
@@ -1372,6 +1830,36 @@ export default function PdfWatermarkClient() {
                     }
                     rightPane={
                       <div className="w-full">
+                        {/* ─── WATERMARK TYPE: Text or Logo image ───
+                            Both modes share opacity, position (grid + drag),
+                            rotation, and Mosaic tiling; the sections below
+                            switch to match the active type. */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Watermark type</span>
+                          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Watermark type">
+                            <button
+                              type="button"
+                              onClick={() => onWmModeChange('text')}
+                              aria-pressed={wmMode === 'text'}
+                              className={`inline-flex h-11 items-center justify-center gap-2 border text-sm font-bold transition-all cursor-pointer ${wmMode === 'text' ? 'border-primary bg-primary/5 ring-1 ring-primary/40 text-foreground' : 'border-border/60 text-muted-foreground hover:bg-muted/40'}`}
+                            >
+                              <Type className="h-4 w-4" /> Text
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onWmModeChange('image')}
+                              aria-pressed={wmMode === 'image'}
+                              className={`inline-flex h-11 items-center justify-center gap-2 border text-sm font-bold transition-all cursor-pointer ${wmMode === 'image' ? 'border-primary bg-primary/5 ring-1 ring-primary/40 text-foreground' : 'border-border/60 text-muted-foreground hover:bg-muted/40'}`}
+                            >
+                              <ImageIcon className="h-4 w-4" /> Logo (image)
+                            </button>
+                          </div>
+                          <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
+                            {wmMode === 'text' ? 'Stamp typed text — DRAFT, CONFIDENTIAL, your brand, a date.' : 'Stamp an uploaded logo or signature image on every page — PNG keeps transparency.'}
+                          </p>
+                        </div>
+
+                        {wmMode === 'text' && (<>
                         {/* Text — bordered section */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
                           <label htmlFor="wm-text" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Watermark text</label>
@@ -1705,6 +2193,100 @@ export default function PdfWatermarkClient() {
                             <span className="text-[10px] text-muted-foreground">Custom hex</span>
                           </div>
                         </div>
+                        </>) }
+
+                        {/* ─── LOGO IMAGE (image mode): upload + size ───
+                            100% client-side: the image is read with FileReader,
+                            PNG/JPEG are embedded natively by pdf-lib (PNG keeps
+                            transparency), everything else is re-encoded on a
+                            canvas. Shares position/opacity/rotation/mosaic with
+                            the text stamp. */}
+                        {wmMode === 'image' && (
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <ImageIcon className="h-3 w-3 text-primary" />
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Logo image</span>
+                          </div>
+                          <input
+                            ref={logoInputRef}
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml"
+                            className="hidden"
+                            onChange={handleLogoInput}
+                            aria-label="Upload logo image"
+                          />
+                          {!logo ? (
+                            <button
+                              type="button"
+                              onClick={() => logoInputRef.current?.click()}
+                              onDrop={handleLogoDrop}
+                              onDragOver={handleLogoDragOver}
+                              onDragLeave={handleLogoDragLeave}
+                              disabled={logoBusy}
+                              className={`flex w-full flex-col items-center justify-center gap-1 border border-dashed px-3 py-6 text-center transition-colors ${logoDragOver ? 'border-primary bg-primary/5' : 'border-border/70 hover:border-primary/40 hover:bg-muted/40'} ${logoBusy ? 'opacity-60' : ''}`}
+                              aria-label="Upload a logo image: click or drag and drop"
+                            >
+                              {logoBusy ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <ImagePlus className="h-5 w-5 text-muted-foreground" />}
+                              <span className="text-xs font-bold text-foreground">{logoBusy ? 'Reading image…' : 'Upload logo'}</span>
+                              <span className="text-[10px] text-muted-foreground">Click or drag &amp; drop — PNG, JPG, WebP, GIF, BMP, SVG</span>
+                            </button>
+                          ) : (
+                            <div className="flex items-center gap-3 border border-border/60 p-2">
+                              <span
+                                className="inline-flex h-14 w-14 shrink-0 items-center justify-center border border-border/40 p-1"
+                                style={{
+                                  backgroundImage: 'linear-gradient(45deg, #e2e2e2 25%, transparent 25%), linear-gradient(-45deg, #e2e2e2 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e2e2e2 75%), linear-gradient(-45deg, transparent 75%, #e2e2e2 75%)',
+                                  backgroundSize: '8px 8px',
+                                  backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0',
+                                }}
+                              >
+                                {/* Checkerboard shows through transparent logos */}
+                                <img src={logo.dataUrl} alt="Selected logo preview" className="max-h-full max-w-full object-contain" draggable={false} />
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate text-xs font-bold text-foreground">{logo.name}</div>
+                                <div className="text-[10px] text-muted-foreground">
+                                  {logo.w}×{logo.h} px · {formatBytes(logo.bytes.length)} · {logo.type === 'png' ? 'PNG — transparency kept' : 'JPG'}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={removeLogo}
+                                aria-label="Remove logo image"
+                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-border/60 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </div>
+                          )}
+                          {logoError && (
+                            <p className="mt-1.5 text-[10px] text-red-600 dark:text-red-400">{logoError}</p>
+                          )}
+                          <div className="mt-3 flex items-center justify-between mb-2">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Logo size</span>
+                            <span className="text-xs font-bold text-primary tabular-nums">{logoWidth} pt</span>
+                          </div>
+                          <input
+                            id="wm-logo-size"
+                            type="range"
+                            min={24}
+                            max={432}
+                            step={1}
+                            value={logoWidth}
+                            onChange={(e) => onLogoWidthChange(parseInt(e.target.value, 10))}
+                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
+                            aria-label="Logo width in points"
+                          />
+                          <div className="flex justify-between text-[9px] text-muted-foreground mt-1 tabular-nums">
+                            <span>24 pt</span>
+                            <span>200 pt</span>
+                            <span>432 pt</span>
+                          </div>
+                          <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
+                            The logo is embedded straight into the PDF in your browser — position, opacity, rotation, and Mosaic tiling work exactly like the text stamp.
+                          </p>
+                        </div>
+                        )}
 
                         {/* Opacity — raw slider bordered section */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
@@ -1850,11 +2432,13 @@ export default function PdfWatermarkClient() {
                       </div>
                     }
                     actionLabel="Add Watermark"
-                    onAction={handleAddWatermark}
+                    onAction={handleApplyWatermark}
                     isProcessing={isProcessing}
-                    actionDisabled={!numPages || !wmText.trim()}
+                    actionDisabled={!numPages || (wmMode === 'text' ? !wmText.trim() : !logo)}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'The live preview on the left reflects your text, font, style, background, border, spacing, color, opacity, position, and rotation — drag the watermark there to place it anywhere (or use Mosaic tiling). Opacity is approximate — most modern viewers honor it, but a few older viewers may render at full color.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : (wmMode === 'image'
+                      ? 'The live preview on the left reflects your logo, size, opacity, position, and rotation — drag the logo there to place it anywhere (or use Mosaic tiling). The image is embedded into the PDF right in your browser — nothing is uploaded.'
+                      : 'The live preview on the left reflects your text, font, style, background, border, spacing, color, opacity, position, and rotation — drag the watermark there to place it anywhere (or use Mosaic tiling). Opacity is approximate — most modern viewers honor it, but a few older viewers may render at full color.')}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
@@ -1913,7 +2497,7 @@ export default function PdfWatermarkClient() {
                 The Best Free PDF Watermark
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Text, fonts, color, opacity, position, rotation — full control. No signup, no watermark from us, no limits. 100% browser-based.
+                Text or logo image, fonts, color, opacity, position, rotation — full control. No signup, no watermark from us, no limits. 100% browser-based.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -2005,7 +2589,7 @@ export default function PdfWatermarkClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: COMPLETE A-TO-Z GUIDE
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to adding text watermarks to PDF pages">
+        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to adding text and logo watermarks to PDF pages">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
               <div className="text-center mb-5 sm:mb-8">
@@ -2024,7 +2608,7 @@ export default function PdfWatermarkClient() {
 
                 <h3>What Is a PDF Watermark?</h3>
                 <p>
-                  A <strong>PDF watermark</strong> is a tool that adds a text label across every page of a PDF. Instead of opening the PDF in an editor, drawing the text by hand on each page, and re-exporting, you drop the file onto the tool, type your text, pick a position, opacity, rotation, and font size, click one button, and get back a new PDF with the watermark stamped on every page.
+                  A <strong>PDF watermark</strong> is a tool that adds a text label — or your logo image — across every page of a PDF. Instead of opening the PDF in an editor, drawing the text by hand on each page, and re-exporting, you drop the file onto the tool, type your text (or upload a logo), pick a position, opacity, rotation, and size, click one button, and get back a new PDF with the watermark stamped on every page.
                 </p>
                 <p>
                   Think of it as a rubber stamp for digital documents. You tell the tool what to print (DRAFT, CONFIDENTIAL, your name, a date, a brand) and how it should look (which of the 17 fonts, where on the page, how solid, what angle, how big). Standard PDF fonts (Helvetica, Times, Courier) are built into every viewer; premium fonts are embedded into the file, so the watermark opens the same way in any reader. Nothing is uploaded. Nothing is sent to a server. Everything happens inside your browser.
@@ -2071,7 +2655,7 @@ export default function PdfWatermarkClient() {
                     <strong>Add your PDF.</strong> Click the drop zone and pick a file, drag a PDF onto the zone, or paste from clipboard with Ctrl/Cmd + V. The file name, page count, and size appear in the panel below.
                   </li>
                   <li>
-                    <strong>Type your watermark text.</strong> Type the words you want stamped on every page. Common choices are DRAFT, CONFIDENTIAL, INTERNAL ONLY, your name, a date, or a brand. Keep it short — long text can run past the page edges.
+                    <strong>Type your watermark text — or upload a logo.</strong> In Text mode, type the words you want stamped on every page (DRAFT, CONFIDENTIAL, INTERNAL ONLY, your name, a date, a brand). In Logo mode, upload a PNG, JPG, WebP, GIF, BMP, or SVG image — PNG keeps its transparent background. Keep logos reasonably small; the size slider scales them in points.
                   </li>
                   <li>
                     <strong>Pick a position.</strong> Tap a cell in the 3×3 grid, or simply drag the watermark in the live preview to place it anywhere on the page (clicking the page jumps it there). Turn on Mosaic to repeat the stamp across the whole page. Center is the classic draft stamp look. Top-right or Bottom-right are good for small brand marks. Top-center and Bottom-center work for headers and footers.
