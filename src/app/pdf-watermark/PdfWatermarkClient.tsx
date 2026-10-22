@@ -96,7 +96,7 @@ const FAQ_ITEMS = [
   { q: 'Can I make the watermark transparent?', a: 'Yes. The opacity slider runs from 10% to 100%. Lower opacity makes a faint, see-through watermark over the text. Higher opacity makes a solid, bold watermark on top.' },
   { q: 'Can I rotate the watermark?', a: 'Yes. Drag the rotation slider anywhere from -180° to +180° in 5° steps, or tap a preset: 0° (straight), 45° and -45° (diagonals), 90° and -90° (sideways), 135°, and 180° (upside down). A diagonal watermark across the center is the classic draft stamp look.' },
   { q: 'What font does the watermark use?', a: 'You pick the font. There are 17 choices: three standard PDF fonts (Helvetica, Times, Courier — each with bold and italic variants, built into every PDF viewer so they add almost nothing to the file size) plus 14 premium fonts (sans, serif, signature scripts like Dancing Script and Great Vibes, and display faces like Bebas Neue and Anton). Premium fonts are embedded into the watermarked PDF, so they display correctly on any device even without the font installed.' },
-  { q: 'Can I get a styled watermark without fiddling with settings?', a: 'Yes — 15 curated style presets are built in: Classic Diagonal, Ghost Oversize, Rubber Stamp, Luxe Serif, Signature Ink, Minimal Header, Corner Brand, Vertical Edge, Tiled Security, Neon Pop, Blueprint Tag, Vintage Sepia, Legal Underline, Soft Pastel, and Solid Banner. Type your own text, tap a preset, and it sets the font, size, color, opacity, rotation, position (or Mosaic tiling), letter spacing, and background/border in one tap. Every value stays editable — tweak anything afterwards to make the look yours.' },
+  { q: 'Can I get a styled watermark without fiddling with settings?', a: 'Yes — 15 curated style presets are built in: Classic Diagonal, Confidential Stamp, Ghost Slate, Spine Label, Signature Gold, Editorial Serif, Monogram Tag, Wedding Blush, Studio Mark, Mosaic Slate, Legal Footer, Top Secret Banner, Rosé Pop, First Edition, and Approved Tag. Type your own text, tap a preset, and it sets the font, size, color, rotation, position (or Mosaic tiling), letter spacing, and background/border in one tap — always at full 100% opacity, with subtlety coming from refined colors. Every value stays editable — tweak anything afterwards to make the look yours.' },
   { q: 'Can I add an image or logo watermark instead of text?', a: 'Yes. Switch the Watermark type toggle to “Logo (image)” and upload your image — PNG (keeps transparent backgrounds), JPG, WebP, GIF, BMP, or SVG. Set the logo size, opacity, position (or drag it in the live preview), rotation, and Mosaic tiling exactly like a text watermark. The image is embedded into the PDF right in your browser — it is never uploaded to a server.' },
 ];
 
@@ -143,6 +143,9 @@ const PRESET_COLORS = [
 // ─── 15 curated text watermark style presets ───
 // One-tap looks for the user's OWN typed text (the text is never replaced —
 // only style controls change; an empty box gets the preset's sample text).
+// EVERY preset applies at full 100% opacity (user request) — subtlety comes
+// from refined colors (soft slates, golds, blush) instead of transparency,
+// which is how premium watermark packs keep their looks crisp in any viewer.
 // Every value maps 1:1 onto an existing control and respects the slider
 // bounds (opacity 10–100 step 5, rotation −180..180 step 5, size 8–144,
 // spacing −3..15, padding 0–40, border width 0.5–10). Applying sets the
@@ -178,107 +181,107 @@ const TEXT_PRESETS: TextPreset[] = [
   {
     id: 'classic-diagonal',
     name: 'Classic Diagonal',
-    blurb: 'The timeless draft look — big red diagonal across the center.',
+    blurb: 'The pro standard — tracked red diagonal across the center.',
     sampleText: 'DRAFT',
-    config: { fontId: 'helvetica', bold: true, italic: false, underline: false, fontSize: 72, color: '#FF0000', opacity: 35, position: 'center', mosaic: false, rotation: 45, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+    config: { fontId: 'helvetica', bold: true, italic: false, underline: false, fontSize: 64, color: '#DC2626', opacity: 100, position: 'center', mosaic: false, rotation: 45, letterSpacing: 6, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
   },
   {
-    id: 'ghost-oversize',
-    name: 'Ghost Oversize',
-    blurb: 'Huge, see-through statement mark that never hides the page.',
-    sampleText: 'DRAFT',
-    config: { fontId: 'anton', bold: false, italic: false, underline: false, fontSize: 110, color: '#111827', opacity: 15, position: 'center', mosaic: false, rotation: 0, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
-  },
-  {
-    id: 'rubber-stamp',
-    name: 'Rubber Stamp',
-    blurb: 'Bordered red stamp — typewriter type, tracking, slight tilt.',
+    id: 'confidential-stamp',
+    name: 'Confidential Stamp',
+    blurb: 'Boxed typewriter stamp with a slight tilt — office classic.',
     sampleText: 'CONFIDENTIAL',
-    config: { fontId: 'courier', bold: true, italic: false, underline: false, fontSize: 46, color: '#DC2626', opacity: 85, position: 'center', mosaic: false, rotation: -10, letterSpacing: 2, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: true, borderColor: '#DC2626', borderWidth: 2 },
+    config: { fontId: 'courier', bold: true, italic: false, underline: false, fontSize: 42, color: '#DC2626', opacity: 100, position: 'center', mosaic: false, rotation: -10, letterSpacing: 2, bgEnabled: true, bgColor: '#FFFFFF', bgPadding: 10, borderEnabled: true, borderColor: '#DC2626', borderWidth: 2 },
   },
   {
-    id: 'luxe-serif',
-    name: 'Luxe Serif',
-    blurb: 'Elegant bronze serif for premium brands and catalogs.',
-    sampleText: 'Your Brand',
-    config: { fontId: 'playfair', bold: false, italic: false, underline: false, fontSize: 46, color: '#B45309', opacity: 55, position: 'bottom-center', mosaic: false, rotation: 0, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+    id: 'ghost-slate',
+    name: 'Ghost Slate',
+    blurb: 'Oversized soft-slate ghost — the premium document look.',
+    sampleText: 'DRAFT',
+    config: { fontId: 'anton', bold: false, italic: false, underline: false, fontSize: 110, color: '#E5E7EB', opacity: 100, position: 'center', mosaic: false, rotation: 0, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
   },
   {
-    id: 'signature-ink',
-    name: 'Signature Ink',
-    blurb: 'Handwritten signature script in royal purple.',
-    sampleText: 'Alex Morgan',
-    config: { fontId: 'greatvibes', bold: false, italic: false, underline: false, fontSize: 64, color: '#7C3AED', opacity: 45, position: 'center', mosaic: false, rotation: -15, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
-  },
-  {
-    id: 'minimal-header',
-    name: 'Minimal Header',
-    blurb: 'Quiet tracked-out label pinned to the top of every page.',
-    sampleText: 'INTERNAL COPY',
-    config: { fontId: 'inter', bold: false, italic: false, underline: false, fontSize: 16, color: '#6B7280', opacity: 100, position: 'top-center', mosaic: false, rotation: 0, letterSpacing: 5, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
-  },
-  {
-    id: 'corner-brand',
-    name: 'Corner Brand',
-    blurb: 'Clean small brand mark in the bottom-right corner.',
-    sampleText: 'Your Brand',
-    config: { fontId: 'montserrat', bold: false, italic: false, underline: false, fontSize: 18, color: '#111827', opacity: 80, position: 'bottom-right', mosaic: false, rotation: 0, letterSpacing: 1, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
-  },
-  {
-    id: 'vertical-edge',
-    name: 'Vertical Edge',
-    blurb: 'Sideways spine text running down the right edge.',
+    id: 'spine-label',
+    name: 'Spine Label',
+    blurb: 'Sideways soft label down the edge, like a book spine.',
     sampleText: 'SAMPLE',
-    config: { fontId: 'oswald', bold: false, italic: false, underline: false, fontSize: 64, color: '#6B7280', opacity: 40, position: 'right-center', mosaic: false, rotation: 90, letterSpacing: 8, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+    config: { fontId: 'oswald', bold: false, italic: false, underline: false, fontSize: 56, color: '#D1D5DB', opacity: 100, position: 'right-center', mosaic: false, rotation: 90, letterSpacing: 10, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
   },
   {
-    id: 'tiled-security',
-    name: 'Tiled Security',
-    blurb: 'Banknote-style all-over tiling for secure copies.',
-    sampleText: 'SECURE COPY',
-    config: { fontId: 'courier', bold: false, italic: false, underline: false, fontSize: 16, color: '#6B7280', opacity: 30, position: 'center', mosaic: true, rotation: 0, letterSpacing: 2, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+    id: 'signature-gold',
+    name: 'Signature Gold',
+    blurb: 'Handwritten signature in champagne gold.',
+    sampleText: 'Alex Morgan',
+    config: { fontId: 'greatvibes', bold: false, italic: false, underline: false, fontSize: 56, color: '#B8860B', opacity: 100, position: 'center', mosaic: false, rotation: -10, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
   },
   {
-    id: 'neon-pop',
-    name: 'Neon Pop',
-    blurb: 'Loud pop-pink statement for promos and launches.',
-    sampleText: 'BIG SALE',
-    config: { fontId: 'poppins', bold: true, italic: false, underline: false, fontSize: 52, color: '#EC4899', opacity: 85, position: 'center', mosaic: false, rotation: -30, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+    id: 'editorial-serif',
+    name: 'Editorial Serif',
+    blurb: 'Quiet charcoal serif — magazines would approve.',
+    sampleText: 'Your Brand',
+    config: { fontId: 'playfair', bold: false, italic: false, underline: false, fontSize: 44, color: '#1F2937', opacity: 100, position: 'bottom-center', mosaic: false, rotation: 0, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
   },
   {
-    id: 'blueprint-tag',
-    name: 'Blueprint Tag',
-    blurb: 'Boxed engineering tag with a blue frame, top-left.',
-    sampleText: 'BLUEPRINT',
-    config: { fontId: 'helvetica', bold: true, italic: false, underline: false, fontSize: 22, color: '#2563EB', opacity: 100, position: 'top-left', mosaic: false, rotation: 0, letterSpacing: 3, bgEnabled: true, bgColor: '#FFFFFF', bgPadding: 8, borderEnabled: true, borderColor: '#2563EB', borderWidth: 1.5 },
+    id: 'monogram-tag',
+    name: 'Monogram Tag',
+    blurb: 'Boxed caps label — fashion-house style, top-left.',
+    sampleText: 'YOUR BRAND',
+    config: { fontId: 'bebas', bold: false, italic: false, underline: false, fontSize: 22, color: '#111827', opacity: 100, position: 'top-left', mosaic: false, rotation: 0, letterSpacing: 6, bgEnabled: true, bgColor: '#FFFFFF', bgPadding: 8, borderEnabled: true, borderColor: '#111827', borderWidth: 1.5 },
   },
   {
-    id: 'vintage-sepia',
-    name: 'Vintage Sepia',
-    blurb: 'Aged sepia script for books, menus, and invitations.',
-    sampleText: 'First Edition',
-    config: { fontId: 'satisfy', bold: false, italic: false, underline: false, fontSize: 44, color: '#92400E', opacity: 50, position: 'bottom-left', mosaic: false, rotation: -10, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
-  },
-  {
-    id: 'legal-underline',
-    name: 'Legal Underline',
-    blurb: 'Underlined serif footer for copyright notices.',
-    sampleText: '© 2025 Your Company',
-    config: { fontId: 'times', bold: true, italic: false, underline: true, fontSize: 30, color: '#1F2937', opacity: 85, position: 'bottom-center', mosaic: false, rotation: 0, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
-  },
-  {
-    id: 'soft-pastel',
-    name: 'Soft Pastel',
-    blurb: 'Delicate pastel script for weddings and events.',
+    id: 'wedding-blush',
+    name: 'Wedding Blush',
+    blurb: 'Delicate rose script for invitations and events.',
     sampleText: 'With Love',
-    config: { fontId: 'sacramento', bold: false, italic: false, underline: false, fontSize: 58, color: '#EC4899', opacity: 35, position: 'center', mosaic: false, rotation: 0, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+    config: { fontId: 'sacramento', bold: false, italic: false, underline: false, fontSize: 60, color: '#C76B84', opacity: 100, position: 'center', mosaic: false, rotation: 0, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
   },
   {
-    id: 'solid-banner',
-    name: 'Solid Banner',
-    blurb: 'Solid dark banner with white text — impossible to miss.',
-    sampleText: 'SOLD',
-    config: { fontId: 'anton', bold: false, italic: false, underline: false, fontSize: 26, color: '#FFFFFF', opacity: 100, position: 'top-center', mosaic: false, rotation: 0, letterSpacing: 3, bgEnabled: true, bgColor: '#111827', bgPadding: 6, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+    id: 'studio-mark',
+    name: 'Studio Mark',
+    blurb: 'Small tracked studio mark in the bottom corner.',
+    sampleText: 'Your Brand',
+    config: { fontId: 'montserrat', bold: false, italic: false, underline: false, fontSize: 16, color: '#4B5563', opacity: 100, position: 'bottom-right', mosaic: false, rotation: 0, letterSpacing: 3, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'mosaic-slate',
+    name: 'Mosaic Slate',
+    blurb: 'All-over soft-slate tiling for secure copies.',
+    sampleText: 'SECURE COPY',
+    config: { fontId: 'montserrat', bold: false, italic: false, underline: false, fontSize: 14, color: '#D1D5DB', opacity: 100, position: 'center', mosaic: true, rotation: 0, letterSpacing: 2, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'legal-footer',
+    name: 'Legal Footer',
+    blurb: 'Underlined copyright line on every page.',
+    sampleText: '© 2025 Your Company',
+    config: { fontId: 'times', bold: true, italic: false, underline: true, fontSize: 30, color: '#374151', opacity: 100, position: 'bottom-center', mosaic: false, rotation: 0, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'top-secret-banner',
+    name: 'Top Secret Banner',
+    blurb: 'Black-on-amber banner nobody can miss.',
+    sampleText: 'TOP SECRET',
+    config: { fontId: 'anton', bold: false, italic: false, underline: false, fontSize: 48, color: '#111827', opacity: 100, position: 'top-center', mosaic: false, rotation: 0, letterSpacing: 2, bgEnabled: true, bgColor: '#FCD34D', bgPadding: 6, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'rose-pop',
+    name: 'Rosé Pop',
+    blurb: 'Playful pink statement for promos and drops.',
+    sampleText: 'BIG SALE',
+    config: { fontId: 'poppins', bold: true, italic: false, underline: false, fontSize: 48, color: '#DB2777', opacity: 100, position: 'center', mosaic: false, rotation: -15, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'first-edition',
+    name: 'First Edition',
+    blurb: 'Aged sepia script for books, menus, keepsakes.',
+    sampleText: 'First Edition',
+    config: { fontId: 'satisfy', bold: false, italic: false, underline: false, fontSize: 42, color: '#78350F', opacity: 100, position: 'bottom-left', mosaic: false, rotation: -10, letterSpacing: 0, bgEnabled: false, bgColor: '#FFFFFF', bgPadding: 4, borderEnabled: false, borderColor: '#000000', borderWidth: 1 },
+  },
+  {
+    id: 'approved-tag',
+    name: 'Approved Tag',
+    blurb: 'Green boxed APPROVED in the top corner.',
+    sampleText: 'APPROVED',
+    config: { fontId: 'inter', bold: true, italic: false, underline: false, fontSize: 14, color: '#16A34A', opacity: 100, position: 'top-right', mosaic: false, rotation: 0, letterSpacing: 3, bgEnabled: true, bgColor: '#FFFFFF', bgPadding: 6, borderEnabled: true, borderColor: '#16A34A', borderWidth: 1 },
   },
 ];
 
@@ -2155,7 +2158,7 @@ export default function PdfWatermarkClient() {
                               })}
                             </div>
                           </div>
-                          <p className="mt-2 text-[10px] text-muted-foreground leading-snug">Type your text, tap a look — it sets the font, size, color, opacity, angle, position, and extras in one tap. Keep tweaking any control below; the highlight clears once you customize.</p>
+                          <p className="mt-2 text-[10px] text-muted-foreground leading-snug">Type your text, tap a look — every preset applies at full 100% opacity and sets the font, size, color, angle, position, and extras in one tap. Keep tweaking any control below; the highlight clears once you customize.</p>
                         </div>
 
                         {/* ─── PREMIUM FONT PICKER (same-to-same with Add Text) ───
