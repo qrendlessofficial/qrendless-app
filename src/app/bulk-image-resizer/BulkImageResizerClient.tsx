@@ -572,6 +572,36 @@ export default function BulkImageResizerClient() {
   // ── Whether images have been uploaded — drives the split-view workspace layout ──
   const hasImages = images.length > 0;
 
+  // ── Mobile-only settings drawer — same-to-same pattern as ImageToolShell
+  // (Settings pill → right drawer slides in; ✕ button or backdrop tap closes).
+  // Desktop (md+) is untouched: all drawer CSS is scoped to max-width: 767px.
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const drawerRootRef = useRef<HTMLElement | null>(null);
+  const drawerBackdropRef = useRef<HTMLDivElement | null>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement | null>(null);
+  // Instant drawer response: flip the drawer DOM synchronously in the tap
+  // frame (React's async commit must never delay the first paint).
+  const openSettingsNow = () => {
+    if (drawerRootRef.current) drawerRootRef.current.classList.add('drawer-open');
+    if (drawerBackdropRef.current) drawerBackdropRef.current.style.display = 'block';
+    if (drawerCloseRef.current) drawerCloseRef.current.style.display = 'inline-flex';
+    setSettingsOpen(true);
+  };
+  const closeSettingsNow = () => {
+    if (drawerRootRef.current) drawerRootRef.current.classList.remove('drawer-open');
+    if (drawerBackdropRef.current) drawerBackdropRef.current.style.display = 'none';
+    if (drawerCloseRef.current) drawerCloseRef.current.style.display = 'none';
+    setSettingsOpen(false);
+  };
+  // Auto-close whenever the workspace goes away (Back / clear / new upload)
+  useEffect(() => {
+    if (hasImages) return;
+    if (drawerRootRef.current) drawerRootRef.current.classList.remove('drawer-open');
+    if (drawerBackdropRef.current) drawerBackdropRef.current.style.display = 'none';
+    if (drawerCloseRef.current) drawerCloseRef.current.style.display = 'none';
+    setSettingsOpen(false);
+  }, [hasImages]);
+
   return (
     <ContentPageShell>
       <div className={hasImages ? 'flex h-full flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}>
@@ -678,7 +708,35 @@ export default function BulkImageResizerClient() {
         </section>
         )}
         {hasImages && (
-        <section className="flex-1 min-h-0 flex flex-col md:flex-row bg-background" id="bulk-tool">
+        <section ref={drawerRootRef} className={'img-settings-root flex-1 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="bulk-tool">
+            {/* Scoped style: mobile-only right-side settings drawer — identical
+                pattern to ImageToolShell tools. Desktop (md+) ignores every
+                rule below (all scoped inside the max-width media query). */}
+            <style>{`
+              @media (max-width: 767px) {
+                .img-settings-root .img-settings-pane {
+                  position: fixed !important;
+                  top: 57px !important;
+                  right: 0 !important;
+                  left: auto !important;
+                  bottom: auto !important;
+                  width: min(85vw, 360px) !important;
+                  height: calc(100dvh - 57px) !important;
+                  max-height: calc(100dvh - 57px) !important;
+                  border-top: 0 !important;
+                  border-left: 1px solid rgba(0, 0, 0, 0.12) !important;
+                  z-index: 190 !important;
+                  transform: translateX(105%) !important;
+                  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+                  will-change: transform !important;
+                  box-shadow: -10px 0 34px rgba(0, 0, 0, 0.28) !important;
+                }
+                .img-settings-root.drawer-open .img-settings-pane { transform: translateX(0) !important; }
+                .img-settings-root .img-settings-scroll { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+                .img-drawer-backdrop { animation: imgBackdropIn 0.15s ease both; will-change: opacity; }
+              }
+              @keyframes imgBackdropIn { from { opacity: 0; } to { opacity: 1; } }
+            `}</style>
                   {/* ── LEFT PANE: thumbnail grid on gradient bg ── */}
                   <div
                     className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
@@ -813,7 +871,7 @@ export default function BulkImageResizerClient() {
                   </div>
 
                   {/* ── RIGHT PANE: settings on white bg ── */}
-                  <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
+                  <div className="img-settings-pane md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
                     {/* Sticky header — title + Back */}
                     <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
                       <div className="flex items-center gap-2 min-w-0">
@@ -843,7 +901,7 @@ export default function BulkImageResizerClient() {
                     </div>
 
                     {/* Scrollable settings area */}
-                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
+                    <div className="img-settings-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
                       {/* ── Resize Mode toggle ── */}
                       <div>
                         <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
@@ -1063,6 +1121,36 @@ export default function BulkImageResizerClient() {
                       </p>
                     </div>
                   </div>
+
+            {/* ── Mobile-only settings drawer controls (same-to-same as
+                ImageToolShell — desktop md+ untouched; all fixed, md:hidden) ── */}
+            <div
+              ref={drawerBackdropRef}
+              className="img-drawer-backdrop md:hidden fixed inset-0 top-[57px] z-[180] bg-black/45"
+              style={{ display: settingsOpen ? 'block' : 'none' }}
+              onClick={closeSettingsNow}
+              aria-hidden="true"
+            />
+            <button
+              ref={drawerCloseRef}
+              type="button"
+              onClick={closeSettingsNow}
+              className="md:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 dark:bg-slate-800/95 text-slate-700 dark:text-slate-200 shadow-lg border border-slate-200 dark:border-slate-700"
+              style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
+              aria-label="Close settings panel"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+            <button
+              type="button"
+              onClick={openSettingsNow}
+              aria-expanded={settingsOpen}
+              aria-label="Open settings panel"
+              className="md:hidden fixed bottom-5 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-xl active:scale-95 transition-transform"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
+              Settings
+            </button>
         </section>
         )}
 
