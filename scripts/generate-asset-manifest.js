@@ -9,20 +9,30 @@
  * action buttons failed. This script walks the finished static export and
  * lists EVERY build asset so the Offline Pack can save them all.
  *
+ * WHY PAGES TOO (the /pdf bug): the sitemap only lists a SUBSET of routes —
+ * real pages like /pdf, /qr-scanner, /qr-decoder, /barcode-scanner,
+ * /bulk-barcode, /barcode-labels, /barcode-lookup, /barcode-validator,
+ * /barcode-verifier, /gs1-digital-link, /gs1-prefix-lookup,
+ * /chrome-extension, /wordpress-plugin, /api-docs, /about, /contact ...
+ * were never in it, so the sitemap-driven pack never saved them and
+ * tapping those menu links offline showed "You are offline". The BUILD
+ * OUTPUT is ground truth: static export emits one index.html per page.
+ * This script therefore also emits the complete page list for the pack.
+ *
  * Runs AFTER `next build` (see package.json "build"). Reads out/, writes
  * out/asset-manifest.json. Zero server, zero middleware, zero billable
  * calls — the pack button later fetches these same static files once,
  * gently paced, through the service worker's cache-first handler.
  *
  * Included:
+ *   - every index.html the export emitted (complete route list)
  *   - out/_next/static/**   every JS/CSS chunk + media (incl. lazy chunks)
  *   - out/images/**, out/demo-images/**, out/fonts/**, out/js/**
  *   - root: pdf-worker.min.mjs, manifest.json, favicons, icons
  *
- * Never included: HTML pages (page phase of the pack handles those),
- * version.json / sitemaps / robots.txt (SW passthrough by design),
- * asset-manifest.json itself, type-data.json / type-sitemap-urls.json
- * (build-time only, never fetched by the browser at runtime).
+ * Never included: version.json / sitemaps / robots.txt (SW passthrough by
+ * design), asset-manifest.json itself, type-data.json /
+ * type-sitemap-urls.json (build-time only), /_not-found.
  */
 
 const fs = require('fs');
@@ -94,6 +104,33 @@ for (const f of ROOT_FILES) {
   }
 }
 
+/* ── PAGES: every index.html the build emitted = the complete route list.
+   out/pdf/index.html -> "/pdf/" ; out/index.html -> "/".
+   This is what fixed the "You are offline" page for menu links like
+   PDF Tools: those pages were never in the SEO sitemap. */
+const pages = [];
+function walkPages(dir, prefix) {
+  let entries;
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const e of entries) {
+    const full = path.join(dir, e.name);
+    const urlPath = prefix + '/' + e.name;
+    if (!e.isDirectory()) continue;
+    if (fs.existsSync(path.join(full, 'index.html'))) {
+      if (urlPath === '/_not-found') continue; /* fallback handles 404s */
+      pages.push(urlPath + '/');
+    }
+    walkPages(full, urlPath);
+  }
+}
+walkPages(OUT, '');
+if (fs.existsSync(path.join(OUT, 'index.html'))) pages.push('/');
+pages.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+
 files.sort((a, b) => (a.p < b.p ? -1 : a.p > b.p ? 1 : 0));
 const totalBytes = files.reduce((n, f) => n + f.s, 0);
 
@@ -101,6 +138,7 @@ const manifest = {
   generated: new Date().toISOString(),
   count: files.length,
   bytes: totalBytes,
+  pages: pages,
   files: files.map((f) => f.p),
 };
 
@@ -112,5 +150,6 @@ fs.writeFileSync(
 
 console.log(
   `[asset-manifest] ${files.length} files, ` +
-    `${(totalBytes / 1024 / 1024).toFixed(1)} MB -> out/asset-manifest.json`
+    `${(totalBytes / 1024 / 1024).toFixed(1)} MB, ${pages.length} pages ` +
+    `-> out/asset-manifest.json`
 );

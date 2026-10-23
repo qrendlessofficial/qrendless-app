@@ -108,13 +108,38 @@ export default function OfflinePackButton() {
         await navigator.storage.persist();
       }
 
-      const res = await fetch('/sitemap.xml', { cache: 'no-store' });
-      const xml = await res.text();
-      const doc = new DOMParser().parseFromString(xml, 'application/xml');
-      const locs = Array.from(doc.getElementsByTagName('loc'))
-        .map((n) => (n.textContent || '').trim())
-        .filter((u) => u.indexOf('https://qrendless.pro') === 0)
-        .map((u) => new URL(u).pathname)
+      // ── PAGE LIST: build-output manifest is the PRIMARY source.
+      // The SEO sitemap only lists a subset of routes - real pages like
+      // /pdf, /qr-scanner, /qr-decoder, /barcode-scanner, /bulk-barcode,
+      // /gs1-digital-link, /chrome-extension ... were never in it, so the
+      // old sitemap-driven pack never saved them and their menu links
+      // showed "You are offline" offline. The manifest (generated at
+      // build from the actual static export) lists EVERY page.
+      let locs: string[] = [];
+      let assets: string[] = [];
+      try {
+        const mres = await fetch('/asset-manifest.json', { cache: 'no-store' });
+        if (mres.ok) {
+          const m = await mres.json();
+          if (m && Array.isArray(m.files)) assets = m.files;
+          if (m && Array.isArray(m.pages) && m.pages.length) locs = m.pages;
+        }
+      } catch { /* older deploy - sitemap fallback below still works */ }
+
+      // Fallback (older deploys without the manifest): sitemap walk.
+      if (!locs.length) {
+        try {
+          const res = await fetch('/sitemap.xml', { cache: 'no-store' });
+          const xml = await res.text();
+          const doc = new DOMParser().parseFromString(xml, 'application/xml');
+          locs = Array.from(doc.getElementsByTagName('loc'))
+            .map((n) => (n.textContent || '').trim())
+            .filter((u) => u.indexOf('https://qrendless.pro') === 0)
+            .map((u) => new URL(u).pathname)
+            .map((p) => (p.endsWith('/') ? p : p + '/'));
+        } catch { /* keep whatever we have */ }
+      }
+      locs = locs
         .sort((a, b) => {
           const ta = tier(a), tb = tier(b);
           return ta - tb || a.localeCompare(b);
@@ -130,15 +155,6 @@ export default function OfflinePackButton() {
       } catch { /* estimate unsupported - treated as unknown */ }
       const skipTier6 = quota > 0 && quota < TIER6_MIN_QUOTA;
       const pages = skipTier6 ? locs.filter((p) => tier(p) < 6) : locs;
-
-      let assets: string[] = [];
-      try {
-        const mres = await fetch('/asset-manifest.json', { cache: 'no-store' });
-        if (mres.ok) {
-          const m = await mres.json();
-          if (m && Array.isArray(m.files)) assets = m.files;
-        }
-      } catch { /* older deploy: pages-only pack still works */ }
 
       setTotal(pages.length + assets.length);
       let worked = 0;
