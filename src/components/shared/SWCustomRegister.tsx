@@ -1,11 +1,13 @@
 'use client';
 
 /**
- * SWCustomRegister - portrait orientation lock
+ * SWCustomRegister - portrait orientation lock + SAFE-SW-V3 registration
  *
- * SW registration removed (File 33 v3 PWA zero-worker fix).
- * This component now only manages the Android portrait orientation lock.
- * The file name and export are unchanged so the layout.tsx import stays valid.
+ * File 38 (TRUE OFFLINE PWA SAFE-SW-V3): re-adds production-only service
+ * worker registration for public/sw.js (marker SAFE-SW-V3-OFFLINE).
+ * The Android portrait orientation lock stays and always runs FIRST:
+ * the registration block sits after it, so its early returns can never
+ * skip the lock.
  */
 
 import { useEffect } from 'react';
@@ -39,6 +41,27 @@ export function SWCustomRegister() {
     window.addEventListener('orientationchange', () => {
       setTimeout(lockOrientation, 100);
     });
+
+    // ---- SAFE-SW-V3-OFFLINE registration (production only) ----
+    // R5: never register in dev (NODE_ENV is inlined at build time).
+    // updateViaCache:'none' pairs with the sw.js no-store header so any
+    // future sw.js change is picked up on the very next navigation.
+    if (process.env.NODE_ENV !== 'production') return;
+    if (!('serviceWorker' in navigator)) return;
+
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(function () {});
+    }
+    const registerSW = () => {
+      navigator.serviceWorker
+        .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+        .catch(function () {});
+    };
+    if (document.readyState === 'complete') {
+      registerSW();
+    } else {
+      window.addEventListener('load', registerSW, { once: true });
+    }
   }, []);
 
   return null;

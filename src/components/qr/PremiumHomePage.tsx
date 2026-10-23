@@ -12,6 +12,7 @@ import { getCategorySlugById } from '@/lib/category-seo-config';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import OfflinePackButton from '@/components/shared/OfflinePackButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 
@@ -2897,7 +2898,13 @@ export default function PremiumHomePage() {
                     </div>
                   </div>
                   {isPWA ? (
-                    <PWAInstallCardContent />
+                    <>
+                      <PWAInstallCardContent />
+                      {/* File 38 STEP 3: one-tap whole-toolkit offline pack */}
+                      <div className="mt-2">
+                        <OfflinePackButton />
+                      </div>
+                    </>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground group-hover:text-primary transition-colors min-h-[28px]">
                       {card.cta}

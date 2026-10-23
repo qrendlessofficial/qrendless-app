@@ -86,7 +86,6 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260731.1",
-    "@ducanh2912/next-pwa": "^10.2.9",
     "@playwright/test": "^1.62.1",
     "@tailwindcss/postcss": "^4",
     "@types/dompurify": "^3.2.0",
