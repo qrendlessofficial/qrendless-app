@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 // headers() removed — not available in static export mode.
 // Security headers are set via Cloudflare Pages _headers file instead.
 import { ThemeProvider } from "next-themes";
@@ -7,7 +8,6 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { OfflineBanner, BrowserCompatBanner } from "@/components/shared/OfflineBanner";
 import { PWAInstallBanner } from "@/components/shared/PWAInstallBanner";
-import { SWUpdateNotifier } from "@/components/shared/SWUpdateNotifier";
 import { SWCustomRegister } from "@/components/shared/SWCustomRegister";
 import { CookieConsentProvider } from "@/components/shared/CookieConsentProvider";
 import CookieConsentBanner from "@/components/shared/CookieConsentBanner";
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
   // ─── Description: 154 chars, action-oriented, lists top tools, CTA (ilovepdf pattern) ───
   description:
-    "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.",
+    "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private.",
   // ─── Keywords: Organized by search intent (Bing/Yahoo still use these) ───
   // Group 1: Core tool names (highest search volume)
   // Group 2: Use-case & industry keywords (long-tail)
@@ -181,7 +181,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
     description:
-      "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.",
+      "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private.",
     url: "https://qrendless.pro/",
     siteName: "QREndless — Free Online Tools",
     type: "website",
@@ -199,7 +199,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
     description:
-      "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.",
+      "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private.",
     images: ["/og-image.png"],
     // ─── twitter:site removed — create @QREndless account first, then re-add as: site: "@QREndless" ───
   },
@@ -335,7 +335,7 @@ export default async function RootLayout({
               name: "QREndless",
               alternateName: "Free QR Code Generator & Toolkit",
               url: "https://qrendless.pro",
-              description: "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no watermarks, 100% browser-based. Works offline as PWA.",
+              description: "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no watermarks, 100% browser-based.",
               inLanguage: "en",
               isAccessibleForFree: true,
               potentialAction: {
@@ -546,10 +546,10 @@ export default async function RootLayout({
             <OfflineBanner />
             <BrowserCompatBanner />
             <SWCustomRegister />
-            <SWUpdateNotifier />
             <PWAAnalyticsInit />
             <GoogleAnalytics />
             {children}
+            <Script src="/update-guard.js" strategy="afterInteractive" />
             <CookieConsentBanner />
             <Toaster richColors position="bottom-right" />
             <PWAInstallBanner />

@@ -51,6 +51,14 @@
   Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
   X-Content-Type-Options: nosniff
 
+# --- Update Guard (open-tab freshness net; revalidate on every load) ---
+# Fetched by every page (via layout.tsx next/script). Keep revalidation
+# cheap and always-fresh. File 33 v3.
+/update-guard.js
+  Cache-Control: no-cache, no-store, must-revalidate
+  Content-Type: application/javascript
+  X-Content-Type-Options: nosniff
+
 # ─── Custom SW Helper (NEVER cache — used for cache clearing on update) ────
 # v40n: This file is imported by sw.js via importScripts. It must NEVER be
 # cached at the edge or in the browser — if it's stale, the cache-clearing

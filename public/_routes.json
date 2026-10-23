@@ -5,6 +5,7 @@
     "/_next/*",
     "/sw.js",
     "/custom-sw.js",
+    "/update-guard.js",
     "/version.json",
     "/manifest.json",
     "/type-data.json",

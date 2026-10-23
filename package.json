@@ -5,7 +5,7 @@
   "packageManager": "bun@1.2.15",
   "scripts": {
     "dev": "bash persistence/bootstrap.sh 2>/dev/null || true; ([ -f /tmp/my-project/persist-system/pre-dev.sh ] && bash /tmp/my-project/persist-system/pre-dev.sh) || true; next dev -p 3000 2>&1 | tee dev.log",
-    "build": "node scripts/generate-version.js && node scripts/generate-type-sitemap.js && next build --webpack && node scripts/inject-html-precache.mjs",
+    "build": "node scripts/generate-version.js && node scripts/generate-type-sitemap.js && next build --webpack",
     "build:cf": "bun install && npx @opennextjs/cloudflare build && npx wrangler deploy",
     "start": "next start -p 3000",
     "lint": "eslint .",

@@ -1,7 +1,7 @@
 {
   "name": "QREndless",
   "short_name": "QREndless",
-  "description": "Free 70+ browser-based tools — QR, barcode, calculator, image, PDF. No signup, works offline.",
+  "description": "Free 70+ browser-based tools - QR, barcode, calculator, image, PDF. No signup, installable.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
