@@ -4,12 +4,14 @@
    =================================================================== */
 var VERSION_URL = '/version.json';
 var VCHECK_GAP = 60 * 60 * 1000; /* 1 hour */
-var PAGES_LIMIT = 300;   /* headroom above the 152-page offline pack */
+var PAGES_LIMIT = 2000;  /* every sitemap page fits (1769 measured) +
+                            headroom for new tools/blogs */
 var STATIC_LIMIT = 1200; /* room for ALL build chunks (lazy libs incl.) +
                             the measured 311 page-referenced assets */
 var lastCheck = 0;
 var curStatic = null;
 var curPages = null;
+var trimTick = 0;
 
 var OFFLINE_HTML = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">' +
 '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
@@ -41,6 +43,11 @@ function isStaticAsset(url) {
 
 function trimCache(name, limit) {
   if (!name) return Promise.resolve();
+  /* Throttled: cache.keys() per put was O(n²) across a full 1769-page
+     pack (3M+ key listings on a phone). Every 25th put is plenty -
+     FIFO overshoot stays within 25 entries of the cap. */
+  trimTick++;
+  if (trimTick % 25 !== 0) return Promise.resolve();
   return caches.open(name).then(function (cache) {
     return cache.keys().then(function (keys) {
       if (keys.length <= limit) return null;
