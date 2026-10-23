@@ -186,12 +186,16 @@ export default function OfflinePackButton() {
 
       // ── VERIFIED REPORT: count what is ACTUALLY in Cache Storage.
       // Never trust fetch 200s - the cache is the ground truth.
-      let pagesSaved = 0, assetsSaved = 0;
+      let pagesSaved = 0, flightsSaved = 0, assetsSaved = 0;
       try {
         const keys = await caches.keys();
         for (const k of keys) {
           if (k.indexOf('qre-pages-') === 0) {
-            pagesSaved = (await (await caches.open(k)).keys()).length;
+            const entries = await (await caches.open(k)).keys();
+            for (const e of entries) {
+              if (e.url.endsWith('/index.txt')) flightsSaved += 1;
+              else pagesSaved += 1;
+            }
           } else if (k.indexOf('qre-static-') === 0) {
             assetsSaved = (await (await caches.open(k)).keys()).length;
           }
@@ -209,7 +213,8 @@ export default function OfflinePackButton() {
       setState('done');
       alert(
         'Offline pack verified: ' + pagesSaved + ' pages + ' +
-        assetsSaved + ' tool files saved for offline use.' + usage +
+        flightsSaved + ' page data files + ' + assetsSaved +
+        ' tool files saved for offline use.' + usage +
         (skipTier6
           ? '\n\nQR type pages were skipped (525 MB is too much for this ' +
             'device) - every tool still works offline.'

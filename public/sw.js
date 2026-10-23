@@ -4,8 +4,8 @@
    =================================================================== */
 var VERSION_URL = '/version.json';
 var VCHECK_GAP = 60 * 60 * 1000; /* 1 hour */
-var PAGES_LIMIT = 2000;  /* every sitemap page fits (1769 measured) +
-                            headroom for new tools/blogs */
+var PAGES_LIMIT = 4000;  /* every sitemap page (1769) + its RSC flight
+                            payload (1769) + headroom for new tools/blogs */
 var STATIC_LIMIT = 1200; /* room for ALL build chunks (lazy libs incl.) +
                             the measured 311 page-referenced assets */
 var lastCheck = 0;
@@ -39,6 +39,20 @@ function isStaticAsset(url) {
          p === '/favicon.svg' ||
          p === '/pdf-worker.min.mjs' ||
          p === '/manifest.json';
+}
+
+/* RSC flight payload (trailingSlash:true + output:'export' layout):
+   EVERY client-side navigation fetches /<path>/index.txt with Accept
+   text/x-component - NOT html, NOT a static asset. Without handling,
+   offline taps on any internal link died silently (the "only 3 tools
+   work offline" bug). Cache them in the pages cache, network-first. */
+function isFlightUrl(url) {
+  return url.pathname.endsWith('/index.txt');
+}
+
+function flightPathFor(pathname) {
+  return pathname.endsWith('/') ? pathname + 'index.txt'
+                                : pathname + '/index.txt';
 }
 
 function trimCache(name, limit) {
@@ -100,7 +114,7 @@ function warmPageAssets(htmlText) {
   /* Same-origin assets a page references directly (architecture table:
      the page's own JS/CSS/fonts/images so it is FULLY offline-capable,
      not just the HTML). Lazy-loaded chunks and /pdf-worker.min.mjs are
-     caught by cache-first after the first online use of that tool. */
+     covered by the offline pack's asset-manifest phase. */
   var re = /\/(?:_next\/static\/[^"'\s\\<>]+?|images\/[^"'\s\\<>]+?|demo-images\/[^"'\s\\<>]+?|fonts\/[^"'\s\\<>]+?|js\/[^"'\s\\<>]+?)\.(?:js|css|woff2?|png|jpe?g|webp|svg|ico|ttf)/g;
   var seen = {};
   var found = [];
@@ -134,7 +148,31 @@ function warmPageAssets(htmlText) {
   }).catch(function () {});
 }
 
-function networkFirstPage(req, event) {
+function warmFlight(pageUrl) {
+  /* Fetch and store the page's RSC flight payload (/path/index.txt) so
+     OFFLINE client-side navigation (tapping links inside the site)
+     works, not just cold loads. Runs in waitUntil chained after
+     warmPageAssets - one extra sequential fetch per page, no burst. */
+  try {
+    var fp = flightPathFor(new URL(pageUrl).pathname);
+    var furl = self.location.origin + fp;
+    var name = curPages || 'qre-pages-tmp';
+    caches.open(name).then(function (cache) {
+      return cache.match(fp).then(function (hit) {
+        if (hit) return null;
+        return fetch(furl, { cache: 'no-store' }).then(function (r) {
+          if (r && r.ok) {
+            try { return cache.put(new Request(furl, { method: 'GET' }), r); }
+            catch (e) {}
+          }
+          return null;
+        });
+      });
+    }).catch(function () {});
+  } catch (e) {}
+}
+
+function networkFirstPage(req, event, isFlight) {
   return (async function () {
     syncBuildCaches(false);
     var cached = null;
@@ -168,23 +206,37 @@ function networkFirstPage(req, event) {
            buffered by the clone, so the page render start is not
            delayed.
            Rebuild the request for storage: Cache.put rejects browser
-           navigation requests (mode 'navigate'). Keyed by the same
-           URL, so any later navigation to it matches the copy.
+           navigation requests (mode 'navigate'). Keyed by the CLEAN
+           URL (query stripped) so every later navigation to the page
+           matches the copy regardless of tracking params.
            (Found by the real-browser offline test - without this,
            zero navigations would ever be stored.) */
-        await cache.put(new Request(req.url, { method: 'GET' }), fresh.clone());
+        var path = '/';
+        try { path = new URL(req.url).pathname; } catch (e) {}
+        var cleanUrl = self.location.origin + path;
+        await cache.put(new Request(cleanUrl, { method: 'GET' }),
+                        fresh.clone());
       } catch (e) {}
-      try {
-        var warmP = fresh.clone().text().then(function (t) {
-          warmPageAssets(t);
-          return trimCache(name, PAGES_LIMIT);
-        }).catch(function () {});
-        if (event && event.waitUntil) { event.waitUntil(warmP); }
-      } catch (e) {}
+      if (!isFlight) {
+        try {
+          var warmP = fresh.clone().text().then(function (t) {
+            warmPageAssets(t);
+            return warmFlight(req.url);
+          }).then(function () {
+            return trimCache(name, PAGES_LIMIT);
+          }).catch(function () {});
+          if (event && event.waitUntil) { event.waitUntil(warmP); }
+        } catch (e) {}
+      }
       return fresh;
     }
     if (fresh) return fresh; /* non-ok or redirect: pass through */
     if (cached) return cached; /* timeout won, or network died */
+    if (isFlight) {
+      /* Router expects a flight payload - never feed it HTML. An
+         empty 504 is the honest, safe answer for a never-saved page. */
+      return new Response('', { status: 504, statusText: 'Offline' });
+    }
     return new Response(OFFLINE_HTML, {
       status: 200,
       headers: { 'Content-Type': 'text/html; charset=utf-8',
@@ -252,10 +304,17 @@ self.addEventListener('fetch', function (event) {
                hosts above - tiny, count-capped files. */
   }
 
+  /* RSC flight FIRST - a router fetch never carries text/html and must
+     never be mistaken for a passthrough (the offline-navigation bug). */
+  if (isFlightUrl(url)) {
+    event.respondWith(networkFirstPage(req, event, true));
+    return;
+  }
+
   var accept = '';
   try { accept = req.headers.get('accept') || ''; } catch (e) {}
   var isNav = req.mode === 'navigate' || accept.indexOf('text/html') !== -1;
-  if (isNav) { event.respondWith(networkFirstPage(req, event)); return; }
+  if (isNav) { event.respondWith(networkFirstPage(req, event, false)); return; }
 
   if (isStaticAsset(url)) { event.respondWith(cacheFirst(req, STATIC_LIMIT, false)); return; }
 
