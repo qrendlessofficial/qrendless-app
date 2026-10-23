@@ -14,7 +14,9 @@ bun install
 echo "🏗️  Building Next.js static export..."
 bun run build
 
-echo "📦 Injecting HTML pages into SW precache..."
-node scripts/inject-html-precache.mjs
+# SAFE-SW-V3: no precache injection needed.
+# Pages are network-first (with offline fallback); hashed assets are
+# cache-first; the Offline Pack button warms all sitemap pages at runtime.
+# sw.js / version.json / update-guard.js ship from public/ via the build.
 
 echo "✅ Build complete — output in out/"
