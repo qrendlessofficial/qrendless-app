@@ -323,6 +323,22 @@ export default async function RootLayout({
             This is the Google-recommended pattern (https://developers.google.com/tag-platform/security/guides/consent). */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/js/ga-consent-default.js" />
+        {/* ─── Google AdSense loader (site ownership verification) ───
+            Publisher ID: ca-pub-2238618379690676 (QREndless AdSense account).
+            This loader tag is what AdSense's site verifier crawls for — it must
+            exist in the raw HTML of every page (static, NOT consent-gated),
+            which is why it lives in the layout <head> as a plain async script.
+            GDPR is still fully respected: the loader itself renders nothing and
+            sets no ad cookies until an actual ad request happens — ad requests
+            only fire from AdSenseFooter AFTER the cookie-consent decision
+            (personalized for consent, data-npa="1" for EU rejections).
+            CSP: pagead2.googlesyndication.com is already allow-listed in
+            script-src/img-src/connect-src/frame-src of the Cloudflare _headers. */}
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2238618379690676"
+          crossOrigin="anonymous"
+        />
         {/* ─── WebSite JSON-LD + SearchAction — Google Sitelinks Searchbox ─── */}
         {/* This is THE #1 missing schema ilovepdf and smallpdf both have. */}
         {/* It enables the search box in Google sitelinks, massively improving CTR. */}

@@ -36,8 +36,12 @@ import { useEffect } from 'react';
 import { useCookieConsent } from '@/components/shared/CookieConsentProvider';
 import { useModeStore } from '@/lib/mode-store';
 
-// Read from environment variables — set these in .env.local after AdSense approval
-const ADSENSE_PUBLISHER_ID = process.env.NEXT_PUBLIC_ADSENSE_ID || '';
+// Read from environment variables — with the account's publisher ID baked in
+// as fallback (ca-pub-2238618379690676). The SLOT ID still requires an env var
+// (NEXT_PUBLIC_ADSENSE_SLOT) once a real ad unit is created after approval;
+// without a slot the footer renders nothing — safe during AdSense review.
+const ADSENSE_PUBLISHER_ID =
+  process.env.NEXT_PUBLIC_ADSENSE_ID || 'ca-pub-2238618379690676';
 const ADSENSE_SLOT_ID = process.env.NEXT_PUBLIC_ADSENSE_SLOT || '';
 
 // Tool modes where ads must NEVER appear. Homepage ('home') is a content page
