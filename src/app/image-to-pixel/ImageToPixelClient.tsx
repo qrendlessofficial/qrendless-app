@@ -372,6 +372,7 @@ export default function ImageToPixelClient() {
 
   return (
     <ImageToolShell title="Image to Pixel Art" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
+      quickDownload={{ label: `Download ${FORMAT_LABELS[format]}`, onDownload: handleDownload, disabled: !resultUrl && format !== 'original' }}
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}
       seoTitle="Image to Pixel Art" seoDescription="Convert any image to pixel art. 8 pixel styles: Classic, Game Boy DMG, NES, 1-bit threshold, Floyd-Steinberg dither, Bayer ordered dither, CGA 4-color, palette quantize. Live preview, download PNG/JPG/WebP. 100% browser-based, no signup."

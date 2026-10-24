@@ -73,6 +73,11 @@ type ImageToolShellProps = {
   faqs: { q: string; a: string }[];
   guideContent?: ReactNode;
   relatedTools?: ReactNode;
+  /** Mobile-only quick action rendered at the bottom of the main image
+      (preview) pane — mirrors the sidebar's primary download button so
+      phones can save without opening the Settings drawer. Desktop (md+)
+      never renders it. */
+  quickDownload?: { label: string; onDownload: () => void; disabled?: boolean };
 };
 
 // Default 3-step "How It Works" — used when tool doesn't provide custom steps
@@ -121,7 +126,7 @@ export default function ImageToolShell({
   originalDims, originalSize, fileName,
   leftPane, rightPane,
   seoTitle: _seoTitle, seoDescription: _seoDesc,
-  features, howItWorks, useCases, faqs, guideContent, relatedTools,
+  features, howItWorks, useCases, faqs, guideContent, relatedTools, quickDownload,
 }: ImageToolShellProps) {
   // ── Mobile-only settings drawer (same tap-to-open / tap-to-close pattern
   // as PDF Watermark) ──
@@ -450,6 +455,22 @@ export default function ImageToolShell({
               }
               @keyframes imgBackdropIn { from { opacity: 0; } to { opacity: 1; } }
             `}</style>
+            {/* ── Mobile-only workspace header — tool name + Back. Desktop (md+)
+                is untouched: name/Back already live in the settings sidebar. ── */}
+            <div className="shrink-0 md:hidden border-b border-border/40 px-3 py-2 flex items-center justify-between bg-background">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <FileImage className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                <span className="text-xs font-bold text-foreground truncate">{title}</span>
+              </div>
+              <button
+                type="button"
+                onClick={onReset}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline shrink-0"
+                aria-label="Clear image and pick another"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back
+              </button>
+            </div>
             {/* LEFT PANE: preview on gradient bg */}
             <div className="flex-1 min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl hidden md:block" aria-hidden="true" />
@@ -475,6 +496,27 @@ export default function ImageToolShell({
                   )}
                 </div>
               </div>
+
+              {/* Mobile-only quick download — bottom of the main image.
+                  Desktop (md+) is untouched: Download lives in the settings
+                  sidebar sticky bar. */}
+              {quickDownload && (
+                <div
+                  className="shrink-0 relative z-10 px-4 pt-1 md:hidden"
+                  style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+                >
+                  <button
+                    type="button"
+                    onClick={quickDownload.onDownload}
+                    disabled={quickDownload.disabled}
+                    className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-white text-slate-900 text-sm font-bold shadow-lg active:scale-[0.98] transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
+                    aria-label={quickDownload.label}
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    {quickDownload.label}
+                  </button>
+                </div>
+              )}
             </div>
             {/* RIGHT PANE: settings on white bg — becomes a tap-to-open /
                 tap-to-close right drawer on mobile (see scoped style above) */}
@@ -528,7 +570,7 @@ export default function ImageToolShell({
               onClick={openSettingsNow}
               aria-expanded={settingsOpen}
               aria-label="Open settings panel"
-              className="md:hidden fixed bottom-5 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-xl active:scale-95 transition-transform"
+              className="md:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-xl active:scale-95 transition-transform"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
               Settings

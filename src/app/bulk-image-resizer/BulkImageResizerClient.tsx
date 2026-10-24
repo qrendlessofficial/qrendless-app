@@ -737,9 +737,25 @@ export default function BulkImageResizerClient() {
               }
               @keyframes imgBackdropIn { from { opacity: 0; } to { opacity: 1; } }
             `}</style>
+            {/* ── Mobile-only workspace header — tool name + Back. Desktop (md+)
+                is untouched: name/Back already live in the settings sidebar. ── */}
+            <div className="shrink-0 md:hidden border-b border-border/40 px-3 py-2 flex items-center justify-between bg-background">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Layers className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+                <span className="text-xs font-bold text-foreground truncate">Bulk Image Resizer</span>
+              </div>
+              <button
+                type="button"
+                onClick={clearAll}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline shrink-0"
+                aria-label="Clear all images and pick another"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back
+              </button>
+            </div>
                   {/* ── LEFT PANE: thumbnail grid on gradient bg ── */}
                   <div
-                    className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
+                    className="flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
                     style={{ minHeight: '45vh' }}
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
@@ -868,6 +884,43 @@ export default function BulkImageResizerClient() {
                         </div>
                       </div>
                     )}
+
+                    {/* Mobile-only quick action — bottom of the main image area.
+                        Mirrors the sidebar's primary button: Process & ZIP until
+                        results exist, then Download ZIP. Desktop (md+) untouched. */}
+                    <div
+                      className="shrink-0 relative z-10 px-4 pt-1 md:hidden"
+                      style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+                    >
+                      {results.length > 0 && !processing && zipUrl ? (
+                        <button
+                          type="button"
+                          onClick={handleDownloadZip}
+                          className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-white text-slate-900 text-sm font-bold shadow-lg active:scale-[0.98] transition-transform"
+                          aria-label="Download the ZIP archive of resized images"
+                        >
+                          <Archive className="h-4 w-4" aria-hidden="true" />
+                          Download ZIP ({results.length} file{results.length === 1 ? '' : 's'})
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleProcessAndZip}
+                          disabled={processing || images.length === 0}
+                          className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-white text-slate-900 text-sm font-bold shadow-lg active:scale-[0.98] transition-transform disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
+                          aria-label="Process images and bundle them into a ZIP"
+                        >
+                          {processing ? (
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Zap className="h-4 w-4" aria-hidden="true" />
+                          )}
+                          {processing
+                            ? 'Processing…'
+                            : `Process ${images.length} Image${images.length === 1 ? '' : 's'} & ZIP`}
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {/* ── RIGHT PANE: settings on white bg ── */}
@@ -1146,7 +1199,7 @@ export default function BulkImageResizerClient() {
               onClick={openSettingsNow}
               aria-expanded={settingsOpen}
               aria-label="Open settings panel"
-              className="md:hidden fixed bottom-5 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-xl active:scale-95 transition-transform"
+              className="md:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-xl active:scale-95 transition-transform"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
               Settings

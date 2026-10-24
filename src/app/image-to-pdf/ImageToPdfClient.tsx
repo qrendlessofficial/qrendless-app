@@ -271,6 +271,13 @@ export default function ImageToPdfClient() {
       originalDims={firstDims}
       originalSize={images.length === 0 ? undefined : totalSize}
       fileName={fileName}
+      quickDownload={{
+        label: isProcessing
+          ? 'Generating PDF…'
+          : `Download PDF${images.length > 1 ? ` (${images.length} pages)` : ''}`,
+        onDownload: handleDownload,
+        disabled: !hasImage || isProcessing,
+      }}
       seoTitle="Image to PDF"
       seoDescription="Convert any image to PDF. Multi-image (each image = one page), A4/Letter/Fit page size, margins, JPEG quality. 100% browser-based, free, no signup."
       leftPane={

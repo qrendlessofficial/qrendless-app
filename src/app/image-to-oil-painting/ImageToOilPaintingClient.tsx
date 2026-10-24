@@ -305,6 +305,7 @@ export default function ImageToOilPaintingClient() {
   const activeStyle = STYLE_OPTIONS.find((s) => s.value === style) ?? STYLE_OPTIONS[0];
   return (
     <ImageToolShell title="Image to Oil Painting" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
+      quickDownload={{ label: `Download ${FORMAT_LABELS[format]}`, onDownload: handleDownload, disabled: !resultUrl }}
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}
       seoTitle="Image to Oil Painting"
