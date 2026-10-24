@@ -8,6 +8,11 @@ import { type OutputFormat, FORMAT_LABELS, ALL_FORMATS, downloadCanvasAsFormat, 
 
 type PaintingStyle = 'oil' | 'watercolor' | 'impasto';
 
+// Ops budget for the Kuwahara / box-blur loops (~150M pixel-samples per run).
+// Beyond this the filter freezes the main thread for multiple seconds, so the
+// effective brush radius is capped for large images instead.
+const PAINT_OPS_BUDGET = 150_000_000;
+
 type StyleOption = {
   value: PaintingStyle;
   label: string;
@@ -163,17 +168,60 @@ export default function ImageToOilPaintingClient() {
   const [brushSize, setBrushSize] = useState(8);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [format, setFormat] = useState<OutputFormat>('original');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const originalUrlRef = useRef<string | null>(null);
 
   const loadFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (file.size > 50 * 1024 * 1024) return;
+    const notImage = !file.type.startsWith('image/');
+    if (notImage || file.size > 50 * 1024 * 1024) {
+      setErrorMsg(notImage
+        ? 'That file is not an image. Please choose a JPG, PNG, WebP, GIF, or BMP file.'
+        : 'This file is larger than 50 MB. Please choose a smaller image.');
+      setNoticeMsg(null);
+      // If no image is open yet, anchor the workspace so the message is visible.
+      if (!originalUrlRef.current) {
+        const url = URL.createObjectURL(file);
+        originalUrlRef.current = url;
+        setOriginalUrl(url); setOriginalFile(file);
+      }
+      return;
+    }
+    setErrorMsg(null); setNoticeMsg(null);
     const url = URL.createObjectURL(file);
+    // Revoke the previous object URL (replace hygiene).
+    const prev = originalUrlRef.current;
+    originalUrlRef.current = url;
+    if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
     setOriginalUrl(url); setOriginalFile(file);
+    setResultUrl(null);
     const img = new Image();
-    img.onload = () => { setOriginalDims({ width: img.naturalWidth, height: img.naturalHeight }); imgRef.current = img; };
+    img.onload = () => {
+      if (originalUrlRef.current !== url) return; // a newer file replaced this one
+      setOriginalDims({ width: img.naturalWidth, height: img.naturalHeight });
+      imgRef.current = img;
+    };
+    img.onerror = () => {
+      if (originalUrlRef.current !== url) return; // a newer file replaced this one
+      // Keep the workspace anchored so the error stays visible; just make
+      // sure nothing ever processes the undecodable file.
+      imgRef.current = null;
+      setOriginalDims(null);
+      setResultUrl(null);
+      setErrorMsg('This file could not be read as an image — it may be corrupted or in an unsupported format (e.g. HEIC). Try a JPG or PNG.');
+    };
     img.src = url;
+  }, []);
+
+  // Revoke the object URL on unmount (revoke hygiene).
+  useEffect(() => {
+    return () => {
+      if (originalUrlRef.current && originalUrlRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(originalUrlRef.current);
+      }
+    };
   }, []);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => { if (e.target.files?.[0]) loadFile(e.target.files[0]); }, [loadFile]);
@@ -181,81 +229,113 @@ export default function ImageToOilPaintingClient() {
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleReset = useCallback(() => {
+    if (originalUrlRef.current && originalUrlRef.current.startsWith('blob:')) URL.revokeObjectURL(originalUrlRef.current);
+    originalUrlRef.current = null;
     setOriginalUrl(null); setOriginalFile(null); setOriginalDims(null); setResultUrl(null);
-    setStyle('oil'); setBrushSize(8); setFormat('original');
+    setStyle('oil'); setBrushSize(8); setFormat('original'); setErrorMsg(null); setNoticeMsg(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, []);
 
   useEffect(() => {
     if (!imgRef.current || !originalDims) return;
+    let cancelled = false;
     const timer = setTimeout(() => {
-      try {
-        // Working-canvas cap: Oil/Impasto 800px (Kuwahara is O(w*h*r²)),
-        // Watercolor 1200px (separable box blur is fast).
-        const cap = style === 'watercolor' ? 1200 : 800;
-        const w = Math.min(originalDims.width, cap);
-        const h = Math.round((originalDims.height / originalDims.width) * w);
-        if (w <= 0 || h <= 0) return;
+      (async () => {
+        try {
+          setErrorMsg(null);
+          // Working-canvas cap: Oil/Impasto 800px (Kuwahara is O(w*h*r²)),
+          // Watercolor 1200px (separable box blur is fast).
+          const cap = style === 'watercolor' ? 1200 : 800;
+          const w = Math.min(originalDims.width, cap);
+          const h = Math.round((originalDims.height / originalDims.width) * w);
+          if (w <= 0 || h <= 0) {
+            setErrorMsg('Image dimensions could not be read. Please try a different file.');
+            return;
+          }
 
-        const canvas = document.createElement('canvas');
-        canvas.width = w; canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.drawImage(imgRef.current, 0, 0, w, h);
-        const data = ctx.getImageData(0, 0, w, h);
-        const pixels = data.data;
-        const radius = Math.max(1, Math.round(brushSize));
+          // Ops budget guard: Kuwahara does ~(2r+1)² samples per pixel, the
+          // separable box blur ~2×(2r+1). On a large working canvas with a big
+          // brush this can reach ~1e9 operations (multi-second freeze), so cap
+          // the effective radius for that image and tell the user.
+          const requestedRadius = Math.max(1, Math.round(brushSize));
+          const workPixels = w * h;
+          let radius = requestedRadius;
+          if (style === 'watercolor') {
+            const maxR = Math.floor((PAINT_OPS_BUDGET / (workPixels * 2) - 1) / 2);
+            radius = Math.max(1, Math.min(requestedRadius, maxR));
+          } else {
+            const maxR = Math.floor((Math.sqrt(PAINT_OPS_BUDGET / workPixels) - 1) / 2);
+            radius = Math.max(1, Math.min(requestedRadius, maxR));
+          }
+          setNoticeMsg(radius < requestedRadius
+            ? `Large image — brush radius limited to ${radius}px (requested ${requestedRadius}px) to keep the preview responsive.`
+            : null);
 
-        let result: Uint8ClampedArray;
-        if (style === 'watercolor') {
-          result = applyWatercolor(pixels, w, h, radius);
-        } else if (style === 'impasto') {
-          const oilResult = applyOilKuwahara(pixels, w, h, radius);
-          result = applyImpastoGrain(oilResult);
-        } else {
-          result = applyOilKuwahara(pixels, w, h, radius);
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) { setErrorMsg('Could not start canvas processing on this device.'); return; }
+          ctx.drawImage(imgRef.current, 0, 0, w, h);
+          const data = ctx.getImageData(0, 0, w, h);
+          const pixels = data.data;
+
+          // Yield to the event loop so the UI can paint before the heavy
+          // filter loops block the main thread.
+          await new Promise<void>((resolve) => setTimeout(resolve, 0));
+          if (cancelled) return;
+
+          let result: Uint8ClampedArray;
+          if (style === 'watercolor') {
+            result = applyWatercolor(pixels, w, h, radius);
+          } else if (style === 'impasto') {
+            const oilResult = applyOilKuwahara(pixels, w, h, radius);
+            result = applyImpastoGrain(oilResult);
+          } else {
+            result = applyOilKuwahara(pixels, w, h, radius);
+          }
+
+          // Cap output canvas to 4096px max side (preserving aspect ratio).
+          let outW = originalDims.width;
+          let outH = originalDims.height;
+          const maxSide = 4096;
+          if (Math.max(outW, outH) > maxSide) {
+            const scale = maxSide / Math.max(outW, outH);
+            outW = Math.max(1, Math.round(outW * scale));
+            outH = Math.max(1, Math.round(outH * scale));
+          }
+
+          const outCanvas = document.createElement('canvas');
+          outCanvas.width = outW; outCanvas.height = outH;
+          const outCtx = outCanvas.getContext('2d');
+          if (!outCtx) { setErrorMsg('Could not start canvas processing on this device.'); return; }
+          const smallCanvas = document.createElement('canvas');
+          smallCanvas.width = w; smallCanvas.height = h;
+          const smallCtx = smallCanvas.getContext('2d');
+          if (!smallCtx) { setErrorMsg('Could not start canvas processing on this device.'); return; }
+          smallCtx.putImageData(new ImageData(result, w, h), 0, 0);
+          const needsBg = formatNeedsBg(format);
+          if (needsBg) {
+            outCtx.fillStyle = '#ffffff';
+            outCtx.fillRect(0, 0, outW, outH);
+          }
+          outCtx.imageSmoothingEnabled = true;
+          outCtx.imageSmoothingQuality = 'high';
+          outCtx.drawImage(smallCanvas, 0, 0, outW, outH);
+          const mime = format === 'png' ? 'image/png'
+            : format === 'jpg' ? 'image/jpeg'
+            : format === 'webp' ? 'image/webp'
+            : format === 'bmp' ? 'image/bmp'
+            : 'image/png'; // for original/pdf preview
+          const quality = (format === 'png' || format === 'bmp') ? undefined : 0.92;
+          setResultUrl(outCanvas.toDataURL(mime, quality));
+        } catch (err) {
+          // Never crash the page — surface the failure to the user.
+          console.error('Image to painting processing failed:', err);
+          if (!cancelled) setErrorMsg('Painting effect failed — the image may be too large for this device. Try a smaller image.');
         }
-
-        // Cap output canvas to 4096px max side (preserving aspect ratio).
-        let outW = originalDims.width;
-        let outH = originalDims.height;
-        const maxSide = 4096;
-        if (Math.max(outW, outH) > maxSide) {
-          const scale = maxSide / Math.max(outW, outH);
-          outW = Math.max(1, Math.round(outW * scale));
-          outH = Math.max(1, Math.round(outH * scale));
-        }
-
-        const outCanvas = document.createElement('canvas');
-        outCanvas.width = outW; outCanvas.height = outH;
-        const outCtx = outCanvas.getContext('2d');
-        if (!outCtx) return;
-        const smallCanvas = document.createElement('canvas');
-        smallCanvas.width = w; smallCanvas.height = h;
-        const smallCtx = smallCanvas.getContext('2d');
-        if (!smallCtx) return;
-        smallCtx.putImageData(new ImageData(result, w, h), 0, 0);
-        const needsBg = formatNeedsBg(format);
-        if (needsBg) {
-          outCtx.fillStyle = '#ffffff';
-          outCtx.fillRect(0, 0, outW, outH);
-        }
-        outCtx.imageSmoothingEnabled = true;
-        outCtx.imageSmoothingQuality = 'high';
-        outCtx.drawImage(smallCanvas, 0, 0, outW, outH);
-        const mime = format === 'png' ? 'image/png'
-          : format === 'jpg' ? 'image/jpeg'
-          : format === 'webp' ? 'image/webp'
-          : format === 'bmp' ? 'image/bmp'
-          : 'image/png'; // for original/pdf preview
-        const quality = (format === 'png' || format === 'bmp') ? undefined : 0.92;
-        setResultUrl(outCanvas.toDataURL(mime, quality));
-      } catch (err) {
-        // Never crash the page — just log and bail out.
-        console.error('Image to painting processing failed:', err);
-      }
+      })();
     }, 300);
-    return () => clearTimeout(timer);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [originalDims, brushSize, format, style]);
 
   const handleDownload = useCallback(() => {
@@ -351,6 +431,16 @@ export default function ImageToOilPaintingClient() {
             ))}
           </div>
         </div>
+        {noticeMsg && (
+          <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 p-3">
+            <p className="text-[11px] text-amber-600 leading-relaxed">{noticeMsg}</p>
+          </div>
+        )}
+        {errorMsg && (
+          <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-3">
+            <p className="text-[11px] text-destructive leading-relaxed">{errorMsg}</p>
+          </div>
+        )}
         <div className="border-t border-border/40 pt-4">
           <Button onClick={handleDownload} disabled={!resultUrl} className="w-full h-11 font-semibold"><Download className="h-4 w-4 mr-2" /> Download {FORMAT_LABELS[format]}</Button>
         </div>
@@ -366,7 +456,7 @@ export default function ImageToOilPaintingClient() {
         { q: 'What is the difference between Oil, Watercolor, and Impasto?', a: 'Oil uses a simplified Kuwahara filter — it groups nearby pixels by brightness into 8 bins and averages the dominant bucket, creating smooth color blocks with preserved edges. Watercolor applies a separable box blur and reduces saturation to ~70% for a soft, washy look. Impasto runs the same Kuwahara as Oil and then adds a subtle canvas grain overlay (per-pixel random noise ±15) for a thick-paint texture.' },
         { q: 'How does the brush size slider work?', a: 'For Oil and Impasto it is the Kuwahara neighborhood radius — larger values produce more abstract, blockier strokes. For Watercolor it is the box-blur radius. Range is 2–20 px; default is 8.' },
         { q: 'Does my image leave my device?', a: 'No. All processing happens in your browser using the Canvas API. Your image is never uploaded to a server.' },
-        { q: 'Why is the preview capped at 800–1200px?', a: 'The Kuwahara filter is O(width × height × radius²), so for Oil and Impasto the working canvas is capped at 800px on the long side. Watercolor uses a fast separable box blur, so it gets a larger 1200px cap. After processing, the small canvas is upscaled back to your original resolution (capped at 4096px) with high-quality smoothing.' },
+        { q: 'Why is the preview capped at 800–1200px?', a: 'The Kuwahara filter is O(width × height × radius²), so for Oil and Impasto the working canvas is capped at 800px on the long side. Watercolor uses a fast separable box blur, so it gets a larger 1200px cap. On very large images the effective brush radius is also limited so the filter never blocks the page for seconds. After processing, the small canvas is upscaled back to your original resolution (capped at 4096px) with high-quality smoothing.' },
       ]}
       guideContent={<>
         <h3>What Is an Image to Oil Painting Converter?</h3>

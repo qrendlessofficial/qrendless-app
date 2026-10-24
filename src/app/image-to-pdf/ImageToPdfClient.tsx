@@ -1,5 +1,5 @@
 'use client';
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
@@ -54,6 +54,16 @@ export default function ImageToPdfClient() {
   // Always-mounted input for "Add more" button (post-upload, the shell's
   // dropzone input is unmounted so we keep our own).
   const addMoreInputRef = useRef<HTMLInputElement>(null);
+  // Ref mirror of the image list so unmount cleanup can revoke every object
+  // URL (they are normally revoked in removeImage / handleReset).
+  const imagesRef = useRef<ImageItem[]>([]);
+  useEffect(() => { imagesRef.current = images; }, [images]);
+  // Revoke all image object URLs on unmount
+  useEffect(() => {
+    return () => {
+      imagesRef.current.forEach((i) => URL.revokeObjectURL(i.url));
+    };
+  }, []);
 
   // ─── Image loading ─────────────────────────────────────────────────────────
   const loadFile = useCallback((file: File) => {
@@ -74,7 +84,10 @@ export default function ImageToPdfClient() {
         { id, file, url, dims: { width: img.naturalWidth, height: img.naturalHeight } },
       ]);
     };
-    img.onerror = () => URL.revokeObjectURL(url);
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setError(`${file.name} could not be read — the file may be corrupt or in an unsupported format. Try JPG or PNG.`);
+    };
     img.src = url;
   }, []);
 

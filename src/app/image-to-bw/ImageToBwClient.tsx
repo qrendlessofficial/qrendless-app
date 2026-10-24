@@ -1,7 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
-import { Download, Zap, Shield, Star, Contrast } from 'lucide-react';
+import { Download, Zap, Shield, Star, Contrast, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { type OutputFormat, FORMAT_LABELS, ALL_FORMATS, downloadCanvasAsFormat, formatNeedsBg } from '@/lib/image-formats';
@@ -28,17 +28,53 @@ export default function ImageToBwClient() {
   const [mode, setMode] = useState<BwMode>('grayscale');
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [format, setFormat] = useState<OutputFormat>('original');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // True when a load attempt failed — keeps the workspace visible so the
+  // inline error card is shown instead of silently returning to the dropzone.
+  const [loadFailed, setLoadFailed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  // Track the current object URL so it can be revoked on replace / reset / unmount
+  const objectUrlRef = useRef<string | null>(null);
+  useEffect(() => { objectUrlRef.current = originalUrl; }, [originalUrl]);
 
   const loadFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (file.size > 50 * 1024 * 1024) return;
+    setErrorMsg(null);
+    setLoadFailed(false);
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg(`${file.name} is not a supported image file. Try JPG, PNG, or WebP.`);
+      setLoadFailed(true);
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) { // 50 MB cap
+      setErrorMsg(`${file.name} is larger than 50 MB. Please choose a smaller file.`);
+      setLoadFailed(true);
+      return;
+    }
+    // Revoke the previous image's object URL (replace flow)
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     const url = URL.createObjectURL(file);
+    objectUrlRef.current = url;
     setOriginalUrl(url); setOriginalFile(file);
     const img = new Image();
     img.onload = () => { setOriginalDims({ width: img.naturalWidth, height: img.naturalHeight }); imgRef.current = img; };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      if (objectUrlRef.current === url) objectUrlRef.current = null;
+      imgRef.current = null;
+      setOriginalUrl(null); setOriginalFile(null); setOriginalDims(null);
+      setResultUrl(null);
+      setErrorMsg('Could not read this image file. It may be corrupt or in an unsupported format. Try JPG or PNG.');
+      setLoadFailed(true);
+    };
     img.src = url;
+  }, []);
+
+  // Revoke the object URL on unmount
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    };
   }, []);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => { if (e.target.files?.[0]) loadFile(e.target.files[0]); }, [loadFile]);
@@ -46,7 +82,12 @@ export default function ImageToBwClient() {
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleReset = useCallback(() => {
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    objectUrlRef.current = null;
+    imgRef.current = null;
     setOriginalUrl(null); setOriginalFile(null); setOriginalDims(null); setResultUrl(null);
+    setErrorMsg(null);
+    setLoadFailed(false);
     setIntensity(100); setContrast(100); setThreshold(128); setMode('grayscale');
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, []);
@@ -56,6 +97,7 @@ export default function ImageToBwClient() {
     const img = imgRef.current;
     const timer = setTimeout(() => {
       try {
+        setErrorMsg(null);
         // Cap output canvas to MAX_OUTPUT_SIDE on the longer side, scaling proportionally.
         let outW = originalDims.width;
         let outH = originalDims.height;
@@ -69,7 +111,10 @@ export default function ImageToBwClient() {
         const canvas = document.createElement('canvas');
         canvas.width = outW; canvas.height = outH;
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
+        if (!ctx) {
+          setErrorMsg('Could not process this image. Try a smaller image.');
+          return;
+        }
         const needsBg = formatNeedsBg(format);
         if (needsBg) {
           ctx.fillStyle = '#ffffff';
@@ -121,56 +166,73 @@ export default function ImageToBwClient() {
         const quality = (format === 'png' || format === 'bmp') ? undefined : 0.92;
         setResultUrl(canvas.toDataURL(mime, quality));
       } catch {
-        // Silently ignore any canvas processing error — never crash the page.
+        // Surface canvas failures (tainted canvas, OOM, etc.) as an inline error
+        setErrorMsg('Could not convert this image to black & white. Try a smaller image.');
       }
     }, 150);
     return () => clearTimeout(timer);
   }, [originalDims, intensity, contrast, threshold, mode, format]);
 
   const handleDownload = useCallback(() => {
+    if (loadFailed) return;
     if (!resultUrl || !imgRef.current) return;
-    // For original: download the original file directly
-    if (format === 'original' && originalFile) {
-      const url = URL.createObjectURL(originalFile);
+    try {
+      // For original: download the original file directly
+      if (format === 'original' && originalFile) {
+        const url = URL.createObjectURL(originalFile);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = originalFile.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
+      }
+      // For PDF/BMP: use shared download utility (renders to a fresh canvas first)
+      if (format === 'pdf' || format === 'bmp') {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              setErrorMsg('Could not prepare the download. Please try again.');
+              return;
+            }
+            if (formatNeedsBg(format)) {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+            ctx.drawImage(img, 0, 0);
+            downloadCanvasAsFormat(canvas, format, originalFile?.name?.replace(/\.[^.]+$/, '') || 'image', originalFile, originalFile?.type || null);
+          } catch {
+            setErrorMsg('Could not prepare the download. Please try again.');
+          }
+        };
+        img.onerror = () => {
+          setErrorMsg('Could not prepare the download. Please try again.');
+        };
+        img.src = resultUrl;
+        return;
+      }
+      // For PNG/JPG/WebP: direct data URL download
       const a = document.createElement('a');
-      a.href = url;
-      a.download = originalFile.name;
+      a.href = resultUrl;
+      const ext = format === 'jpg' ? 'jpg' : format === 'webp' ? 'webp' : 'png';
+      a.download = `${originalFile?.name?.replace(/\.[^.]+$/, '') || 'image'}-bw.${ext}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return;
+    } catch {
+      // Encoding / save failures must not be silent
+      setErrorMsg('Download failed. Please try again, or pick a different format.');
     }
-    // For PDF/BMP: use shared download utility (renders to a fresh canvas first)
-    if (format === 'pdf' || format === 'bmp') {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        if (formatNeedsBg(format)) {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-        }
-        ctx.drawImage(img, 0, 0);
-        downloadCanvasAsFormat(canvas, format, originalFile?.name?.replace(/\.[^.]+$/, '') || 'image', originalFile, originalFile?.type || null);
-      };
-      img.src = resultUrl;
-      return;
-    }
-    // For PNG/JPG/WebP: direct data URL download
-    const a = document.createElement('a');
-    a.href = resultUrl;
-    const ext = format === 'jpg' ? 'jpg' : format === 'webp' ? 'webp' : 'png';
-    a.download = `${originalFile?.name?.replace(/\.[^.]+$/, '') || 'image'}-bw.${ext}`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  }, [resultUrl, originalFile, format]);
+  }, [resultUrl, originalFile, format, loadFailed]);
 
-  const hasImage = !!originalUrl;
+  const hasImage = !!originalUrl || loadFailed;
   return (
     <ImageToolShell title="Image to Black & White" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
       quickDownload={{ label: `Download ${FORMAT_LABELS[format]}`, onDownload: handleDownload, disabled: !resultUrl }}
@@ -178,8 +240,19 @@ export default function ImageToBwClient() {
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}
       seoTitle="Image to Black & White"
       seoDescription="Convert any image to black and white. 4 B&W modes: grayscale, threshold (1-bit), high-contrast, sepia. Adjustable intensity and contrast. Download PNG/JPG/WebP. 100% browser-based, free."
-      leftPane={resultUrl ? <img src={resultUrl} alt="B&W preview" className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl ring-1 ring-black/10" /> : <Zap className="h-8 w-8 animate-spin text-white/80" />}
+      leftPane={loadFailed && !originalUrl && errorMsg ? (
+        <div role="alert" className="max-w-sm rounded-2xl bg-black/30 border border-white/20 px-6 py-8 text-center">
+          <AlertTriangle className="h-8 w-8 mx-auto mb-3 text-white/80" aria-hidden="true" />
+          <p className="text-sm font-bold text-white leading-snug">{errorMsg}</p>
+        </div>
+      ) : resultUrl ? <img src={resultUrl} alt="B&W preview" className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl ring-1 ring-black/10" /> : <Zap className="h-8 w-8 animate-spin text-white/80" />}
       rightPane={<>
+        {errorMsg && (
+          <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-3">
+            <p className="text-[11px] text-destructive leading-relaxed">{errorMsg}</p>
+          </div>
+        )}
+
         <div>
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">B&W Mode</label>
           <div className="grid grid-cols-2 gap-2">

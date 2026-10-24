@@ -1,7 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
-import { Pipette, Copy, Check, Star, Shield, Palette } from 'lucide-react';
+import { Pipette, Copy, Check, Star, Shield, Palette, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 /**
@@ -99,14 +99,28 @@ export default function ImageColorPickerClient() {
   const [currentColor, setCurrentColor] = useState<PickedColor | null>(null);
   const [history, setHistory] = useState<PickedColor[]>([]);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // True when a load attempt failed — keeps the workspace visible so the
+  // inline error card is shown instead of silently returning to the dropzone.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imgElRef = useRef<HTMLImageElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const loadFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (file.size > 50 * 1024 * 1024) return; // 50 MB cap
+    setErrorMsg(null);
+    setLoadFailed(false);
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg(`${file.name} is not a supported image file. Try JPG, PNG, or WebP.`);
+      setLoadFailed(true);
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) { // 50 MB cap
+      setErrorMsg(`${file.name} is larger than 50 MB. Please choose a smaller file.`);
+      setLoadFailed(true);
+      return;
+    }
     const url = URL.createObjectURL(file);
     setOriginalUrl(url);
     setOriginalFile(file);
@@ -131,14 +145,21 @@ export default function ImageColorPickerClient() {
         if (ctx) {
           ctx.drawImage(img, 0, 0, cw, ch);
           canvasRef.current = canvas;
+        } else {
+          setErrorMsg('This image could not be prepared for color picking. Try a different file.');
         }
       } catch {
-        // tainted canvas / OOM — picking will be disabled silently
+        // tainted canvas / OOM — surface so picking being disabled is not silent
+        setErrorMsg('This image could not be prepared for color picking. Try a different file.');
       }
     };
     img.onerror = () => {
       setOriginalUrl(null);
       setOriginalFile(null);
+      setOriginalDims(null);
+      canvasRef.current = null;
+      setErrorMsg('Could not read this image file. It may be corrupt or in an unsupported format. Try JPG or PNG.');
+      setLoadFailed(true);
     };
     img.src = url;
   }, []);
@@ -159,6 +180,8 @@ export default function ImageColorPickerClient() {
     setCurrentColor(null);
     setHistory([]);
     canvasRef.current = null;
+    setErrorMsg(null);
+    setLoadFailed(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, []);
 
@@ -206,7 +229,8 @@ export default function ImageColorPickerClient() {
         return [color, ...filtered].slice(0, MAX_HISTORY);
       });
     } catch {
-      // tainted canvas / cross-origin
+      // tainted canvas / cross-origin — surface instead of a silent no-op
+      setErrorMsg('Could not read the pixel color — the image data may be protected. Try another file.');
     }
   }, []);
 
@@ -221,9 +245,14 @@ export default function ImageColorPickerClient() {
     });
   }, []);
 
-  const hasImage = !!originalUrl;
+  const hasImage = !!originalUrl || loadFailed;
 
-  const leftPane = originalUrl ? (
+  const leftPane = loadFailed && !originalUrl && errorMsg ? (
+    <div role="alert" className="max-w-sm rounded-2xl bg-black/30 border border-white/20 px-6 py-8 text-center">
+      <AlertTriangle className="h-8 w-8 mx-auto mb-3 text-white/80" aria-hidden="true" />
+      <p className="text-sm font-bold text-white leading-snug">{errorMsg}</p>
+    </div>
+  ) : originalUrl ? (
     <img
       ref={imgElRef}
       src={originalUrl}
@@ -238,6 +267,13 @@ export default function ImageColorPickerClient() {
 
   const rightPane = (
     <>
+      {/* Inline error message (load / pick failures) */}
+      {errorMsg && (
+        <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-3">
+          <p className="text-[11px] text-destructive leading-relaxed">{errorMsg}</p>
+        </div>
+      )}
+
       {/* Current color */}
       <div>
         <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Current Color</label>

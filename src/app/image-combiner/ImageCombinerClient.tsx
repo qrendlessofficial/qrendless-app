@@ -5,7 +5,7 @@ import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
-  Layers, Download, Zap, Shield, Star, Globe,
+  Layers, Download, Zap, Shield, Star, AlertTriangle,
   X, Plus,
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -122,6 +122,10 @@ export default function ImageCombinerClient() {
   const [format, setFormat] = useState<OutFormat>('png');
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultDims, setResultDims] = useState<{ w: number; h: number } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // True when a load attempt failed — keeps the workspace visible so the
+  // inline error card/box is shown instead of silently doing nothing.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Always-mounted input for "Add more" (post-upload the shell's dropzone
@@ -129,11 +133,31 @@ export default function ImageCombinerClient() {
   const addMoreInputRef = useRef<HTMLInputElement>(null);
   // Cache of decoded HTMLImageElement per item id
   const imgCacheRef = useImageCache();
+  // Ref mirror of the image list so unmount cleanup can revoke every object
+  // URL (they are normally revoked in removeImage / handleReset).
+  const imagesRef = useRef<ImageItem[]>([]);
+  useEffect(() => { imagesRef.current = images; }, [images]);
+  // Revoke all image object URLs on unmount
+  useEffect(() => {
+    return () => {
+      imagesRef.current.forEach((i) => URL.revokeObjectURL(i.url));
+    };
+  }, []);
 
   // ─── Image loading ─────────────────────────────────────────────────────────
   const loadFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (file.size > MAX_FILE_SIZE) return;
+    setErrorMsg(null);
+    setLoadFailed(false);
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg(`${file.name} was skipped — it is not an image file. Try JPG, PNG, or WebP.`);
+      setLoadFailed(true);
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      setErrorMsg(`${file.name} was skipped — it is larger than 50 MB.`);
+      setLoadFailed(true);
+      return;
+    }
     const url = URL.createObjectURL(file);
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     const img = new Image();
@@ -144,7 +168,11 @@ export default function ImageCombinerClient() {
         { id, file, url, dims: { width: img.naturalWidth, height: img.naturalHeight } },
       ]);
     };
-    img.onerror = () => URL.revokeObjectURL(url);
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setErrorMsg(`${file.name} could not be read. It may be corrupt or in an unsupported format. Try JPG or PNG.`);
+      setLoadFailed(true);
+    };
     img.src = url;
   }, [imgCacheRef]);
 
@@ -198,6 +226,8 @@ export default function ImageCombinerClient() {
     setFormat('png');
     setResultUrl(null);
     setResultDims(null);
+    setErrorMsg(null);
+    setLoadFailed(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
     if (addMoreInputRef.current) addMoreInputRef.current.value = '';
   }, [imgCacheRef]);
@@ -211,6 +241,7 @@ export default function ImageCombinerClient() {
     }
     const timer = setTimeout(() => {
       try {
+        setErrorMsg(null);
         // Decode any images not yet cached (defensive — should already be cached
         // by loadFile, but this guards against stale cache after a hot reload).
         const items = images;
@@ -276,7 +307,10 @@ export default function ImageCombinerClient() {
         canvas.width = cw;
         canvas.height = ch;
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
+        if (!ctx) {
+          setErrorMsg('Could not render the combined image. Try fewer or smaller images.');
+          return;
+        }
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
 
@@ -342,7 +376,8 @@ export default function ImageCombinerClient() {
         setResultUrl(dataUrl);
         setResultDims({ w: cw, h: ch });
       } catch {
-        // Guard: any canvas error (tainted canvas, OOM, etc.) → silently ignore
+        // Surface canvas failures (tainted canvas, OOM, etc.) as an inline error
+        setErrorMsg('Could not combine these images. Try fewer or smaller images.');
       }
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -350,43 +385,49 @@ export default function ImageCombinerClient() {
 
   // ─── Download ───────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
+    if (loadFailed) return;
     const baseName = `combined-${layout}-${images.length}images`;
 
-    // Original format — download the first source image's original file bytes.
-    if (format === 'original' && images.length > 0 && images[0]?.file) {
-      const file = images[0].file;
-      const url = URL.createObjectURL(file);
+    try {
+      // Original format — download the first source image's original file bytes.
+      if (format === 'original' && images.length > 0 && images[0]?.file) {
+        const file = images[0].file;
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
+      }
+
+      if (!resultUrl) return;
+
+      // PDF — use jsPDF with the PNG data URL of the combined canvas.
+      if (format === 'pdf') {
+        const w = resultDims?.w ?? 1;
+        const h = resultDims?.h ?? 1;
+        const orientation = w >= h ? 'landscape' : 'portrait';
+        const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+        pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+        pdf.save(`${baseName}.pdf`);
+        return;
+      }
+
+      // PNG / JPG / WebP / BMP — download the data URL directly.
+      const isBmpFallback = format === 'bmp' && resultUrl.startsWith('data:image/png');
+      const ext = isBmpFallback ? 'png' : extForFormat(format);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = file.name;
-      document.body.appendChild(a);
+      a.href = resultUrl;
+      a.download = `${baseName}.${ext}`;
       a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return;
+    } catch {
+      // jsPDF / encoding failures must not be silent
+      setErrorMsg('Download failed. Please try again, or pick a different format.');
     }
-
-    if (!resultUrl) return;
-
-    // PDF — use jsPDF with the PNG data URL of the combined canvas.
-    if (format === 'pdf') {
-      const w = resultDims?.w ?? 1;
-      const h = resultDims?.h ?? 1;
-      const orientation = w >= h ? 'landscape' : 'portrait';
-      const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
-      pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
-      pdf.save(`${baseName}.pdf`);
-      return;
-    }
-
-    // PNG / JPG / WebP / BMP — download the data URL directly.
-    const isBmpFallback = format === 'bmp' && resultUrl.startsWith('data:image/png');
-    const ext = isBmpFallback ? 'png' : extForFormat(format);
-    const a = document.createElement('a');
-    a.href = resultUrl;
-    a.download = `${baseName}.${ext}`;
-    a.click();
-  }, [resultUrl, resultDims, format, layout, images.length]);
+  }, [resultUrl, resultDims, format, layout, images, loadFailed]);
 
   // Revoke resultUrl data URLs on unmount to free memory
   useEffect(() => {
@@ -408,7 +449,7 @@ export default function ImageCombinerClient() {
         ? `${images.length} images`
         : images[0].file.name;
 
-  const hasImage = images.length > 0;
+  const hasImage = images.length > 0 || loadFailed;
 
   const normalizeLabel =
     layout === 'horizontal' ? 'Normalize heights' : 'Normalize widths';
@@ -436,14 +477,17 @@ export default function ImageCombinerClient() {
       seoTitle="Image Combiner"
       seoDescription="Combine multiple images into one. Horizontal (side by side) or vertical (stacked). Gap, alignment, normalize heights/widths. Download PNG/JPG/WebP. 100% browser-based, free."
       leftPane={
-        resultUrl ? (
+        loadFailed && images.length === 0 && errorMsg ? (
+          <div role="alert" className="max-w-sm rounded-2xl bg-black/30 border border-white/20 px-6 py-8 text-center">
+            <AlertTriangle className="h-8 w-8 mx-auto mb-3 text-white/80" aria-hidden="true" />
+            <p className="text-sm font-bold text-white leading-snug">{errorMsg}</p>
+          </div>
+        ) : resultUrl ? (
           <img
             src={resultUrl}
             alt="Combined image preview"
             className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl ring-1 ring-black/10"
           />
-        ) : hasImage ? (
-          <Zap className="h-8 w-8 animate-spin text-white/80" />
         ) : (
           <Zap className="h-8 w-8 animate-spin text-white/80" />
         )
@@ -460,6 +504,13 @@ export default function ImageCombinerClient() {
             className="hidden"
             aria-hidden="true"
           />
+
+          {/* Inline error message (load / process / download failures) */}
+          {errorMsg && (
+            <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-3">
+              <p className="text-[11px] text-destructive leading-relaxed">{errorMsg}</p>
+            </div>
+          )}
 
           {/* Image thumbnail list */}
           <div>

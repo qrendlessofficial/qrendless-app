@@ -4,7 +4,7 @@ import ImageToolShell from '@/components/shared/ImageToolShell';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import {
-  LayoutGrid, Download, Zap, Shield, Star, X,
+  LayoutGrid, Download, Zap, Shield, Star, X, AlertTriangle,
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 
@@ -112,6 +112,10 @@ export default function ImageCollageClient() {
   const [fitMode, setFitMode] = useState<FitMode>('contain');
   const [canvasSize, setCanvasSize] = useState<CanvasSize>('square');
   const [format, setFormat] = useState<OutFormat>('png');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // True when a load attempt failed — keeps the workspace visible so the
+  // inline error card is shown instead of silently doing nothing.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Always-mounted input so "Add more" works post-upload (the shell's dropzone
@@ -119,11 +123,31 @@ export default function ImageCollageClient() {
   const addMoreInputRef = useRef<HTMLInputElement>(null);
   // Visible preview canvas in the left pane.
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Ref mirror of the image list so unmount cleanup can revoke every object
+  // URL (they are normally revoked in removeImage / handleReset).
+  const imagesRef = useRef<ImageItem[]>([]);
+  useEffect(() => { imagesRef.current = images; }, [images]);
+  // Revoke all image object URLs on unmount
+  useEffect(() => {
+    return () => {
+      imagesRef.current.forEach((i) => URL.revokeObjectURL(i.url));
+    };
+  }, []);
 
   // ─── Image loading ─────────────────────────────────────────────────────────
   const loadFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (file.size > MAX_FILE_SIZE) return;
+    setErrorMsg(null);
+    setLoadFailed(false);
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg(`${file.name} was skipped — it is not an image file. Try JPG, PNG, or WebP.`);
+      setLoadFailed(true);
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      setErrorMsg(`${file.name} was skipped — it is larger than 50 MB.`);
+      setLoadFailed(true);
+      return;
+    }
     const url = URL.createObjectURL(file);
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     const img = new Image();
@@ -133,7 +157,11 @@ export default function ImageCollageClient() {
         { id, file, url, dims: { width: img.naturalWidth, height: img.naturalHeight } },
       ]);
     };
-    img.onerror = () => URL.revokeObjectURL(url);
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setErrorMsg(`${file.name} could not be read. It may be corrupt or in an unsupported format. Try JPG or PNG.`);
+      setLoadFailed(true);
+    };
     img.src = url;
   }, []);
 
@@ -180,6 +208,8 @@ export default function ImageCollageClient() {
     setFitMode('contain');
     setCanvasSize('square');
     setFormat('png');
+    setErrorMsg(null);
+    setLoadFailed(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
     if (addMoreInputRef.current) addMoreInputRef.current.value = '';
   }, []);
@@ -193,6 +223,7 @@ export default function ImageCollageClient() {
     let cancelled = false;
     const timer = setTimeout(() => {
       try {
+        setErrorMsg(null);
         if (cancelled) return;
         const sizeCfg = CANVAS_SIZES.find((s) => s.key === canvasSize)!;
         const gridCfg = GRID_LAYOUTS.find((g) => g.key === gridLayout)!;
@@ -213,7 +244,10 @@ export default function ImageCollageClient() {
         canvas.width = outW;
         canvas.height = outH;
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
+        if (!ctx) {
+          setErrorMsg('Could not render the collage. Try a smaller canvas size.');
+          return;
+        }
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
 
@@ -307,10 +341,12 @@ export default function ImageCollageClient() {
             // PDF) or downloads the first source image's bytes for 'original'.
           })
           .catch(() => {
-            // Any rejection → silently ignore. No crash.
+            // Surface unexpected load failures as an inline error
+            setErrorMsg('Could not build the collage. Try fewer or smaller images.');
           });
       } catch {
-        // Guard: any canvas error (tainted canvas, OOM, etc.) → silently ignore.
+        // Surface canvas errors (tainted canvas, OOM, etc.) as an inline error
+        setErrorMsg('Could not build the collage. Try fewer or smaller images.');
       }
     }, 200);
 
@@ -322,6 +358,7 @@ export default function ImageCollageClient() {
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
+    if (loadFailed) return;
     const gridCfg = GRID_LAYOUTS.find((g) => g.key === gridLayout)!;
     const sizeCfg = CANVAS_SIZES.find((s) => s.key === canvasSize)!;
     const placedCount = Math.min(images.length, gridCfg.cols * gridCfg.rows);
@@ -378,12 +415,13 @@ export default function ImageCollageClient() {
       a.download = `${baseName}.${ext}`;
       a.click();
     } catch {
-      // tainted canvas or OOM — silently ignore.
+      // Tainted canvas or OOM — surface as an inline error, never silent.
+      setErrorMsg('Could not export the collage. Please try again, or pick a different format.');
     }
-  }, [images, format, gridLayout, canvasSize]);
+  }, [images, format, gridLayout, canvasSize, loadFailed]);
 
   // ─── Shell info props ──────────────────────────────────────────────────────
-  const hasImage = images.length > 0;
+  const hasImage = images.length > 0 || loadFailed;
   const totalSize = images.reduce((sum, i) => sum + i.file.size, 0);
   const firstDims = images.length === 1 ? images[0].dims : null;
   const fileName =
@@ -415,7 +453,12 @@ export default function ImageCollageClient() {
       seoTitle="Image Collage"
       seoDescription="Combine multiple photos into a grid collage. 2×2, 3×3, 2×3, 3×2 layouts. Instagram Square/Portrait/Landscape sizes. Contain or cover fit. Download PNG/JPG/WebP. 100% browser-based, free."
       leftPane={
-        hasImage ? (
+        loadFailed && images.length === 0 && errorMsg ? (
+          <div role="alert" className="max-w-sm rounded-2xl bg-black/30 border border-white/20 px-6 py-8 text-center">
+            <AlertTriangle className="h-8 w-8 mx-auto mb-3 text-white/80" aria-hidden="true" />
+            <p className="text-sm font-bold text-white leading-snug">{errorMsg}</p>
+          </div>
+        ) : hasImage ? (
           <canvas
             ref={canvasRef}
             width={sizeCfg.w}
@@ -440,6 +483,13 @@ export default function ImageCollageClient() {
             className="hidden"
             aria-hidden="true"
           />
+
+          {/* Inline error message (load / process / download failures) */}
+          {errorMsg && (
+            <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-3">
+              <p className="text-[11px] text-destructive leading-relaxed">{errorMsg}</p>
+            </div>
+          )}
 
           {/* Image thumbnail list */}
           <div>

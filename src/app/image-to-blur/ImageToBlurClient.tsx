@@ -23,8 +23,9 @@ import { jsPDF } from 'jspdf';
  *
  * All processing uses the HTML5 Canvas API — no server upload, no crash on
  * large images (working + output canvas capped to 4096px max side for safety
- * on mobile). Canvas processing is wrapped in try/catch so any failure
- * (tainted canvas, OOM, etc.) is silently ignored.
+ * on mobile; manual blur modes get an ops-budget guard that caps the effective
+ * radius on large images). Canvas processing is wrapped in try/catch so any
+ * failure (tainted canvas, OOM, etc.) is surfaced as an inline error.
  */
 
 type BlurType = 'gaussian' | 'box' | 'motion' | 'radial';
@@ -159,6 +160,28 @@ function radialBlur(src: Uint8ClampedArray, w: number, h: number, radius: number
   return out;
 }
 
+// Ops budget for the manual JS blur loops (box / motion / radial): ~150M
+// pixel-samples per run keeps the main-thread block well under a second on
+// desktop and ~1–2s on low-end mobile. Above it, the effective radius is
+// capped for that image instead of freezing the page.
+const MANUAL_BLUR_OPS_BUDGET = 150_000_000;
+
+/**
+ * Largest radius that keeps a manual blur within the ops budget for a
+ * (w × h) canvas. box = 2 separable passes → ops ≈ w·h·2·(2r+1);
+ * motion = 1 pass → ops ≈ w·h·(2r+1); radial ≈ w·h·r sample points.
+ */
+function capRadiusForBudget(w: number, h: number, radius: number, blurType: Exclude<BlurType, 'gaussian'>): number {
+  const px = w * h;
+  if (px <= 0) return radius;
+  if (blurType === 'radial') {
+    return Math.max(1, Math.min(radius, Math.floor(MANUAL_BLUR_OPS_BUDGET / px)));
+  }
+  const passFactor = blurType === 'box' ? 2 : 1;
+  const maxR = Math.floor((MANUAL_BLUR_OPS_BUDGET / (px * passFactor) - 1) / 2);
+  return Math.max(1, Math.min(radius, maxR));
+}
+
 export default function ImageToBlurClient() {
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
   const [originalFile, setOriginalFile] = useState<File | null>(null);
@@ -168,25 +191,64 @@ export default function ImageToBlurClient() {
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultDims, setResultDims] = useState<{ w: number; h: number } | null>(null);
   const [format, setFormat] = useState<OutFormat>('png');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const originalUrlRef = useRef<string | null>(null);
 
   const loadFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (file.size > 50 * 1024 * 1024) return; // 50 MB cap
+    const notImage = !file.type.startsWith('image/');
+    if (notImage || file.size > 50 * 1024 * 1024) {
+      setErrorMsg(notImage
+        ? 'That file is not an image. Please choose a JPG, PNG, WebP, GIF, or BMP file.'
+        : 'This file is larger than 50 MB. Please choose a smaller image.');
+      setNoticeMsg(null);
+      // If no image is open yet, anchor the workspace so the message is visible.
+      if (!originalUrlRef.current) {
+        const url = URL.createObjectURL(file);
+        originalUrlRef.current = url;
+        setOriginalUrl(url);
+        setOriginalFile(file);
+      }
+      return;
+    }
+    setErrorMsg(null); setNoticeMsg(null);
     const url = URL.createObjectURL(file);
+    // Revoke the previous object URL (replace hygiene).
+    const prev = originalUrlRef.current;
+    originalUrlRef.current = url;
+    if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
     setOriginalUrl(url);
     setOriginalFile(file);
+    setResultUrl(null);
+    setResultDims(null);
     const img = new Image();
     img.onload = () => {
+      if (originalUrlRef.current !== url) return; // a newer file replaced this one
       setOriginalDims({ width: img.naturalWidth, height: img.naturalHeight });
       imgRef.current = img;
     };
     img.onerror = () => {
-      setOriginalUrl(null);
-      setOriginalFile(null);
+      if (originalUrlRef.current !== url) return; // a newer file replaced this one
+      // Keep the workspace anchored so the error stays visible; just make
+      // sure nothing ever processes the undecodable file.
+      imgRef.current = null;
+      setOriginalDims(null);
+      setResultUrl(null);
+      setResultDims(null);
+      setErrorMsg('This file could not be read as an image — it may be corrupted or in an unsupported format (e.g. HEIC). Try a JPG or PNG.');
     };
     img.src = url;
+  }, []);
+
+  // Revoke the object URL on unmount (revoke hygiene).
+  useEffect(() => {
+    return () => {
+      if (originalUrlRef.current && originalUrlRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(originalUrlRef.current);
+      }
+    };
   }, []);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -199,6 +261,8 @@ export default function ImageToBlurClient() {
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleReset = useCallback(() => {
+    if (originalUrlRef.current && originalUrlRef.current.startsWith('blob:')) URL.revokeObjectURL(originalUrlRef.current);
+    originalUrlRef.current = null;
     setOriginalUrl(null);
     setOriginalFile(null);
     setOriginalDims(null);
@@ -206,79 +270,106 @@ export default function ImageToBlurClient() {
     setResultDims(null);
     setBlurRadius(5);
     setBlurType('gaussian');
+    setErrorMsg(null);
+    setNoticeMsg(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, []);
 
   useEffect(() => {
     if (!imgRef.current || !originalDims) return;
+    let cancelled = false;
     const timer = setTimeout(() => {
-      try {
-        const ow = originalDims.width;
-        const oh = originalDims.height;
-        // Cap working/output canvas to 4096px max side (mobile safety)
-        const MAX_OUT = 4096;
-        const longest = Math.max(ow, oh);
-        const outScale = longest > MAX_OUT ? MAX_OUT / longest : 1;
-        const outW = Math.max(1, Math.floor(ow * outScale));
-        const outH = Math.max(1, Math.floor(oh * outScale));
-
-        const canvas = document.createElement('canvas');
-        canvas.width = outW;
-        canvas.height = outH;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-
-        // White background for JPG/BMP (no transparency support).
-        const needsBg = format === 'jpg' || format === 'bmp';
-        if (needsBg) {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, outW, outH);
-        }
-
-        const radius = Math.max(1, Math.min(50, Math.floor(blurRadius)));
-
-        if (blurType === 'gaussian') {
-          // Native Canvas filter — fast, smooth
-          ctx.filter = `blur(${radius}px)`;
-          ctx.drawImage(imgRef.current, 0, 0, outW, outH);
-          ctx.filter = 'none';
-        } else {
-          // Manual pixel algorithms (box / motion / radial)
-          ctx.drawImage(imgRef.current, 0, 0, outW, outH);
-          const imageData = ctx.getImageData(0, 0, outW, outH);
-          let out: Uint8ClampedArray;
-          if (blurType === 'box') {
-            out = boxBlur(imageData.data, outW, outH, radius);
-          } else if (blurType === 'motion') {
-            out = motionBlur(imageData.data, outW, outH, radius);
-          } else {
-            out = radialBlur(imageData.data, outW, outH, radius);
-          }
-          imageData.data.set(out);
-          ctx.putImageData(imageData, 0, 0);
-        }
-
-        const mime = mimeForFormat(format);
-        const quality = (format === 'jpg' || format === 'webp') ? 0.92 : undefined;
-        let dataUrl: string;
+      (async () => {
         try {
-          dataUrl = canvas.toDataURL(mime, quality);
-        } catch {
-          if (mime === 'image/bmp') {
-            dataUrl = canvas.toDataURL('image/png');
-          } else {
-            throw new Error('Conversion failed');
+          setErrorMsg(null);
+          const ow = originalDims.width;
+          const oh = originalDims.height;
+          // Cap working/output canvas to 4096px max side (mobile safety)
+          const MAX_OUT = 4096;
+          const longest = Math.max(ow, oh);
+          const outScale = longest > MAX_OUT ? MAX_OUT / longest : 1;
+          const outW = Math.max(1, Math.floor(ow * outScale));
+          const outH = Math.max(1, Math.floor(oh * outScale));
+
+          const canvas = document.createElement('canvas');
+          canvas.width = outW;
+          canvas.height = outH;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) { setErrorMsg('Could not start canvas processing on this device.'); return; }
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+
+          // White background for JPG/BMP (no transparency support).
+          const needsBg = format === 'jpg' || format === 'bmp';
+          if (needsBg) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, outW, outH);
           }
+
+          const radius = Math.max(1, Math.min(50, Math.floor(blurRadius)));
+
+          // Ops-budget guard for the manual JS modes (O(w·h·r) — at 4096px
+          // and a large radius this can reach ~1e9 ops / multi-second freeze).
+          // Cap the effective radius for the image and tell the user.
+          let effectiveRadius = radius;
+          let notice: string | null = null;
+          if (blurType !== 'gaussian') {
+            const capped = capRadiusForBudget(outW, outH, radius, blurType);
+            if (capped < radius) {
+              effectiveRadius = capped;
+              notice = `Large image — ${blurType} blur radius limited to ${capped}px (requested ${radius}px) to keep the preview responsive.`;
+            }
+          }
+          setNoticeMsg(notice);
+
+          // Yield to the event loop so the UI can paint before the heavy
+          // pixel loops block the main thread.
+          await new Promise<void>((resolve) => setTimeout(resolve, 0));
+          if (cancelled) return;
+
+          if (blurType === 'gaussian') {
+            // Native Canvas filter — fast, smooth
+            ctx.filter = `blur(${radius}px)`;
+            ctx.drawImage(imgRef.current, 0, 0, outW, outH);
+            ctx.filter = 'none';
+          } else {
+            // Manual pixel algorithms (box / motion / radial)
+            ctx.drawImage(imgRef.current, 0, 0, outW, outH);
+            const imageData = ctx.getImageData(0, 0, outW, outH);
+            let out: Uint8ClampedArray;
+            if (blurType === 'box') {
+              out = boxBlur(imageData.data, outW, outH, effectiveRadius);
+            } else if (blurType === 'motion') {
+              out = motionBlur(imageData.data, outW, outH, effectiveRadius);
+            } else {
+              out = radialBlur(imageData.data, outW, outH, effectiveRadius);
+            }
+            imageData.data.set(out);
+            ctx.putImageData(imageData, 0, 0);
+          }
+
+          const mime = mimeForFormat(format);
+          const quality = (format === 'jpg' || format === 'webp') ? 0.92 : undefined;
+          let dataUrl: string;
+          try {
+            dataUrl = canvas.toDataURL(mime, quality);
+          } catch {
+            if (mime === 'image/bmp') {
+              dataUrl = canvas.toDataURL('image/png');
+            } else {
+              throw new Error('Conversion failed');
+            }
+          }
+          setResultUrl(dataUrl);
+          setResultDims({ w: outW, h: outH });
+        } catch (err) {
+          // Guard: any canvas error (tainted canvas, OOM, etc.) → surface it.
+          console.error('Image to blur processing failed:', err);
+          if (!cancelled) setErrorMsg('Blur failed — the image may be too large for this device. Try a smaller image or a lower radius.');
         }
-        setResultUrl(dataUrl);
-        setResultDims({ w: outW, h: outH });
-      } catch {
-        // Guard: any canvas error (tainted canvas, OOM, etc.) → silently ignore
-      }
+      })();
     }, 150);
-    return () => clearTimeout(timer);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [originalDims, blurRadius, blurType, format]);
 
   const handleDownload = useCallback(() => {
@@ -363,6 +454,17 @@ export default function ImageToBlurClient() {
           </div>
         </div>
 
+        {noticeMsg && (
+          <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 p-3">
+            <p className="text-[11px] text-amber-600 leading-relaxed">{noticeMsg}</p>
+          </div>
+        )}
+        {errorMsg && (
+          <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-3">
+            <p className="text-[11px] text-destructive leading-relaxed">{errorMsg}</p>
+          </div>
+        )}
+
         <div className="border-t border-border/40 pt-4">
           <Button onClick={handleDownload} disabled={!resultUrl && format !== 'original'} className="w-full h-11 font-semibold"><Download className="h-4 w-4 mr-2" /> Download {FORMAT_LABELS[format]}</Button>
         </div>
@@ -378,7 +480,7 @@ export default function ImageToBlurClient() {
         { q: 'What blur types are available?', a: 'Four: Gaussian (the native Canvas filter — smooth, fast, the classic photo blur), Box (a manual separable box-blur that averages a 2*radius+1 neighborhood in two passes — a clean uniform blur), Motion (a horizontal-only blur that averages pixels along a left-right line, producing a speed streak), and Radial (a zoom/explode effect that samples along the line from image center through each pixel at increasing zoom factors).' },
         { q: 'How does the radial / zoom blur work?', a: 'For every output pixel, the tool samples `radius` points along the line from the image center through that pixel, at zoom factors interpolated from 1.0 (the pixel itself) up to 1.0 + radius/50. Averaging those samples produces the zoom/explode trail effect. Higher radius = stronger zoom.' },
         { q: 'Does my image leave my device?', a: 'No. All processing happens in your browser using the HTML5 Canvas API. Your image is never uploaded to any server.' },
-        { q: 'Why is the output capped at 4096px?', a: 'To keep the tool fast and crash-free on phones and tablets. Images larger than 4096px on the longest side are scaled down proportionally before blur processing — the blur result is fully preserved. Canvas processing is wrapped in try/catch so any error is silently ignored.' },
+        { q: 'Why is the output capped at 4096px?', a: 'To keep the tool fast and crash-free on phones and tablets. Images larger than 4096px on the longest side are scaled down proportionally before blur processing — the blur result is fully preserved. On very large images the manual blur modes (Box, Motion, Radial) also cap the effective radius automatically, and any processing error is shown as a clear inline message instead of failing silently.' },
       ]}
       guideContent={(
         <>

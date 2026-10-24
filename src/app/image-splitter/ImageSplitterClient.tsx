@@ -1,7 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
-import { Grid3x3, Zap, Shield, Globe, Archive } from 'lucide-react';
+import { Grid3x3, Zap, Shield, Globe, Archive, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import JSZip from 'jszip';
 
@@ -44,27 +44,60 @@ export default function ImageSplitterClient() {
   const [pieceDims, setPieceDims] = useState<{ w: number; h: number } | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // True when a load attempt failed (unsupported type, too large, or decode
+  // error) — keeps the workspace visible so the inline error card is shown
+  // instead of silently returning to the dropzone.
+  const [loadFailed, setLoadFailed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  // Track the current object URL so it can be revoked on replace / reset / unmount
+  const objectUrlRef = useRef<string | null>(null);
+  useEffect(() => { objectUrlRef.current = originalUrl; }, [originalUrl]);
 
   const loadFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (file.size > 50 * 1024 * 1024) return; // 50 MB cap
+    setErrorMsg(null);
+    setLoadFailed(false);
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg(`${file.name} is not a supported image file. Try JPG, PNG, or WebP.`);
+      setLoadFailed(true);
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) { // 50 MB cap
+      setErrorMsg(`${file.name} is larger than 50 MB. Please choose a smaller file.`);
+      setLoadFailed(true);
+      return;
+    }
+    // Revoke the previous image's object URL (replace flow)
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     const url = URL.createObjectURL(file);
+    objectUrlRef.current = url;
     setOriginalUrl(url);
     setOriginalFile(file);
     setPieceDims(null);
-    setErrorMsg(null);
     const img = new Image();
     img.onload = () => {
       setOriginalDims({ width: img.naturalWidth, height: img.naturalHeight });
       imgRef.current = img;
     };
     img.onerror = () => {
+      URL.revokeObjectURL(url);
+      if (objectUrlRef.current === url) objectUrlRef.current = null;
+      imgRef.current = null;
       setOriginalUrl(null);
       setOriginalFile(null);
+      setOriginalDims(null);
+      setPieceDims(null);
+      setErrorMsg('Could not read this image file. It may be corrupt or in an unsupported format. Try JPG or PNG.');
+      setLoadFailed(true);
     };
     img.src = url;
+  }, []);
+
+  // Revoke the object URL on unmount
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    };
   }, []);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -77,11 +110,15 @@ export default function ImageSplitterClient() {
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleReset = useCallback(() => {
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    objectUrlRef.current = null;
+    imgRef.current = null;
     setOriginalUrl(null);
     setOriginalFile(null);
     setOriginalDims(null);
     setPieceDims(null);
     setErrorMsg(null);
+    setLoadFailed(false);
     setGridN(3);
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, []);
@@ -111,6 +148,9 @@ export default function ImageSplitterClient() {
     setIsProcessing(true);
     setErrorMsg(null);
     try {
+      // Yield to the event loop so the "Splitting…" loading UI paints
+      // before the heavy canvas loop starts.
+      await new Promise((r) => setTimeout(r, 0));
       const ow = originalDims.width;
       const oh = originalDims.height;
       const cellW = ow / gridN;
@@ -131,7 +171,7 @@ export default function ImageSplitterClient() {
           canvas.width = outCellW;
           canvas.height = outCellH;
           const ctx = canvas.getContext('2d');
-          if (!ctx) continue;
+          if (!ctx) throw new Error('Canvas 2D context unavailable');
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
           // Source rect: (c*cellW, r*cellH, cellW, cellH) in image natural coords
@@ -167,7 +207,7 @@ export default function ImageSplitterClient() {
     }
   }, [originalDims, originalFile, gridN]);
 
-  const hasImage = !!originalUrl;
+  const hasImage = !!originalUrl || loadFailed;
   const pieces = gridN * gridN;
 
   // Build grid overlay lines (CSS — vertical + horizontal dividers positioned by percentage)
@@ -199,7 +239,12 @@ export default function ImageSplitterClient() {
       seoTitle="Image Splitter"
       seoDescription="Split an image into grid pieces (2×2 to 5×5). Download all pieces as a ZIP for Instagram 9-grid posts. Live preview with grid lines. 100% browser-based, free."
       leftPane={
-        originalUrl ? (
+        loadFailed && errorMsg ? (
+          <div role="alert" className="max-w-sm rounded-2xl bg-black/30 border border-white/20 px-6 py-8 text-center">
+            <AlertTriangle className="h-8 w-8 mx-auto mb-3 text-white/80" aria-hidden="true" />
+            <p className="text-sm font-bold text-white leading-snug">{errorMsg}</p>
+          </div>
+        ) : originalUrl ? (
           <div className="relative inline-block max-w-full max-h-[45vh] md:max-h-[72vh]">
             <img
               src={originalUrl}

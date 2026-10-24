@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { jsPDF } from 'jspdf';
+import { toast } from 'sonner';
 
 /**
  * Image EXIF Remover — strips ALL metadata (EXIF, GPS, camera info) from
@@ -21,6 +22,12 @@ import { jsPDF } from 'jspdf';
  *  - PNG and WebP never carry EXIF by default. JPG re-encode strips EXIF
  *    naturally because the canvas encoder writes a minimal JFIF header with
  *    no APP1 segment.
+ *  - The "Original" output option ALSO goes through the canvas re-encode (at
+ *    the original dimensions / format whenever the browser can encode it).
+ *    It must NEVER download the raw source bytes — from a privacy tool that
+ *    would leak every metadata block the user asked to remove. If the source
+ *    format can't be re-encoded (GIF/BMP/AVIF…), it falls back to PNG and
+ *    the user is told via a toast.
  *
  * A lightweight inline EXIF reader scans the original JPEG's APP1 segment
  * (TIFF/IFD0) to surface a few common fields (Camera Make, Model, Date Taken,
@@ -48,7 +55,7 @@ const FORMAT_DESCRIPTIONS: Record<OutFormat, string> = {
   webp: 'Modern · smallest file',
   pdf: 'Document',
   bmp: 'Uncompressed',
-  original: 'Keep original format',
+  original: 'Same format & dimensions · metadata stripped',
 };
 
 function mimeForFormat(format: OutFormat): string {
@@ -243,11 +250,27 @@ export default function ImageExifRemoverClient() {
   const [exifInfo, setExifInfo] = useState<ExifInfo>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  // Tracks the current preview object URL so it can be revoked on replace,
+  // decode failure, reset, and unmount (objectURL revoke hygiene).
+  const originalUrlRef = useRef<string | null>(null);
+  // Actual MIME type of the last encoded result blob. `blob:` URLs do NOT
+  // carry their MIME in the URL string, so this is the only reliable way to
+  // detect encoder fallbacks (e.g. BMP→PNG) and pick a truthful extension.
+  const resultBlobTypeRef = useRef<string>('');
 
   const loadFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (file.size > 50 * 1024 * 1024) return; // 50 MB cap
+    if (!file.type.startsWith('image/')) {
+      toast.error('That file is not an image. Please pick a PNG, JPG, WebP, or GIF file.');
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error(`File is too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximum is 50 MB.`);
+      return;
+    }
+    // Revoke the previous preview URL before creating a new one.
+    if (originalUrlRef.current) URL.revokeObjectURL(originalUrlRef.current);
     const url = URL.createObjectURL(file);
+    originalUrlRef.current = url;
     setOriginalUrl(url);
     setOriginalFile(file);
     setResultUrl(null);
@@ -259,8 +282,15 @@ export default function ImageExifRemoverClient() {
       imgRef.current = img;
     };
     img.onerror = () => {
+      // Decode failed (corrupt / unsupported file) — revoke the URL, return to
+      // the upload zone, and tell the user instead of failing silently.
+      URL.revokeObjectURL(url);
+      if (originalUrlRef.current === url) originalUrlRef.current = null;
+      imgRef.current = null;
       setOriginalUrl(null);
       setOriginalFile(null);
+      setOriginalDims(null);
+      toast.error('Could not decode this image — the file may be corrupt or in an unsupported format.');
     };
     img.src = url;
   }, []);
@@ -276,6 +306,7 @@ export default function ImageExifRemoverClient() {
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleReset = useCallback(() => {
     if (originalUrl) URL.revokeObjectURL(originalUrl);
+    originalUrlRef.current = null;
     if (resultUrl && resultUrl.startsWith('blob:')) URL.revokeObjectURL(resultUrl);
     setOriginalUrl(null);
     setOriginalFile(null);
@@ -299,20 +330,11 @@ export default function ImageExifRemoverClient() {
   }, [originalFile]);
 
   // Re-encode via canvas → strips ALL metadata. Runs on image load + format change.
+  // NOTE: 'Original' is re-encoded too (same format + original dimensions when
+  // the browser can encode it, PNG fallback otherwise) — it must never leak
+  // the source file's metadata.
   useEffect(() => {
     if (!imgRef.current || !originalDims) return;
-    // Original format → just show the original file (no canvas re-encode needed).
-    // Wrapped in setTimeout to avoid the synchronous-setState-in-effect lint rule.
-    if (format === 'original') {
-      const t = setTimeout(() => {
-        if (originalUrl) {
-          setResultUrl(originalUrl);
-          setResultDims(originalDims ? { w: originalDims.width, h: originalDims.height } : null);
-          setCleanedSize(originalFile?.size ?? null);
-        }
-      }, 0);
-      return () => clearTimeout(t);
-    }
     let cancelled = false;
     const timer = setTimeout(() => {
       try {
@@ -325,15 +347,27 @@ export default function ImageExifRemoverClient() {
         const outW = Math.max(1, Math.floor(ow * outScale));
         const outH = Math.max(1, Math.floor(oh * outScale));
 
+        // Target MIME. For 'original' keep the source format when this
+        // browser's canvas encoder supports it; otherwise fall back to PNG
+        // (the user is informed below once the blob type confirms it).
+        const ENCODABLE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
+        const targetMime =
+          format === 'original'
+            ? (originalFile && ENCODABLE_MIMES.includes(originalFile.type) ? originalFile.type : 'image/png')
+            : mimeForFormat(format);
+
         const canvas = document.createElement('canvas');
         canvas.width = outW;
         canvas.height = outH;
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
+        if (!ctx) throw new Error('Canvas 2D context not available.');
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         // White background for JPG/BMP (no transparency support).
-        const needsBg = format === 'jpg' || format === 'bmp';
+        const needsBg =
+          format === 'jpg' ||
+          format === 'bmp' ||
+          (format === 'original' && targetMime === 'image/jpeg');
         if (needsBg) {
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, outW, outH);
@@ -343,25 +377,35 @@ export default function ImageExifRemoverClient() {
 
         // For PDF preview we render as PNG (the actual PDF is generated at
         // download time by jsPDF).
-        const mime = mimeForFormat(format);
-        const quality = (format === 'jpg' || format === 'webp') ? 0.92 : undefined;
+        const mime = targetMime;
+        const quality = (mime === 'image/jpeg' || mime === 'image/webp') ? 0.92 : undefined;
 
         canvas.toBlob(
           (blob) => {
             if (cancelled || !blob) return;
             const url = URL.createObjectURL(blob);
+            resultBlobTypeRef.current = blob.type || mime;
             setResultUrl((prev) => {
               if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
               return url;
             });
             setResultDims({ w: outW, h: outH });
             setCleanedSize(blob.size);
+            // The encoder silently falls back to PNG for formats it can't
+            // encode (e.g. 'original' from a GIF/BMP source) — tell the user.
+            if (format === 'original' && blob.type && blob.type !== targetMime) {
+              toast.info(`This browser can't re-encode ${originalFile?.type || 'the original format'} — saved as PNG instead. Metadata is still fully stripped.`);
+            }
           },
           mime,
           quality,
         );
       } catch {
-        // Guard: any canvas error (tainted canvas, OOM, etc.) → silently ignore
+        // Guard: any canvas error (tainted canvas, OOM, etc.) — surface it
+        // instead of failing silently; the previous result stays downloadable.
+        if (!cancelled) {
+          toast.error('Could not re-encode the image in this browser. Try a smaller image or another format.');
+        }
       }
     }, 150);
     return () => {
@@ -378,55 +422,70 @@ export default function ImageExifRemoverClient() {
   }, [resultUrl]);
 
   const handleDownload = useCallback(() => {
-    // Original format — download the actual original file bytes (no re-encoding).
-    if (format === 'original' && originalFile) {
-      const url = URL.createObjectURL(originalFile);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = originalFile.name;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (!resultUrl || !resultDims) {
+      toast.error('Still processing — please try again in a moment.');
       return;
     }
-
-    if (!resultUrl || !resultDims) return;
     const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
 
     // PDF — render the preview canvas fresh to a PNG data URL and pass to jsPDF.
+    // The whole fetch/encode chain is guarded — any failure is user-visible.
     if (format === 'pdf') {
       const { w, h } = resultDims;
-      const orientation = w >= h ? 'landscape' : 'portrait';
-      const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
-      // For PDF we fetch the preview blob URL and draw it onto a fresh canvas
-      // to get a PNG data URL with the exact rendered pixels.
-      fetch(resultUrl)
-        .then((r) => r.blob())
-        .then((blob) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            const dataUrl = reader.result as string;
+      try {
+        const orientation = w >= h ? 'landscape' : 'portrait';
+        const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+        // For PDF we fetch the preview blob URL and draw it onto a fresh canvas
+        // to get a PNG data URL with the exact rendered pixels.
+        fetch(resultUrl)
+          .then((r) => {
+            if (!r.ok) throw new Error(`blob fetch failed (${r.status})`);
+            return r.blob();
+          })
+          .then(
+            (blob) =>
+              new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result as string);
+                reader.onerror = () => reject(new Error('Could not read the rendered preview.'));
+                reader.readAsDataURL(blob);
+              }),
+          )
+          .then((dataUrl) => {
             pdf.addImage(dataUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
             pdf.save(`${baseName}-cleaned.pdf`);
-          };
-          reader.readAsDataURL(blob);
-        });
+          })
+          .catch(() => {
+            toast.error('Could not generate the PDF. Please try again or pick another format.');
+          });
+      } catch {
+        toast.error('Could not generate the PDF. Please try again or pick another format.');
+      }
       return;
     }
 
-    // PNG / JPG / WebP / BMP — download the blob URL directly. The browser
-    // already encoded it to the right mime inside the canvas useEffect.
-    // Detect a BMP→PNG fallback (canvas.toBlob('image/bmp') may emit PNG).
-    const isBmpFallback =
-      format === 'bmp' &&
-      (resultUrl.startsWith('blob:image/png') ||
-        originalFile?.type === 'image/png');
-    const ext = isBmpFallback ? 'png' : extForFormat(format);
+    // PNG / JPG / WebP / BMP / Original — download the (always metadata-free)
+    // canvas re-encode blob. 'Original' NEVER downloads the source file bytes:
+    // from a privacy tool that would leak every metadata block the user asked
+    // to remove. The blob is the same format + dimensions when the browser can
+    // encode it, PNG otherwise (user was told via toast at encode time).
+    // Detect encoder fallbacks via the blob's real MIME type ('blob:' URLs do
+    // not carry the MIME, so the string-prefix heuristic is unreliable).
+    const actualMime = resultBlobTypeRef.current;
+    let ext: string;
+    if (format === 'bmp' && actualMime === 'image/png') {
+      ext = 'png'; // canvas.toBlob('image/bmp') may emit PNG
+    } else if (format === 'original') {
+      ext = actualMime === 'image/jpeg' ? 'jpg' : actualMime === 'image/webp' ? 'webp' : 'png';
+    } else {
+      ext = extForFormat(format);
+    }
     const a = document.createElement('a');
     a.href = resultUrl;
     a.download = `${baseName}-cleaned.${ext}`;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
   }, [resultUrl, resultDims, originalFile, format]);
 
   const hasImage = !!originalUrl;

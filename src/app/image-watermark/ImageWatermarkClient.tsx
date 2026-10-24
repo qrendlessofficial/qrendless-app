@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import {
-  Type, Download, Zap, Shield, Star, Sparkles, Check,
+  Type, Download, Zap, Shield, Star, Sparkles, Check, AlertTriangle,
   ArrowUpLeft, ArrowUp, ArrowUpRight,
   ArrowLeft, ArrowRight,
   ArrowDownLeft, ArrowDown, ArrowDownRight,
@@ -176,14 +176,34 @@ export default function ImageWatermarkClient() {
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultDims, setResultDims] = useState<{ w: number; h: number } | null>(null);
   const [format, setFormat] = useState<OutFormat>('png');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // True when a load attempt failed — keeps the workspace visible so the
+  // inline error card is shown instead of silently returning to the dropzone.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  // Track the current object URL so it can be revoked on replace / reset / unmount
+  const objectUrlRef = useRef<string | null>(null);
+  useEffect(() => { objectUrlRef.current = originalUrl; }, [originalUrl]);
 
   const loadFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (file.size > 50 * 1024 * 1024) return; // 50 MB cap
+    setErrorMsg(null);
+    setLoadFailed(false);
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg(`${file.name} is not a supported image file. Try JPG, PNG, or WebP.`);
+      setLoadFailed(true);
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) { // 50 MB cap
+      setErrorMsg(`${file.name} is larger than 50 MB. Please choose a smaller file.`);
+      setLoadFailed(true);
+      return;
+    }
+    // Revoke the previous image's object URL (replace flow)
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     const url = URL.createObjectURL(file);
+    objectUrlRef.current = url;
     setOriginalUrl(url);
     setOriginalFile(file);
     const img = new Image();
@@ -192,10 +212,25 @@ export default function ImageWatermarkClient() {
       imgRef.current = img;
     };
     img.onerror = () => {
+      URL.revokeObjectURL(url);
+      if (objectUrlRef.current === url) objectUrlRef.current = null;
+      imgRef.current = null;
       setOriginalUrl(null);
       setOriginalFile(null);
+      setOriginalDims(null);
+      setResultUrl(null);
+      setResultDims(null);
+      setErrorMsg('Could not read this image file. It may be corrupt or in an unsupported format. Try JPG or PNG.');
+      setLoadFailed(true);
     };
     img.src = url;
+  }, []);
+
+  // Revoke the object URL on unmount
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    };
   }, []);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -209,11 +244,16 @@ export default function ImageWatermarkClient() {
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
 
   const handleReset = useCallback(() => {
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    objectUrlRef.current = null;
+    imgRef.current = null;
     setOriginalUrl(null);
     setOriginalFile(null);
     setOriginalDims(null);
     setResultUrl(null);
     setResultDims(null);
+    setErrorMsg(null);
+    setLoadFailed(false);
     setText('Sample Text');
     setFontFamily('sans');
     setFontSize(48);
@@ -272,6 +312,7 @@ export default function ImageWatermarkClient() {
     if (!imgRef.current || !originalDims) return;
     const timer = setTimeout(() => {
       try {
+        setErrorMsg(null);
         const ow = originalDims.width;
         const oh = originalDims.height;
         // Cap working/output canvas to 4096px max side (mobile safety)
@@ -285,7 +326,10 @@ export default function ImageWatermarkClient() {
         canvas.width = outW;
         canvas.height = outH;
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
+        if (!ctx) {
+          setErrorMsg('Could not render the watermarked image. Try a smaller image.');
+          return;
+        }
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
 
@@ -388,52 +432,59 @@ export default function ImageWatermarkClient() {
         setResultUrl(dataUrl);
         setResultDims({ w: outW, h: outH });
       } catch {
-        // Guard: any canvas error (tainted canvas, OOM, etc.) → silently ignore
+        // Surface canvas failures (tainted canvas, OOM, etc.) as an inline error
+        setErrorMsg('Could not draw the watermark on this image. Try a smaller image.');
       }
     }, 150);
     return () => clearTimeout(timer);
   }, [originalDims, text, fontFamily, fontSize, color, bold, italic, position, opacity, tile, tileAngle, format]);
 
   const handleDownload = useCallback(() => {
+    if (loadFailed) return;
     const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
     const suffix = tile ? 'watermark' : 'text';
 
-    // Original format — download the actual original file bytes (no re-encoding).
-    if (format === 'original' && originalFile) {
-      const url = URL.createObjectURL(originalFile);
+    try {
+      // Original format — download the actual original file bytes (no re-encoding).
+      if (format === 'original' && originalFile) {
+        const url = URL.createObjectURL(originalFile);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = originalFile.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
+      }
+
+      if (!resultUrl || !resultDims) return;
+
+      // PDF — use jsPDF with the PNG data URL of the processed canvas.
+      if (format === 'pdf') {
+        const { w, h } = resultDims;
+        const orientation = w >= h ? 'landscape' : 'portrait';
+        const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+        pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+        const filename = `${baseName}-${suffix}.pdf`;
+        pdf.save(filename);
+        return;
+      }
+
+      // PNG / JPG / WebP / BMP — download the data URL directly.
+      const isBmpFallback = format === 'bmp' && resultUrl.startsWith('data:image/png');
+      const ext = isBmpFallback ? 'png' : extForFormat(format);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = originalFile.name;
-      document.body.appendChild(a);
+      a.href = resultUrl;
+      a.download = `${baseName}-${suffix}.${ext}`;
       a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return;
+    } catch {
+      // jsPDF / encoding failures must not be silent
+      setErrorMsg('Download failed. Please try again, or pick a different format.');
     }
+  }, [resultUrl, resultDims, originalFile, format, tile, loadFailed]);
 
-    if (!resultUrl || !resultDims) return;
-
-    // PDF — use jsPDF with the PNG data URL of the processed canvas.
-    if (format === 'pdf') {
-      const { w, h } = resultDims;
-      const orientation = w >= h ? 'landscape' : 'portrait';
-      const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
-      pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
-      const filename = `${baseName}-${suffix}.pdf`;
-      pdf.save(filename);
-      return;
-    }
-
-    // PNG / JPG / WebP / BMP — download the data URL directly.
-    const isBmpFallback = format === 'bmp' && resultUrl.startsWith('data:image/png');
-    const ext = isBmpFallback ? 'png' : extForFormat(format);
-    const a = document.createElement('a');
-    a.href = resultUrl;
-    a.download = `${baseName}-${suffix}.${ext}`;
-    a.click();
-  }, [resultUrl, resultDims, originalFile, format, tile]);
-
-  const hasImage = !!originalUrl;
+  const hasImage = !!originalUrl || loadFailed;
 
   return (
     <ImageToolShell
@@ -452,7 +503,12 @@ export default function ImageWatermarkClient() {
       seoTitle="Image Watermark"
       seoDescription="Add a text watermark to any image. Font family, size, color, 9-point position grid, opacity, tile/repeat mode with angle for full-image protection. Download PNG/JPG/WebP. 100% browser-based, free."
       leftPane={
-        resultUrl ? (
+        loadFailed && !originalUrl && errorMsg ? (
+          <div role="alert" className="max-w-sm rounded-2xl bg-black/30 border border-white/20 px-6 py-8 text-center">
+            <AlertTriangle className="h-8 w-8 mx-auto mb-3 text-white/80" aria-hidden="true" />
+            <p className="text-sm font-bold text-white leading-snug">{errorMsg}</p>
+          </div>
+        ) : resultUrl ? (
           <img
             src={resultUrl}
             alt="Text overlay preview"
@@ -464,6 +520,13 @@ export default function ImageWatermarkClient() {
       }
       rightPane={
         <>
+          {/* Inline error message (load / process / download failures) */}
+          {errorMsg && (
+            <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-3">
+              <p className="text-[11px] text-destructive leading-relaxed">{errorMsg}</p>
+            </div>
+          )}
+
           {/* Text content */}
           <div>
             <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Text Content</label>

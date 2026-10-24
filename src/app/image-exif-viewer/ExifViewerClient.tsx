@@ -1,6 +1,7 @@
 'use client';
-import { useState, useCallback, useRef, type ReactNode } from 'react';
+import { useState, useCallback, useRef, useEffect, type ReactNode } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
   Camera, Copy, Check, Shield, Zap, Star, Globe, MapPin, AlertCircle, Aperture, Clock,
@@ -168,9 +169,22 @@ function readTagValue(
 }
 
 /**
+ * Max IFD recursion depth. Real-world files never nest deeper than
+ * IFD0 → Exif/GPS sub-IFD (2 levels); 6 is a generous safety margin so a
+ * crafted TIFF with a deep/cyclic IFD chain cannot stack-overflow the tab.
+ */
+const MAX_IFD_DEPTH = 6;
+
+/**
  * Walk one IFD, writing every entry into `target`. Recurses into the Exif
  * sub-IFD (tag 0x8769) and GPS sub-IFD (tag 0x8825) when their LONG pointer
  * values are encountered.
+ *
+ * Hardened against crafted TIFFs:
+ *  - `depth` caps recursion (deeply chained sub-IFDs stop parsing gracefully —
+ *    everything decoded so far is still rendered).
+ *  - `visited` (Set of IFD offsets) breaks cycles — a sub-IFD pointer that
+ *    loops back to an ancestor IFD can no longer recurse infinitely.
  */
 function parseIFD(
   view: DataView,
@@ -180,8 +194,13 @@ function parseIFD(
   length: number,
   target: Record<number, ExifValue>,
   result: ExifData,
+  depth: number = 1,
+  visited: Set<number> = new Set<number>(),
 ): void {
   if (ifdStart < 0 || ifdStart + 2 > length) return;
+  if (depth > MAX_IFD_DEPTH) return; // too deep — stop gracefully
+  if (visited.has(ifdStart)) return; // cycle — already parsed this IFD
+  visited.add(ifdStart);
   let entryCount = 0;
   try {
     entryCount = view.getUint16(ifdStart, le);
@@ -204,10 +223,10 @@ function parseIFD(
       // Recurse into sub-IFDs by following their LONG pointer.
       if (tag === 0x8769 && typeof value === 'number') {
         // ExifIFDPointer
-        parseIFD(view, tiffStart + value, tiffStart, le, length, result.exif, result);
+        parseIFD(view, tiffStart + value, tiffStart, le, length, result.exif, result, depth + 1, visited);
       } else if (tag === 0x8825 && typeof value === 'number') {
         // GPSIFDPointer
-        parseIFD(view, tiffStart + value, tiffStart, le, length, result.gps, result);
+        parseIFD(view, tiffStart + value, tiffStart, le, length, result.gps, result, depth + 1, visited);
       }
     } catch {
       // Skip a single bad entry rather than aborting the whole IFD.
@@ -255,7 +274,7 @@ function parseExif(buffer: ArrayBuffer): ExifData | null {
         if (magic !== 0x002a) return null; // TIFF magic
         const ifd0Offset = view.getUint32(tiffStart + 4, le);
         const result: ExifData = { main: {}, exif: {}, gps: {} };
-        parseIFD(view, tiffStart + ifd0Offset, tiffStart, le, length, result.main, result);
+        parseIFD(view, tiffStart + ifd0Offset, tiffStart, le, length, result.main, result, 1, new Set<number>());
         return result;
       }
       // Not an EXIF APP1 — skip past this segment.
@@ -399,11 +418,30 @@ export default function ExifViewerClient() {
   const [parseError, setParseError] = useState<boolean>(false);
   const [copied, setCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Tracks the current preview object URL so it can be revoked on replace,
+  // decode failure, reset, and unmount (objectURL revoke hygiene).
+  const originalUrlRef = useRef<string | null>(null);
+
+  // Revoke the preview object URL when the component unmounts.
+  useEffect(() => {
+    return () => {
+      if (originalUrlRef.current) URL.revokeObjectURL(originalUrlRef.current);
+    };
+  }, []);
 
   const loadFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (file.size > 50 * 1024 * 1024) return; // 50 MB cap
+    if (!file.type.startsWith('image/')) {
+      toast.error('That file is not an image. Please pick a PNG, JPG, WebP, or GIF file.');
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error(`File is too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximum is 50 MB.`);
+      return;
+    }
+    // Revoke the previous preview URL before creating a new one.
+    if (originalUrlRef.current) URL.revokeObjectURL(originalUrlRef.current);
     const url = URL.createObjectURL(file);
+    originalUrlRef.current = url;
     setOriginalUrl(url);
     setOriginalFile(file);
     setExifData(null);
@@ -412,8 +450,14 @@ export default function ExifViewerClient() {
     img.onload = () =>
       setOriginalDims({ width: img.naturalWidth, height: img.naturalHeight });
     img.onerror = () => {
+      // Decode failed (corrupt / unsupported file) — revoke the URL, return to
+      // the upload zone, and tell the user instead of failing silently.
+      URL.revokeObjectURL(url);
+      if (originalUrlRef.current === url) originalUrlRef.current = null;
       setOriginalUrl(null);
       setOriginalFile(null);
+      setOriginalDims(null);
+      toast.error('Could not decode this image — the file may be corrupt or in an unsupported format.');
     };
     img.src = url;
     // Read raw bytes and parse EXIF inline — never touches a server.
@@ -454,6 +498,7 @@ export default function ExifViewerClient() {
   }, []);
   const handleReset = useCallback(() => {
     if (originalUrl) URL.revokeObjectURL(originalUrl);
+    originalUrlRef.current = null;
     setOriginalUrl(null);
     setOriginalFile(null);
     setOriginalDims(null);
@@ -500,7 +545,7 @@ export default function ExifViewerClient() {
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       } catch {
-        /* give up silently */
+        toast.error('Could not copy the EXIF JSON to the clipboard. Your browser may block clipboard access.');
       }
     }
   }, [exifData]);

@@ -817,11 +817,14 @@ export default function ImageCropperClient() {
         setCroppedDataUrl(dataUrl);
         const outSide = cropShape === 'circle' ? Math.min(srcW, srcH) : null;
         setCroppedDims(outSide ? { w: outSide, h: outSide } : { w: srcW, h: srcH });
+        setCropError(null);
       } catch (err) {
         console.error('Live preview render failed', err);
         setCroppedDataUrl(null);
         setCroppedDims(null);
-        // Don't crash — just show nothing, the user can try a smaller crop.
+        // Don't crash — surface it so the user knows why the preview is empty
+        // and can pick a smaller crop area / format instead.
+        setCropError('Live preview failed to render — try a smaller crop area or another format.');
       }
     }, 150);
     return () => clearTimeout(timer);
@@ -887,7 +890,9 @@ export default function ImageCropperClient() {
             : cropRectangle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY);
         } catch (err) {
           console.error('High-res download render failed, using preview data URL', err);
-          // downloadDataUrl stays as the preview (2000px-capped) version
+          // downloadDataUrl stays as the preview (2000px-capped) version —
+          // tell the user the file was saved at preview quality instead.
+          toast.info('Full-resolution render failed — saved the preview-quality version instead.');
         }
       }
 

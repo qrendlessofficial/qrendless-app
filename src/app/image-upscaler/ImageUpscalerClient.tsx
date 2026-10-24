@@ -50,6 +50,10 @@ function extForFormat(format: OutputFormat): string {
 }
 
 const MAX_OUTPUT_DIM = 8192;
+// Pixel-budget guard: outputs above ~40 MP can transiently allocate ~1 GB of
+// buffers on the Lanczos path (src + temp + dst + sharpen) and crash mobile
+// browsers. Refuse above this budget instead of risking an OOM.
+const MAX_OUTPUT_PIXELS = 40_000_000;
 
 /**
  * Compute capped target dimensions so the browser never tries to allocate
@@ -234,38 +238,97 @@ export default function ImageUpscalerClient() {
   const [resultDims, setResultDims] = useState<{ w: number; h: number } | null>(null);
   const [processing, setProcessing] = useState(false);
   const [format, setFormat] = useState<OutputFormat>('png');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const originalUrlRef = useRef<string | null>(null);
 
   const loadFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (file.size > 50 * 1024 * 1024) return;
+    const notImage = !file.type.startsWith('image/');
+    if (notImage || file.size > 50 * 1024 * 1024) {
+      setErrorMsg(notImage
+        ? 'That file is not an image. Please choose a JPG, PNG, WebP, GIF, or BMP file.'
+        : 'This file is larger than 50 MB. Please choose a smaller image.');
+      // If no image is open yet, anchor the workspace so the message is visible.
+      if (!originalUrlRef.current) {
+        const url = URL.createObjectURL(file);
+        originalUrlRef.current = url;
+        setOriginalUrl(url); setOriginalFile(file);
+      }
+      return;
+    }
+    setErrorMsg(null);
     const url = URL.createObjectURL(file);
+    // Revoke the previous object URL (replace hygiene).
+    const prev = originalUrlRef.current;
+    originalUrlRef.current = url;
+    if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
     setOriginalUrl(url); setOriginalFile(file);
+    setResultUrl(null); setResultDims(null);
     const img = new Image();
-    img.onload = () => { setOriginalDims({ width: img.naturalWidth, height: img.naturalHeight }); imgRef.current = img; };
+    img.onload = () => {
+      if (originalUrlRef.current !== url) return; // a newer file replaced this one
+      setOriginalDims({ width: img.naturalWidth, height: img.naturalHeight });
+      imgRef.current = img;
+    };
+    img.onerror = () => {
+      if (originalUrlRef.current !== url) return; // a newer file replaced this one
+      // Keep the workspace anchored so the error stays visible; just make
+      // sure nothing ever processes the undecodable file.
+      imgRef.current = null;
+      setOriginalDims(null);
+      setResultUrl(null); setResultDims(null);
+      setErrorMsg('This file could not be read as an image — it may be corrupted or in an unsupported format (e.g. HEIC). Try a JPG or PNG.');
+    };
     img.src = url;
+  }, []);
+
+  // Revoke the object URL on unmount (revoke hygiene).
+  useEffect(() => {
+    return () => {
+      if (originalUrlRef.current && originalUrlRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(originalUrlRef.current);
+      }
+    };
   }, []);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => { if (e.target.files?.[0]) loadFile(e.target.files[0]); }, [loadFile]);
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); if (e.dataTransfer.files?.[0]) loadFile(e.dataTransfer.files[0]); }, [loadFile]);
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
-  const handleReset = useCallback(() => { setOriginalUrl(null); setOriginalFile(null); setOriginalDims(null); setResultUrl(null); setResultDims(null); setScale(2); setMethod('smooth'); setEdgeEnhance(false); setProcessing(false); if (fileInputRef.current) fileInputRef.current.value = ''; }, []);
+  const handleReset = useCallback(() => {
+    if (originalUrlRef.current && originalUrlRef.current.startsWith('blob:')) URL.revokeObjectURL(originalUrlRef.current);
+    originalUrlRef.current = null;
+    setOriginalUrl(null); setOriginalFile(null); setOriginalDims(null); setResultUrl(null); setResultDims(null); setScale(2); setMethod('smooth'); setEdgeEnhance(false); setProcessing(false); setErrorMsg(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }, []);
 
   useEffect(() => {
     if (!imgRef.current || !originalDims) return;
     const img = imgRef.current;
     setProcessing(true);
+    setErrorMsg(null);
     const timer = setTimeout(() => {
       try {
         // Cap output to 8192px on the longest side to prevent OOM crashes.
         const target = computeCappedDims(originalDims.width, originalDims.height, scale);
+        // Pixel-budget guard: refuse outputs above ~40 MP (the Lanczos path
+        // transiently allocates several output-sized buffers — src, temp,
+        // dst, sharpen — which can OOM-crash mobile browsers).
+        const outPixels = target.width * target.height;
+        if (!Number.isFinite(outPixels) || outPixels > MAX_OUTPUT_PIXELS) {
+          const mpLabel = Number.isFinite(outPixels) ? ` (${Math.round(outPixels / 1e6)} MP)` : '';
+          setErrorMsg(`Upscaling to ${target.width}×${target.height}${mpLabel} needs more memory than the browser can safely allocate. Try a lower scale factor or a smaller source image.`);
+          setResultUrl(null);
+          setResultDims(null);
+          setProcessing(false);
+          return;
+        }
         const canvas = document.createElement('canvas');
         canvas.width = target.width;
         canvas.height = target.height;
         const ctx = canvas.getContext('2d');
-        if (!ctx) { setResultUrl(null); setProcessing(false); return; }
+        if (!ctx) { setErrorMsg('Could not start canvas processing on this device.'); setResultUrl(null); setProcessing(false); return; }
 
         // White background for JPG/BMP (no transparency support).
         const needsBg = format === 'jpg' || format === 'bmp';
@@ -280,7 +343,7 @@ export default function ImageUpscalerClient() {
           srcCanvas.width = originalDims.width;
           srcCanvas.height = originalDims.height;
           const srcCtx = srcCanvas.getContext('2d');
-          if (!srcCtx) { setResultUrl(null); setProcessing(false); return; }
+          if (!srcCtx) { setErrorMsg('Could not start canvas processing on this device.'); setResultUrl(null); setProcessing(false); return; }
           srcCtx.drawImage(img, 0, 0);
           const srcData = srcCtx.getImageData(0, 0, originalDims.width, originalDims.height);
           const dstData = lanczosResample(srcData, target.width, target.height);
@@ -313,9 +376,11 @@ export default function ImageUpscalerClient() {
         }
         setResultUrl(dataUrl);
         setResultDims({ w: target.width, h: target.height });
+        setErrorMsg(null);
       } catch (err) {
-        // Never crash the page on huge images / OOM.
+        // Never crash the page on huge images / OOM — surface it to the user.
         console.error('ImageUpscaler: processing failed', err);
+        setErrorMsg('Upscaling failed — the image may be too large for this device. Try a lower scale or a smaller image.');
         setResultUrl(null);
         setResultDims(null);
       } finally {
@@ -393,6 +458,7 @@ export default function ImageUpscalerClient() {
             <p className="mt-2 text-[10px] text-muted-foreground">
               {originalDims.width}×{originalDims.height} → <span className="font-bold text-foreground">{actualDims.width}×{actualDims.height}</span> px
               {actualDims.capped && <span className="ml-1 text-amber-500 font-semibold">(capped at {MAX_OUTPUT_DIM}px)</span>}
+              {actualDims.width * actualDims.height > MAX_OUTPUT_PIXELS && <span className="ml-1 text-destructive font-semibold">(too large — lower the scale)</span>}
             </p>
           )}
         </div>
@@ -412,6 +478,11 @@ export default function ImageUpscalerClient() {
             </span>
           </label>
         </div>
+        {errorMsg && (
+          <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-3">
+            <p className="text-[11px] text-destructive leading-relaxed">{errorMsg}</p>
+          </div>
+        )}
         <div className="border-t border-border/40 pt-4">
           <Button onClick={handleDownload} disabled={(!resultUrl && format !== 'original') || processing} className="w-full h-11 font-semibold"><Download className="h-4 w-4 mr-2" /> Download {scale}x · {method === 'smooth' ? 'Smooth' : method === 'sharp' ? 'Sharp' : 'Lanczos'} · {FORMAT_LABELS[format]}</Button>
         </div>
@@ -426,7 +497,7 @@ export default function ImageUpscalerClient() {
         { q: 'What is the difference between Smooth, Sharp, and Lanczos?', a: 'Smooth uses bicubic interpolation (imageSmoothingEnabled + high quality) — soft, natural results. Sharp uses nearest-neighbor (imageSmoothingEnabled=false) — blocky, pixelated, keeps hard edges, great for pixel art. Lanczos implements 3-lobe Lanczos resampling (sinc(x)·sinc(x/3)) manually on ImageData — the sharpest, most detailed upscale, ideal for photos but slower.' },
         { q: 'What does Edge Enhance do?', a: 'It runs an unsharp mask after upscaling: sharpened = original + 0.6 × (original − blurred), where the blurred image is a 3×3 box blur of the upscaled pixels. This boosts edges and fine detail. It is off by default — turn it on when an upscaled photo looks too soft.' },
         { q: 'Is the upscaler free?', a: 'Yes. 100% free, no signup, no watermark, no daily limit. All three methods (Smooth, Sharp, Lanczos) and Edge Enhance are available to everyone.' },
-        { q: 'What is the max upscale factor and size?', a: '4x. To protect the browser from running out of memory, the output is capped at 8192px on the longest side — e.g. a 3000×3000 image at 4x (which would be 12000×12000 ≈ 576MB) is automatically scaled down to 8192×8192. The real output dimensions are always shown to you before you download.' },
+        { q: 'What is the max upscale factor and size?', a: '4x. To protect the browser from running out of memory, the output is capped at 8192px on the longest side and ~40 megapixels total. Larger requests (e.g. a 3000×3000 image at 4x, which would be 12000×12000) are automatically scaled down to fit — and if even the capped size exceeds the pixel budget, the tool shows a clear message instead of crashing. The real output dimensions are always shown to you before you download.' },
         { q: 'Does my image leave my device?', a: 'No. All processing happens in your browser using the Canvas API. Your image is never uploaded to any server — not even for the Lanczos method, which runs entirely in JavaScript.' },
       ]}
       guideContent={(
@@ -546,7 +617,7 @@ export default function ImageUpscalerClient() {
             </div>
             <div>
               <dt><strong>Output Cap (8192px)</strong></dt>
-              <dd>A safety limit on the longest side of the output. Browsers cannot reliably allocate huge image buffers; the tool caps the longest side at 8192px to prevent crashes. The actual output dimensions are always shown to you before you download.</dd>
+              <dd>A safety limit on the longest side of the output. Browsers cannot reliably allocate huge image buffers; the tool caps the longest side at 8192px and refuses outputs above ~40 megapixels (about 8192×4883) with a clear message instead of risking a crash. The actual output dimensions are always shown to you before you download.</dd>
             </div>
           </dl>
 
@@ -583,7 +654,7 @@ export default function ImageUpscalerClient() {
               <strong>Over-using Edge Enhance.</strong> The unsharp mask boosts edges, but too much of it (combined with Lanczos) can produce harsh, over-sharpened halos around subjects. Toggle it off if the result looks crunchy.
             </li>
             <li>
-              <strong>Trying to upscale beyond the 8192px cap.</strong> The tool automatically caps the longest side at 8192px to prevent crashes. If your source is 4000×4000 and you ask for 4×, you will not get 16000×16000 — you will get 8192×8192. Plan around this cap, or run multiple smaller upscales if you really need bigger.
+              <strong>Trying to upscale beyond the 8192px cap.</strong> The tool automatically caps the longest side at 8192px and refuses outputs above ~40 megapixels to prevent crashes. If your source is 4000×4000 and you ask for 4×, you will not get 16000×16000 — the tool caps it and, when even the capped size exceeds the pixel budget, shows a clear message asking you to lower the scale. Plan around this cap, or run multiple smaller upscales if you really need bigger.
             </li>
           </ul>
 

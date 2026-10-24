@@ -21,6 +21,7 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { type OutputFormat, FORMAT_LABELS, ALL_FORMATS, downloadCanvasAsFormat, formatNeedsBg } from '@/lib/image-formats';
+import { toast } from 'sonner';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -130,6 +131,11 @@ const FAQ_ITEMS = [
 type DownloadFormat = OutputFormat;
 type FlipStatus = 'idle' | 'loading' | 'ready' | 'error';
 
+/** Long-edge cap for the working image — bigger inputs are downscaled once at
+ * load time (uncapped full-res canvases can freeze weak devices; 4096 is the
+ * standard shell-tool cap). The user is told via a brief notice badge. */
+const MAX_INPUT_EDGE = 4096;
+
 interface ImageState {
   /** The HTMLImageElement used as the source for canvas drawing */
   img: HTMLImageElement;
@@ -139,11 +145,15 @@ interface ImageState {
   baseName: string;
   /** Original file type (e.g. 'image/png') */
   mimeType: string;
-  /** Natural pixel dimensions of the source image */
+  /** Natural pixel dimensions of the (possibly downscaled) source image */
   naturalWidth: number;
   naturalHeight: number;
   /** Human-readable size label (e.g. '240 KB') of the source file */
   sizeLabel: string;
+  /** Set when the source was larger than MAX_INPUT_EDGE and was downscaled
+   *  to fit — the "no flip → download original bytes" shortcut must then be
+   *  skipped so the download matches what the preview shows. */
+  scaledTo: number | null;
 }
 
 // ─── Canvas API: flip an image horizontally, vertically, or both ────────────
@@ -242,16 +252,53 @@ function readImageFile(file: File): Promise<ImageState> {
         reject(new Error('Could not read the image file.'));
         return;
       }
+      const baseName = file.name.replace(/\.[^.]+$/, '') || 'image';
       const img = new Image();
       img.onload = () => {
+        const w0 = img.naturalWidth || img.width;
+        const h0 = img.naturalHeight || img.height;
+        const longest = Math.max(w0, h0);
+        if (longest > MAX_INPUT_EDGE) {
+          // Downscale once to fit 4096px on the long edge — uncapped full-res
+          // canvases can freeze weak devices. The user is told via a notice badge.
+          const scale = MAX_INPUT_EDGE / longest;
+          const nw = Math.max(1, Math.round(w0 * scale));
+          const nh = Math.max(1, Math.round(h0 * scale));
+          const c = document.createElement('canvas');
+          c.width = nw;
+          c.height = nh;
+          const ctx = c.getContext('2d');
+          if (ctx) {
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, nw, nh);
+            const scaled = new Image();
+            scaled.onload = () => {
+              resolve({
+                img: scaled,
+                dataUrl: scaled.src,
+                baseName,
+                mimeType: file.type || 'image/png',
+                naturalWidth: nw,
+                naturalHeight: nh,
+                sizeLabel: formatBytes(file.size),
+                scaledTo: MAX_INPUT_EDGE,
+              });
+            };
+            scaled.onerror = () => reject(new Error('The image is too large for this device to prepare. Try a smaller file.'));
+            scaled.src = c.toDataURL('image/png');
+            return;
+          }
+        }
         resolve({
           img,
           dataUrl,
-          baseName: file.name.replace(/\.[^.]+$/, '') || 'image',
+          baseName,
           mimeType: file.type || 'image/png',
-          naturalWidth: img.naturalWidth || img.width,
-          naturalHeight: img.naturalHeight || img.height,
+          naturalWidth: w0,
+          naturalHeight: h0,
           sizeLabel: formatBytes(file.size),
+          scaledTo: null,
         });
       };
       img.onerror = () => reject(new Error('The image file could not be decoded.'));
@@ -262,7 +309,7 @@ function readImageFile(file: File): Promise<ImageState> {
   });
 }
 
-/** Read an image from a ClipboardEvent (paste). */
+/** Read an image from a ClipboardEvent (paste). Errors propagate to the caller. */
 async function readPastedImage(e: ClipboardEvent): Promise<ImageState | null> {
   const items = e.clipboardData?.items;
   if (!items) return null;
@@ -271,11 +318,7 @@ async function readPastedImage(e: ClipboardEvent): Promise<ImageState | null> {
     if (item.type.startsWith('image/')) {
       const file = item.getAsFile();
       if (file) {
-        try {
-          return await readImageFile(file);
-        } catch {
-          return null;
-        }
+        return await readImageFile(file);
       }
     }
   }
@@ -295,6 +338,17 @@ export default function ImageFlipperClient() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [copiedHint, setCopiedHint] = useState(false);
+  // Brief auto-dismissing notice (e.g. "Large image scaled to 4096px…").
+  const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+  const showNotice = useCallback((msg: string) => {
+    setNotice(msg);
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = window.setTimeout(() => setNotice(null), 6000);
+  }, []);
+  useEffect(() => () => {
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+  }, []);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const originalFileRef = useRef<File | null>(null);
@@ -324,13 +378,16 @@ export default function ImageFlipperClient() {
       const state = await readImageFile(file);
       setImageState(state);
       setStatus('ready');
+      if (state.scaledTo) {
+        showNotice(`Large image scaled to ${MAX_INPUT_EDGE}px for smooth performance`);
+      }
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not load the image.';
       setErrorMessage(msg);
       setStatus('error');
       setImageState(null);
     }
-  }, []);
+  }, [showNotice]);
 
   // ── Hidden <input type="file"> change handler ──
   const handleFileInputChange = useCallback(
@@ -379,18 +436,29 @@ export default function ImageFlipperClient() {
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
         return;
       }
-      const pastedImage = await readPastedImage(e);
-      if (pastedImage) {
-        e.preventDefault();
-        setStatus('loading');
-        setErrorMessage(null);
-        setImageState(pastedImage);
-        setStatus('ready');
+      try {
+        const pastedImage = await readPastedImage(e);
+        if (pastedImage) {
+          e.preventDefault();
+          setStatus('loading');
+          setErrorMessage(null);
+          setImageState(pastedImage);
+          setStatus('ready');
+          if (pastedImage.scaledTo) {
+            showNotice(`Large image scaled to ${MAX_INPUT_EDGE}px for smooth performance`);
+          }
+        }
+      } catch {
+        // A paste that looked like an image but failed to read/decode — tell
+        // the user instead of failing silently.
+        setErrorMessage('Could not read the pasted image. Try uploading the file instead.');
+        setStatus('error');
+        toast.error('Could not read the pasted image. Try uploading the file instead.');
       }
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, []);
+  }, [showNotice]);
 
   // ── Live preview data URL — derived from imageState + flip state ──
   // Using useMemo instead of useEffect+setState to avoid cascading renders.
@@ -408,7 +476,9 @@ export default function ImageFlipperClient() {
     (format: DownloadFormat) => {
       if (!imageState) return;
       // ── Download actual original file (no re-encoding) ──
-      if (format === 'original' || (!flipH && !flipV && originalFileRef.current)) {
+      // Skipped when the source was downscaled at load — the preview shows the
+      // scaled working image, so the download must match it.
+      if (format === 'original' || (!flipH && !flipV && !imageState.scaledTo && originalFileRef.current)) {
         if (originalFileRef.current) {
           const file = originalFileRef.current;
           const url = URL.createObjectURL(file);
@@ -514,6 +584,7 @@ export default function ImageFlipperClient() {
     setErrorMessage(null);
     setIsDragging(false);
     setCopiedHint(false);
+    setNotice(null);
     // Close the mobile settings drawer so the next upload starts fresh
     // (the drawer DOM unmounts with the workspace, but the flag persists).
     setSettingsOpen(false);
@@ -678,6 +749,14 @@ export default function ImageFlipperClient() {
 
                     {/* Preview area */}
                     <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
+                      {notice && (
+                        <div
+                          className="absolute top-3 left-3 z-20 inline-flex max-w-[85%] items-center gap-1 rounded-full bg-amber-400/25 border border-amber-200/40 px-2.5 py-1 text-[10px] text-amber-50"
+                          role="status"
+                        >
+                          <AlertTriangle className="h-2.5 w-2.5 shrink-0" aria-hidden="true" /> {notice}
+                        </div>
+                      )}
                       {previewUrl ? (
                         <img
                           src={previewUrl}

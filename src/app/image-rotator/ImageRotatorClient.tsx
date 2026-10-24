@@ -93,6 +93,12 @@ const FAQ_ITEMS = [
   { q: 'Does it work on mobile?', a: 'Yes. The image rotator is fully mobile-first and responsive. You can pick a photo from your camera roll, rotate it, and download it directly on your phone. No app install required — works in any modern mobile browser.' },
 ];
 
+// ─── Canvas size caps ──────────────────────────────────────────────────────
+// Input cap — images larger than 4096px on the long edge are downscaled once
+// at load. Uncapped full-res canvases (a 48MP phone photo → 3 × 8000px canvases
+// per preview tick) can freeze weak devices. 4096 is the standard shell-tool cap.
+const MAX_INPUT_EDGE = 4096;
+
 // ─── Types ──────────────────────────────────────────────────────────────────
 type OutputFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
 
@@ -264,6 +270,17 @@ export default function ImageRotatorClient() {
 
   // ── UI state ──
   const [error, setError] = useState<string | null>(null);
+  // Brief auto-dismissing notice (e.g. "Large image scaled to 4096px…").
+  const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+  const showNotice = useCallback((msg: string) => {
+    setNotice(msg);
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = window.setTimeout(() => setNotice(null), 6000);
+  }, []);
+  useEffect(() => () => {
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+  }, []);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [resultDimensions, setResultDimensions] = useState<ImageDimensions | null>(null);
   const [originalDimensions, setOriginalDimensions] = useState<ImageDimensions | null>(null);
@@ -276,6 +293,10 @@ export default function ImageRotatorClient() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const originalFileRef = useRef<File | null>(null);
   const rafRef = useRef<number | null>(null);
+  // Whether the loaded image was downscaled to MAX_INPUT_EDGE at load time.
+  // When true, the "no transformation → download original bytes" shortcut is
+  // skipped (the working image differs from the source file).
+  const scaledRef = useRef<boolean>(false);
 
   // ── Load a file into the in-browser Image element ──
   const loadFile = useCallback((file: File) => {
@@ -288,19 +309,58 @@ export default function ImageRotatorClient() {
       return;
     }
     setError(null);
+    setNotice(null);
     originalFileRef.current = file;
     const reader = new FileReader();
     reader.onload = () => {
       const src = reader.result as string;
-      const img = new Image();
-      img.onload = () => {
-        imgRef.current = img;
-        setImageSrc(src);
+      // Shared "image is ready" apply step (used by both the direct and the
+      // downscaled load paths).
+      const finishLoad = (imgEl: HTMLImageElement, scaled: boolean) => {
+        imgRef.current = imgEl;
+        setImageSrc(imgEl.src);
         setAngle(0);
         setAutoTrim(false);
         setFileName((file.name || 'image').replace(/\.[^.]+$/, '') || 'image');
-        setOriginalDimensions({ w: img.naturalWidth || img.width, h: img.naturalHeight || img.height });
+        setOriginalDimensions({ w: imgEl.naturalWidth || imgEl.width, h: imgEl.naturalHeight || imgEl.height });
         setOriginalFileSize(file.size);
+        if (scaled) {
+          showNotice(`Large image scaled to ${MAX_INPUT_EDGE}px for smooth performance`);
+        }
+      };
+      const img = new Image();
+      img.onload = () => {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const longest = Math.max(w, h);
+        if (longest > MAX_INPUT_EDGE) {
+          // Downscale once to fit 4096px on the long edge — uncapped full-res
+          // canvases can freeze weak devices. The user is told via a notice badge.
+          const scale = MAX_INPUT_EDGE / longest;
+          const nw = Math.max(1, Math.round(w * scale));
+          const nh = Math.max(1, Math.round(h * scale));
+          const c = document.createElement('canvas');
+          c.width = nw;
+          c.height = nh;
+          const ctx = c.getContext('2d');
+          if (ctx) {
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, nw, nh);
+            const scaled = new Image();
+            scaled.onload = () => {
+              scaledRef.current = true;
+              finishLoad(scaled, true);
+            };
+            scaled.onerror = () => {
+              setError('The image is too large for this device to prepare. Try a smaller file.');
+            };
+            scaled.src = c.toDataURL('image/png');
+            return;
+          }
+        }
+        scaledRef.current = false;
+        finishLoad(img, false);
       };
       img.onerror = () => {
         setError('Failed to decode the image. The file may be corrupted or in an unsupported format.');
@@ -313,7 +373,7 @@ export default function ImageRotatorClient() {
       setError('Failed to read the file. Please try again.');
     };
     reader.readAsDataURL(file);
-  }, []);
+  }, [showNotice]);
 
   // ── File input change handler ──
   const handleFileChange = useCallback(
@@ -430,84 +490,94 @@ export default function ImageRotatorClient() {
   }, [imageSrc, angle, autoTrim, outputFormat]);
 
   // ── Download the rotated image ──
+  // Wrapped in try/catch so any canvas/jsPDF failure surfaces as a visible
+  // message instead of an unhandled console error.
   const handleDownload = useCallback(() => {
-    // ── 'original' format → download the unmodified source file bytes ──
-    // (Overrides any angle/trim — the user explicitly chose "Original".)
-    if (outputFormat === 'original') {
-      const file = originalFileRef.current;
-      if (!file) {
-        setError('No original file loaded.');
+    try {
+      // ── 'original' format → download the unmodified source file bytes ──
+      // (Overrides any angle/trim — the user explicitly chose "Original".)
+      if (outputFormat === 'original') {
+        const file = originalFileRef.current;
+        if (!file) {
+          setError('No original file loaded.');
+          return;
+        }
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
         return;
       }
-      const url = URL.createObjectURL(file);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file.name;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return;
-    }
 
-    // ── Download actual original file when no transformation (no re-encoding) ──
-    // This preserves EXIF, original quality, and file size — no canvas compression.
-    // (Only applies when outputFormat is not 'original' — handled above.)
-    if (angle === 0 && !autoTrim && originalFileRef.current) {
-      const file = originalFileRef.current;
-      const url = URL.createObjectURL(file);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file.name;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return;
-    }
-    if (!imgRef.current) return;
-
-    const canvas = buildResultCanvas(
-      imgRef.current,
-      angle,
-      autoTrim,
-      outputFormat,
-    );
-
-    // PDF — embed the rotated canvas as a PNG data URL into a jsPDF page
-    // sized to the result pixel dimensions.
-    if (outputFormat === 'pdf') {
-      const w = canvas.width;
-      const h = canvas.height;
-      const orientation = w >= h ? 'landscape' : 'portrait';
-      const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
-      const dataUrl = canvas.toDataURL('image/png');
-      pdf.addImage(dataUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
-      const filename = `${fileName || 'image'}-rotated-${angle}deg.pdf`;
-      pdf.save(filename);
-      return;
-    }
-
-    const mime = mimeForFormat(outputFormat);
-    const qualityArg = (outputFormat === 'jpg' || outputFormat === 'webp') ? quality / 100 : undefined;
-    let dataUrl: string;
-    try {
-      dataUrl = canvas.toDataURL(mime, qualityArg);
-    } catch {
-      if (mime === 'image/bmp') {
-        dataUrl = canvas.toDataURL('image/png');
-      } else {
-        throw new Error('Conversion failed');
+      // ── Download actual original file when no transformation (no re-encoding) ──
+      // This preserves EXIF, original quality, and file size — no canvas compression.
+      // (Only applies when outputFormat is not 'original' — handled above —
+      // AND the working image wasn't downscaled at load; if it was, the
+      // preview shows the scaled image, so download must match.)
+      if (angle === 0 && !autoTrim && !scaledRef.current && originalFileRef.current) {
+        const file = originalFileRef.current;
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
       }
+      if (!imgRef.current) return;
+
+      const canvas = buildResultCanvas(
+        imgRef.current,
+        angle,
+        autoTrim,
+        outputFormat,
+      );
+
+      // PDF — embed the rotated canvas as a PNG data URL into a jsPDF page
+      // sized to the result pixel dimensions.
+      if (outputFormat === 'pdf') {
+        const w = canvas.width;
+        const h = canvas.height;
+        const orientation = w >= h ? 'landscape' : 'portrait';
+        const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+        const dataUrl = canvas.toDataURL('image/png');
+        pdf.addImage(dataUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+        const filename = `${fileName || 'image'}-rotated-${angle}deg.pdf`;
+        pdf.save(filename);
+        return;
+      }
+
+      const mime = mimeForFormat(outputFormat);
+      const qualityArg = (outputFormat === 'jpg' || outputFormat === 'webp') ? quality / 100 : undefined;
+      let dataUrl: string;
+      try {
+        dataUrl = canvas.toDataURL(mime, qualityArg);
+      } catch {
+        if (mime === 'image/bmp') {
+          dataUrl = canvas.toDataURL('image/png');
+        } else {
+          throw new Error('Conversion failed');
+        }
+      }
+      const isBmpFallback = outputFormat === 'bmp' && dataUrl.startsWith('data:image/png');
+      const ext = isBmpFallback ? 'png' : extForFormat(outputFormat);
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `${fileName || 'image'}-rotated-${angle}deg.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (e) {
+      setError(e instanceof Error && e.message !== 'Conversion failed'
+        ? e.message
+        : 'Could not export the image. Try a different format or a smaller image.');
     }
-    const isBmpFallback = outputFormat === 'bmp' && dataUrl.startsWith('data:image/png');
-    const ext = isBmpFallback ? 'png' : extForFormat(outputFormat);
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = `${fileName || 'image'}-rotated-${angle}deg.${ext}`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
   }, [angle, autoTrim, outputFormat, quality, fileName]);
 
   // ── Reset everything ──
@@ -518,10 +588,12 @@ export default function ImageRotatorClient() {
     setAutoTrim(false);
     setOutputFormat('png');
     setError(null);
+    setNotice(null);
     setResultDimensions(null);
     setOriginalDimensions(null);
     setOriginalFileSize(0);
     imgRef.current = null;
+    scaledRef.current = false;
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, []);
 
@@ -725,6 +797,14 @@ export default function ImageRotatorClient() {
                       {isProcessing && (
                         <div className="absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-[10px] text-white/85">
                           <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden="true" /> Rotating…
+                        </div>
+                      )}
+                      {notice && (
+                        <div
+                          className="absolute top-3 left-3 z-20 inline-flex max-w-[85%] items-center gap-1 rounded-full bg-amber-400/25 border border-amber-200/40 px-2.5 py-1 text-[10px] text-amber-50"
+                          role="status"
+                        >
+                          <AlertTriangle className="h-2.5 w-2.5 shrink-0" aria-hidden="true" /> {notice}
                         </div>
                       )}
                       {error ? (

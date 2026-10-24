@@ -1,7 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
-import { Download, Zap, Shield, Star, Grid3x3 } from 'lucide-react';
+import { Download, Zap, Shield, Star, Grid3x3, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { jsPDF } from 'jspdf';
@@ -142,13 +142,33 @@ export default function ImageToPixelClient() {
   const [format, setFormat] = useState<OutFormat>('png');
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [resultDims, setResultDims] = useState<{ w: number; h: number } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // True when a load attempt failed — keeps the workspace visible so the
+  // inline error card is shown instead of silently returning to the dropzone.
+  const [loadFailed, setLoadFailed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+  // Track the current object URL so it can be revoked on replace / reset / unmount
+  const objectUrlRef = useRef<string | null>(null);
+  useEffect(() => { objectUrlRef.current = originalUrl; }, [originalUrl]);
 
   const loadFile = useCallback((file: File) => {
-    if (!file.type.startsWith('image/')) return;
-    if (file.size > 50 * 1024 * 1024) return; // 50 MB cap
+    setErrorMsg(null);
+    setLoadFailed(false);
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg(`${file.name} is not a supported image file. Try JPG, PNG, or WebP.`);
+      setLoadFailed(true);
+      return;
+    }
+    if (file.size > 50 * 1024 * 1024) { // 50 MB cap
+      setErrorMsg(`${file.name} is larger than 50 MB. Please choose a smaller file.`);
+      setLoadFailed(true);
+      return;
+    }
+    // Revoke the previous image's object URL (replace flow)
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     const url = URL.createObjectURL(file);
+    objectUrlRef.current = url;
     setOriginalUrl(url);
     setOriginalFile(file);
     const img = new Image();
@@ -157,10 +177,25 @@ export default function ImageToPixelClient() {
       imgRef.current = img;
     };
     img.onerror = () => {
+      URL.revokeObjectURL(url);
+      if (objectUrlRef.current === url) objectUrlRef.current = null;
+      imgRef.current = null;
       setOriginalUrl(null);
       setOriginalFile(null);
+      setOriginalDims(null);
+      setResultUrl(null);
+      setResultDims(null);
+      setErrorMsg('Could not read this image file. It may be corrupt or in an unsupported format. Try JPG or PNG.');
+      setLoadFailed(true);
     };
     img.src = url;
+  }, []);
+
+  // Revoke the object URL on unmount
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    };
   }, []);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -173,11 +208,16 @@ export default function ImageToPixelClient() {
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleReset = useCallback(() => {
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    objectUrlRef.current = null;
+    imgRef.current = null;
     setOriginalUrl(null);
     setOriginalFile(null);
     setOriginalDims(null);
     setResultUrl(null);
     setResultDims(null);
+    setErrorMsg(null);
+    setLoadFailed(false);
     setPixelSize(8);
     setPixelType('classic');
     setThreshold(128);
@@ -189,6 +229,7 @@ export default function ImageToPixelClient() {
     if (!imgRef.current || !originalDims) return;
     const timer = setTimeout(() => {
       try {
+        setErrorMsg(null);
         const ow = originalDims.width;
         const oh = originalDims.height;
         // Cap output to 4096px max side to prevent mobile/tab crashes
@@ -206,7 +247,10 @@ export default function ImageToPixelClient() {
         small.width = cols;
         small.height = rows;
         const sCtx = small.getContext('2d');
-        if (!sCtx) return;
+        if (!sCtx) {
+          setErrorMsg('Could not process this image. Try a smaller image.');
+          return;
+        }
         sCtx.imageSmoothingEnabled = true;
         sCtx.imageSmoothingQuality = 'high';
         sCtx.drawImage(imgRef.current, 0, 0, cols, rows);
@@ -296,7 +340,10 @@ export default function ImageToPixelClient() {
         out.width = outW;
         out.height = outH;
         const oCtx = out.getContext('2d');
-        if (!oCtx) return;
+        if (!oCtx) {
+          setErrorMsg('Could not process this image. Try a smaller image.');
+          return;
+        }
         // White background for JPG/BMP (no transparency support).
         const needsBg = format === 'jpg' || format === 'bmp';
         if (needsBg) {
@@ -321,52 +368,59 @@ export default function ImageToPixelClient() {
         setResultUrl(dataUrl);
         setResultDims({ w: outW, h: outH });
       } catch {
-        // Guard: any canvas error → silently ignore (no crash)
+        // Surface canvas failures (tainted canvas, OOM, etc.) as an inline error
+        setErrorMsg('Could not pixelate this image. Try a smaller image or larger pixel size.');
       }
     }, 180);
     return () => clearTimeout(timer);
   }, [originalDims, pixelSize, pixelType, threshold, colorCount, format]);
 
   const handleDownload = useCallback(() => {
+    if (loadFailed) return;
     const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
     const suffix = `pixel-${pixelType}-${pixelSize}px`;
 
-    // Original format — download the actual original file bytes (no re-encoding).
-    if (format === 'original' && originalFile) {
-      const url = URL.createObjectURL(originalFile);
+    try {
+      // Original format — download the actual original file bytes (no re-encoding).
+      if (format === 'original' && originalFile) {
+        const url = URL.createObjectURL(originalFile);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = originalFile.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
+      }
+
+      if (!resultUrl || !resultDims) return;
+
+      // PDF — use jsPDF with the PNG data URL of the processed canvas.
+      if (format === 'pdf') {
+        const { w, h } = resultDims;
+        const orientation = w >= h ? 'landscape' : 'portrait';
+        const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+        pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+        const filename = `${baseName}-${suffix}.pdf`;
+        pdf.save(filename);
+        return;
+      }
+
+      // PNG / JPG / WebP / BMP — download the data URL directly.
+      const isBmpFallback = format === 'bmp' && resultUrl.startsWith('data:image/png');
+      const ext = isBmpFallback ? 'png' : extForFormat(format);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = originalFile.name;
-      document.body.appendChild(a);
+      a.href = resultUrl;
+      a.download = `${baseName}-${suffix}.${ext}`;
       a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return;
+    } catch {
+      // jsPDF / encoding failures must not be silent
+      setErrorMsg('Download failed. Please try again, or pick a different format.');
     }
+  }, [resultUrl, resultDims, originalFile, pixelType, pixelSize, format, loadFailed]);
 
-    if (!resultUrl || !resultDims) return;
-
-    // PDF — use jsPDF with the PNG data URL of the processed canvas.
-    if (format === 'pdf') {
-      const { w, h } = resultDims;
-      const orientation = w >= h ? 'landscape' : 'portrait';
-      const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
-      pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
-      const filename = `${baseName}-${suffix}.pdf`;
-      pdf.save(filename);
-      return;
-    }
-
-    // PNG / JPG / WebP / BMP — download the data URL directly.
-    const isBmpFallback = format === 'bmp' && resultUrl.startsWith('data:image/png');
-    const ext = isBmpFallback ? 'png' : extForFormat(format);
-    const a = document.createElement('a');
-    a.href = resultUrl;
-    a.download = `${baseName}-${suffix}.${ext}`;
-    a.click();
-  }, [resultUrl, resultDims, originalFile, pixelType, pixelSize, format]);
-
-  const hasImage = !!originalUrl;
+  const hasImage = !!originalUrl || loadFailed;
   const showThreshold = pixelType === 'threshold' || pixelType === 'floyd';
   const showColorCount = pixelType === 'palette';
 
@@ -376,8 +430,19 @@ export default function ImageToPixelClient() {
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}
       seoTitle="Image to Pixel Art" seoDescription="Convert any image to pixel art. 8 pixel styles: Classic, Game Boy DMG, NES, 1-bit threshold, Floyd-Steinberg dither, Bayer ordered dither, CGA 4-color, palette quantize. Live preview, download PNG/JPG/WebP. 100% browser-based, no signup."
-      leftPane={resultUrl ? <img src={resultUrl} alt="Pixel art preview" className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl ring-1 ring-black/10" /> : <Zap className="h-8 w-8 animate-spin text-white/80" />}
+      leftPane={loadFailed && !originalUrl && errorMsg ? (
+        <div role="alert" className="max-w-sm rounded-2xl bg-black/30 border border-white/20 px-6 py-8 text-center">
+          <AlertTriangle className="h-8 w-8 mx-auto mb-3 text-white/80" aria-hidden="true" />
+          <p className="text-sm font-bold text-white leading-snug">{errorMsg}</p>
+        </div>
+      ) : resultUrl ? <img src={resultUrl} alt="Pixel art preview" className="block max-w-full max-h-[45vh] md:max-h-[72vh] object-contain shadow-2xl ring-1 ring-black/10" /> : <Zap className="h-8 w-8 animate-spin text-white/80" />}
       rightPane={<>
+        {errorMsg && (
+          <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-3">
+            <p className="text-[11px] text-destructive leading-relaxed">{errorMsg}</p>
+          </div>
+        )}
+
         <div>
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Pixel Style</label>
           <div className="grid grid-cols-2 gap-2">

@@ -71,6 +71,12 @@ interface ProcessedImage {
   origSize: number;
 }
 
+interface FailedImage {
+  id: string;
+  name: string;
+  message: string;
+}
+
 type ResizeMode = 'pixels' | 'percent';
 type OutputFormat = 'png' | 'jpeg' | 'webp';
 
@@ -202,6 +208,13 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number):
   });
 }
 
+// ─── Output safety caps ──────────────────────────────────────────────────
+// A 20000px input at 200% scale would create a 40000px canvas and freeze or
+// OOM-kill the tab. Any scaled output larger than these caps is refused
+// BEFORE any decode/canvas work and reported as a per-file failure instead.
+const MAX_OUTPUT_DIM = 8192; // no output side may exceed 8192px
+const MAX_OUTPUT_PIXELS = 40_000_000; // ~40 MP total budget per output image
+
 let idCounter = 0;
 function nextId(): string {
   idCounter += 1;
@@ -232,6 +245,7 @@ export default function BulkImageResizerClient() {
   const [results, setResults] = useState<ProcessedImage[]>([]);
   const [zipUrl, setZipUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [failures, setFailures] = useState<FailedImage[]>([]);
 
   // ── Track object URLs we create so we can revoke them on cleanup ──
   const objectUrlsRef = useRef<Set<string>>(new Set());
@@ -375,6 +389,7 @@ export default function BulkImageResizerClient() {
       setZipUrl(null);
     }
     setError(null);
+    setFailures([]);
     setProgress({ current: 0, total: 0 });
   }, [zipUrl]);
 
@@ -450,6 +465,7 @@ export default function BulkImageResizerClient() {
       return;
     }
     setError(null);
+    setFailures([]);
     setProcessing(true);
     setProgress({ current: 0, total: images.length });
     // Clean up previous results
@@ -469,73 +485,101 @@ export default function BulkImageResizerClient() {
     const zip = new JSZip();
     const usedNames = new Set<string>();
     const outResults: ProcessedImage[] = [];
+    const outFailures: FailedImage[] = [];
     const mime =
       outputFormat === 'png' ? 'image/png' : outputFormat === 'jpeg' ? 'image/jpeg' : 'image/webp';
     const ext = outputFormat === 'jpeg' ? 'jpg' : outputFormat;
 
     for (let i = 0; i < images.length; i += 1) {
       const up = images[i];
-      try {
-        const { img, url } = await loadImageFromFile(up.file);
-        const { w: outW, h: outH } = computeDims(up);
-        const canvas = document.createElement('canvas');
-        canvas.width = outW;
-        canvas.height = outH;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('Canvas 2D context unavailable in this browser.');
-        if (outputFormat === 'jpeg') {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, outW, outH);
-        }
-        ctx.drawImage(img, 0, 0, outW, outH);
-        URL.revokeObjectURL(url);
-
-        const blob = await canvasToBlob(canvas, mime, quality / 100);
-        const resultUrl = URL.createObjectURL(blob);
-        objectUrlsRef.current.add(resultUrl);
-
-        const baseName = up.file.name.replace(/\.[^/.]+$/, '') || `image-${i + 1}`;
-        let name = `${baseName}_${outW}x${outH}.${ext}`;
-        let n = 1;
-        while (usedNames.has(name)) {
-          n += 1;
-          name = `${baseName}_${outW}x${outH}_${n}.${ext}`;
-        }
-        usedNames.add(name);
-        zip.file(name, blob);
-
-        outResults.push({
-          id: `${up.id}-r`,
-          sourceId: up.id,
-          name,
-          url: resultUrl,
-          width: outW,
-          height: outH,
-          size: blob.size,
-          origWidth: up.origWidth,
-          origHeight: up.origHeight,
-          origSize: up.origSize,
+      // Output pixel-budget guard — checked BEFORE any decode/canvas work so a
+      // gigantic output can never freeze or OOM the tab. Reported per-file.
+      const { w: outW, h: outH } = computeDims(up);
+      if (outW > MAX_OUTPUT_DIM || outH > MAX_OUTPUT_DIM || outW * outH > MAX_OUTPUT_PIXELS) {
+        outFailures.push({
+          id: `${up.id}-f`,
+          name: up.file.name,
+          message: `Output too large: ${outW}×${outH} — reduce scale or dimensions`,
         });
-      } catch (err) {
-        // Skip this image but keep going. We don't surface the error per-item
-        // to keep the UI simple — a count of skipped images is shown after.
-        if (err instanceof Error) {
-          // no-op (silent skip); a console.warn would be too noisy at scale
+      } else {
+        try {
+          const { img, url } = await loadImageFromFile(up.file);
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = outW;
+            canvas.height = outH;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('Canvas 2D context unavailable in this browser.');
+            if (outputFormat === 'jpeg') {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, outW, outH);
+            }
+            ctx.drawImage(img, 0, 0, outW, outH);
+
+            const blob = await canvasToBlob(canvas, mime, quality / 100);
+            const resultUrl = URL.createObjectURL(blob);
+            objectUrlsRef.current.add(resultUrl);
+
+            const baseName = up.file.name.replace(/\.[^/.]+$/, '') || `image-${i + 1}`;
+            let name = `${baseName}_${outW}x${outH}.${ext}`;
+            let n = 1;
+            while (usedNames.has(name)) {
+              n += 1;
+              name = `${baseName}_${outW}x${outH}_${n}.${ext}`;
+            }
+            usedNames.add(name);
+            zip.file(name, blob);
+
+            outResults.push({
+              id: `${up.id}-r`,
+              sourceId: up.id,
+              name,
+              url: resultUrl,
+              width: outW,
+              height: outH,
+              size: blob.size,
+              origWidth: up.origWidth,
+              origHeight: up.origHeight,
+              origSize: up.origSize,
+            });
+          } finally {
+            // Always release the decode URL, even if canvas/encoding threw.
+            URL.revokeObjectURL(url);
+          }
+        } catch (err) {
+          // Skip this image but keep going — surface the reason per file
+          // (badge in the results list) instead of failing silently.
+          outFailures.push({
+            id: `${up.id}-f`,
+            name: up.file.name,
+            message: err instanceof Error ? err.message : 'Failed to process this image.',
+          });
         }
       }
       setProgress({ current: i + 1, total: images.length });
-      // Yield to the event loop every few images so the progress bar animates
-      if (i % 3 === 0) {
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
-      }
+      // Yield to the event loop after EVERY image so the UI thread never
+      // freezes for long during bulk processing (progress stays animated).
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
     }
 
     setResults(outResults);
+    setFailures(outFailures);
 
     if (outResults.length === 0) {
-      setError('No images could be resized. Check that your files are valid image formats (JPG, PNG, WebP, GIF, BMP).');
+      const firstFail = outFailures[0];
+      setError(
+        firstFail
+          ? `No images were resized — ${outFailures.length} of ${images.length} failed. Example: ${firstFail.name}: ${firstFail.message}`
+          : 'No images could be resized. Check that your files are valid image formats (JPG, PNG, WebP, GIF, BMP).'
+      );
       setProcessing(false);
       return;
+    }
+
+    if (outFailures.length > 0) {
+      setError(
+        `${outResults.length} processed · ${outFailures.length} failed — failed files were excluded from the ZIP.`
+      );
     }
 
     try {
@@ -1129,6 +1173,40 @@ export default function BulkImageResizerClient() {
                                       <span className={`font-semibold ${r.size <= r.origSize ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
                                         {formatBytes(r.size)}
                                       </span>
+                                    </p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* ── Failed files — per-file error badges ── */}
+                      {failures.length > 0 && !processing && (
+                        <div className="border-t border-border/40 pt-4 space-y-2.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">
+                              {results.length} processed · {failures.length} failed
+                            </span>
+                            <span className="font-mono font-bold text-red-600 dark:text-red-400">
+                              {failures.length} file{failures.length === 1 ? '' : 's'}
+                            </span>
+                          </div>
+                          <div className="overflow-y-auto max-h-60 -mx-1 px-1">
+                            <div className="grid grid-cols-1 gap-2 min-w-0">
+                              {failures.map((f) => (
+                                <div
+                                  key={f.id}
+                                  className="flex items-start gap-2 p-2 rounded-lg border border-red-200 dark:border-red-900/40 bg-red-50 dark:bg-red-950/30"
+                                >
+                                  <AlertCircle className="h-3.5 w-3.5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-[10px] font-medium text-foreground truncate" title={f.name}>
+                                      {f.name}
+                                    </p>
+                                    <p className="text-[9px] text-red-700 dark:text-red-300 leading-tight">
+                                      {f.message}
                                     </p>
                                   </div>
                                 </div>
