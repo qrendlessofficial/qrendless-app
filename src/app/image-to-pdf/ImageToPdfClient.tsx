@@ -1,5 +1,6 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { toast } from 'sonner';
 import ImageToolShell from '@/components/shared/ImageToolShell';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
@@ -68,11 +69,17 @@ export default function ImageToPdfClient() {
   // ─── Image loading ─────────────────────────────────────────────────────────
   const loadFile = useCallback((file: File) => {
     if (!file.type.startsWith('image/')) {
-      setError(`${file.name} was skipped — it is not an image file.`);
+      const msg = `${file.name} was skipped — it is not an image file.`;
+      setError(msg);
+      // Toast so the message is visible even when NO image loaded yet (the
+      // inline error box only renders inside the workspace view).
+      toast.error(msg);
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      setError(`${file.name} was skipped — it is larger than 50 MB.`);
+      const msg = `${file.name} was skipped — it is larger than 50 MB.`;
+      setError(msg);
+      toast.error(msg);
       return;
     }
     const url = URL.createObjectURL(file);
@@ -86,7 +93,9 @@ export default function ImageToPdfClient() {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      setError(`${file.name} could not be read — the file may be corrupt or in an unsupported format. Try JPG or PNG.`);
+      const msg = `${file.name} could not be read — the file may be corrupt or in an unsupported format. Try JPG or PNG.`;
+      setError(msg);
+      toast.error(msg);
     };
     img.src = url;
   }, []);
