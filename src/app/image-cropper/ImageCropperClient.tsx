@@ -23,7 +23,7 @@
  *   - Marketing sections hidden when image loaded (zero-harm to landing SEO).
  */
 
-import { useState, useCallback, useRef, useEffect, useDeferredValue, type PointerEvent as ReactPointerEvent, type CSSProperties } from 'react';
+import { useState, useCallback, useRef, useEffect, useDeferredValue, type PointerEvent as ReactPointerEvent } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
@@ -227,18 +227,6 @@ function extForFormat(format: OutputFormat): string {
     case 'original': return 'original';
   }
 }
-
-// Checkerboard background for the live preview so transparent corners (circle
-// crop + PNG/WebP) are visible against a checkered backdrop instead of the page
-// background. Inline style to keep it next to the preview JSX.
-const CHECKERBOARD_STYLE: CSSProperties = {
-  backgroundImage:
-    'linear-gradient(45deg, rgba(0,0,0,0.06) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.06) 75%), ' +
-    'linear-gradient(45deg, rgba(0,0,0,0.06) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.06) 75%)',
-  backgroundSize: '16px 16px',
-  backgroundPosition: '0 0, 8px 8px',
-  backgroundColor: '#ffffff',
-};
 
 // ─── Canvas size caps (prevent browser crash on very large images) ──────────
 // Preview cap — small enough to render fast on every drag tick (no jank), and
@@ -1858,7 +1846,32 @@ export default function ImageCropperClient() {
                       className={`absolute inset-0 cursor-crosshair touch-none ${cropApplied ? 'pointer-events-none' : ''}`}
                       style={{ touchAction: 'none' }}
                     >
-                      {/* Dark mask outside the crop box (box-shadow trick) + crop rect border */}
+                      {/* Dim overlays OUTSIDE the crop box but INSIDE the image —
+                          same-to-same as the Image Resizer's CropOverlay: four
+                          positioned divs instead of a 9999px box-shadow, so the
+                          workspace pane keeps the standard bright gradient used
+                          by every other image tool (no dark-navy spill). */}
+                      {hasCrop && cropFrac && (
+                        <>
+                          <div
+                            className={`absolute bg-black/50 pointer-events-none ${cropApplied ? 'opacity-60' : ''}`}
+                            style={{ left: 0, top: 0, right: 0, height: `${cropFrac.y * 100}%` }}
+                          />
+                          <div
+                            className={`absolute bg-black/50 pointer-events-none ${cropApplied ? 'opacity-60' : ''}`}
+                            style={{ left: 0, top: `${(cropFrac.y + cropFrac.h) * 100}%`, right: 0, bottom: 0 }}
+                          />
+                          <div
+                            className={`absolute bg-black/50 pointer-events-none ${cropApplied ? 'opacity-60' : ''}`}
+                            style={{ left: 0, top: `${cropFrac.y * 100}%`, width: `${cropFrac.x * 100}%`, height: `${cropFrac.h * 100}%` }}
+                          />
+                          <div
+                            className={`absolute bg-black/50 pointer-events-none ${cropApplied ? 'opacity-60' : ''}`}
+                            style={{ left: `${(cropFrac.x + cropFrac.w) * 100}%`, top: `${cropFrac.y * 100}%`, right: 0, height: `${cropFrac.h * 100}%` }}
+                          />
+                        </>
+                      )}
+                      {/* Crop rect border + guides + handles */}
                       {hasCrop && cropFrac && (
                         <div
                           className={`absolute pointer-events-none ${cropApplied ? 'opacity-60' : ''}`}
@@ -1867,7 +1880,6 @@ export default function ImageCropperClient() {
                             top: `${cropFrac.y * 100}%`,
                             width: `${cropFrac.w * 100}%`,
                             height: `${cropFrac.h * 100}%`,
-                            boxShadow: '0 0 0 9999px rgba(0,0,0,0.55)',
                             border: '2px solid rgb(255,255,255)',
                             borderRadius: cropShape === 'circle' ? '50%' : '2px',
                           }}
