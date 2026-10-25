@@ -137,6 +137,7 @@ import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
 import { loadCustomizeFonts } from '@/lib/lazy-fonts';
 import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
 import { GlobalPersistenceUI } from '@/components/shared/GlobalPersistenceUI';
+import { MobileDrawerHeader } from '@/components/shared/MobileDrawerHeader';
 
 
 import type { AutoSaveStoreApi } from '@/lib/auto-save';
@@ -518,25 +519,13 @@ function MobileNavDrawer({
         }}
         aria-label="Mobile navigation"
       >
-        {/* Brand header — logo + QREndless (canonical brand name, matches metadata + JSON-LD) */}
-        <div className="flex items-center gap-2 px-3 py-1.5 shrink-0 h-14">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
-            <QrCode className="h-4 w-4 text-primary-foreground" />
-          </div>
-          <span className="text-sm font-extrabold tracking-tight text-foreground leading-none">QREndless</span>
-        </div>
-
-        {/* Home link — instant nav */}
-        <div className="px-2 pb-2 shrink-0">
-          <a
-            href="/"
-            onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); handleNavClick('home' as AppMode); }}
-            className={`flex items-center gap-2 w-full rounded-xl px-3 py-2.5 text-sm font-medium no-underline transition-colors ${mode === 'home' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-accent'}`}
-          >
-            <HomeIcon className="h-4 w-4" />
-            <span>Home</span>
-          </a>
-        </div>
+        {/* Brand header + Home link — ONE shared component (MobileDrawerHeader)
+            used by both mobile drawers (AppPageShell + ContentPageShell) so the
+            logo/home position is permanently identical on every page. */}
+        <MobileDrawerHeader
+          homeActive={mode === 'home'}
+          onHomeClick={(e: React.MouseEvent<HTMLAnchorElement>) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); handleNavClick('home' as AppMode); }}
+        />
 
         {/* Scrollable area: QR tools (mode-switched) + category sections */}
         <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, overflowY: 'auto' }}>
