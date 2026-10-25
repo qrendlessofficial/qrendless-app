@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://learn.microsoft.com/en-us/dynamics365/customer-insights/journeys/email-qr-code",
+    "name": "Use QR codes for event registration, links to content, or URLs",
+    "snippet": "May 15, 2026 — You can use QR codes to allow email recipients to register for an event , or you can use a code to link to a survey, a file, or a specific URL. Read more",
+    "host_name": "learn.microsoft.com",
+    "rank": 0,
+    "date": "May 15, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://rsvpify.com/qr-codes",
+    "name": "QR Codes for Event Registration",
+    "snippet": "Add a QR code to invitations, flyers or advertisements to enable easy guest registration or RSVP. Create QR Codes. Custom QR codes for paper and online ... Read more",
+    "host_name": "rsvpify.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.rsvpbook.com/free-qr-code-event-check-in.php",
+    "name": "QR Code Event Check-In for Free with rsvpBOOK",
+    "snippet": "With our QR Code Check-In system , attendees can swiftly and securely check into your event, enhancing their overall experience.",
+    "host_name": "www.rsvpbook.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.regfox.com/features/check-in-app",
+    "name": "Quick QR Code Entry - Free Event Check-In App",
+    "snippet": "When attendees complete registration , they will be give a confirmation page along with unique QR code to identify them at check in.",
+    "host_name": "www.regfox.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.cvent.com/en/blog/events/qr-code-check-in-guide",
+    "name": "The Event Planner's Guide to QR Code Check-In",
+    "snippet": "Jun 10, 2026 — Each attendee needs a QR code that points to a single, unique registration record . In most cases, this happens automatically through your event ... Read more",
+    "host_name": "www.cvent.com",
+    "rank": 4,
+    "date": "Jun 10, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.eventbrite.com/organizer/features/how-to-use-qr-codes-for-events",
+    "name": "How to Use QR Codes For Your Event Check-In &",
+    "snippet": "QR codes make registration and check-in quick and easy for your guests . Learn how Eventbrite empowers you to use QR code ticketing to enhance your event.",
+    "host_name": "www.eventbrite.com",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://joinit.com/blog/top-qr-code-check-in-systems",
+    "name": "The 7 Best QR Code Check-In Systems [2026 Reviews]",
+    "snippet": "Feb 23, 2026 — Discover the top 7 QR code check-in systems for 2026 . Compare features, pricing, and ideal use cases to find the perfect fit for your events ...",
+    "host_name": "joinit.com",
+    "rank": 6,
+    "date": "Feb 23, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.ievent.hk/p/qrcode-check-in?lang=en",
+    "name": "On-Site QR Code Check-in | iEvent - Event Registration System",
+    "snippet": "Yes. Attendees can use the same QR code to check in for multiple sessions . Each session records attendance independently. This is suitable for events with ... Read more",
+    "host_name": "www.ievent.hk",
+    "rank": 7,
+    "date": "",
+    "favicon": ""
+  }
+]

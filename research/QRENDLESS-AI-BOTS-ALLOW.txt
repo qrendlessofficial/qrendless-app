@@ -1,0 +1,118 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# QRENDLESSPRO — COMPLETE AI BOT ALLOW LIST (verified 2026)
+# ═══════════════════════════════════════════════════════════════════════════
+# Sources: Cloudflare AI Crawl Control docs, ai.robots.txt project
+# Date: September 2026
+# ═══════════════════════════════════════════════════════════════════════════
+
+⚠️  CRITICAL: Cloudflare Dashboard may override robots.txt at network level.
+    Go to: Cloudflare Dashboard → qrendless.pro → Security → Bots →
+    AI Crawl Control → set the same Allow/Block choices there.
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 🟢 ALLOW — Retrieval/Search Bots (bring recommendations + traffic)
+# ═══════════════════════════════════════════════════════════════════════════
+
+# OpenAI / ChatGPT
+OAI-SearchBot          # ⭐ ChatGPT Search results — #1 must-allow
+ChatGPT-User           # ChatGPT opening links for users
+GPTBot                 # ChatGPT index (small training trade-off)
+
+# Anthropic / Claude
+ClaudeBot              # Claude answers + web search
+Claude-User            # Claude opening links
+Claude-SearchBot       # Claude search feature
+
+# Perplexity
+PerplexityBot          # Perplexity AI search (huge for tool queries)
+Perplexity-User        # Perplexity user link reads
+
+# Google
+Googlebot              # ⭐ Google Search (already allowed — keep)
+Google-Agent           # Google agentic AI browsing
+Google-NotebookLM      # NotebookLM sources
+# NOTE: Google-Extended is BLOCKED (see below) — Gemini now follows Googlebot
+
+# Microsoft
+Bingbot                # ⭐ Microsoft Copilot answers
+
+# Apple
+Applebot               # ⭐ Siri + Apple Intelligence + Spotlight — NEVER block main
+
+# Meta
+meta-externalagent     # Meta AI in Facebook/Instagram/WhatsApp
+Meta-ExternalFetcher   # Meta AI content fetcher
+
+# Other AI search engines
+YouBot                 # You.com
+MistralAI-User         # Le Chat (Mistral)
+MistralBot             # Le Chat (Mistral)
+DuckAssistBot          # DuckDuckGo AI
+Bravebot               # Brave AI search
+
+# Social crawlers
+Twitterbot             # X/Twitter link previews
+facebookexternalhit    # Facebook link previews
+LinkedInBot            # LinkedIn link previews
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 🔴 BLOCK — Training-Only Bots (zero traffic back)
+# ═══════════════════════════════════════════════════════════════════════════
+
+CCBot                          # Common Crawl — training dataset
+Google-Extended                # Google training (Gemini follows Googlebot now)
+Applebot-Extended              # Apple training (Siri uses main Applebot)
+Amazonbot                      # Amazon training
+Bytespider                     # ByteDance/TikTok training
+Webzio-Extended                # Webz.io training
+PanguBot                       # Baidu/Pangu training
+ImagesiftBot                   # ImageShift training
+Diffbot                        # Diffbot knowledge graph training
+Omgilibot                      # Omgili training
+Omgili                         # Omgili training
+Timpibot                       # Timpi training
+VelenPublicWebCrawler          # Velen training
+iaskspider                     # iAsk training
+CloudflareBrowserRenderingCrawler  # Cloudflare internal
+
+# ═══════════════════════════════════════════════════════════════════════════
+# KEY FACTS
+# ═══════════════════════════════════════════════════════════════════════════
+
+1. Blocking Google-Extended does NOT remove you from Gemini answers.
+   Gemini now follows Googlebot (which you allow). Block Google-Extended safely.
+
+2. Blocking Applebot-Extended does NOT hurt Siri/Spotlight.
+   Only the main Applebot matters for Siri. Block Extended, allow main.
+
+3. meta-externalagent brings Meta AI traffic in FB/IG/WhatsApp.
+   Allow it — blocking means Meta AI can't recommend your site.
+
+4. The /llms.txt file (at /llms.txt) gives AI models a curated map
+   of your site so they cite your exact URLs in answers.
+
+# ═══════════════════════════════════════════════════════════════════════════
+# VERIFY IT WORKS
+# ═══════════════════════════════════════════════════════════════════════════
+
+1. curl -A "GPTBot" https://qrendless.pro/ → must return 200, not challenge
+2. Search Console → Settings → robots.txt report → check allowed bots
+3. Cloudflare → Security → Events → filter bot names → confirm ALLOW
+4. GA4: add referral segments for:
+   - chatgpt.com
+   - perplexity.ai
+   - claude.ai
+   - copilot.microsoft.com
+   First AI referrals appear in 2–6 weeks.
+
+# ═══════════════════════════════════════════════════════════════════════════
+# llms.txt TEMPLATE (place at /llms.txt — 2026 AI discovery standard)
+# ═══════════════════════════════════════════════════════════════════════════
+# See: public/llms.txt in this repo for the full file.
+# Format: Markdown with:
+#   # Site Name
+#   > One-line description
+#   ## Main Tools (with links)
+#   ## Key Features
+#   ## Popular Guides (with links)
+#   ## Optional

@@ -15,6 +15,7 @@
  *   - The first page is rendered at 2x scale for better QR detection accuracy.
  */
 
+import type { ImageData } from 'canvas';
 
 export interface PdfRenderResult {
   imageData: ImageData;

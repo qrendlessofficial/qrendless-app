@@ -1,0 +1,47 @@
+[
+  {
+    "url": "https://discussions.apple.com",
+    "name": "Unable to join WiFi using QR Code?",
+    "snippet": "Sep 25, 2019 — Hi all,\n\nLong-time iPhone user here (currently using iPhone XS MAX).\n\nI'm unable to join a WiFi network using the QR code? \nWhen I view the code (through ...",
+    "host_name": "discussions.apple.com",
+    "rank": 0,
+    "date": "Sep 25, 2019",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.asurion.com",
+    "name": "How to create and share a Wi-Fi QR code",
+    "snippet": "The QR code won't scan Try: Increasing brightness Moving closer Cleaning the camera lens Avoiding glare The phone scans it, but won't connect",
+    "host_name": "www.asurion.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.croma.com",
+    "name": "How to scan Wi-Fi QR code from iPhone to Android",
+    "snippet": "Jul 25, 2025 — Step 1: Go to Settings > Wi-Fi and tap the (!) next to your connected network. Step 2: Tap on Password, authenticate with Face ID or Touch ID ... Read more",
+    "host_name": "www.croma.com",
+    "rank": 2,
+    "date": "Jul 25, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://icheckqr.com",
+    "name": "3 Ways to Scan WiFi QR Codes on Android, iPhone, and",
+    "snippet": "Dec 14, 2025 — Go to WiFi Settings → select the connected network → tap the QR code icon. The WiFi QR code will appear → let others scan it to connect ... Read more",
+    "host_name": "icheckqr.com",
+    "rank": 3,
+    "date": "Dec 14, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://apple.stackexchange.com",
+    "name": "How to connect to a WiFi via QR code in the first-time setup",
+    "snippet": "Jan 26, 2026 — I performed a factory reset on my iPhone XR. Now the first-time setup process requires a network for device activation. The phone has no SIM card so WiFi ...",
+    "host_name": "apple.stackexchange.com",
+    "rank": 4,
+    "date": "Jan 26, 2026",
+    "favicon": ""
+  }
+]
