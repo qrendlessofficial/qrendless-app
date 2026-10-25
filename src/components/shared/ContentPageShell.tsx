@@ -583,16 +583,38 @@ function ContentPageHeaderImpl() {
       </div>
     </header>
 
-    {/* ── Mobile Navigation Drawer ── */}
+    {/* ── Mobile Navigation Drawer ──
+        z-[100]: above the floating tool Settings pill (z-[80]) and PWA banner
+        (z-[70]) so neither overlaps the open menu; still below the tool
+        settings drawers (z-[180]/z-[200]). Desktop unaffected (lg:hidden). */}
     {mobileMenuOpen && (
-      <div className="fixed inset-0 z-50 lg:hidden" onClick={() => setMobileMenuOpen(false)}>
+      <div className="fixed inset-0 z-[100] lg:hidden" onClick={() => setMobileMenuOpen(false)}>
         <div className="absolute inset-0 bg-black/50" />
         <div
-          className="fixed inset-y-0 right-0 h-full w-64 max-h-dvh bg-background border-l border-border/40 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
+          className="fixed inset-y-0 right-0 h-full w-64 max-h-dvh bg-background border-l border-border/40 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Mobile menu — category sections */}
-          <div className="space-y-4">
+          {/* Brand header — logo + QREndless (same-to-same with AppPageShell drawer) */}
+          <div className="flex items-center gap-2 px-1.5 py-1.5 shrink-0 h-14">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
+              <QrCode className="h-4 w-4 text-primary-foreground" />
+            </div>
+            <span className="text-sm font-extrabold tracking-tight text-foreground leading-none">QREndless</span>
+          </div>
+
+          {/* Home link — instant nav (same-to-same with AppPageShell drawer) */}
+          <div className="px-1 pb-2 shrink-0">
+            <a
+              href="/"
+              className={`flex items-center gap-2 w-full rounded-xl px-3 py-2.5 text-sm font-medium no-underline transition-colors ${isActive('/') ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-accent'}`}
+            >
+              <HomeIcon className="h-4 w-4" />
+              <span>Home</span>
+            </a>
+          </div>
+
+          {/* Mobile menu — category sections (scrollable below the brand header) */}
+          <div className="space-y-4 flex-1 min-h-0 overflow-y-auto overscroll-contain">
             {/* QR Tools */}
             <div>
               <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">QR Tools</p>
