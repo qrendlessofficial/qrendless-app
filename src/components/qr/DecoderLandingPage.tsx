@@ -519,7 +519,7 @@ function JsonLdSchemas() {
     },
     reviewRating: {
       '@type': 'Rating',
-      
+      ratingValue: '5',
       bestRating: '5',
       worstRating: '1',
     },
