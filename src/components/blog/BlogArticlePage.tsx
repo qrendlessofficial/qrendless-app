@@ -18,7 +18,7 @@
 import { useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { getBlogPost, BLOG_POSTS } from '@/lib/blog-data';
+import { BLOG_POSTS_META as BLOG_POSTS, getBlogPostMeta } from '@/lib/blog-data-meta';
 import { sanitizeHtmlSync } from '@/lib/secure-utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -42,6 +42,12 @@ const AdSenseFooter = dynamic(() => import('@/components/qr/AdSenseFooter'));
 
 interface BlogArticlePageProps {
   slug: string;
+  /** Pre-sanitized-on-render article HTML passed from the server component.
+   *  PERF (audit H-3): the article body now arrives via the RSC payload of
+   *  THIS article only, instead of the client importing the whole ~233 KB gz
+   *  BLOG_POSTS corpus. Optional fallback keeps the component usable in
+   *  isolation (e.g. previews) — it falls back to empty content. */
+  contentHtml?: string;
 }
 
 // ─── Share Button Component ──────────────────────────────────────────────────
@@ -152,31 +158,32 @@ function ShareButtons({ title, slug }: { title: string; slug: string }) {
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
-export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
-  const post = getBlogPost(slug);
+export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePageProps) {
+  const meta = getBlogPostMeta(slug);
 
-  if (!post) {
+  if (!meta) {
     notFound();
   }
 
-  const Icon = post.icon;
+  const Icon = meta.icon;
 
   // Sanitize HTML content to prevent XSS — strips scripts, event handlers,
   // and dangerous elements while preserving safe prose content.
-  const safeContent = useMemo(() => sanitizeHtmlSync(post.content), [post.content]);
+  // Content is provided by the server component (this article only).
+  const safeContent = useMemo(() => sanitizeHtmlSync(contentHtml ?? ''), [contentHtml]);
 
   // Get related posts — same category first, then fallback to other categories
   const relatedPosts = useMemo(() => {
     const sameCategory = BLOG_POSTS.filter(
-      (p) => p.category === post.category && p.slug !== post.slug
+      (p) => p.category === meta.category && p.slug !== meta.slug
     );
     if (sameCategory.length >= 3) return sameCategory.slice(0, 3);
 
     const otherCategory = BLOG_POSTS.filter(
-      (p) => p.category !== post.category && p.slug !== post.slug
+      (p) => p.category !== meta.category && p.slug !== meta.slug
     );
     return [...sameCategory, ...otherCategory].slice(0, 3);
-  }, [post.category, post.slug]);
+  }, [meta.category, meta.slug]);
 
   return (
     <div className="min-h-dvh bg-background">
@@ -191,7 +198,7 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
             Blog
           </Link>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-foreground font-medium truncate">{post.title}</span>
+          <span className="text-foreground font-medium truncate">{meta.title}</span>
         </nav>
 
         {/* Article header — TITLE FIRST, then image (Google/Cloudflare blog style) */}
@@ -203,24 +210,24 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
             <div>
               <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-0 bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground">
                 <Tag className="h-2.5 w-2.5 mr-1" />
-                {post.category}
+                {meta.category}
               </Badge>
             </div>
           </div>
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground leading-tight mb-3">
-            {post.title}
+            {meta.title}
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-4">
-            {post.description}
+            {meta.description}
           </p>
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3.5 w-3.5" />
-              {post.readTime}
+              {meta.readTime}
             </span>
             <span className="inline-flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5" />
-              {new Date(post.publishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+              {new Date(meta.publishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
             </span>
           </div>
         </header>
@@ -229,8 +236,8 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
         <figure className="mb-8">
           <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-muted/30">
             <Image
-              src={post.coverImage}
-              alt={post.coverImageAlt}
+              src={meta.coverImage}
+              alt={meta.coverImageAlt}
               fill
               sizes="(max-width: 768px) 100vw, 768px"
               className="object-cover"
@@ -238,7 +245,7 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
             />
           </div>
           <figcaption className="text-center text-xs text-muted-foreground mt-2 italic">
-            {post.coverImageAlt}
+            {meta.coverImageAlt}
           </figcaption>
         </figure>
 
@@ -252,7 +259,7 @@ export default function BlogArticlePage({ slug }: BlogArticlePageProps) {
         />
 
         {/* Share buttons */}
-        <ShareButtons title={post.title} slug={post.slug} />
+        <ShareButtons title={meta.title} slug={meta.slug} />
 
         {/* Divider */}
         <hr className="border-border/50 mt-8 mb-8" />

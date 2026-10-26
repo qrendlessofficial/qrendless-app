@@ -289,7 +289,9 @@ export default async function BlogArticleRoutePage({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
         />
       ))}
-      <BlogArticlePage slug={slug} />
+      {/* PERF (audit H-3): content flows through this page's RSC payload
+          (this article only) instead of the client bundling the whole corpus. */}
+      <BlogArticlePage slug={slug} contentHtml={post.content} />
     </>
   );
 }

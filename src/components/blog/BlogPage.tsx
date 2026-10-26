@@ -19,7 +19,9 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { BLOG_POSTS, QR_CATEGORIES, BARCODE_CATEGORIES } from '@/lib/blog-data';
+// PERF (audit H-3): import the meta-only module — the listing never touches
+// article HTML, so it must not ship ~233 KB gz of content to the browser.
+import { BLOG_POSTS_META as BLOG_POSTS, QR_CATEGORIES, BARCODE_CATEGORIES } from '@/lib/blog-data-meta';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Clock, Calendar, Tag } from 'lucide-react';
 import PremiumFooter from '@/components/shared/PremiumFooter';
