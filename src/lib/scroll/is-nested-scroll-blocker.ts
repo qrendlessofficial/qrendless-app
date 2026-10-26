@@ -219,27 +219,17 @@ export function isNestedScrollBlocker(
  * the DOM inside the scroll container changes. Call once on mount.
  *
  * Returns a cleanup function to disconnect the observer.
+ *
+ * PERF (audit P-M3): the observer used to watch the ENTIRE scroll subtree
+ * (childList + subtree + attributes) with an EMPTY callback — every DOM
+ * mutation on the page generated throwaway mutation records. Cache validity
+ * is already bounded by CACHE_TTL (2 s) and the WeakMap is weak-referenced,
+ * so the observer was pure overhead. Now a documented no-op; the export and
+ * call sites are kept so the architecture can reintroduce real invalidation
+ * without touching callers.
  */
-export function setupBlockerCacheInvalidation(scrollEl: HTMLElement): () => void {
-  const observer = new MutationObserver(() => {
-    // On any DOM mutation, the WeakMap entries for removed elements
-    // are automatically GC'd. For surviving elements, we just let
-    // the TTL expire them naturally (2s). No need to manually clear
-    // the WeakMap — it's weak-referenced.
-    //
-    // However, if an element's CSS classes or attributes changed,
-    // we need to evict it from cache. The MutationObserver records
-    // tell us which elements changed.
-  });
-
-  observer.observe(scrollEl, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['class', 'style', 'data-scroll-pass'],
-  });
-
-  return () => observer.disconnect();
+export function setupBlockerCacheInvalidation(_scrollEl: HTMLElement): () => void {
+  return () => {};
 }
 
 /**

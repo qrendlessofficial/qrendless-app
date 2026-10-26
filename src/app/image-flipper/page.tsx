@@ -49,7 +49,7 @@ export const metadata: Metadata = {
   creator: 'QREndless',
   publisher: 'QREndless',
   category: 'Utilities',
-  applicationCategory: 'UtilitiesApplication',
+  applicationCategory: 'UtilityApplication',
   robots: {
     index: true,
     follow: true,

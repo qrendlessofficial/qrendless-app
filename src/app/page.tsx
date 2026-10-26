@@ -50,6 +50,7 @@ export default function HomePage() {
     <>
       <AppPageShell />
       <ToolSeoContent
+        toolPath="/"
         h1="Free QR, Barcode, Calculator, Image & PDF Tools"
         description="70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA."
         features={[

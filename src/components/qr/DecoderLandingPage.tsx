@@ -349,7 +349,7 @@ function JsonLdSchemas() {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: 'QREndless QR Code Decoder & Barcode to Code Converter',
-    applicationCategory: 'UtilitiesApplication',
+    applicationCategory: 'UtilityApplication',
     operatingSystem: 'Web',
     url: 'https://qrendless.pro',
     datePublished: '2024-06-01',
@@ -388,7 +388,7 @@ function JsonLdSchemas() {
     description:
       'Free online QR code decoder that converts all types of QR codes and barcodes into 9 code formats including JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, and Raw text. Deep parsing for vCard, WiFi, and URL content. 100% browser-based. Free, unlimited, no sign up.',
     url: 'https://qrendless.pro',
-    applicationCategory: 'UtilitiesApplication',
+    applicationCategory: 'UtilityApplication',
     operatingSystem: 'Any',
     browserRequirements: 'Requires JavaScript. Requires WebAssembly for ZXing decoding.',
     offers: {

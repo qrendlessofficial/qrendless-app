@@ -92,6 +92,7 @@ export default function QRGeneratorPage() {
     <>
       <AppPageShell initialMode="single" />
       <ToolSeoContent
+        toolPath="/qr-generator/"
         h1="Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types"
         description="Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,421+ types. 7 export formats (PNG, SVG, PDF, JPEG, EPS, TXT, Base64). No sign-up, no watermarks, 100% browser-based — your data never leaves your device."
         features={[

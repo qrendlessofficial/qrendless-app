@@ -316,7 +316,7 @@ function JsonLdSchemas() {
     '@type': 'SoftwareApplication',
     name: 'QREndless QR Code Generator',
     url: 'https://qrendless.pro/qr-generator/',
-    applicationCategory: 'UtilitiesApplication',
+    applicationCategory: 'UtilityApplication',
     operatingSystem: 'Web',
     offers: {
       '@type': 'Offer',
@@ -372,7 +372,7 @@ function JsonLdSchemas() {
     description:
       'Create free QR codes for URL, WiFi, vCard, UPI payment and more. No sign-up, no watermarks.',
     url: 'https://qrendless.pro/qr-generator/',
-    applicationCategory: 'UtilitiesApplication',
+    applicationCategory: 'UtilityApplication',
     operatingSystem: 'Any',
     offers: {
       '@type': 'Offer',

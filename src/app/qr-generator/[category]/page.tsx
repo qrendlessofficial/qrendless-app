@@ -144,6 +144,7 @@ export default async function QRGeneratorCategoryPage({
       />
       <AppPageShell initialMode="single" initialCategory={seo.categoryId} />
       <ToolSeoContent
+        toolPath={`/qr-generator/${category}/`}
         h1={seo.title}
         description={seo.seoParagraph}
         features={seo.features}

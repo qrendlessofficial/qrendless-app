@@ -18,6 +18,7 @@
 
 import Link from 'next/link';
 import { ChevronRight, Home } from 'lucide-react';
+import { BASE_URL } from '@/lib/route-config';
 
 interface ToolSeoProps {
   h1: string;
@@ -26,10 +27,15 @@ interface ToolSeoProps {
   useCases?: string[];
   /** Breadcrumb label (e.g. "QR Generator") — defaults to h1 */
   breadcrumbLabel?: string;
+  /** Canonical path of the current page (e.g. "/qr-generator/"). Used for the
+   *  BreadcrumbList position-2 item and the SoftwareApplication url. When
+   *  omitted, both fall back to the site root (previous behavior). */
+  toolPath?: string;
 }
 
-export default function ToolSeoContent({ h1, description, features, useCases, breadcrumbLabel }: ToolSeoProps) {
+export default function ToolSeoContent({ h1, description, features, useCases, breadcrumbLabel, toolPath }: ToolSeoProps) {
   const crumbLabel = breadcrumbLabel || h1.split('—')[0].split(':')[0].trim();
+  const pageUrl = toolPath ? `${BASE_URL}${toolPath}` : `${BASE_URL}/`;
   return (
     <section
       id="tool-seo-content"
@@ -83,7 +89,7 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
                 "@type": "ListItem",
                 position: 2,
                 name: crumbLabel,
-                item: `https://qrendless.pro/`,
+                item: pageUrl,
               },
             ],
           }),
@@ -99,7 +105,7 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
             "@context": "https://schema.org",
             "@type": "SoftwareApplication",
             name: crumbLabel,
-            applicationCategory: "UtilitiesApplication",
+            applicationCategory: "UtilityApplication",
             operatingSystem: "Any (web browser)",
             offers: {
               "@type": "Offer",
@@ -108,7 +114,7 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
             },
             description: description.slice(0, 200),
             featureList: features,
-            url: "https://qrendless.pro/",
+            url: pageUrl,
             publisher: {
               "@type": "Organization",
               name: "QREndless",

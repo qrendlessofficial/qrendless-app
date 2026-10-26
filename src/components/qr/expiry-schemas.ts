@@ -6,11 +6,15 @@
  * raw HTML — NOT in a client component where SSR may strip them.
  *
  * Schemas:
- *   1. FAQPage         — 8 Q&A pairs (rich snippet eligibility)
+ *   1. FAQPage         — Q&A pairs (rich snippet eligibility)
  *   2. HowTo           — 4-step guide (rich snippet eligibility)
- *   3. SoftwareApplication — full app metadata + aggregateRating + offers
- *   4. BreadcrumbList  — Home > QR Code Expiry Checker
- *   5. WebApplication  — browser-based app metadata
+ *
+ * DEDUPE NOTE (SEO audit F4): the SoftwareApplication / BreadcrumbList /
+ * WebApplication schemas that used to be exported here were removed — they
+ * duplicated the entities emitted by <ToolSeoContent>, which now receives
+ * toolPath="/qr-expiry-checker/" and emits the correct per-page URLs. The
+ * /qr-expiry-checker/ page ships exactly ONE BreadcrumbList + ONE
+ * SoftwareApplication (from ToolSeoContent) + this FAQPage + this HowTo.
  */
 
 export interface JsonLdSchema {
@@ -143,104 +147,7 @@ export const expiryHowToSchema: JsonLdSchema = {
   ],
 };
 
-export const expirySoftwareSchema: JsonLdSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'SoftwareApplication',
-  name: 'QREndless QR Code Expiry Checker',
-  applicationCategory: 'UtilitiesApplication',
-  operatingSystem: 'Web',
-  url: 'https://qrendless.pro/qr-expiry-checker/',
-  downloadUrl: 'https://qrendless.pro/qr-expiry-checker/',
-  softwareVersion: '1.0',
-  datePublished: '2025-01-15',
-  offers: {
-    '@type': 'Offer',
-    price: '0',
-    priceCurrency: 'USD',
-    availability: 'https://schema.org/InStock',
-  },
-  author: {
-    '@type': 'Organization',
-    name: 'QREndless',
-    url: 'https://qrendless.pro',
-  },
-  publisher: {
-    '@type': 'Organization',
-    name: 'QREndless',
-    url: 'https://qrendless.pro',
-  },
-  description:
-    'Free online QR code expiry checker. Upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire). Detects 10+ QR types — WiFi, vCard, URL, SMS, geo, crypto, event — and checks URL reachability. Masks PII automatically. 100% browser-based, no sign-up, no server uploads.',
-  featureList: [
-    'Static vs dynamic QR detection',
-    '10+ QR type detection (WiFi, vCard, URL, SMS, geo, crypto, event)',
-    'URL reachability check',
-    'PII masking for phone, email, and passwords',
-    '7 image formats: PNG, JPG, WebP, SVG, GIF, BMP, PDF',
-    'Instant in-browser decoding (jsQR)',
-    '100% browser-based, zero server uploads',
-    '100% free with no usage caps',
-    'Works offline after page loads',
-    'No sign-up, no tracking, no cookies',
-  ],
-  screenshot: 'https://qrendless.pro/demo-images/expiry-demo.png',
-};
-
-export const expiryBreadcrumbSchema: JsonLdSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'BreadcrumbList',
-  itemListElement: [
-    {
-      '@type': 'ListItem',
-      position: 1,
-      name: 'Home',
-      item: 'https://qrendless.pro',
-    },
-    {
-      '@type': 'ListItem',
-      position: 2,
-      name: 'QR Code Expiry Checker',
-      item: 'https://qrendless.pro/qr-expiry-checker/',
-    },
-  ],
-};
-
-export const expiryWebAppSchema: JsonLdSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'WebApplication',
-  name: 'QR Code Expiry Checker',
-  description:
-    'Check if a QR code is static (never expires) or dynamic (may expire). Upload any QR code image for instant results. 100% browser-based, no sign-up, no server uploads.',
-  url: 'https://qrendless.pro/qr-expiry-checker/',
-  applicationCategory: 'UtilitiesApplication',
-  operatingSystem: 'Any',
-  browserRequirements: 'Requires JavaScript. Works in all modern browsers.',
-  offers: {
-    '@type': 'Offer',
-    price: '0',
-    priceCurrency: 'USD',
-    availability: 'https://schema.org/InStock',
-  },
-  author: {
-    '@type': 'Organization',
-    name: 'QREndless',
-    url: 'https://qrendless.pro',
-  },
-  featureList: [
-    'Static vs dynamic QR detection',
-    '10+ QR type detection',
-    'URL reachability check',
-    'PII auto-masking',
-    '7 image formats (PNG, JPG, WebP, SVG, GIF, BMP, PDF)',
-    '100% browser-based — zero server uploads',
-  ],
-  isAccessibleForFree: true,
-};
-
 export const expirySchemas: JsonLdSchema[] = [
   expiryFaqSchema,
   expiryHowToSchema,
-  expirySoftwareSchema,
-  expiryBreadcrumbSchema,
-  expiryWebAppSchema,
 ];

@@ -270,7 +270,7 @@ function JsonLdSchemas() {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: 'QREndless QR Code Customizer',
-    applicationCategory: 'UtilitiesApplication',
+    applicationCategory: 'UtilityApplication',
     operatingSystem: 'Web',
     offers: {
       '@type': 'Offer',
@@ -333,7 +333,7 @@ function JsonLdSchemas() {
     description:
       'Customize QR codes with brand colors, logo, gradients, frames. Export PNG, SVG, PDF free.',
     url: 'https://qrendless.pro/qr-customize/',
-    applicationCategory: 'UtilitiesApplication',
+    applicationCategory: 'UtilityApplication',
     operatingSystem: 'Any',
     offers: {
       '@type': 'Offer',

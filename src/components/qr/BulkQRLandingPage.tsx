@@ -315,7 +315,7 @@ function JsonLdSchemas() {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: 'QREndless Bulk QR Code Generator',
-    applicationCategory: 'UtilitiesApplication',
+    applicationCategory: 'UtilityApplication',
     operatingSystem: 'Web',
     offers: {
       '@type': 'Offer',
@@ -410,7 +410,7 @@ function JsonLdSchemas() {
     description:
       'Generate up to 5,000 QR codes at once. Export as ZIP, Grid PDF or individual images. Free.',
     url: 'https://qrendless.pro/bulk-qr/',
-    applicationCategory: 'UtilitiesApplication',
+    applicationCategory: 'UtilityApplication',
     operatingSystem: 'Any',
     offers: {
       '@type': 'Offer',

@@ -198,6 +198,7 @@ export default async function BulkQRCategoryPage({
       />
       <AppPageShell initialMode="bulk" initialCategory={seo.categoryId} />
       <ToolSeoContent
+        toolPath={`/bulk-qr/${category}/`}
         h1={`Bulk ${cleanName} QR Code Generator`}
         description={bulkSeoParagraph}
         features={bulkFeatures}

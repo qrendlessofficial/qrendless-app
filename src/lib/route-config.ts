@@ -152,6 +152,10 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'wordpress-plugin', path: '/wordpress-plugin/', priority: 0.6 },
   { mode: 'chrome-extension', path: '/chrome-extension/', priority: 0.6 },
   { mode: 'sitemap-page', path: '/sitemap-page/', priority: 0.5 },
+  // SEO audit F8: /pdf/ hub was on disk + footer-linked but missing from the
+  // registry → absent from sitemap.xml and the HTML sitemap-page. Registered
+  // here so it is discovered automatically by both.
+  { mode: 'pdf-hub', path: '/pdf/', priority: 0.6 },
   { mode: 'privacy', path: '/privacy/', priority: 0.4 },
   { mode: 'terms', path: '/terms/', priority: 0.4 },
   { mode: 'disclaimer', path: '/disclaimer/', priority: 0.4 },

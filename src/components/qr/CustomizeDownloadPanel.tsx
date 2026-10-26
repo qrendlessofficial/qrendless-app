@@ -643,7 +643,10 @@ export default function CustomizeDownloadPanel() {
   // ─── Filename ───────────────────────────────────────────────────────────────
 
   const getFilename = useCallback(() => {
-    let name = filename || 'qrendlesspro-custom-qr';
+    // SECURITY (audit LOW): strip path separators / control chars from the
+    // user-controlled filename so it can never escape the download directory
+    // or forge extensions on any platform.
+    let name = (filename || 'qrendlesspro-custom-qr').replace(/[\\/:*?"<>|\x00-\x1f]/g, '').trim();
     if (includeDate) name += `_${new Date().toISOString().split('T')[0]}`;
     return name;
   }, [filename, includeDate]);

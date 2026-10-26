@@ -250,7 +250,7 @@ export function GlobalPersistenceUI() {
           duration: 4000,
         });
       } else {
-        window.open(url, '_blank');
+        window.open(url, '_blank', 'noopener,noreferrer');
         toast.success('Share link opened', { duration: 3000 });
       }
     } catch (e) {

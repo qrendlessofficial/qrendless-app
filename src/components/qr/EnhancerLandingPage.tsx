@@ -297,7 +297,7 @@ function JsonLdSchemas() {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: 'QREndless QR Code Enhancer',
-    applicationCategory: 'UtilitiesApplication',
+    applicationCategory: 'UtilityApplication',
     operatingSystem: 'Web',
     offers: {
       '@type': 'Offer',
@@ -355,7 +355,7 @@ function JsonLdSchemas() {
     description:
       'Fix blurry, damaged or low-quality QR codes. Upscale to 4K resolution free.',
     url: 'https://qrendless.pro/qr-enhancer/',
-    applicationCategory: 'UtilitiesApplication',
+    applicationCategory: 'UtilityApplication',
     operatingSystem: 'Any',
     offers: {
       '@type': 'Offer',

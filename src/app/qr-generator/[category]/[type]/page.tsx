@@ -112,7 +112,7 @@ ${n} QR codes are static, meaning the encoded data is fixed at generation time a
             <span className="text-foreground font-medium">{n}</span>
           </nav>
         </div>
-        <ToolSeoContent h1={`${n} QR Code Generator`} description={p} features={features} useCases={[]} />
+        <ToolSeoContent h1={`${n} QR Code Generator`} description={p} features={features} useCases={[]} toolPath={`/qr-generator/${category}/${type}/`} />
         <section className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
           <h2 className="text-xl sm:text-2xl font-bold mb-4">How to Create a {n} QR Code</h2>
           <ol className="space-y-3">

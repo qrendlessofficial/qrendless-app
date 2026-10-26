@@ -1733,7 +1733,7 @@ export default function BulkDownloadPanel() {
     const firstValid = validRows.find(r => r.encodedContent);
     if (!firstValid) return;
     const url = `https://wa.me/?text=${encodeURIComponent(firstValid.encodedContent)}`;
-    window.open(url, '_blank');
+    window.open(url, '_blank', 'noopener,noreferrer');
     toast.success('Opening WhatsApp...', { description: 'Share your QR content via WhatsApp' });
   }, [validRows]);
 

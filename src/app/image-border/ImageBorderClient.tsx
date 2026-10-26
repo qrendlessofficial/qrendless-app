@@ -27,7 +27,7 @@ import { jsPDF } from 'jspdf';
  * All processing uses the HTML5 Canvas API — no server upload, no crash on
  * large images (output canvas capped to 4096px max side for mobile safety).
  * Canvas processing is wrapped in try/catch so any failure (tainted canvas,
- * OOM, etc.) is silently ignored.
+ * OOM, etc.) is caught and surfaced inline.
  */
 
 type BorderStyle = 'solid' | 'double' | 'rounded';

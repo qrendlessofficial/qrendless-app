@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, memo, useCallback, useState, useEffect } from 'react';
+import { QRErrorBoundary } from '@/components/shared/QRErrorBoundary';
 import { useTheme } from 'next-themes';
 import {
   QrCode,
@@ -724,7 +725,12 @@ export default function ContentPageShell({ children }: { children: React.ReactNo
         </a>
         <ContentPageHeader />
         <main id="main-content" className="flex-1 min-h-0 overflow-y-auto">
-          {children}
+          {/* COVERAGE (audit: boundary coverage 3/103): every ContentPageShell tool
+              now renders inside an error boundary — a crash shows a recovery UI
+              (Reload / Go Home) instead of the whole-page error screen. */}
+          <QRErrorBoundary toolLabel="This page" logPrefix="[ContentPageShell Boundary]">
+            {children}
+          </QRErrorBoundary>
         </main>
       </div>
     </TooltipProvider>

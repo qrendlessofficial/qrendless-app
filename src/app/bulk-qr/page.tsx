@@ -88,6 +88,7 @@ export default function BulkQRPage() {
     <>
       <AppPageShell initialMode="bulk" />
       <ToolSeoContent
+        toolPath="/bulk-qr/"
         h1="Bulk QR Code Generator — 5,000+ Codes, CSV, Free Online"
         description="Generate up to 5,000 QR codes at once from CSV data or sequential numbering. Print-ready Grid PDFs with labels, sticker layouts, and ZIP download. Perfect for restaurants, hotels, real estate & marketing — free & browser-based."
         features={[

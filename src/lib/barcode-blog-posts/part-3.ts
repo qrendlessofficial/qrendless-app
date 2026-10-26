@@ -377,7 +377,7 @@ export const PART_3_POSTS: BlogPost[] = [
     contentImageAlt: 'Barcode validator showing a valid EAN-13 result with the check digit recalculated',
     content: `
 <p>Bad barcodes cost money. A product with a mistyped digit will not scan at the register. A cashier has to type the number by hand, the line grows, the customer gets frustrated, and the sale slows down. Multiply that across thousands of products and the losses add up fast. Our free <a href="/barcode-validator/">Barcode Validator</a> catches these problems before they reach a store.</p>
-<p>This guide explains what barcode validation is, why it matters, how validators work, and how to use our tool step by step. We will run three real barcodes through the validator — one valid, one with a typo, and one valid ISBN-10 — so you can see exactly what the tool does and how it spots errors. If you also want to calculate the check digit for a brand new barcode, see our <a href="/check-digit-calculator-guide/">Check Digit Calculator Guide</a>.</p>
+<p>This guide explains what barcode validation is, why it matters, how validators work, and how to use our tool step by step. We will run three real barcodes through the validator — one valid, one with a typo, and one valid ISBN-10 — so you can see exactly what the tool does and how it spots errors. If you also want to calculate the check digit for a brand new barcode, see our <a href="/blog/barcode-check-digit-calculator-guide">Check Digit Calculator Guide</a>.</p>
 
 <h2>What Is a Barcode Validator?</h2>
 <p>A <strong>barcode validator</strong> is a tool that checks whether a barcode is structurally correct. It does not scan the barcode visually — that is the job of a <a href="/qr-scanner/">barcode scanner</a>. Instead, the validator takes the digits you typed or pasted, recalculates the check digit using the official formula, and tells you whether the last digit matches what the math says it should be.</p>
@@ -385,7 +385,7 @@ export const PART_3_POSTS: BlogPost[] = [
 <p>Validation is not the same as verification. <em>Validation</em> asks, "Is this barcode mathematically correct?" <em>Verification</em> asks, "Will this barcode scan reliably in the real world?" Verification measures print contrast, edge sharpness, and quiet zone width — physical qualities of the printed label. Our tool does validation. For a deep dive on the broader topic, see our <a href="/blog/qr-code-vs-barcode">QR Code vs Barcode</a> guide.</p>
 
 <h2>Why Use Our Free Barcode Validator?</h2>
-<p>You can validate a barcode by hand. We showed the math in our <a href="/check-digit-calculator-guide/">Check Digit Calculator Guide</a>. But hand math is slow and easy to mess up. Our free <a href="/barcode-validator/">Barcode Validator</a> does the same math in milliseconds.</p>
+<p>You can validate a barcode by hand. We showed the math in our <a href="/blog/barcode-check-digit-calculator-guide">Check Digit Calculator Guide</a>. But hand math is slow and easy to mess up. Our free <a href="/barcode-validator/">Barcode Validator</a> does the same math in milliseconds.</p>
 <ul>
 <li><strong>Supports every common format:</strong> EAN-13, EAN-8, UPC-A, UPC-E, GTIN-13, GTIN-14, ISBN-10, ISBN-13, ISSN, and ITF-14.</li>
 <li><strong>Handles mod-10 and mod-11:</strong> The tool automatically picks the right formula for the format you choose. No more mixing up EAN-13 (mod-10) and ISBN-10 (mod-11).</li>
@@ -407,7 +407,7 @@ export const PART_3_POSTS: BlogPost[] = [
 </ol>
 
 <h3>The mod-10 formula (retail barcodes)</h3>
-<p>For EAN-13, UPC-A, EAN-8, ISBN-13, and GTIN-14, the validator uses mod-10. It multiplies alternating digits by 3 and 1, adds the products, and finds the value that rounds the sum up to a multiple of 10. That value is the check digit. For a full walkthrough, see the <a href="/check-digit-calculator-guide/">Check Digit Calculator Guide</a>.</p>
+<p>For EAN-13, UPC-A, EAN-8, ISBN-13, and GTIN-14, the validator uses mod-10. It multiplies alternating digits by 3 and 1, adds the products, and finds the value that rounds the sum up to a multiple of 10. That value is the check digit. For a full walkthrough, see the <a href="/blog/barcode-check-digit-calculator-guide">Check Digit Calculator Guide</a>.</p>
 
 <h3>The mod-11 formula (books and magazines)</h3>
 <p>For ISBN-10 and ISSN-8, the validator uses mod-11. It weights each digit by a descending number, adds the products, and finds the value (0 through 10) that makes the total a multiple of 11. If the value is 10, the printed check digit is the letter X.</p>

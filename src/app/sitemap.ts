@@ -21,13 +21,14 @@ import { join } from 'path';
 export const dynamic = 'force-static';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const today = new Date().toISOString().split('T')[0];
+  // SEO audit F5: NO build-date `lastmod` — a lastModified identical to the
+  // deploy date on every URL is ignored (or distrusted) by Google. lastmod is
+  // only emitted where a REAL date exists: blog posts use their publishedAt.
 
   // Home page — highest priority (trailing slash for consistency with canonical)
   const entries: MetadataRoute.Sitemap = [
     {
       url: `${BASE_URL}/`,
-      lastModified: today,
       changeFrequency: 'weekly',
       priority: 1.0,
     },
@@ -37,7 +38,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const tool of TOOL_ROUTES) {
     entries.push({
       url: `${BASE_URL}${tool.path}`,
-      lastModified: today,
       changeFrequency: 'weekly',
       priority: tool.priority as 0.9,
     });
@@ -46,7 +46,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Blog index
   entries.push({
     url: `${BASE_URL}/blog/`,
-    lastModified: today,
     changeFrequency: 'daily',
     priority: 0.8,
   });
@@ -55,7 +54,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const post of BLOG_POSTS) {
     entries.push({
       url: `${BASE_URL}/blog/${post.slug}/`,
-      lastModified: today,
+      lastModified: post.publishedAt, // real per-post publish date
       changeFrequency: 'monthly',
       priority: 0.7,
     });
@@ -67,7 +66,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const cat of CATEGORY_SEO_DATA) {
     entries.push({
       url: `${BASE_URL}/qr-generator/${cat.slug}/`,
-      lastModified: today,
       changeFrequency: 'weekly',
       priority: 0.8,
     });
@@ -85,7 +83,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const { url } of typeSlugs) {
     entries.push({
       url,
-      lastModified: today,
       changeFrequency: 'monthly' as const,
       priority: 0.6,
     });
@@ -99,7 +96,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // SEO landing page (content-rich): /barcode/<slug>/
     entries.push({
       url: `${BASE_URL}/barcode/${slug}/`,
-      lastModified: today,
       changeFrequency: 'weekly' as const,
       priority: 0.8 as const,
     });
@@ -109,7 +105,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // "code 128 generator") and must be prioritized for Google indexing.
     entries.push({
       url: `${BASE_URL}/barcode-generator/${slug}/`,
-      lastModified: today,
       changeFrequency: 'weekly' as const,
       priority: 0.8 as const,
     });
@@ -119,7 +114,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const cat of CATEGORY_SEO_DATA) {
     entries.push({
       url: `${BASE_URL}/qr-customize/${cat.slug}/`,
-      lastModified: today,
       changeFrequency: 'weekly',
       priority: 0.7,
     });
@@ -129,21 +123,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const cat of CATEGORY_SEO_DATA) {
     entries.push({
       url: `${BASE_URL}/bulk-qr/${cat.slug}/`,
-      lastModified: today,
       changeFrequency: 'weekly',
       priority: 0.7,
     });
   }
 
-  // Utility/legal pages — included for AdSense policy compliance.
-  // Although these pages are noindex, Google still needs to discover them
-  // via sitemap.xml to verify policy pages exist for AdSense approval.
-  // The noindex directive prevents them from appearing in search results,
-  // but inclusion in sitemap.xml helps Google find and validate them.
+  // Utility pages — AUTO from route-config.ts.
+  // SEO audit F6: the 4 noindex legal pages (privacy, terms, disclaimer,
+  // cookies — robots meta index:false) are EXCLUDED. Submitting noindex URLs
+  // in sitemap.xml causes permanent GSC "Submitted URL marked noindex"
+  // warnings. They stay crawlable via footer links for AdSense review.
+  const NOINDEX_UTILITY_PATHS = new Set(['/privacy/', '/terms/', '/disclaimer/', '/cookies/']);
   for (const route of UTILITY_ROUTES) {
+    if (NOINDEX_UTILITY_PATHS.has(route.path)) continue;
     entries.push({
       url: `${BASE_URL}${route.path}`,
-      lastModified: today,
       changeFrequency: 'monthly',
       priority: route.priority as 0.4,
     });

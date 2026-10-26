@@ -31,7 +31,7 @@ import { jsPDF } from 'jspdf';
  *    combined result exceeds that, the whole thing is scaled down
  *    proportionally.
  *  - Wrapped in try/catch — any canvas error (tainted, OOM, etc.) is
- *    silently ignored so the page never crashes.
+ *    caught and surfaced inline so the page never crashes.
  *
  * All processing is local Canvas API — no server upload, no signup.
  */
@@ -753,7 +753,7 @@ export default function ImageCombinerClient() {
         },
         {
           q: 'Why is the output capped at 4096px?',
-          a: 'To keep the tool fast and crash-free on phones and tablets. If the combined output exceeds 4096px on its longest side, the entire composition is scaled down proportionally — the stitch result is fully preserved. Canvas processing is wrapped in try/catch so any error is silently ignored.',
+          a: 'To keep the tool fast and crash-free on phones and tablets. If the combined output exceeds 4096px on its longest side, the entire composition is scaled down proportionally — the stitch result is fully preserved. Canvas processing is wrapped in try/catch so any error is surfaced to you inline.',
         },
       ]}
       guideContent={<>

@@ -199,6 +199,7 @@ export default async function QRCustomizeCategoryPage({
       />
       <AppPageShell initialMode="customize" initialCategory={seo.categoryId} />
       <ToolSeoContent
+        toolPath={`/qr-customize/${category}/`}
         h1={`Custom ${cleanName} QR Code Designer`}
         description={customizeSeoParagraph}
         features={customizeFeatures}

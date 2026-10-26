@@ -298,7 +298,7 @@ function JsonLdSchemas() {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     name: 'QREndless QR Code & Barcode Scanner',
-    applicationCategory: 'UtilitiesApplication',
+    applicationCategory: 'UtilityApplication',
     operatingSystem: 'Web',
     offers: {
       '@type': 'Offer',
@@ -354,7 +354,7 @@ function JsonLdSchemas() {
     description:
       'Scan QR codes and barcodes from camera or images. Free, no app needed.',
     url: 'https://qrendless.pro/qr-scanner/',
-    applicationCategory: 'UtilitiesApplication',
+    applicationCategory: 'UtilityApplication',
     operatingSystem: 'Any',
     offers: {
       '@type': 'Offer',

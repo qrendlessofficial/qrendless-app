@@ -32,7 +32,7 @@ import { jsPDF } from 'jspdf';
  * All processing uses the HTML5 Canvas API — no server upload, no crash on
  * large images (working + output canvas capped to 4096px max side for safety
  * on mobile). Canvas processing is wrapped in try/catch so any failure
- * (tainted canvas, OOM, etc.) is silently ignored.
+ * (tainted canvas, OOM, etc.) is caught and surfaced inline.
  */
 
 type FontFamily = 'sans' | 'serif' | 'mono' | 'cursive';
@@ -772,7 +772,7 @@ export default function ImageWatermarkClient() {
         { q: 'Can I add multiple lines of text?', a: 'Yes. Type your text in the Text Content box and press Enter for a new line. Each line is rendered with the chosen font, size, color, and style. Multi-line text is positioned as a single block at your chosen position — so the whole block stays correctly centered, top-aligned, or bottom-aligned.' },
         { q: 'How does the tile / repeat watermark work?', a: 'When you enable "Tile / Repeat Watermark", your text is drawn in a grid pattern across the entire image, then the whole grid is rotated by the tile angle (0-90°) around the image center. The text repeats at ~200px spacing (scaled with font size) so it covers the whole image — perfect for protecting stock photos, design proofs, or any image you want to credit. Tile alpha is auto-capped lower (~30-60%) so the watermark does not overpower the underlying image.' },
         { q: 'Does my image leave my device?', a: 'No. All text rendering happens in your browser using the HTML5 Canvas API. Your image is never uploaded to any server. Everything is computed locally on your device.' },
-        { q: 'Why is the output capped at 4096px?', a: 'To keep the tool fast and crash-free on phones and tablets. Images larger than 4096px on the longest side are scaled down proportionally before text rendering — the text overlay is fully preserved. Canvas processing is wrapped in try/catch so any error (tainted canvas, OOM, etc.) is silently ignored.' },
+        { q: 'Why is the output capped at 4096px?', a: 'To keep the tool fast and crash-free on phones and tablets. Images larger than 4096px on the longest side are scaled down proportionally before text rendering — the text overlay is fully preserved. Canvas processing is wrapped in try/catch so any error (tainted canvas, OOM, etc.) is surfaced to you inline.' },
       ]}
       guideContent={
         <>
