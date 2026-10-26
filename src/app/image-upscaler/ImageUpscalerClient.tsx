@@ -124,8 +124,22 @@ function buildLanczosCoeffs(srcLen: number, dstLen: number) {
 /**
  * Separable 3-lobe Lanczos resample from srcData to (dstW x dstH).
  * Resamples horizontally (src -> temp of dstW x srcH) then vertically.
+ * PERF (audit H-4): async + yields to the UI every ~12 ms — a 40 MP upscale
+ * used to freeze the main thread for 2-30 s. Returns null if cancelled.
  */
-function lanczosResample(srcData: ImageData, dstW: number, dstH: number): ImageData {
+const RESAMPLE_YIELD_MS = 12;
+
+/** Yield to the event loop so long pixel loops keep the UI responsive. */
+function yieldToUI(): Promise<void> {
+  return new Promise<void>((resolve) => setTimeout(resolve, 0));
+}
+
+async function lanczosResample(
+  srcData: ImageData,
+  dstW: number,
+  dstH: number,
+  isCancelled?: () => boolean
+): Promise<ImageData | null> {
   const srcW = srcData.width;
   const srcH = srcData.height;
   const srcArr = srcData.data;
@@ -136,7 +150,13 @@ function lanczosResample(srcData: ImageData, dstW: number, dstH: number): ImageD
   const tempArr = new Uint8ClampedArray(tempW * tempH * 4);
   const hCoeffs = buildLanczosCoeffs(srcW, dstW);
   const hTaps = hCoeffs.taps;
+  let lastYield = performance.now();
   for (let y = 0; y < srcH; y++) {
+    if (performance.now() - lastYield > RESAMPLE_YIELD_MS) {
+      await yieldToUI();
+      if (isCancelled?.()) return null;
+      lastYield = performance.now();
+    }
     const srcRowOff = y * srcW * 4;
     const tempRowOff = y * tempW * 4;
     for (let x = 0; x < dstW; x++) {
@@ -163,7 +183,13 @@ function lanczosResample(srcData: ImageData, dstW: number, dstH: number): ImageD
   const dstArr = new Uint8ClampedArray(dstW * dstH * 4);
   const vCoeffs = buildLanczosCoeffs(srcH, dstH);
   const vTaps = vCoeffs.taps;
+  lastYield = performance.now();
   for (let y = 0; y < dstH; y++) {
+    if (performance.now() - lastYield > RESAMPLE_YIELD_MS) {
+      await yieldToUI();
+      if (isCancelled?.()) return null;
+      lastYield = performance.now();
+    }
     const cOff = y * vTaps;
     for (let x = 0; x < dstW; x++) {
       let r = 0, g = 0, b = 0, a = 0;
@@ -191,12 +217,24 @@ function lanczosResample(srcData: ImageData, dstW: number, dstH: number): ImageD
  * In-place unsharp mask: sharpened = original + amount*(original - blurred),
  * where blurred is a 3x3 box blur of `data`. Allocates one temp buffer for
  * the blurred image; writes the sharpened result back into `data` in place.
+ * PERF (audit H-4): async + yields to the UI every ~12 ms — a 40 MP sharpen
+ * pass used to block the main thread for seconds. Returns false if cancelled.
  */
-function applyUnsharpMask(imageData: ImageData, amount = 0.6): void {
+async function applyUnsharpMask(
+  imageData: ImageData,
+  amount = 0.6,
+  isCancelled?: () => boolean
+): Promise<boolean> {
   const { data, width, height } = imageData;
   const len = data.length;
   const blurred = new Uint8ClampedArray(len);
+  let lastYield = performance.now();
   for (let y = 0; y < height; y++) {
+    if (performance.now() - lastYield > RESAMPLE_YIELD_MS) {
+      await yieldToUI();
+      if (isCancelled?.()) return false;
+      lastYield = performance.now();
+    }
     for (let x = 0; x < width; x++) {
       let r = 0, g = 0, b = 0, a = 0, count = 0;
       for (let dy = -1; dy <= 1; dy++) {
@@ -225,6 +263,7 @@ function applyUnsharpMask(imageData: ImageData, amount = 0.6): void {
     const orig = data[i];
     data[i] = orig + amount * (orig - blurred[i]);
   }
+  return true;
 }
 
 export default function ImageUpscalerClient() {
