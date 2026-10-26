@@ -64,6 +64,14 @@ export interface PdfToolWorkspaceProps {
   isProcessing?: boolean;
   /** When true, button is disabled (e.g. no file loaded yet) */
   actionDisabled?: boolean;
+  /**
+   * Mobile-only floating action pill (lg:hidden) — mirrors the sidebar's primary
+   * action so phones can run the tool without opening the Settings drawer.
+   * Sits directly below the floating "Settings" pill (bottom-24 right-4).
+   * Desktop (lg+) is completely untouched. Defaults to true; set false for
+   * tools that keep their own mobile action flow (e.g. Add Text to PDF).
+   */
+  mobileFab?: boolean;
   /** Small grey hint text shown under the action button */
   actionHint?: string;
   /** Optional badge node rendered in the sidebar header (e.g. "N files") */
@@ -88,6 +96,7 @@ export function PdfToolWorkspace({
   onAction,
   isProcessing = false,
   actionDisabled = false,
+  mobileFab = true,
   actionHint,
   headerBadge,
   progress,
@@ -193,6 +202,36 @@ export function PdfToolWorkspace({
           </Button>
         </div>
       </aside>
+
+      {/* ─── MOBILE-ONLY floating action pill (lg:hidden) — same indigo primary
+          action as the sidebar's sticky bottom button, pinned at the bottom of
+          the screen directly below the floating "Settings" pill (bottom-24
+          right-4). position:fixed escapes to the viewport (no transformed
+          ancestor on this wrapper). Desktop lg+ untouched — the sidebar
+          button is always visible there. ─── */}
+      {mobileFab && (
+        <div className="lg:hidden fixed bottom-10 right-4 z-[80]">
+          <Button
+            type="button"
+            onClick={onAction}
+            disabled={isProcessing || actionDisabled}
+            className="h-11 rounded-full bg-primary pl-5 pr-4 text-sm font-bold text-primary-foreground shadow-xl hover:bg-primary/90 active:scale-95 transition-transform gap-2"
+            aria-label={actionLabel}
+          >
+            {isProcessing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Processing…
+              </>
+            ) : (
+              <>
+                {actionLabel}
+                <ArrowRight className="h-4 w-4" />
+              </>
+            )}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

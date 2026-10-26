@@ -1181,6 +1181,7 @@ export default function PdfAddTextClient() {
                   />
                   <PdfToolWorkspace
                     title="Add Text to PDF"
+                    mobileFab={false}
                     icon={<Type className="h-5 w-5" />}
                     headerBadge={
                       <button
