@@ -345,9 +345,14 @@ export default function ImageUpscalerClient() {
   useEffect(() => {
     if (!imgRef.current || !originalDims) return;
     const img = imgRef.current;
+    // Cancellation flag (audit H-4): processing now yields to the UI between
+    // row chunks, so inputs can change mid-run. The cleanup marks the run as
+    // cancelled and every await point checks it before touching state.
+    let cancelled = false;
     setProcessing(true);
     setErrorMsg(null);
     const timer = setTimeout(() => {
+      void (async () => {
       try {
         // Cap output to 8192px on the longest side to prevent OOM crashes.
         const target = computeCappedDims(originalDims.width, originalDims.height, scale);
@@ -356,6 +361,7 @@ export default function ImageUpscalerClient() {
         // dst, sharpen — which can OOM-crash mobile browsers).
         const outPixels = target.width * target.height;
         if (!Number.isFinite(outPixels) || outPixels > MAX_OUTPUT_PIXELS) {
+          if (cancelled) return;
           const mpLabel = Number.isFinite(outPixels) ? ` (${Math.round(outPixels / 1e6)} MP)` : '';
           setErrorMsg(`Upscaling to ${target.width}×${target.height}${mpLabel} needs more memory than the browser can safely allocate. Try a lower scale factor or a smaller source image.`);
           setResultUrl(null);
@@ -367,7 +373,7 @@ export default function ImageUpscalerClient() {
         canvas.width = target.width;
         canvas.height = target.height;
         const ctx = canvas.getContext('2d');
-        if (!ctx) { setErrorMsg('Could not start canvas processing on this device.'); setResultUrl(null); setProcessing(false); return; }
+        if (!ctx) { if (!cancelled) { setErrorMsg('Could not start canvas processing on this device.'); setResultUrl(null); setProcessing(false); } return; }
 
         // White background for JPG/BMP (no transparency support).
         const needsBg = format === 'jpg' || format === 'bmp';
@@ -382,11 +388,15 @@ export default function ImageUpscalerClient() {
           srcCanvas.width = originalDims.width;
           srcCanvas.height = originalDims.height;
           const srcCtx = srcCanvas.getContext('2d');
-          if (!srcCtx) { setErrorMsg('Could not start canvas processing on this device.'); setResultUrl(null); setProcessing(false); return; }
+          if (!srcCtx) { if (!cancelled) { setErrorMsg('Could not start canvas processing on this device.'); setResultUrl(null); setProcessing(false); } return; }
           srcCtx.drawImage(img, 0, 0);
           const srcData = srcCtx.getImageData(0, 0, originalDims.width, originalDims.height);
-          const dstData = lanczosResample(srcData, target.width, target.height);
-          if (edgeEnhance) applyUnsharpMask(dstData, 0.6);
+          const dstData = await lanczosResample(srcData, target.width, target.height, () => cancelled);
+          if (cancelled || !dstData) return; // superseded by a newer run
+          if (edgeEnhance) {
+            const sharpened = await applyUnsharpMask(dstData, 0.6, () => cancelled);
+            if (!sharpened) return; // cancelled
+          }
           ctx.putImageData(dstData, 0, 0);
         } else {
           // 'smooth' = bicubic via high-quality smoothing;
@@ -396,11 +406,12 @@ export default function ImageUpscalerClient() {
           ctx.drawImage(img, 0, 0, target.width, target.height);
           if (edgeEnhance) {
             const outData = ctx.getImageData(0, 0, target.width, target.height);
-            applyUnsharpMask(outData, 0.6);
+            const sharpened = await applyUnsharpMask(outData, 0.6, () => cancelled);
+            if (!sharpened) return; // cancelled
             ctx.putImageData(outData, 0, 0);
           }
         }
-
+        if (cancelled) return;
         const mime = mimeForFormat(format);
         const quality = (format === 'jpg' || format === 'webp') ? 0.92 : undefined;
         let dataUrl: string;
@@ -418,15 +429,18 @@ export default function ImageUpscalerClient() {
         setErrorMsg(null);
       } catch (err) {
         // Never crash the page on huge images / OOM — surface it to the user.
-        console.error('ImageUpscaler: processing failed', err);
-        setErrorMsg('Upscaling failed — the image may be too large for this device. Try a lower scale or a smaller image.');
-        setResultUrl(null);
-        setResultDims(null);
+        if (!cancelled) {
+          console.error('ImageUpscaler: processing failed', err);
+          setErrorMsg('Upscaling failed — the image may be too large for this device. Try a lower scale or a smaller image.');
+          setResultUrl(null);
+          setResultDims(null);
+        }
       } finally {
-        setProcessing(false);
+        if (!cancelled) setProcessing(false);
       }
+      })();
     }, 200);
-    return () => clearTimeout(timer);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [originalDims, scale, format, method, edgeEnhance]);
 
   const handleDownload = useCallback(() => {
