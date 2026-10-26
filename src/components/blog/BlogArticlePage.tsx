@@ -42,6 +42,7 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 const AdSenseFooter = dynamic(() => import('@/components/qr/AdSenseFooter'));
 import PremiumFooter from '@/components/shared/PremiumFooter';
+import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 
 interface BlogArticlePageProps {
   slug: string;
@@ -180,6 +181,7 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
 
   return (
     <div className="min-h-dvh bg-background">
+      <ContentPageHeader />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 pb-[max(5rem,env(safe-area-inset-bottom)+5rem)]">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-1.5 text-xs text-muted-foreground mb-6" aria-label="Breadcrumb">

@@ -27,6 +27,7 @@ import { ArrowLeft, Clock, Calendar, Tag } from 'lucide-react';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import dynamic from 'next/dynamic';
 const AdSenseFooter = dynamic(() => import('@/components/qr/AdSenseFooter'));
+import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 
 type BlogType = 'all' | 'qr' | 'barcode';
 
@@ -69,6 +70,7 @@ export default function BlogPage() {
 
   return (
     <div className="min-h-dvh bg-background">
+      <ContentPageHeader />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 pb-[max(5rem,env(safe-area-inset-bottom)+5rem)]">
         {/* Back link */}
         <Link
