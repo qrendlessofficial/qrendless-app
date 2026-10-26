@@ -509,7 +509,12 @@ function ContentPageHeaderImpl() {
 
   return (
     <Fragment>
-    <header className="shrink-0 w-full bg-background/95 border-b border-border/40 z-50 pt-[max(0px,env(safe-area-inset-top))]" style={{ contain: 'style paint' }}>
+    {/* sticky top-0: no-op inside ContentPageShell (header sits in a fixed-height
+        h-dvh overflow-hidden flex shell that never scrolls — main scrolls instead),
+        but on body-scrolling pages that mount ContentPageHeader directly (blog
+        article pages, blog index) it pins the header to the viewport top, matching
+        the always-visible header behavior users see on tool pages. */}
+    <header className="sticky top-0 shrink-0 w-full bg-background/95 border-b border-border/40 z-50 pt-[max(0px,env(safe-area-inset-top))]" style={{ contain: 'style paint' }}>
       <div className="flex h-14 sm:h-14 w-full items-center px-2 sm:px-4 lg:px-6 xl:px-8 gap-1 sm:gap-3">
         {/* Brand / Home link */}
         <a
