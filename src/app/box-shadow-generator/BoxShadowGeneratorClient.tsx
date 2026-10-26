@@ -4,10 +4,11 @@ import { useState, useCallback, useRef, useMemo } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Copy, Check, Shuffle, Shield, Zap, Star, Square } from 'lucide-react';
+import { Copy, Check, Shuffle, Shield, Zap, Star, Square, Layers, Sparkles, Image, Palette, Gauge, Globe } from 'lucide-react';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
@@ -75,6 +76,102 @@ function pickRandomPresetIndex(): number {
   crypto.getRandomValues(u32);
   return u32[0] % max;
 }
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: Square,
+    title: '1. See a Live Preview',
+    desc: 'A sample card renders your shadow in real time — drag any slider and the preview updates instantly, dark mode included.',
+  },
+  {
+    icon: Shuffle,
+    title: '2. Tune Values or Grab a Preset',
+    desc: 'Adjust x/y offset, blur, spread, opacity, and color — or hit Random Preset for one of 8 curated production-ready shadows (subtle drop, soft float, glow, inset…).',
+  },
+  {
+    icon: Copy,
+    title: '3. Copy the CSS',
+    desc: 'One click copies the exact box-shadow declaration — inset flag, px values, and rgba color — ready to paste into your stylesheet or Tailwind arbitrary value.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: Layers, name: 'Cards & UI Panels', desc: 'Give cards, modals, and dropdowns believable elevation — a 0 10px 25px -5px style float reads as “lifted” without shouting.' },
+  { icon: Sparkles, name: 'Glows & Neumorphism', desc: 'Colored glows (emerald, amber) and 0-offset inset shadows build soft-UI effects: focus rings, active states, and extruded surfaces.' },
+  { icon: Image, name: 'Heroes & CTA Sections', desc: 'Lift the primary button and hero card off the background with a long, low-opacity drop — the fastest way to direct the eye to the action.' },
+  { icon: Palette, name: 'Dark Mode Design', desc: 'Shadows barely show on dark backgrounds — experiment with higher opacity or colored glows and copy values that work on both themes.' },
+  { icon: Gauge, name: 'Performance-Conscious UI', desc: 'Compare blur radii before committing: huge blurs on hundreds of elements cost real paint time, so find the smallest value that still reads well.' },
+  { icon: Globe, name: 'Design System Tokens', desc: 'Generate the three canonical elevations (sm/md/lg) once, paste them as CSS variables, and every component stays visually consistent.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to box shadow generator">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Box Shadow Generator: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Every box-shadow value explained — offset, blur, spread, color, opacity, inset — plus elevation recipes, dark-mode tricks, and performance notes.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is a CSS Box-Shadow?</h3>
+          <p>The <code>box-shadow</code> property paints one or more shadows around an element&rsquo;s border box. It is the CSS workhorse for <strong>elevation</strong> — the visual cue that a card floats above the page, a modal sits above the app, or a button is pressable. Because it is pure CSS (no images, no gradients-on-edges hacks), it scales crisply on every display and animates cheaply with a transition.</p>
+          <p>A declaration looks like <code>box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);</code> — five values: x-offset, y-offset, blur radius, spread, and color. Order matters: x before y, blur before spread, and blur can only be zero or positive while spread can go negative.</p>
+
+          <h3>The Five Values, One by One</h3>
+          <ul>
+            <li><strong>x-offset</strong> — horizontal shift. Positive moves the shadow right, negative left. 0 keeps it centered under the element.</li>
+            <li><strong>y-offset</strong> — vertical shift. Positive moves it down. The single most expressive value: 4px reads as “hovering”, 20px as “floating”.</li>
+            <li><strong>blur radius</strong> — how soft the edge is. 0 gives a hard, poster-like edge; 25+ gives a diffuse cloud. The shadow extends this far beyond the offset edge.</li>
+            <li><strong>spread</strong> — grows (+) or shrinks (−) the shadow before blur is applied. Negative spread is the pro trick that keeps big-blur shadows tight to the element instead of bleeding everywhere.</li>
+            <li><strong>color + opacity</strong> — almost always black at low opacity (8–25%). Low opacity is what separates “designed” shadows from “drop shadow” clip-art.</li>
+          </ul>
+
+          <h3>Offset vs Blur vs Spread: The Mental Model</h3>
+          <p>Think of the shadow as a <strong>copy of the element&rsquo;s silhouette</strong>. Offset moves that copy. Blur smears its edges outward in every direction. Spread scales the copy before smearing. A hard-edge offset shadow (4px 4px, blur 0) gives the retro “sticker” look; a zero-offset, high-blur, negative-spread shadow gives the modern “soft float”; a zero-offset, zero-blur, positive-spread gives a solid ring (useful for inset effects). When a shadow looks wrong, ask which of the three dials is off — it is usually too much spread with too little blur.</p>
+
+          <h3>Opacity: Why rgba Beats Solid Colors</h3>
+          <p>A solid <code>#000</code> shadow at 100% looks like a hole punched in the page. Real-world shadows are faint — ambient light diffuses them — which is why production UI lives in the <strong>8–30% opacity</strong> range. Using <code>rgba(0,0,0,alpha)</code> instead of a pre-darkened gray also means the shadow blends with whatever is underneath: over white it reads light, over a tinted background it picks up that tint automatically. The opacity slider here drives exactly that alpha channel.</p>
+
+          <h3>Inset Shadows and Neumorphism</h3>
+          <p>The <code>inset</code> keyword flips the shadow from outside the element to inside it — the classic uses are pressed-in input fields and progress-bar tracks. Push the idea further and you get <strong>neumorphism</strong>: a light inset from the top-left plus a dark drop to the bottom-right (or vice versa) makes a surface look extruded out of, or carved into, the background. Two warnings: neumorphism fails contrast checks for text, and inset shadows need low offsets to avoid banding on large elements.</p>
+
+          <h3>Material-Style Elevation Recipes That Work</h3>
+          <p>Google&rsquo;s Material Design popularized a numbered elevation ladder, and the values behind it are worth stealing. Three of the presets in this tool map directly:</p>
+          <ul>
+            <li><strong>Resting card (elevation 1–2):</strong> <code>0 4px 6px -1px rgba(0,0,0,0.1)</code> — barely there, separates lists from background.</li>
+            <li><strong>Floating card (elevation 3–4):</strong> <code>0 10px 25px -5px rgba(0,0,0,0.15)</code> — the default here; the workhorse for modals and hover states.</li>
+            <li><strong>Dialog / FAB (elevation 6+):</strong> <code>0 20px 50px -10px rgba(0,0,0,0.25)</code> — unmistakably “above everything”.</li>
+          </ul>
+          <p>Use the ladder consistently: the bigger the blur, the fewer the elements that earn it.</p>
+
+          <h3>Shadows and Performance</h3>
+          <p>Large blur radii are one of the more expensive paint operations in CSS — a 100px blur on hundreds of list items shows up in scroll profiling. Mitigations: prefer <strong>one well-tuned shadow</strong> over three stacked layers, keep blur under ~50px for repeated elements, and animate <code>transform</code> + <code>opacity</code> instead of transitioning the box-shadow itself when you need 60fps hover effects. (Transitioning between two shadows is fine for a single card; it is the 200-card list that hurts.)</p>
+
+          <h3>Step-by-Step: Using the Box Shadow Generator</h3>
+          <ol>
+            <li><strong>Start from a preset.</strong> Hit Random Preset until you land near the vibe — subtle drop, soft float, sharp edge, long drop, inset, or a colored glow.</li>
+            <li><strong>Adjust the offsets.</strong> Keep x at 0 for neutral UI light; add y for lift.</li>
+            <li><strong>Balance blur and spread.</strong> Bigger blur usually wants negative spread to stay contained.</li>
+            <li><strong>Set color and opacity.</strong> Black at 10–25% for realism; a brand hue at higher opacity for glows.</li>
+            <li><strong>Check the preview</strong> on the sample card, then toggle inset if you want the inner-shadow variant.</li>
+            <li><strong>Copy the CSS</strong> and paste it in — or store it as a design-system variable.</li>
+          </ol>
+
+          <h3>Ready to Create Your Box Shadow?</h3>
+          <p>You know what each of the five values does, why low-opacity rgba wins, how inset enables soft-UI effects, and which elevation recipe fits a card versus a dialog. Scroll back up, drag the sliders, and copy a production-ready box-shadow in seconds.</p>
+          <p><a href="#tool">Jump back to the box shadow generator above ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function BoxShadowGeneratorClient() {
   const [x, setX] = useState<number>(DEFAULT_SHADOW.x);
@@ -272,6 +369,10 @@ export default function BoxShadowGeneratorClient() {
           </div>
         </div>
       }
+      howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedGeneratorTools currentHref="/box-shadow-generator/" />}
     />
   );
 }

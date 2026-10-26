@@ -4,11 +4,13 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, Check, ArrowLeftRight, Shield, Zap, Globe, Link, AlertTriangle,
+  Braces, Search, Code2, Mail, Share2,
 } from 'lucide-react';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -75,6 +77,88 @@ function decodeUrl(input: string): string {
     }
   }
 }
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: Link,
+    title: '1. Paste a URL or Text',
+    desc: 'Feed in any URL, query string, or piece of text — accented characters, spaces, emoji, ampersands, whatever you have.',
+  },
+  {
+    icon: Zap,
+    title: '2. Pick Encoding Options',
+    desc: 'Encode everything (RFC 3986) or preserve URL structure (://?&=# stay readable). Choose %20 for paths or + for form-style spaces — output updates live.',
+  },
+  {
+    icon: Copy,
+    title: '3. Copy or Flip Direction',
+    desc: 'Copy the result, swap encode↔decode with one click, and decode anything back to human-readable text — malformed sequences are caught with a clear error.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: Braces, name: 'Query Params & APIs', desc: 'Safely embed values in ?key=…&q=… parameters — spaces, ampersands, and # in user data will silently truncate a URL unless encoded.' },
+  { icon: Globe, name: 'Internationalized URLs', desc: 'Turn café, 日本語, or emoji search terms into percent-encoded forms servers accept — and decode the %C3%A9 soup in logs back into words.' },
+  { icon: Search, name: 'UTM & Tracking Links', desc: 'Build shareable campaign URLs where utm_source, utm_campaign, and dynamic values survive the trip through ad platforms and mail merges.' },
+  { icon: Code2, name: 'Debugging & Logs', desc: 'Decode the percent-encoded request lines in server logs and browser devtools to see what was actually requested — and re-encode to reproduce it.' },
+  { icon: Mail, name: 'mailto & Form Data', desc: 'Prefill mailto:?subject=…&body=… links that survive every client, and understand the + vs %20 convention your form backend speaks.' },
+  { icon: Share2, name: 'Share & Redirect URLs', desc: 'Nest a URL inside a ?redirect= parameter without the inner & and ? corrupting the outer link — the classic one-level-of-encoding problem.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to url encoder decoder">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">URL Encoder/Decoder: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">How percent-encoding works, reserved vs unreserved characters, encodeURIComponent vs encodeURI, %20 vs +, and the double-encoding bugs that break redirects.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is URL Encoding (Percent-Encoding)?</h3>
+          <p>URLs can only carry a limited alphabet reliably: letters, digits, and a handful of symbols (<code>- _ . ~</code>). Everything else — spaces, <code>&amp;</code>, <code>?</code>, <code>#</code>, <code>é</code>, emoji — must be written as <strong>percent-encoding</strong>: a <code>%</code> followed by the byte’s two-digit hexadecimal value. A space becomes <code>%20</code>, é becomes <code>%C3%A9</code> (two UTF-8 bytes), and 😊 becomes <code>%F0%9F%98%8A</code> (four). RFC 3986 defines the scheme, and every server, browser, and API on the web speaks it. Encoding converts your data into that safe form; decoding reverses it back into readable text.</p>
+
+          <h3>Reserved vs Unreserved Characters</h3>
+          <p>The characters that make URLs <em>work</em> are the ones that make encoding tricky. <strong>Reserved</strong> characters have structural jobs: <code>?</code> starts the query, <code>&amp;</code> separates parameters, <code>=</code> assigns values, <code>#</code> starts the fragment, <code>/</code> separates path segments, <code>+</code> and <code>:</code> play their parts too. Inside a <em>value</em> you are writing (like a search term or a nested URL), any of these must be encoded — <code>%26</code> for a literal <code>&amp;</code> — or the server will read it as structure instead of data. <strong>Unreserved</strong> characters (<code>A–Z a–z 0–9 - _ . ~</code>) never need encoding, which is why clean slugs look the way they do.</p>
+
+          <h3>encodeURIComponent vs encodeURI</h3>
+          <p>JavaScript ships two encoders, and picking the wrong one is a classic bug. <strong><code>encodeURIComponent</code></strong> encodes everything except the unreserved set — it is for <em>values</em>: a single query parameter, a piece of text, a nested URL. <strong><code>encodeURI</code></strong> is for <em>whole URLs</em>: it deliberately preserves <code>://?&amp;=#</code> so the link stays navigable. Run <code>encodeURI</code> on a value and an ampersand sneaks through unencoded; run <code>encodeURIComponent</code> on a whole URL and the colons and slashes become <code>%3A%2F%2F</code> soup. This tool exposes both as “encode everything” vs “preserve structure” so the difference is one toggle, not a debugging session.</p>
+
+          <h3>%20 vs +: Two Ways to Say “Space”</h3>
+          <p>Spaces have two legal spellings and two separate histories. In URL <strong>paths</strong>, the standard is <code>%20</code>. In <strong>HTML form submissions</strong> (<code>application/x-www-form-urlencoded</code>, the <code>GET</code> encoding behind every search box) a space is written as <code>+</code>. They are <em>not</em> interchangeable in every context: some strict path parsers treat a literal <code>+</code> as a plus sign, and some form decoders never translate <code>%20</code>. Practical rule: query strings built from forms use <code>+</code>, everything else uses <code>%20</code> — which is why this tool makes the choice explicit instead of guessing.</p>
+
+          <h3>When Decoding Fails</h3>
+          <p>Decoding goes wrong in two ways. First, <strong>malformed sequences</strong>: a stray <code>%</code> not followed by two hex digits (the classic <code>100% done</code> typed into a field) is invalid encoding, and strict decoders throw — this tool catches the error and tells you instead of silently corrupting data. Second, <strong>the plus-sign question</strong>: <code>%2B</code> is a real plus, while a bare <code>+</code> usually means “space” — decode tools that treat every <code>+</code> as a space will mangle base64 values pasted into URLs. When a decoded string still looks encoded, you are looking at double encoding — see below.</p>
+
+          <h3>Query Strings, UTM Parameters, and Analytics</h3>
+          <p>Everything after the <code>?</code> is a list of <code>key=value</code> pairs joined by <code>&amp;</code>. The rule that matters: <strong>encode the values, never the separators</strong>. A campaign link like <code>utm_source=news+letter&amp;utm_campaign=spring%202025</code> survives mail merges and ad platforms; an unencoded space or ampersand inside a value truncates the parameter list mid-way and your analytics silently lose the campaign name. UTM values with spaces, ampersands, or non-ASCII characters are the most common source of broken tracking — encode them here before pasting into any ad platform.</p>
+
+          <h3>Double Encoding: The Bug That Eats Redirects</h3>
+          <p>Encoding is not idempotent: <code>%20</code> encoded again is <code>%2520</code> (the <code>%</code> itself became <code>%25</code>). Double encoding happens whenever a value passes through two layers that both encode — a redirect service wrapping a URL that an app already encoded, or a template that escapes a value you escaped yourself. The symptom: users land on <code>your-site.com/redirect?url=https%3A%2F%2F…%3Fq%3Dcaf%25C3%25A9</code> and the inner page receives <code>caf%C3%A9</code> instead of café. The fix is discipline: encode exactly <strong>once</strong> per layer, and decode with this tool repeatedly when untangling an existing mess — each pass strips one layer.</p>
+
+          <h3>Step-by-Step: Using the URL Encoder/Decoder</h3>
+          <ol>
+            <li><strong>Paste your input.</strong> A full URL, a bare query string, or a plain text value.</li>
+            <li><strong>Pick the direction.</strong> Encode by default; hit the swap to decode.</li>
+            <li><strong>Choose the space style and scope.</strong> %20 + encode-everything for values; preserve-structure for whole URLs; + for form-style parameters.</li>
+            <li><strong>Read the live output</strong> as you type — 200 ms debounce keeps it snappy on long inputs.</li>
+            <li><strong>Copy the result</strong> into your link, config, or code. Decoding a mangled URL? Paste it in decode mode and watch it become readable.</li>
+          </ol>
+
+          <h3>Ready to Encode or Decode?</h3>
+          <p>You know what percent-encoding is, when to reach for encodeURIComponent behavior vs encodeURI, why spaces have two spellings, and how to unwind double-encoded URLs. Scroll back up, paste your text, and convert it live — nothing leaves your browser.</p>
+          <p><a href="#tool">Jump back to the URL encoder/decoder above ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function UrlEncoderDecoderClient() {
   const [mode, setMode] = useState<Mode>('encode');
@@ -278,6 +362,10 @@ export default function UrlEncoderDecoderClient() {
           {copied && <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><Check className="h-3 w-3" /> Copied to clipboard</p>}
         </div>
       }
+      howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedGeneratorTools currentHref="/url-encoder-decoder/" />}
     />
   );
 }

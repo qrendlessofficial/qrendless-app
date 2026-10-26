@@ -4,6 +4,7 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -12,6 +13,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Ruler, Weight, Thermometer, Beaker, Square, Gauge, HardDrive, ArrowRightLeft, Shield, Zap, Copy, Check,
+  Globe, Utensils, Database, Briefcase, GraduationCap, Dumbbell,
 } from 'lucide-react';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -174,6 +176,101 @@ function fmtNumber(n: number): string {
   const stripped = parseFloat(s).toString();
   return stripped;
 }
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: Ruler,
+    title: '1. Pick a Category',
+    desc: 'Seven tabs: length, weight, temperature, volume, area, speed, and digital storage. Switching categories resets to that category’s two most common units.',
+  },
+  {
+    icon: ArrowRightLeft,
+    title: '2. Set Value + Units',
+    desc: 'Type any number, then choose the from and to units from the dropdowns — or hit the swap button to flip the direction instantly.',
+  },
+  {
+    icon: Copy,
+    title: '3. Read or Copy the Result',
+    desc: 'The result recalculates live as you type (base-unit math, exact factors like 1 mi = 1609.344 m). One click copies the full “1 Mile = 1.609344 Kilometer” line.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: Globe, name: 'Travel & Road Trips', desc: 'Convert mph↔km/h before driving abroad, miles↔kilometers for rental-car limits, and °F↔°C for the weather forecast you are about to complain about.' },
+  { icon: Utensils, name: 'Cooking & Baking', desc: 'Recipe in cups and fluid ounces, kitchen scale in grams? Convert volume (1 US cup = 236.6 mL) and weight instantly — baking punishes rounding errors.' },
+  { icon: Briefcase, name: 'Engineering & Construction', desc: 'Switch between mm/cm/m drawings and ft/in job sites, check area in ft² vs m², and keep metric tons and pounds straight on material orders.' },
+  { icon: Database, name: 'IT & Storage Planning', desc: 'Translate disk sizes, RAM, and transfer volumes across B→KB→MB→GB→TB→PB (1024-base) and sanity-check what “1 PB” actually means.' },
+  { icon: GraduationCap, name: 'Students & Homework', desc: 'Physics and chemistry problems live in SI units. Convert m/s, km/h, and knots, check your work, and learn the base-unit method the tool uses.' },
+  { icon: Dumbbell, name: 'Fitness & Health', desc: 'Gym plates in kg, your head in lb (1 kg = 2.20462 lb), running pace in m/s vs km/h — convert the numbers your watch and the rack disagree on.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to unit converter">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Unit Converter: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">How base-unit conversion math works, why temperature breaks the rules, the US-vs-metric traps worth memorizing, and the 1000-vs-1024 storage question.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is a Unit Converter?</h3>
+          <p>A <strong>unit converter</strong> translates a measurement from one unit to another — 26.2 miles to kilometers, 350 °F to Celsius, 500 GB to megabytes — without you memorizing factors or hunting for a formula. This one covers <strong>7 categories</strong> (length, weight, temperature, volume, area, speed, digital storage), recalculates live as you type, and runs entirely in your browser with exact published conversion factors rather than rounded approximations.</p>
+
+          <h3>The 7 Categories at a Glance</h3>
+          <ul>
+            <li><strong>Length</strong> — m, km, cm, mm, mi, ft, in, yd. The everyday workhorse: road distances, room dimensions, screen diagonals.</li>
+            <li><strong>Weight</strong> — kg, g, mg, lb, oz, metric ton. Cooking, shipping, gym math (1 kg = 2.20462 lb).</li>
+            <li><strong>Temperature</strong> — °C, °F, K. Special offset formulas, explained below.</li>
+            <li><strong>Volume</strong> — L, mL, and US gal/qt/pt/cup/fl oz. Note “US”: imperial (UK) gallons are 20% bigger.</li>
+            <li><strong>Area</strong> — m², km², ha, ft², acre, mi². Real estate and land: 1 ha = 10,000 m² ≈ 2.471 acres.</li>
+            <li><strong>Speed</strong> — m/s, km/h, mph, knot. Physics class (m/s) vs road signs (km/h, mph) vs sailing (knot = 1.852 km/h).</li>
+            <li><strong>Digital storage</strong> — B through PB in 1024 steps. See the binary-vs-decimal section below.</li>
+          </ul>
+
+          <h3>How Base-Unit Conversion Math Works</h3>
+          <p>Every category has a <strong>base unit</strong> (meter, kilogram, liter…), and each unit stores one exact multiplier: how many base units one of that unit equals. Converting is then two multiplications — input × from-multiplier gives the value in the base unit, ÷ to-multiplier gives the answer. The factors themselves come from international definitions: the inch is exactly 2.54 cm by treaty (since 1959), the mile is exactly 1609.344 m, the US gallon is exactly 3.785411784 L. Because the tool chains through the base unit, <em>any</em> pair of units in a category works — including conversions you would never memorize, like knots to mph.</p>
+
+          <h3>Why Temperature Is Different</h3>
+          <p>Temperature scales do not share a zero. 0 °C is 32 °F and 273.15 K, so a simple multiplier cannot work — you need an <strong>offset</strong>. The formulas: <strong>F → C = (F − 32) × 5/9</strong>, <strong>C → F = C × 9/5 + 32</strong>, and <strong>K = C + 273.15</strong>. This is where cheap converters fail: applying a 1.8× multiplier without the ±32 offset turns 100 °C into 180 °F instead of 212 °F. The tool converts through Celsius as the base with the offset handled correctly in both directions, so °F ↔ K works even though neither is the base.</p>
+
+          <h3>US Customary vs Metric: The Traps Worth Knowing</h3>
+          <ul>
+            <li><strong>Gallons are not gallons.</strong> A US gallon is 3.785 L; an imperial (UK) gallon is 4.546 L — 20% more. Same for pints and quarts. This tool uses US units; UK recipes need care.</li>
+            <li><strong>Tons are not tons.</strong> Metric ton (t) = 1000 kg; US short ton = 907 kg; UK long ton = 1016 kg. Shipping quotes live or die on this.</li>
+            <li><strong>Pounds vs pounds-force.</strong> lb is mass in everyday use; engineers keep lbf separate. For recipes and bodyweight, ignore this — for load calculations, do not.</li>
+            <li><strong>Cups measure volume, not weight.</strong> 1 cup of flour ≠ 1 cup of sugar in mass — that is why serious baking recipes specify grams.</li>
+          </ul>
+
+          <h3>Kilobytes: 1000 vs 1024 (SI vs Binary)</h3>
+          <p>Storage units have two competing conventions. Drive manufacturers and networks use <strong>decimal</strong> prefixes: 1 kB = 1000 B, 1 MB = 1000² B. Memory and most software conventions use <strong>binary</strong> prefixes: 1 KiB = 1024 B. This converter uses the <strong>1024-based convention</strong> (1 KB = 1024 B), which matches what most people mean by “kilobyte” — and explains the classic complaint that a “500 GB drive” shows ~465 GB in an OS that counts binary GiB against a decimal GB. Both answers are “correct”; they are measuring with different rulers.</p>
+
+          <h3>Accuracy and Rounding</h3>
+          <p>The tool keeps up to <strong>8 significant digits</strong> and strips trailing zeros, switching to scientific notation for extremes (below 0.0001 or above 10¹⁵) instead of printing a wall of digits. Practical guidance: match the precision to the measurement. A tape measure supports millimeters, not micrometers — 5 ft 8 in is 1.7272 m, but “1.73 m” is the honest report. Copy the full-precision result and round in your own context, never the other way around.</p>
+
+          <h3>Step-by-Step: Using the Unit Converter</h3>
+          <ol>
+            <li><strong>Choose the category tab</strong> that matches what you are measuring.</li>
+            <li><strong>Type the value.</strong> The result updates on every keystroke — no calculate button.</li>
+            <li><strong>Pick from/to units</strong> in the two dropdowns; swap them with one click to reverse the question.</li>
+            <li><strong>Read the result</strong> at full precision, or copy the labeled “X from-unit = Y to-unit” line for notes and docs.</li>
+            <li><strong>Spot-check famous anchors</strong> to build intuition: 1 mi = 1.609344 km, 1 kg = 2.20462 lb, 100 °C = 212 °F, 1 GB = 1024 MB.</li>
+          </ol>
+
+          <h3>Ready to Convert Units?</h3>
+          <p>You know how the base-unit math works, why temperature needs offsets, which US-vs-metric traps to watch, and what 1024-based storage really means. Scroll back up, pick a category, and get an exact conversion as you type — free, private, no signup.</p>
+          <p><a href="#tool">Jump back to the unit converter above ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function UnitConverterClient() {
   const [catId, setCatId] = useState<string>('length');
@@ -371,6 +468,10 @@ export default function UnitConverterClient() {
           </div>
         </div>
       }
+      howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedGeneratorTools currentHref="/unit-converter/" />}
     />
   );
 }

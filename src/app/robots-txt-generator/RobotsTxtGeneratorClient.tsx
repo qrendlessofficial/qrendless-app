@@ -4,6 +4,7 @@ import { useState, useCallback, useMemo, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NumberInput } from '@/components/ui/number-input';
@@ -19,6 +20,11 @@ import {
   Zap,
   Globe,
   Bot,
+  Code2,
+  Layers,
+  Gauge,
+  FileText,
+  ShoppingCart,
 } from 'lucide-react';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -108,6 +114,108 @@ function generateRobotsTxt(
 
   return lines.join('\n');
 }
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: Bot,
+    title: '1. Add Crawler Groups',
+    desc: 'Create a User-agent group per bot you want to control — Googlebot, Bingbot, GPTBot, or the wildcard * for everyone. Suggestions for 11+ common crawlers are built in.',
+  },
+  {
+    icon: Code2,
+    title: '2. Write Allow / Disallow Rules',
+    desc: 'Add path rules per group, toggle Allow/Disallow with one click, and set an optional Crawl-delay. Wildcards (*) and end anchors ($) work exactly as crawlers expect.',
+  },
+  {
+    icon: Download,
+    title: '3. Download and Deploy',
+    desc: 'Copy the file or download robots.txt and upload it to your site root — https://example.com/robots.txt. Add Sitemap: lines so crawlers find your XML sitemap instantly.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: Globe, name: 'Site Owners & SEOs', desc: 'Ship a correct robots.txt on day one: allow the crawlers you want, block /admin/ and /cart/, and point every bot at your sitemap in one file.' },
+  { icon: ShoppingCart, name: 'E-commerce Stores', desc: 'Keep faceted nav, filters, cart, and checkout URLs out of the crawl — Disallow: /*?sort=, /checkout/, and /cart/ preserve crawl budget for products that sell.' },
+  { icon: Layers, name: 'Staging & Dev Sites', desc: 'A staging host should never compete with production. One “User-agent: * / Disallow: /” group keeps pre-release content out of every search index.' },
+  { icon: Bot, name: 'AI Crawler Control', desc: 'Decide how AI trainers may crawl: allow GPTBot on public blog posts, block it on premium content — or block it entirely with a single Disallow: / group.' },
+  { icon: Gauge, name: 'Crawl-Budget Tuning', desc: 'Throttle aggressive bots with per-group Crawl-delay values so SEO tools and scrapers stop hammering a small server during traffic spikes.' },
+  { icon: FileText, name: 'Sitemap Discovery', desc: 'Every Sitemap: line tells crawlers where your XML sitemap lives — up to 1,000 sitemaps can be declared — so new pages get discovered without backlinks first.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to robots.txt generator">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Robots.txt Generator: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">How robots.txt works, how crawlers parse user-agent groups and wildcards, what it can and cannot do, and how to write rules for SEO, staging, and AI bots.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is robots.txt and Where Does It Go?</h3>
+          <p><strong>robots.txt</strong> is a plain-text file at the very root of your domain — <code>https://example.com/robots.txt</code> — that tells well-behaved crawlers which parts of your site they may fetch. It is part of the Robots Exclusion Protocol, a convention every major search engine has honored since the 1990s. One file, one location: a robots.txt in a subfolder is ignored, and there can be only one per hostname (subdomains each get their own).</p>
+          <p>Crawlers typically check robots.txt before (and periodically during) a crawl. If the file blocks a path, the bot skips it. If the file does not exist, the crawler assumes everything is allowed — which is why a missing robots.txt is fine for simple sites, and a deliberate one is better for anything with admin areas, filters, or duplicate content.</p>
+
+          <h3>How Crawlers Read It: User-Agent Groups</h3>
+          <p>The file is a sequence of <strong>groups</strong>. Each group starts with one or more <code>User-agent:</code> lines and applies its rules to exactly those bots — and only the <strong>most specific matching group</strong> is used. That last part surprises people: if Googlebot matches both a <code>*</code> group and a <code>Googlebot:</code> group, it obeys only the Googlebot group and ignores the wildcard one entirely.</p>
+          <pre>User-agent: *
+Disallow: /private/
+
+User-agent: Googlebot
+Allow: /</pre>
+          <p>In this example Googlebot may crawl everything — including /private/ — because its own group wins and contains no Disallow. When you generate groups here, double-check that each bot&rsquo;s effective group says what you intend.</p>
+
+          <h3>Allow, Disallow, and Wildcard Patterns</h3>
+          <p>Rule values are path prefixes with two wildcards: <code>*</code> matches any sequence of characters and <code>$</code> anchors the end of the URL. Common patterns:</p>
+          <ul>
+            <li><code>Disallow: /admin/</code> — blocks /admin/ and everything below it.</li>
+            <li><code>Disallow: /*?sort=</code> — blocks any URL whose query string contains sort= (faceted navigation).</li>
+            <li><code>Disallow: /*.pdf$</code> — blocks PDFs only (the $ stops the match at .pdf).</li>
+            <li><code>Allow: /public/</code> — re-permits a subfolder inside an otherwise disallowed tree; in Google&rsquo;s implementation the more specific (longer) path wins.</li>
+            <li><code>Disallow: /</code> with an empty rule value means “allow everything” — the generator emits <code>Allow: /</code> instead, which is clearer.</li>
+          </ul>
+
+          <h3>What NOT to Do: robots.txt Is Not a Security Tool</h3>
+          <p>robots.txt is a <strong>request, published in public</strong>. Anyone can read it — which makes it, ironically, a map of where you keep the private stuff. Malicious crawlers ignore it completely, and URLs that are disallowed but linked from elsewhere can still appear in search results without a snippet. The rules that matter:</p>
+          <ul>
+            <li><strong>Protect with authentication</strong> — logins, htaccess, or server rules; never with Disallow.</li>
+            <li><strong>Hide from the index, not the crawl</strong> — use a <code>noindex</code> robots meta tag, which requires the page to be crawlable (do not also block it in robots.txt).</li>
+            <li><strong>Do not block CSS and JS</strong> — old advice said to save bandwidth; today blocking render-critical assets breaks Google&rsquo;s rendering and hurts rankings.</li>
+          </ul>
+
+          <h3>Crawl-Delay: When to Throttle Crawlers</h3>
+          <p><code>Crawl-delay: 10</code> asks a bot to wait 10 seconds between requests. Bingbot, Yandex, and DuckDuckBot honor it; <strong>Googlebot ignores it</strong> (Google manages rate in Search Console instead). Use it for small or cheap-hosting sites getting hammered by SEO tools, and keep values modest — a huge delay can push a patient bot to sample your site less often. Set it per group, since one size rarely fits all bots.</p>
+
+          <h3>The Sitemap Directive</h3>
+          <p><code>Sitemap: https://example.com/sitemap.xml</code> is unrelated to the allow/disallow rules above it — it is a global line telling crawlers where your XML sitemap lives. Unlike User-agent rules, it is always processed, and you can list multiple sitemaps (and a sitemap index) on separate lines. Bing, Google, and others pick up new URLs faster from a declared sitemap than from link discovery alone, so this line is one of the highest-value things in the file.</p>
+
+          <h3>Blocking AI Crawlers (GPTBot and Friends)</h3>
+          <p>AI companies publish their own user agents — OpenAI&rsquo;s GPTBot, Anthropic&rsquo;s ClaudeBot, Common Crawl&rsquo;s CCBot, and more. Blocking them is a normal robots.txt operation: create a group for the bot and <code>Disallow: /</code>. Many publishers allow AI bots on public marketing content but block them on premium or user-generated pages, using targeted Disallow paths rather than a blanket ban. Whichever stance you take, put it in writing in the file — silence means “crawl away”.</p>
+
+          <h3>Step-by-Step: Using the Robots.txt Generator</h3>
+          <ol>
+            <li><strong>Keep “Allow all crawlers by default” on</strong> for typical public sites — it emits User-agent: * / Allow: /.</li>
+            <li><strong>Add a group per bot</strong> that needs different treatment. Pick a suggestion from the datalist or type any custom user agent.</li>
+            <li><strong>Add path rules</strong> and click the Allow/Disallow badge to flip a rule&rsquo;s type. Use wildcards for query-string and file-type patterns.</li>
+            <li><strong>Set Crawl-delay</strong> only for bots that are actually over-crawling, and only where they honor it.</li>
+            <li><strong>Add your sitemap URL</strong> — the full absolute https:// address of sitemap.xml.</li>
+            <li><strong>Download robots.txt</strong> and upload it to your web root. Test it live at <code>yourdomain.com/robots.txt</code>, then validate in Search Console&rsquo;s robots report.</li>
+          </ol>
+
+          <h3>Ready to Generate Your robots.txt?</h3>
+          <p>You know how groups and wildcards really match, why Disallow is not security, when Crawl-delay works, and why the Sitemap line matters. Scroll back up, add your rules, and download a crawler-grade robots.txt in a minute — everything generated locally in your browser.</p>
+          <p><a href="#tool">Jump back to the robots.txt generator above ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function RobotsTxtGeneratorClient() {
   const [allowAllDefault, setAllowAllDefault] = useState(true);
@@ -549,6 +657,10 @@ export default function RobotsTxtGeneratorClient() {
           </div>
         </div>
       }
+      howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedGeneratorTools currentHref="/robots-txt-generator/" />}
     />
   );
 }

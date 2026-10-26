@@ -2,12 +2,13 @@
 
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import {
   Copy, RefreshCw, Check, Download, Lock, Unlock,
-  Shield, Globe, Palette,
+  Shield, Globe, Palette, Sparkles, Layers, BarChart3, Users, Wand2,
 } from 'lucide-react';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -211,6 +212,95 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 // ---------- Component ----------
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: Palette,
+    title: '1. Pick a Harmony Mode',
+    desc: 'Random, Monochromatic, Complementary, Analogous, or Triadic. Each mode builds a 5-color palette from a base hue drawn with the Web Crypto API.',
+  },
+  {
+    icon: Lock,
+    title: '2. Lock What You Like',
+    desc: 'Pin any swatch with the lock icon and regenerate — locked colors stay put while the rest of the palette reshuffles around them, Coolors-style, until it feels right.',
+  },
+  {
+    icon: Copy,
+    title: '3. Copy or Export',
+    desc: 'Click a swatch to copy its hex, copy the whole palette as CSS custom properties, or download a 1500×300 PNG strip. Hex, RGB, and HSL are shown for every color.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: Sparkles, name: 'Brand & Logo Design', desc: 'Explore monochromatic and complementary schemes around a client’s favorite hue, lock the hero color, and generate supporting shades in seconds.' },
+  { icon: Globe, name: 'Websites & Landing Pages', desc: 'Generate a primary + accent set, export it as CSS custom properties, and drop it straight into :root — buttons, links, and highlights stay consistent.' },
+  { icon: Layers, name: 'Design Systems', desc: 'Build the base ramp: one hue at 5 lightness steps gives you a ready-made tint/shade scale for tokens like primary-100 through primary-900.' },
+  { icon: BarChart3, name: 'Data Visualization', desc: 'Charts need 5 clearly distinct colors. Analogous and triadic modes separate hues far enough to keep every series readable at a glance.' },
+  { icon: Users, name: 'Social Media Creators', desc: 'Lock a brand color and generate matching post palettes; export the PNG strip as a reference card so every thumbnail and story stays on scheme.' },
+  { icon: Wand2, name: 'Illustration & Art', desc: 'Analogous palettes produce the low-contrast harmony painters use for scenes; complementary gives you the pop for focal points and shadows.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to color palette generator">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Color Palette Generator: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Color harmony modes explained, hex vs RGB vs HSL, how to lock and refine a palette, the 60-30-10 rule, contrast basics, and exporting to CSS or PNG.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is a Color Palette Generator?</h3>
+          <p>A <strong>color palette generator</strong> produces sets of colors that look deliberate together, based on color theory rather than trial and error. Instead of nudging sliders until something clicks, you pick a harmony — shades of one hue, opposites, neighbors, or a triangle — and get five coordinated swatches with their hex, RGB, and HSL values. This generator runs the math in HSL inside your browser and seeds every palette from <code>crypto.getRandomValues</code>, so clicking Regenerate genuinely explores new territory instead of cycling through the same few combos.</p>
+
+          <h3>The 5 Harmony Modes Explained</h3>
+          <ul>
+            <li><strong>Monochromatic</strong> — one hue, five lightness steps (25% → 85%). The safest scheme and the backbone of most design systems: your brand color plus its tints and shades for hover states, backgrounds, and borders.</li>
+            <li><strong>Complementary</strong> — a hue plus the one 180° across the wheel (blue vs orange, purple vs yellow). Maximum contrast and energy; use one as the workhorse and the other as the accent, or the design vibrates.</li>
+            <li><strong>Analogous</strong> — neighbors within ±60° (teal → blue → violet). Calm and cohesive, common in nature photography and illustration; differentiate with lightness rather than hue.</li>
+            <li><strong>Triadic</strong> — three hues 120° apart (red-yellow-blue territory). Vibrant but balanced — the classic playbook for playful brands, infographics, and charts where categories must not blur together.</li>
+            <li><strong>Random</strong> — five unconstrained colors for pure exploration. Great for a spark; refine with the lock feature afterward.</li>
+          </ul>
+
+          <h3>Hex, RGB, and HSL: Which Format When</h3>
+          <p>Every swatch shows all three because each has a job. <strong>Hex</strong> (<code>#3B82F6</code>) is the design hand-off standard — compact, universal in CSS and design tools. <strong>RGB</strong> is what screens actually mix, and what you need for <code>rgba()</code> alpha work. <strong>HSL</strong> is the one worth learning: because it maps to how humans describe color, it makes systematic edits trivial — <code>hsl(217, 91%, 60%)</code> can be darkened to 45% lightness or desaturated to 60% saturation with one number changing. That is exactly how the monochromatic mode here builds its five shades: same hue and saturation, five lightness values.</p>
+
+          <h3>Refining with the Lock Feature</h3>
+          <p>Random generation is a starting point, not a finished palette. The <strong>lock</strong> turns it into a conversation: pin the two colors you love, hit Regenerate, and the tool keeps them verbatim while replacing only the rest. Workflow that works: lock your brand color first, add locks to whatever survives a regeneration round, and unlock anything that stops earning its place. In monochromatic mode this effectively lets you steer lightness and saturation while the hue stays fixed; in complementary mode it lets you find the perfect opposite after the base is set.</p>
+
+          <h3>Build a 60-30-10 Layout Around the Palette</h3>
+          <p>Five colors is more than one screen needs. The interior-design <strong>60-30-10 rule</strong> maps cleanly onto a generated palette: pick the most neutral swatch for ~60% of the surface (backgrounds, large areas), a secondary for ~30% (cards, sections), and the boldest for ~10% (buttons, links, badges). The two leftover colors become states — hover, focus ring, success, or chart series. If everything screams, nothing is heard; reserving the complementary partner for accents is what makes complementary schemes work in practice.</p>
+
+          <h3>Contrast and Accessibility Basics</h3>
+          <p>Pretty palettes can still fail readability. WCAG requires a contrast ratio of <strong>4.5:1 for body text</strong> and 3:1 for large text against its background. Two fast checks: never put mid-tone text on a mid-tone swatch, and when a swatch carries a label, the tool automatically flips its text between black and white using relative luminance — the same calculation you should apply to buttons. If your brand color is too light for white text, generate a darker shade of the same hue (drop the HSL lightness 15–20 points) rather than switching hue.</p>
+
+          <h3>Exporting: CSS Variables and PNG</h3>
+          <p><strong>Copy All CSS</strong> emits a ready-to-paste block — <code>:root {'{'} --color-1: #...; {'}'}</code> — the custom-property format every modern stylesheet, Tailwind config, and CSS-in-JS setup consumes. Rename the variables semantically (<code>--color-primary</code>, <code>--color-accent</code>) before committing. <strong>Download PNG</strong> produces a 1500×300 strip of the five colors: attach it to a ticket, drop it in a mood board, or keep it as the palette&rsquo;s shareable source of truth.</p>
+
+          <h3>Step-by-Step: Using the Color Palette Generator</h3>
+          <ol>
+            <li><strong>Choose a harmony mode.</strong> Monochromatic for dependable systems, complementary for contrast, analogous for calm, triadic for vibrant variety.</li>
+            <li><strong>Regenerate</strong> until a swatch catches your eye.</li>
+            <li><strong>Lock the keepers</strong> and regenerate again — the palette converges toward what you want without losing what you had.</li>
+            <li><strong>Read the HSL values</strong> to understand the scheme (are the hues 30° apart? 180°?).</li>
+            <li><strong>Copy All CSS</strong> for development, single-swatch click for quick one-off values.</li>
+            <li><strong>Download the PNG strip</strong> for documentation, hand-offs, and mood boards.</li>
+          </ol>
+
+          <h3>Ready to Generate Your Palette?</h3>
+          <p>You know what each harmony mode produces, which format to copy where, how the lock converges a random palette into a deliberate one, and how to apply 60-30-10 and contrast rules. Scroll back up, pick a mode, and lock your way to a palette worth shipping.</p>
+          <p><a href="#tool">Jump back to the color palette generator above ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function ColorPaletteGeneratorClient() {
   const [mode, setMode] = useState<Mode>('monochromatic');
@@ -508,6 +598,10 @@ export default function ColorPaletteGeneratorClient() {
           </div>
         </div>
       }
+      howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedGeneratorTools currentHref="/color-palette-generator/" />}
     />
   );
 }

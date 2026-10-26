@@ -4,12 +4,13 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, RefreshCw, Check, Download, Shield, Zap, Star, Globe,
-  AlignLeft, AlignJustify, Type,
+  AlignLeft, AlignJustify, Type, Layers, FileText, Wrench, Palette, Users,
 } from 'lucide-react';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -127,6 +128,100 @@ function generateLorem(unit: Unit, count: number, startWithLorem: boolean): stri
   }
   return words.join(' ');
 }
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: Type,
+    title: '1. Choose Unit + Amount',
+    desc: 'Pick paragraphs, sentences, or words and slide the amount from 1 to 100 (500 words). Paragraphs are 3–6 sentences; sentences run 8–20 words, just like classic dummy text.',
+  },
+  {
+    icon: Zap,
+    title: '2. Generate Fresh Text',
+    desc: 'Words are drawn with crypto.getRandomValues from the canonical ~80-word Lorem ipsum vocabulary, so every click produces a different, natural-looking block of placeholder.',
+  },
+  {
+    icon: Copy,
+    title: '3. Copy or Download',
+    desc: 'Toggle the classic “Lorem ipsum dolor sit amet…” opening on or off, then copy the output to your clipboard or download it as a .txt file for your design files.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: Layers, name: 'Web & UI Designers', desc: 'Fill wireframes and hi-fi mockups with realistic text blocks to judge line length, spacing, and hierarchy before a single real word is written.' },
+  { icon: Palette, name: 'Marketing Mockups', desc: 'Drop placeholder copy into landing page drafts, ad previews, and email templates so stakeholders react to layout now and wording later.' },
+  { icon: FileText, name: 'Print & Publishing', desc: 'Flow dummy text through magazine spreads, book galleys, and brochure grids to see how columns balance and where images should break the text.' },
+  { icon: Wrench, name: 'Developers & QA', desc: 'Seed components, templates, and databases with believable-length content to test truncation, pagination, overflow, and empty-vs-filled states.' },
+  { icon: Users, name: 'Agencies & Client Work', desc: 'Present drafts without lorem-barren gaps — or without accidental real copy clients mistake for final. Placeholder keeps reviews on structure, not wording.' },
+  { icon: Star, name: 'Templates & Themes', desc: 'Ship theme demos, CMS starter content, and portfolio samples with neutral text that does not need translating, licensing, or fact-checking.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to lorem ipsum generator">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Lorem Ipsum Generator: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Where Lorem ipsum comes from, why designers still use it, which unit fits your mockup, how much text you actually need, and the alternatives worth knowing.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is Lorem Ipsum (and Why Is It Latin)?</h3>
+          <p><strong>Lorem ipsum</strong> is scrambled pseudo-Latin used as placeholder text since the 1500s, when a printer scrambled a passage of Cicero&rsquo;s “De Finibus Bonorum et Malorum” to make a type-specimen book. The scrambled words have just enough letter-pattern realism — varied word lengths, punctuation, capitalization — that your eye treats a paragraph as real text instead of a gray box. It has been the typesetting industry&rsquo;s dummy text for five centuries and the web inherited the habit with Letraset sheets and Aldus PageMaker.</p>
+          <p>This generator rebuilds that text from the canonical ~80-word vocabulary, with crypto-secure randomness choosing every word and sentence length — so output varies each time instead of repeating the same tired three paragraphs.</p>
+
+          <h3>Why Placeholder Text Instead of Real Copy?</h3>
+          <ul>
+            <li><strong>Content and design move at different speeds.</strong> Layout work should not block on copywriting — placeholder lets the design proceed and the words land later.</li>
+            <li><strong>Readable text hijacks review.</strong> Give stakeholders a draft with real words and the meeting becomes a copy edit. Lorem ipsum keeps attention on hierarchy, spacing, and imagery.</li>
+            <li><strong>Neutral text measures honestly.</strong> Lorem ipsum&rsquo;s average word length is close to English, so line counts and column fills approximate real behavior without any language&rsquo;s quirks.</li>
+            <li><strong>Nothing is accidentally published.</strong> A page full of “dolor sit amet” is visibly unfinished; leaked draft copy is not.</li>
+          </ul>
+
+          <h3>Paragraphs, Sentences, or Words: Which Unit When</h3>
+          <ul>
+            <li><strong>Paragraphs</strong> for body-copy regions — article pages, card grids, testimonial sections. Paragraph breaks matter because they control visual rhythm; 3–6 sentences each mirrors real publishing.</li>
+            <li><strong>Sentences</strong> for headlines, CTAs, pull quotes, and text that will never wrap — anywhere you need a controlled amount of content without committing to a full block.</li>
+            <li><strong>Words</strong> for precise constraints: a 30-word meta description slot, a two-line button label, a character-limited input. Count exact words instead of eyeballing a paragraph.</li>
+          </ul>
+
+          <h3>Should It Start with “Lorem ipsum dolor sit amet…”?</h3>
+          <p>The canonical opening — <em>Lorem ipsum dolor sit amet, consectetur adipiscing elit…</em> — is the most recognized sentence in design. Keeping it (the default here) signals instantly to any viewer that this is placeholder, and matches the output of every classic Lorem ipsum tool, which matters when comparing mockups. Turn it off when you want fully random text: repeating the same opening across dozens of mock screens can make clients think you pasted the same block everywhere.</p>
+
+          <h3>How Much Placeholder Text Do You Need?</h3>
+          <p>A rough field guide: a hero headline takes 1–2 sentences (8–20 words); a product card takes 1 short paragraph; a blog page needs 3–5 paragraphs to show heading, body, and pull-quote styles; a magazine spread wants 5–10 paragraphs to balance columns. For database seeding, 100 paragraphs stresses pagination and lazy-loading better than 5. Generate more than you need and trim — the Slider goes to 100 paragraphs / 500 words per pass, and Regenerate gives you a different block whenever the first one feels wrong.</p>
+
+          <h3>Lorem Ipsum Alternatives and When to Use Them</h3>
+          <ul>
+            <li><strong>Classic Lorem ipsum</strong> — the universal default. Best when reviewers know the convention.</li>
+            <li><strong>“Cupcake ipsum” / themed filler</strong> — real words from one topic; friendlier for client demos where Latin feels alien.</li>
+            <li><strong>Localized placeholder</strong> — for international products, dummy text in the target language exposes font and wrapping problems Latin hides.</li>
+            <li><strong>Real, final copy</strong> — the only text that reveals true line breaks and widow words. Swap it in before handoff; Lorem ipsum is a stand-in, not a destination.</li>
+          </ul>
+
+          <h3>Step-by-Step: Using the Lorem Ipsum Generator</h3>
+          <ol>
+            <li><strong>Pick the unit.</strong> Paragraphs for body copy, sentences for headings and quotes, words for exact counts.</li>
+            <li><strong>Set the amount.</strong> 1–100 on the slider; in words mode each step is 5 words, up to 500.</li>
+            <li><strong>Choose the opening.</strong> Keep “Lorem ipsum dolor sit amet…” for the classic look, disable it for fully random output.</li>
+            <li><strong>Regenerate until it fits.</strong> Every pass is a new draw — different sentence lengths and word mixes.</li>
+            <li><strong>Copy</strong> straight into Figma, your CMS, or code, or <strong>download .txt</strong> to attach to a ticket.</li>
+          </ol>
+
+          <h3>Ready to Generate Placeholder Text?</h3>
+          <p>You know why the industry standard exists, which unit fits which layout, how much text a hero or a spread needs, and when to keep the classic opening. Scroll back up, slide to your amount, and fill your mockup with realistic dummy text in one click.</p>
+          <p><a href="#tool">Jump back to the lorem ipsum generator above ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function LoremIpsumGeneratorClient() {
   const [unit, setUnit] = useState<Unit>('paragraphs');
@@ -357,6 +452,10 @@ export default function LoremIpsumGeneratorClient() {
           </div>
         </div>
       }
+      howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedGeneratorTools currentHref="/lorem-ipsum-generator/" />}
     />
   );
 }

@@ -4,11 +4,13 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Copy, Check, Upload, FileText, Shield, Zap, Hash,
   AlertTriangle, X, Loader2,
+  Download, Braces, Database, Lock, Globe, FileSearch,
 } from 'lucide-react';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -156,6 +158,99 @@ function formatBytes(n: number): string {
 /* -------------------------------------------------------------------------- */
 /*  Component                                                                 */
 /* -------------------------------------------------------------------------- */
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: FileText,
+    title: '1. Paste Text or Pick a File',
+    desc: 'Hash any text as you type (UTF-8 encoded), or drop a file up to 500 MB — the bytes are read locally, never uploaded.',
+  },
+  {
+    icon: Hash,
+    title: '2. Choose the Algorithms',
+    desc: 'Toggle any of MD5, SHA-1, SHA-256, SHA-384, and SHA-512. SHA-* runs on the native Web Crypto API; MD5 uses a pure-JS RFC 1321 implementation for checksums.',
+  },
+  {
+    icon: Copy,
+    title: '3. Copy and Compare',
+    desc: 'Every hash shows lowercase hex with copy-per-algorithm and copy-all. Paste it next to a published checksum to verify your download in seconds.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: Download, name: 'Download Verification', desc: 'Compare your file’s hash against the checksum a project publishes — the standard way to confirm an ISO, installer, or archive arrived intact and untampered.' },
+  { icon: Braces, name: 'Git & Build Pipelines', desc: 'Understand what commit SHAs, lockfile integrity hashes, and content-addressed bundles are doing — and reproduce them by hand when CI disagrees.' },
+  { icon: Database, name: 'Deduplication & Caching', desc: 'Hash files or records to find duplicates and build content-addressed cache keys — identical inputs always produce identical digests.' },
+  { icon: Lock, name: 'Password Storage Context', desc: 'See why storing MD5(password) is indefensible and what salting plus a slow KDF (bcrypt, Argon2) adds — educational, with the tool as the counterexample generator.' },
+  { icon: Globe, name: 'Blockchain & Signatures', desc: 'Block hashes, Merkle trees, and signature schemes are all SHA-256 at the core — hash real payloads here to see the primitives firsthand.' },
+  { icon: FileSearch, name: 'Malware Triage', desc: 'Hash a suspicious file and look the digest up in threat databases — AV engines index known samples by MD5/SHA-256 exactly like this.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to hash generator">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Hash Generator: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">What a hash function is, how MD5 and the SHA family differ, which ones are still safe, how to verify downloads, and why hashing a password is not password security.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is a Hash Function?</h3>
+          <p>A <strong>cryptographic hash function</strong> digests input of any size — a password, a sentence, a 4 GB ISO — into a fixed-length string of hex characters called the digest. Three properties make it useful: it is <strong>deterministic</strong> (same input, same hash, always), it is <strong>one-way</strong> (you cannot reconstruct the input from the digest), and it is <strong>collision-resistant</strong> (nobody can practically craft two different inputs with the same hash). Change a single byte anywhere in the input and the entire digest changes — which is exactly what makes hashes the universal tool for verifying that data is what it claims to be.</p>
+          <p>This tool computes hashes entirely in your browser: the SHA family via the native Web Crypto API, MD5 via an embedded pure-JS implementation. Text and files never leave your device — hash confidential files with confidence.</p>
+
+          <h3>The Five Algorithms: MD5, SHA-1, SHA-256, SHA-384, SHA-512</h3>
+          <ul>
+            <li><strong>MD5</strong> — 128-bit digest, from 1991. Fast, everywhere, and <strong>cryptographically broken</strong>: collisions can be manufactured in seconds. Still fine for detecting accidental corruption; worthless against adversaries. Web Crypto dropped it for this reason — this tool ships it only for legacy checksum matching.</li>
+            <li><strong>SHA-1</strong> — 160-bit, the long-time default for Git commits and TLS. Practical collision attacks were demonstrated in 2017 (SHAttered), so browsers and CAs have retired it. Treat like MD5: checksums yes, security no.</li>
+            <li><strong>SHA-256</strong> — 256-bit, the modern workhorse. TLS certificates, Bitcoin, package registries, download checksums — when a site prints one hash today, it is almost always SHA-256. Start here.</li>
+            <li><strong>SHA-384 / SHA-512</strong> — same SHA-2 family, larger digests (384/512 bits). SHA-512 is actually <em>faster</em> than SHA-256 on 64-bit machines and the go-to for large-file integrity; SHA-384 pairs with certain TLS and government profiles.</li>
+          </ul>
+
+          <h3>Checksum vs Password Hashing: The Critical Difference</h3>
+          <p>The single most common hash misunderstanding: <strong>hashing a password is not “securing” it</strong>. MD5 and SHA-* are designed to be fast — that is the point for checksums, and the disaster for passwords, because an attacker with your database can try billions of guesses per second against fast hashes. Real password storage needs <em>slow, salted</em> key-derivation functions — bcrypt, scrypt, or Argon2 — that make each guess expensive and add a unique salt so identical passwords do not produce identical digests. Use this tool to verify files and compare data; use your framework&rsquo;s password API (it picks the KDF for you) for logins.</p>
+
+          <h3>Verifying Downloads the Right Way</h3>
+          <p>Projects publish checksums like <code>a3f2…c9e1  ubuntu-24.04.iso</code>. The verification loop: hash your downloaded file here (file mode, SHA-256), copy the digest, and compare it character-by-character with the published one — or paste both into a diff tool, because a single wrong character matters. Match means the file is bit-for-bit what the publisher hashed; mismatch means a corrupted or tampered download, and it does not matter how plausible the file looks afterwards. One nuance: this proves integrity <em>relative to the published checksum</em> — for full assurance, fetch the checksum over HTTPS (or its GPG signature) from the project&rsquo;s official site.</p>
+
+          <h3>Where You Already Meet Hashes Daily</h3>
+          <ul>
+            <li><strong>Git</strong> — every commit ID is a SHA-1 (migrating to SHA-256) over the commit content plus history, which is why history is tamper-evident.</li>
+            <li><strong>Package managers</strong> — npm lockfiles pin integrity hashes; pip and Cargo verify every download against a recorded digest.</li>
+            <li><strong>CDN caching</strong> — content-addressed filenames (app.a3f2c9.js) mean “changed content = changed name = cache busted automatically”.</li>
+            <li><strong>Blockchains</strong> — block hashes chain to the previous block (hence the name), and Merkle trees summarize thousands of transactions with one root digest.</li>
+          </ul>
+
+          <h3>The Avalanche Effect</h3>
+          <p>Try this experiment in the tool: hash <code>Hello world</code>, then hash <code>Hello world.</code> — one added period. Every hex digit of the SHA-256 output changes. This is the <strong>avalanche effect</strong>: a well-designed hash spreads a one-bit input change across all output bits, so digests reveal nothing about their input (not its length, structure, or similarity to anything else). It is also why “these two files are 99.99% identical” is a statement only hashes can adjudicate — compare digests, not eyeballs.</p>
+
+          <h3>Why 100% In-Browser Matters for Hashing</h3>
+          <p>Hashing is the one tool category where “upload your file” is actively risky: you might be hashing something confidential — a contract, an un-published build, a suspicious download — and shipping it to a stranger&rsquo;s server to have it hashed. This generator computes everything locally: <code>crypto.subtle.digest</code> runs in your browser&rsquo;s secure context, MD5 runs in JS, and 500 MB files are read with the File API without a single network request. Verify in DevTools if you like — the Network tab stays empty.</p>
+
+          <h3>Step-by-Step: Using the Hash Generator</h3>
+          <ol>
+            <li><strong>Choose text or file mode.</strong> Text hashes as you type (UTF-8); files can be dropped in up to 500 MB.</li>
+            <li><strong>Select algorithms.</strong> SHA-256 by default; add SHA-512 for large files, MD5/SHA-1 only to match legacy published checksums.</li>
+            <li><strong>Read the digests.</strong> Lowercase hex, the standard format for comparison with published checksums.</li>
+            <li><strong>Copy per-algorithm or copy-all</strong> into your verification notes, ticket, or terminal <code>echo</code> comparison.</li>
+            <li><strong>Compare exactly.</strong> Every character must match — or use your OS’s built-in checker (shasum -a 256, certutil) as a second opinion.</li>
+          </ol>
+
+          <h3>Ready to Generate a Hash?</h3>
+          <p>You know which algorithm to trust, why MD5 survives only as a checksum, how to verify a download properly, and what the avalanche effect proves. Scroll back up, drop your file, and get a SHA-256 digest in seconds — computed entirely on your device.</p>
+          <p><a href="#tool">Jump back to the hash generator above ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function HashGeneratorClient() {
   const [mode, setMode] = useState<'text' | 'file'>('text');
@@ -608,6 +703,10 @@ export default function HashGeneratorClient() {
           </div>
         </div>
       }
+      howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedGeneratorTools currentHref="/hash-generator/" />}
     />
   );
 }

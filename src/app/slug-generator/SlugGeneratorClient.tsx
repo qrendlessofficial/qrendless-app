@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -11,6 +12,7 @@ import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, Check, Link, Shield, Star, Slash, Type,
+  FileText, ShoppingCart, Languages, Code2, Globe, Rocket,
 } from 'lucide-react';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -174,6 +176,99 @@ const EXAMPLES = [
   'Привет, мир!',
   'The Ultimate Guide to PDF Tools (2024)',
 ];
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: Type,
+    title: '1. Paste Your Title',
+    desc: 'Type or paste a headline, product name, or file name — any language, any punctuation, emojis included. Example chips show how accented, Cyrillic, and emoji titles get handled.',
+  },
+  {
+    icon: Slash,
+    title: '2. Pick Separator + Options',
+    desc: 'Choose hyphen, underscore, or dot. Toggle lowercase, diacritic stripping, stop-word removal, emoji stripping, and Cyrillic/Greek transliteration. Set a max length that truncates on word boundaries.',
+  },
+  {
+    icon: Copy,
+    title: '3. Copy the Slug',
+    desc: 'The slug regenerates live with a URL preview showing exactly how it will look on your domain. One click copies it, ready to paste into your CMS or router.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: FileText, name: 'Bloggers & Publishers', desc: 'Turn every headline into a clean, keyword-rich URL. Stop-word stripping shortens “the-ultimate-guide-to-pdf-tools” to “ultimate-guide-pdf-tools” without losing meaning.' },
+  { icon: ShoppingCart, name: 'E-commerce Products', desc: 'Slugify product titles into tidy category/product URLs — consistent, readable links that shoppers trust and search engines parse word by word.' },
+  { icon: Languages, name: 'Multilingual Content', desc: 'Transliterate Cyrillic and Greek to Latin, strip accents from French, German, or Spanish titles (café → cafe), and get one ASCII-safe URL for any script.' },
+  { icon: Code2, name: 'Developers & File Names', desc: 'Generate underscore or dot-separated names for images, uploads, config files, and route params — and clean user-supplied file names before they hit your storage.' },
+  { icon: Globe, name: 'Headless CMS & Static Sites', desc: 'Derive stable page paths from titles for Hugo, Astro, Next.js, or Markdown front matter — no more hand-editing slugs after a headline tweak.' },
+  { icon: Rocket, name: 'Campaign URLs', desc: 'Build short, memorable slugs for QR codes, print ads, and social posts. A 30-char slug scans better, fits print layouts, and never wraps in an email.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to slug generator">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Slug Generator: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">What makes a good URL slug, hyphens vs underscores vs dots, when to strip stop words and accents, and how to handle emojis, Cyrillic, and max-length truncation.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is a Slug (and Why Does It Matter for SEO)?</h3>
+          <p>A <strong>slug</strong> is the human-readable part of a URL that identifies one page: in <code>https://example.com/blog/ultimate-guide-pdf-tools</code>, the slug is <code>ultimate-guide-pdf-tools</code>. A good slug is lowercase, contains only letters, digits, and separators, and tells both people and search engines what the page is about before they click. Search engines display the slug in results, users read it when a link is shared as plain text, and it becomes the anchor text when someone pastes a bare URL into a forum.</p>
+          <p>Changing a slug later breaks every link pointing at the old one — 301 redirects help, but they leak a little equity and take time to be re-crawled. Getting the slug right the moment you publish is the cheap way to avoid that maintenance forever.</p>
+
+          <h3>Hyphens vs Underscores vs Dots</h3>
+          <ul>
+            <li><strong>Hyphens (-)</strong> are the web standard for page URLs. Google has stated for over a decade that hyphens are treated as word separators; underscores historically were not (<code>blue_running_shoes</code> could be read as one token). Every major CMS defaults to hyphens — stay with them unless you have a specific reason.</li>
+            <li><strong>Underscores (_)</strong> suit file names, database keys, and environments where hyphens are inconvenient (Python identifiers, older systems that dislike dashes in filenames).</li>
+            <li><strong>Dots (.)</strong> mimic file extensions (<code>2024.report</code>) or nested styles. Avoid them in page URLs — dots have special meaning in URL paths and some servers or CDNs will try to resolve the “extension”.</li>
+          </ul>
+
+          <h3>Stop Words: Keep or Strip?</h3>
+          <p>Stop words are the glue words — <em>a, the, of, in, to, for</em> — that make titles readable but slugs long. Stripping them turns <em>the-ultimate-guide-to-pdf-tools</em> into <code>ultimate-guide-pdf-tools</code>: 11 characters shorter, with the ranking-relevant keywords intact. Google&rsquo;s own guidance is that slugs can be shorter than titles; the meaningful words are what count.</p>
+          <p>Strip stop words when URLs need to be short (print, QR codes, CSV exports) and keep them when readability matters most — some argue keeping stop words makes links look more natural. This generator makes it a toggle so you can compare both variants side by side and pick per page.</p>
+
+          <h3>Accents, Emojis, and Non-Latin Scripts</h3>
+          <p>Three separate problems, three separate options:</p>
+          <ul>
+            <li><strong>Diacritics</strong> — é, ñ, ü, ç are technically valid in URLs after percent-encoding, but the encoded forms (<code>caf%C3%A9</code>) look broken when pasted as text. NFKD normalization strips them to their base letter: café → cafe.</li>
+            <li><strong>Emojis and symbols</strong> — 🚀, ★, © have no ASCII equivalent and end up as percent-encoded garbage. The generator removes emoji (Unicode Extended_Pictographic) and symbol code points, while mapping meaningful ones like © → c, ™ → tm, € → eur.</li>
+            <li><strong>Cyrillic and Greek</strong> — whole scripts cannot be “accent-stripped”; they need transliteration. Привет, мир! becomes <code>privet-mir</code> via a letter-by-letter map. That gives you Latin URLs for multilingual content instead of opaque <code>%D0%BF...</code> strings.</li>
+          </ul>
+
+          <h3>How Long Should a Slug Be?</h3>
+          <p>There is no ranking penalty for long URLs, but short ones win on every practical axis: they fit in search snippets, survive messaging apps without wrapping, scan as QR codes at smaller sizes, and are easier to dictate or type. A workable target is <strong>3–5 meaningful words, roughly 30–60 characters</strong>. Google truncates displayed URLs around ~60 characters in many layouts, so the front of the slug carries the most weight — another reason front-load keywords.</p>
+          <p>The max-length slider here truncates on a <strong>separator boundary</strong>: cutting <em>ultimate-guide-pdf-tools</em> at 18 characters yields <code>ultimate-guide-pdf</code>, never <code>ultimate-guide-pdf-t</code>. Half words in URLs look like bugs to users.</p>
+
+          <h3>How the Generator Cleans Your Text</h3>
+          <p>The pipeline runs in a fixed order: transliterate (optional) → strip diacritics (optional) → drop stop words (optional) → remove emojis/symbols (optional) → replace every run of non-alphanumeric characters with your separator → collapse repeats → trim leading/trailing separators → lowercase (optional) → truncate to max length (optional). The “collapse repeats” step is what makes messy input safe: <em>Café &amp; Restaurant — Best Picks!!!</em> cannot produce <code>caf--restaurant--best-picks</code> because consecutive separators merge into one.</p>
+          <p>Because each stage is a toggle, you can preview exactly which option changed the output — handy when a CMS rejects a slug or a client insists on keeping the words “the” and “of”.</p>
+
+          <h3>Step-by-Step: Using the Slug Generator</h3>
+          <ol>
+            <li><strong>Paste your title.</strong> Any text works — punctuation, emojis, accents, even Cyrillic.</li>
+            <li><strong>Pick the separator.</strong> Hyphen for URLs, underscore for file names, dot for extension-style slugs.</li>
+            <li><strong>Set the options.</strong> Lowercase on, diacritics stripped, emojis stripped, and transliteration on are sensible defaults. Try stop-word stripping to shorten further.</li>
+            <li><strong>Set a max length</strong> if the URL must fit a constraint — the truncation never splits a word.</li>
+            <li><strong>Check the URL preview</strong> to see the final address as it will appear on your domain.</li>
+            <li><strong>Copy the slug</strong> and paste it into your CMS slug field, router, or file name.</li>
+          </ol>
+
+          <h3>Ready to Generate Clean Slugs?</h3>
+          <p>You know why hyphens win for URLs, when to strip stop words and accents, how transliteration handles Cyrillic, and how boundary-safe truncation works. Scroll back up, paste a title, and copy a clean, URL-safe slug in one click — free, private, and entirely in your browser.</p>
+          <p><a href="#tool">Jump back to the slug generator above ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function SlugGeneratorClient() {
   const [input, setInput] = useState('10 Ways to Use QR for Business!');
@@ -499,6 +594,10 @@ export default function SlugGeneratorClient() {
           </div>
         </div>
       }
+      howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedGeneratorTools currentHref="/slug-generator/" />}
     />
   );
 }

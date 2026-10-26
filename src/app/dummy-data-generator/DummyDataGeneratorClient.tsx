@@ -20,11 +20,13 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Copy, RefreshCw, Check, Shield, Zap, Star, Database, Download,
+  Braces, Layers, FlaskConical, Gauge, Wrench, Users,
 } from 'lucide-react';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -301,6 +303,98 @@ function formatRows(rows: Record<string, string>[], format: Format, keys: string
 /* Component                                                           */
 /* ------------------------------------------------------------------ */
 
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: Database,
+    title: '1. Pick Fields + Count',
+    desc: 'Choose from 12 field types (names, emails, phones, addresses, usernames, passwords, DOB, company, UUID) and how many rows: 1 to 1,000 per batch.',
+  },
+  {
+    icon: Braces,
+    title: '2. Choose a Format',
+    desc: 'Export as JSON (pretty-printed array), CSV (with header row and proper escaping), or SQL INSERT statements targeting a users table.',
+  },
+  {
+    icon: Copy,
+    title: '3. Generate + Copy or Download',
+    desc: 'Every row is drawn with crypto.getRandomValues from inline word lists — no faker library, no network. Copy the output or download it as a file.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: FlaskConical, name: 'QA & Test Fixtures', desc: 'Populate staging databases and test suites with 1,000 believable users instead of test/test/test — catch pagination, sorting, and rendering bugs real volumes expose.' },
+  { icon: Layers, name: 'UI Prototyping', desc: 'Fill empty states, tables, and dashboards with realistic content so stakeholders judge the design, not the placeholder dashes.' },
+  { icon: Braces, name: 'API & Schema Development', desc: 'Shape JSON payloads and SQL seeds while the schema is still moving — regenerate against new fields in one click instead of hand-writing fixtures.' },
+  { icon: Gauge, name: 'Performance & Load Testing', desc: 'Generate volume: 1,000 rows per batch, batch after batch, to measure how lists, charts, and queries behave at production-like scale.' },
+  { icon: Wrench, name: 'Demos & Sales Environments', desc: 'Make demo data look alive — names, companies, and cities that read real — without ever exposing a single real customer record.' },
+  { icon: Users, name: 'Privacy-Safe Training & Docs', desc: 'Screenshots, tutorials, and support articles populated with obviously-fake data: plausible enough to follow, guaranteed not to be anyone’s PII.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to dummy data generator">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Dummy Data Generator: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Why fake data beats real data for testing, what each field type generates, JSON vs CSV vs SQL output, and the pitfalls (uniqueness, realism, PII) to know.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>Why Dummy Data Beats Real Data in Testing</h3>
+          <p>Copy production data into a dev environment and you inherit three liabilities: legal (GDPR/CCPA do not care that it is “just staging”), security (staging servers have weaker access controls by definition), and bias (real data is skewed, so tests pass on distributions that will never occur again). <strong>Generated dummy data</strong> is legally clean, infinitely reproducible, and shapeable — need 10,000 users with every combination of missing fields? Generate exactly that. This tool builds every value locally with <code>crypto.getRandomValues</code>, so nothing — not a name, not an email — ever touches a server.</p>
+
+          <h3>The 12 Field Types, Explained</h3>
+          <ul>
+            <li><strong>First/Last Name</strong> — drawn from the 50 most common US names each, so output reads plausibly without matching anyone specific.</li>
+            <li><strong>Email</strong> — built from the generated name plus a fake domain (example.com, test.com…). RFC-safe format, impossible-to-deliver addresses.</li>
+            <li><strong>Phone</strong> — realistic US-style formatting with the classic 555 exchange, so no generated number can ring a real phone.</li>
+            <li><strong>City / Country</strong> — real major cities and countries, which matters when your code parses or maps them.</li>
+            <li><strong>Username / Password</strong> — name-derived usernames and 14-character secure-random passwords that pass almost any validation regex.</li>
+            <li><strong>Date of Birth</strong> — random dates within a realistic adult range, ISO-formatted for painless parsing.</li>
+            <li><strong>Company / Job Title</strong> — invented companies and common roles for CRM-style records.</li>
+            <li><strong>UUID v4</strong> — crypto-grade identifiers for primary keys and idempotency testing.</li>
+          </ul>
+
+          <h3>JSON vs CSV vs SQL: Picking the Output Format</h3>
+          <ul>
+            <li><strong>JSON</strong> — pretty-printed array of objects with only your selected keys, in selection order. The default for frontend mocks, API fixtures, and anything a JavaScript test imports directly.</li>
+            <li><strong>CSV</strong> — header row plus escaped values (quotes doubled per RFC 4180). Opens in Excel, imports into any database, and survives commas inside values.</li>
+            <li><strong>SQL INSERT</strong> — a multi-row <code>INSERT INTO `users` (...) VALUES ...</code> statement with single quotes escaped by doubling. Paste into a migration, seed file, or sqlite3 shell and your table is populated.</li>
+          </ul>
+
+          <h3>How Much Data Is Enough?</h3>
+          <p>Match the volume to the bug you are hunting. <strong>1 row</strong> checks happy-path rendering. <strong>10–50</strong> exercises list logic, sorting, and empty-vs-filled states. <strong>100–500</strong> exposes pagination math, virtualized-list bugs, and N+1 query patterns. <strong>1,000</strong> (the max per batch) is where performance work starts — measure with the profiler, then regenerate batches until the dataset size matches your production reality. Because generation is instant and local, iterating on volume costs nothing.</p>
+
+          <h3>The Uniqueness Question</h3>
+          <p>This generator draws each field independently, so duplicates are possible — two rows can share a name or a city, just like the real world. That is usually <em>desirable</em> (your code should handle duplicate display names gracefully). But some fields demand uniqueness: primary keys, usernames, emails in a signup flow. Pair the generator with the <strong>UUID v4</strong> field for keys, and if a test requires unique emails, generate enough rows and dedupe in your seed script — or append the row index. Designing tests that tolerate duplicates makes them better simulations of reality.</p>
+
+          <h3>Realism vs Safety: Why the Fake Domains Matter</h3>
+          <p>Every email uses a reserved or obviously-fake domain, and every phone number uses the 555 exchange reserved for fiction. That is deliberate: test data has a way of escaping — a forgotten mailer in staging sends real emails, a CSV gets attached to a ticket. Data that <em>looks</em> real but <em>cannot</em> touch a real inbox or phone is the sweet spot: realistic enough for validation logic, harmless if it leaks. Never swap in real domains “just to test the integration” in a shared environment.</p>
+
+          <h3>Step-by-Step: Using the Dummy Data Generator</h3>
+          <ol>
+            <li><strong>Select fields.</strong> Tick only the columns your schema needs — smaller payloads are easier to read and diff.</li>
+            <li><strong>Pick the row count.</strong> 1 for smoke tests, 100–1,000 for performance and pagination work.</li>
+            <li><strong>Choose the format.</strong> JSON for code, CSV for spreadsheets, SQL for direct seeding.</li>
+            <li><strong>Generate and eyeball the output.</strong> The preview shows the exact payload you will copy.</li>
+            <li><strong>Copy or download,</strong> then regenerate freely — every batch is fresh, local, and unreproducible by design.</li>
+          </ol>
+
+          <h3>Ready to Generate Test Data?</h3>
+          <p>You know why generated data beats copied production data, what each of the 12 fields produces, which format fits which workflow, and how to think about uniqueness and volume. Scroll back up, pick your fields, and seed your tests in one click.</p>
+          <p><a href="#tool">Jump back to the dummy data generator above ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
+
 export default function DummyDataGeneratorClient() {
   const [selectedFields, setSelectedFields] = useState<FieldKey[]>([
     'first_name', 'last_name', 'email', 'phone',
@@ -490,6 +584,10 @@ export default function DummyDataGeneratorClient() {
           </div>
         </div>
       }
+      howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedGeneratorTools currentHref="/dummy-data-generator/" />}
     />
   );
 }

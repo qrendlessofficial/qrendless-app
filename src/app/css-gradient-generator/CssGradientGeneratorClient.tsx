@@ -2,10 +2,12 @@
 
 import { useState, useCallback, useMemo, useRef } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import {
   Copy, Check, Plus, Trash2, Shuffle, Shield, Zap, Star, Palette,
+  Globe, Sparkles, Image, Layers, Wand2, Shapes,
 } from 'lucide-react';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -65,6 +67,93 @@ function buildCssString(
   if (type === 'radial') return `radial-gradient(circle at ${Math.round(cx)}% ${Math.round(cy)}%, ${stopsStr})`;
   return `conic-gradient(from ${Math.round(angle)}deg at ${Math.round(cx)}% ${Math.round(cy)}%, ${stopsStr})`;
 }
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: Palette,
+    title: '1. Pick Type + Colors',
+    desc: 'Choose linear, radial, or conic, then add 2–6 color stops from the curated palette or random shuffle. The preview canvas updates with every change.',
+  },
+  {
+    icon: Zap,
+    title: '2. Tune Angle + Positions',
+    desc: 'Slide each stop’s position (0–100%) and the gradient angle (linear) to control where colors begin, blend, and end — live, down to the pixel.',
+  },
+  {
+    icon: Copy,
+    title: '3. Copy the CSS',
+    desc: 'One click copies the full background declaration — background-image: linear-gradient(135deg, #ff5e7a 0%, …) — ready for any stylesheet or Tailwind arbitrary value.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: Globe, name: 'Heroes & Banners', desc: 'The modern landing-page hero: a 135° two- or three-color wash behind headline text, plus gradient section dividers that do not need an image asset.' },
+  { icon: Sparkles, name: 'Buttons & CTAs', desc: 'Gradient buttons still convert. Keep the angle subtle (90–135°), the hue family close, and the text contrast high — build it here, copy, ship.' },
+  { icon: Image, name: 'Page & Card Backgrounds', desc: 'Soft radial washes behind cards and sections add depth without images — and CSS gradients weigh bytes, not kilobytes.' },
+  { icon: Layers, name: 'Charts & Data-Viz', desc: 'Color scales for heatmaps, progress bars, and area-chart fills: conic gradients make natural donut/gauge segments, linear ramps make instant color scales.' },
+  { icon: Wand2, name: 'Social Graphics & Art', desc: 'Backgrounds for quote cards, thumbnails, and posters — dial in the vibe in the browser, then recreate or export the exact CSS values.' },
+  { icon: Shapes, name: 'Logos & Brand Assets', desc: 'Two-stop brand gradients are easier to keep consistent when they live as CSS (or SVG) values — copy the exact declaration into your style guide.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to css gradient generator">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">CSS Gradient Generator: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Linear vs radial vs conic, how color stops and angles really work, keeping the middle from going muddy, and where gradients help or hurt your design.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is a CSS Gradient?</h3>
+          <p>A CSS gradient is a <strong>programmatically generated image</strong>: the browser computes a smooth transition between two or more colors and paints it wherever an image could go — <code>background-image</code>, borders (via border-image), even text (with background-clip). Because it is math instead of a file, a gradient costs a few dozen bytes, renders razor-sharp on any display, and adapts when you resize. Every declaration has the same anatomy: a type and angle, then a comma-separated list of color stops, each optionally positioned — <code>linear-gradient(135deg, #ff5e7a 0%, #7c3aed 50%, #06b6d4 100%)</code>.</p>
+
+          <h3>Linear, Radial, and Conic: Which Type When</h3>
+          <ul>
+            <li><strong>Linear</strong> — colors flow along a straight line at an angle. The default for heroes, buttons, and banners; 90° blends top-to-bottom, 135° gives the classic diagonal.</li>
+            <li><strong>Radial</strong> — colors radiate from a center point in a circle or ellipse. Perfect for spotlights, glows, vignettes, and soft washes behind cards.</li>
+            <li><strong>Conic</strong> — colors sweep around a center like a clock hand, from a start angle to a full turn. The native choice for pie charts, donuts, gauges, and color wheels; with hard stop positions it draws crisp sectors.</li>
+          </ul>
+
+          <h3>Color Stops: How Positioning Works</h3>
+          <p>Each stop has a color and a position (0–100% along the gradient line). Between stops the browser interpolates; before the first stop and after the last, colors stay solid. Move two stops <strong>closer together</strong> and the transition compresses into a hard-edged blend; put them at the <strong>same position</strong> and you get a hard line — the trick behind striped and conic-sector effects without any image. This generator gives each stop a slider so you can drag the transition points while watching the canvas, and supports 2–6 stops: two for classic fades, three for the popular tri-color washes, more when a chart scale demands it.</p>
+
+          <h3>Angles and Directions Explained</h3>
+          <p>For linear gradients the angle points <strong>where the gradient is heading</strong>, measured clockwise from “to top”: 0deg = bottom→top, 90deg = left→right, 180deg = top→bottom, 135deg = top-left→bottom-right (the favored diagonal). Keywords work too — <code>to right</code>, <code>to bottom left</code> — but degrees are what design tools export, and they behave the same everywhere. Radial and conic gradients position instead: <code>circle at center</code>, <code>at 25% 75%</code> — moving the center is how you push a glow where it matters.</p>
+
+          <h3>Keeping the Middle from Going Muddy</h3>
+          <p>Blend two complementary colors (red→green) and the midpoint math averages their RGB values into a gray sludge. Fixes, in order of preference: <strong>route through a third color</strong> (red → amber → green keeps the journey warm), <strong>stay in one hue family</strong> and vary lightness instead, or use near-neighbors from the color wheel (violet→pink→coral never muddies). The curated swatch palette in this tool is arranged so adjacent picks blend cleanly — the random shuffle is biased toward harmonies for the same reason.</p>
+
+          <h3>Gradients and Accessibility</h3>
+          <p>Two checks keep gradients inclusive. <strong>Text contrast:</strong> WCAG’s 4.5:1 requirement applies at the worst spot — measure the lightest stop under your text, not the average, or dark text on a light-to-dark wash fails at one end. <strong>Decoration:</strong> gradients carry no meaning, so never use color position alone to encode information a chart user needs. One more practical note: smooth, wide gradients can band on 8-bit displays; adding a third midpoint stop or a whisper of noise dithers the transition visibly better.</p>
+
+          <h3>Where Gradients Shine (and Where They Do Not)</h3>
+          <p>Gradients excel as <strong>backgrounds for content</strong> (heroes, banners, empty states), as <strong>brand accents</strong> (buttons, icons, borders), and as <strong>data encodings</strong> (scales, gauges). They struggle as backgrounds for busy text — a high-contrast rainbow behind a paragraph guarantees poor readability — and they date quickly when oversaturated: the 2016 purple-to-teal look is instantly recognizable. The modern recipe: low saturation, close hues, subtle angle, generous dark-mode variant. If the gradient is the loudest thing on the page, it is doing too much.</p>
+
+          <h3>Step-by-Step: Using the CSS Gradient Generator</h3>
+          <ol>
+            <li><strong>Choose the type.</strong> Linear for banners and buttons, radial for glows and washes, conic for wheels and gauges.</li>
+            <li><strong>Set your stops.</strong> Add up to 6, pick colors from the palette, or shuffle for a curated random starting point.</li>
+            <li><strong>Dial the angle.</strong> 135° is the modern default for linear; nudge ±20° to change the energy without changing the palette.</li>
+            <li><strong>Drag stop positions</strong> to control where the blend happens — pull stops together for punchier transitions.</li>
+            <li><strong>Check it against your content</strong> — text over gradient needs contrast at the lightest point.</li>
+            <li><strong>Copy the CSS</strong> and paste it into your stylesheet or design token file.</li>
+          </ol>
+
+          <h3>Ready to Build Your Gradient?</h3>
+          <p>You know the three types, how stops and angles steer the blend, why complements turn muddy and how to route around it, and what accessibility demands. Scroll back up, pick your colors, and copy a production-ready gradient declaration in seconds.</p>
+          <p><a href="#tool">Jump back to the CSS gradient generator above ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function CssGradientGeneratorClient() {
   const [type, setType] = useState<GradientType>('linear');
@@ -366,6 +455,10 @@ export default function CssGradientGeneratorClient() {
           )}
         </div>
       }
+      howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedGeneratorTools currentHref="/css-gradient-generator/" />}
     />
   );
 }

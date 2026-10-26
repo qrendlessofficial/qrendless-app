@@ -4,12 +4,14 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, Check, Download, ArrowLeftRight, Upload,
   Shield, Zap, Star, Binary, FileBox, Loader2,
+  Braces, Lock, Mail, Image, Code2, Database,
 } from 'lucide-react';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -221,6 +223,94 @@ function triggerDownload(blob: Blob, filename: string) {
 // ---------------------------------------------------------------------------
 
 type Mode = 'encode' | 'decode';
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: Binary,
+    title: '1. Choose Mode + Input',
+    desc: 'Encode: paste text or drop a file (up to UTF-8 emoji and CJK safe). Decode: paste a Base64 string — whitespace is stripped automatically and the alphabet is validated.',
+  },
+  {
+    icon: Zap,
+    title: '2. Convert Instantly',
+    desc: 'Text and files are processed in 32 KB chunks in your browser — large inputs will not crash the call stack, and a 50 MB cap guards low-memory devices.',
+  },
+  {
+    icon: Copy,
+    title: '3. Copy or Download',
+    desc: 'Copy the Base64 (or decoded text) with one click. Binary results are format-sniffed from magic bytes — PNG, PDF, MP4, ZIP, and 20+ more — and offered as a download with the right extension.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: Braces, name: 'APIs & JSON Payloads', desc: 'Encode credentials, tokens, and binary fields that must travel inside JSON. Decode response payloads to see what a server actually sent you.' },
+  { icon: Lock, name: 'HTTP Basic Auth', desc: 'Build the Authorization header value: username:password encoded to Base64. The fastest way to test an endpoint with curl or Postman.' },
+  { icon: Mail, name: 'Email Attachments (MIME)', desc: 'Email attachments ride inside messages as Base64. Decode a MIME block to recover the original file, or encode one to see what mail servers handle.' },
+  { icon: Image, name: 'Data URIs for Images', desc: 'Turn a small PNG, SVG, or favicon into data:image/png;base64,… and inline it in HTML or CSS — one fewer HTTP request, no broken asset paths.' },
+  { icon: Code2, name: 'Web Development', desc: 'Inline fonts as Base64 in CSS, embed assets in single-file builds, or inspect JWTs and webhook payloads where the header and claims are Base64-encoded.' },
+  { icon: Database, name: 'Debugging & Data Inspection', desc: 'Staring at a Base64 blob in a log or database column? Decode it right here to reveal the JSON, text, or hidden binary inside before writing a script.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to base64 encoder decoder">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Base64 Encoder/Decoder: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">How Base64 works, why UTF-8 handling matters for emoji and CJK, URL-safe variants, file encoding with format detection, and the errors you will actually hit.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is Base64 and What Is It For?</h3>
+          <p><strong>Base64</strong> is a way to represent any binary data — text, images, ZIPs, anything — using only 64 safe printable characters: <code>A–Z</code>, <code>a–z</code>, <code>0–9</code>, <code>+</code>, and <code>/</code>, with <code>=</code> for padding. It exists because many channels were built for text only: email (MIME), JSON, XML, HTTP headers, and URLs all choke on raw bytes. Base64 wraps binary in a text-safe envelope so it can ride through those systems untouched.</p>
+          <p>The trade-off is size: every 3 bytes become 4 characters, so Base64 data is about <strong>33% larger</strong> than the original. That is the rent you pay for text-safety — worth it for an auth header, wasteful for a 4 MB hero image.</p>
+
+          <h3>How Base64 Encoding Actually Works</h3>
+          <p>The algorithm is satisfyingly mechanical: take the input in groups of <strong>3 bytes (24 bits)</strong>, split those into four 6-bit chunks, and map each 6-bit value (0–63) to one character of the alphabet. “Man” becomes <code>TWFu</code>: M=77, a=97, n=110 → binary 01001101 01100001 01101110 → 010011 010110 000101 101110 → T, W, F, u. When the input is not a multiple of 3, the last group gets zero-padded and one or two <code>=</code> characters pad the output to a multiple of 4 — which is why valid Base64 always has a length divisible by 4 (ignoring whitespace), a fact this tool checks for you on decode.</p>
+
+          <h3>UTF-8: Why Emoji and CJK Break Naive Encoders</h3>
+          <p>The classic bug: <code>btoa("héllo")</code> throws, and <code>btoa("😀")</code> produces garbage. JavaScript strings are UTF-16; <code>btoa</code> expects one byte per character. Naive fixes like <code>btoa(unescape(encodeURIComponent(text)))</code> work until they silently mangle multi-byte characters. This tool does it properly: <code>TextEncoder</code> converts your string to <strong>UTF-8 bytes first</strong>, then encodes those bytes, and decoding reverses through <code>TextDecoder</code>. Emoji, accented characters, Chinese, Japanese, Arabic — all round-trip exactly, which you can verify by decoding your own output.</p>
+
+          <h3>Standard vs URL-Safe Base64</h3>
+          <p>Standard Base64 uses <code>+</code> and <code>/</code>, both of which have special meanings in URLs and filenames. The <strong>URL-safe variant</strong> (RFC 4648 §5) swaps them for <code>-</code> and <code>_</code> — that is what JWTs, URL parameters, and many APIs emit. This tool implements the <strong>standard</strong> alphabet and tells you clearly when it sees URL-safe input instead of failing mysteriously. Converting is trivial: replace <code>-</code> with <code>+</code> and <code>_</code> with <code>/</code> (and re-pad with <code>=</code>) before pasting.</p>
+
+          <h3>Encoding Files and Detecting the Original Format</h3>
+          <p>Switch to file mode and any file becomes a Base64 string — the same encoding a JSON API would carry. Going the other way, the decoder sniffs the recovered bytes: <strong>magic numbers</strong> identify JPEG (<code>FF D8 FF</code>), PNG (<code>89 50 4E 47</code>), PDF (<code>%PDF</code>), ZIP/Office (<code>PK</code>), MP4, MP3, WebP, WOFF2 fonts, and 20+ more formats, while text-shaped data is checked for UTF-8 validity. You get a labeled result and a one-click download with the correct extension — no rename-the-.bin dance.</p>
+
+          <h3>Base64 Is Encoding, Not Encryption</h3>
+          <p>Worth engraving somewhere: <strong>Base64 provides zero secrecy</strong>. It is a reversible alphabet mapping that anyone can undo in milliseconds — “encrypted” passwords in a config file are not encrypted at all. Use Base64 to transport data safely through text-only channels, and use real cryptography (AES, proper key derivation, or your platform&rsquo;s secret manager) to protect it. If you can read a credential after running it through this tool, so can anyone who has the file.</p>
+
+          <h3>Common Base64 Errors and How to Fix Them</h3>
+          <ul>
+            <li><strong>“Length is not a multiple of 4”</strong> — padding characters were lost, usually by a URL parser or spreadsheet. Re-add <code>=</code> until the length divides by 4.</li>
+            <li><strong>“Characters outside the standard alphabet”</strong> — you pasted URL-safe Base64 (<code>-</code>/<code>_</code>) or a <code>data:</code> URI prefix. Strip the <code>data:image/png;base64,</code> prefix and convert the alphabet as described above.</li>
+            <li><strong>Gibberish after decoding text</strong> — the bytes were never UTF-8 (a binary file, or a different encoding like Windows-1252). The tool detects this and offers a binary download instead of pretending it is text.</li>
+            <li><strong>Newlines in the input</strong> — email/MIME Base64 wraps at 76 characters. This tool strips whitespace automatically, so wrapped input decodes fine.</li>
+          </ul>
+
+          <h3>Step-by-Step: Using the Base64 Encoder/Decoder</h3>
+          <ol>
+            <li><strong>Pick the direction.</strong> Encode (text or file → Base64) or Decode (Base64 → text or file), and toggle file mode if you are working with a file rather than typed text.</li>
+            <li><strong>Paste or drop your input.</strong> Encoding is live as you type (80 ms debounce); files are read entirely in your browser.</li>
+            <li><strong>Read the result.</strong> Text output appears directly; binary output is labeled with its detected format and size.</li>
+            <li><strong>Copy or download.</strong> Copy for API payloads and headers; download to recover the original file from a Base64 blob.</li>
+            <li><strong>Round-trip check.</strong> Encode a string, decode it back, confirm the match — the fastest way to trust an unfamiliar pipeline.</li>
+          </ol>
+
+          <h3>Ready to Encode or Decode?</h3>
+          <p>You know how the 6-bit mapping works, why UTF-8 handling decides whether emoji survive, how to spot URL-safe variants, and what the tool does with binary payloads. Scroll back up, paste your input, and convert it in a keystroke — entirely in your browser, nothing uploaded.</p>
+          <p><a href="#tool">Jump back to the Base64 encoder/decoder above ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function Base64EncoderDecoderClient() {
   const [mode, setMode] = useState<Mode>('encode');
@@ -710,6 +800,10 @@ export default function Base64EncoderDecoderClient() {
           </p>
         </div>
       }
+      howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedGeneratorTools currentHref="/base64-encoder-decoder/" />}
     />
   );
 }

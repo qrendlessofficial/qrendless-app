@@ -4,11 +4,13 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, RefreshCw, Check, Shield, Zap, Star, Globe, KeyRound,
+  Users, Smartphone, Wifi, BookOpen, Briefcase, Lock,
 } from 'lucide-react';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -121,6 +123,101 @@ function strengthFromEntropy(entropy: number) {
   if (entropy < 120) return { label: 'Strong', color: 'bg-emerald-500', pct: 85 };
   return { label: 'Very Strong', color: 'bg-emerald-600', pct: 100 };
 }
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: KeyRound,
+    title: '1. Pick Words + Separator',
+    desc: 'Slide from 2 to 10 words and choose a separator: dash, underscore, dot, space, or nothing. Optionally append a random 4-digit number and a random symbol.',
+  },
+  {
+    icon: Shield,
+    title: '2. Generate Securely',
+    desc: 'Words are drawn from the ~200-word embedded list with crypto.getRandomValues and unbiased rejection sampling — Diceware-grade randomness, computed entirely on your device.',
+  },
+  {
+    icon: Copy,
+    title: '3. Check Strength, Copy, Done',
+    desc: 'The meter computes live entropy from word count and options. Copy the passphrase into your password manager, Wi-Fi settings, or login form — it never leaves your browser.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: Lock, name: 'Password Manager Master Key', desc: 'The one password you must type daily and never store anywhere — 6+ words gives 50+ bits of entropy while staying human-typeable.' },
+  { icon: Smartphone, name: 'Phone & Tablet Logins', desc: 'Typing P9!xQz on a phone keyboard is misery; “maple-canyon-drift-42” is fast, autocorrect-safe, and hard to shoulder-surf.' },
+  { icon: Wifi, name: 'Wi-Fi Network Keys', desc: 'You will read this one aloud to guests and type it on a TV. A 5–6 word passphrase is both memorable and out of reach of drive-by cracking.' },
+  { icon: Users, name: 'Shared & Family Accounts', desc: 'Streaming, utilities, and household logins get passed between people — pick a passphrase everyone can remember without pasting it into a group chat.' },
+  { icon: Briefcase, name: 'Workstations & IT Handouts', desc: 'Initial laptop and temp-account passwords that IT can read over the phone unambiguously — no “is that a capital i or a one?” confusion.' },
+  { icon: BookOpen, name: 'Teaching Security Basics', desc: 'The clearest way to demonstrate entropy: watch the meter jump as you add words, then compare against a short complex password to see length win.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to passphrase generator">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Passphrase Generator: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">What a passphrase is, where Diceware came from, how word-count entropy is computed, and when a passphrase beats a random password.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is a Passphrase?</h3>
+          <p>A <strong>passphrase</strong> is a password made of random words instead of random characters: <code>canyon-velvet-drift-8341</code> rather than <code>Xq7#mP2!</code>. Done right — with truly random word selection — it delivers comparable security to a random character password while being dramatically easier to remember, type, and say out loud. The words are not a sentence you invented (that would be predictable); they are an arbitrary draw from a wordlist, which is what gives them their strength.</p>
+
+          <h3>Diceware: Where Word-Based Passwords Come From</h3>
+          <p>The technique dates to 1995, when Arnold Reinhold published <strong>Diceware</strong>: roll five six-sided dice to pick a word from a 7,776-word list (6⁵ = 7,776), repeat per word. Each roll adds log2(7776) ≈ <strong>12.9 bits</strong> of entropy. The famous xkcd “correct horse battery staple” cartoon pushed the idea mainstream. This generator is the digital equivalent — instead of dice it uses <code>crypto.getRandomValues</code> on an embedded ~200-word list of common 4–7 letter English words, chosen to be unambiguous (no profanity, no confusing homophones) so any drawn word is safe to read aloud or type.</p>
+
+          <h3>How Much Entropy Does a Passphrase Have?</h3>
+          <p>Word entropy is <strong>words × log2(list size)</strong>. With a ~200-word list, each word contributes ≈ 7.6 bits, so:</p>
+          <ul>
+            <li><strong>3 words</strong> ≈ 23 bits — Weak. Fine for a throwaway, not for anything real.</li>
+            <li><strong>5 words</strong> ≈ 38 bits — Fair as-is; +13 bits with the appended number ≈ 51.</li>
+            <li><strong>6 words</strong> ≈ 46 bits; 6 words + number ≈ 59 — “Good” and comfortably uncrackable offline for realistic targets.</li>
+            <li><strong>8 words</strong> ≈ 61 bits; with number and symbol ≈ 79 — “Strong”.</li>
+          </ul>
+          <p>The live meter computes this for your exact settings — word list size, number, and symbol — so you can watch entropy climb with every word you add.</p>
+
+          <h3>How Many Words Do You Need?</h3>
+          <p>Match the passphrase to the threat. For an attacker working <strong>offline</strong> (stolen password database, hashed, guesses at billions per second), aim for <strong>6+ words, or 5 words with the appended number</strong> — roughly 50+ bits. For <strong>online</strong> attacks (rate-limited login forms), even 4 words is effectively uncrackable because the site throttles guesses. For a password-manager master password — the single most valuable secret you own — go long: <strong>7–8 words</strong>. Longer costs only typing effort, and you will type it more than anything else you own.</p>
+
+          <h3>Separators, Numbers, and Symbols</h3>
+          <ul>
+            <li><strong>Separator choice is cosmetic for security</strong> — dash, underscore, dot, or space all encode the same words. Spaces are the easiest to type and remember but get eaten by some login forms that trim whitespace; dashes are the safest default.</li>
+            <li><strong>“None” saves characters</strong> for length-limited fields: canyonvelvetdrift is 17 chars where the dashed form is 23.</li>
+            <li><strong>The appended number adds ~13 bits</strong> (log2 of 10,000) — cheap entropy that also satisfies “must contain a digit” policies.</li>
+            <li><strong>The appended symbol adds ~5 bits</strong> and satisfies “must contain a special character” rules. It is the weakest of the three entropy sources — if a site demands symbols, this covers the checkbox without inventing a pattern yourself.</li>
+          </ul>
+
+          <h3>Passphrases vs Random Passwords: When to Use Which</h3>
+          <p>Use a <strong>passphrase</strong> for anything a human types from memory: your laptop login, password-manager master key, phone unlock, Wi-Fi, shared family accounts. Use a <strong>random character password</strong> (16+ chars, ~100 bits) for everything a password manager auto-fills — there, memory is irrelevant and entropy-per-character wins. The two tools are complements, not rivals: one memorable key that unlocks the vault, plus dozens of high-entropy strings stored inside it. Never hand-invent either — humans pick “maple-syrup-sunny-day” patterns; randomness does not.</p>
+
+          <h3>Why crypto.getRandomValues Matters</h3>
+          <p>The entire security model collapses if word selection is predictable. A classic Diceware FAQ point applies digitally: seed words from <code>Math.random()</code> or your own “random” picks and an attacker who models the generator cuts the search space enormously. <strong><code>crypto.getRandomValues</code></strong> taps the OS CSPRNG — hardware-seeded, unpredictable — and this tool layers <strong>rejection sampling</strong> on top so every word in the list is exactly equally likely, with no modulo bias. You get true Diceware-grade draws without owning dice.</p>
+
+          <h3>Step-by-Step: Using the Passphrase Generator</h3>
+          <ol>
+            <li><strong>Set the word count.</strong> 5–6 for most accounts; 7–8 for a master password; 4 only for rate-limited logins.</li>
+            <li><strong>Choose a separator.</strong> Dash by default; space for pure memorability; none when a field caps the length.</li>
+            <li><strong>Add the number and/or symbol</strong> to satisfy complexity policies and pick up ~18 extra bits.</li>
+            <li><strong>Read the strength meter</strong> — it shows the computed entropy in bits for your exact configuration.</li>
+            <li><strong>Regenerate until it clicks</strong> — every draw is fresh and unbiased, so rerolling costs nothing.</li>
+            <li><strong>Copy it</strong> into the login form or password manager, then close the tab. Nothing was transmitted.</li>
+          </ol>
+
+          <h3>Ready to Generate a Passphrase?</h3>
+          <p>You know where Diceware came from, how word entropy is computed, why 6 words beats 8 clever characters, and which settings satisfy which policy. Scroll back up, slide to your word count, and generate a passphrase you can actually remember — securely, offline, in one click.</p>
+          <p><a href="#tool">Jump back to the passphrase generator above ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function PassphraseGeneratorClient() {
   const [wordCount, setWordCount] = useState(5);
@@ -342,6 +439,10 @@ export default function PassphraseGeneratorClient() {
           </div>
         </div>
       }
+      howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedGeneratorTools currentHref="/passphrase-generator/" />}
     />
   );
 }

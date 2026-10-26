@@ -16,11 +16,15 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Copy, Check, Download, Shield, Zap, Tag, Code } from 'lucide-react';
+import {
+  Copy, Check, Download, Shield, Zap, Tag, Code,
+  FileText, Globe, Rocket, ShoppingCart, Briefcase, Code2, Share2,
+} from 'lucide-react';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /** HTML-escape attribute/text values so quotes & ampersands can't break the tag. */
@@ -139,6 +143,114 @@ function lenColor(len: number, optMin: number, optMax: number, hardMax: number):
   if (len <= hardMax) return 'text-amber-600 dark:text-amber-400';
   return 'text-red-600 dark:text-red-400';
 }
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: Tag,
+    title: '1. Fill In Your Page Details',
+    desc: 'Type your page title, meta description, URL, site name, and optional author, keywords, OG image, and Twitter handle. Live counters show title ≤60 and description 150–160 chars.',
+  },
+  {
+    icon: Globe,
+    title: '2. Toggle the Tag Groups',
+    desc: 'Choose which blocks you need: primary SEO tags, Open Graph for Facebook/LinkedIn/Slack, Twitter Card for tweet previews, canonical link, and the robots meta tag.',
+  },
+  {
+    icon: Code,
+    title: '3. Copy or Download the Snippet',
+    desc: 'The complete HTML <head> snippet regenerates live as you type, with every value HTML-escaped. Copy it to your clipboard or download it as a .html file and paste into your page.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: Rocket, name: 'Landing Pages', desc: 'Launch a campaign page with correct title, description, and social preview tags from day one — so paid and organic traffic both see a clean, clickable snippet.' },
+  { icon: FileText, name: 'Bloggers & Content Teams', desc: 'Generate per-post meta tags in seconds. Keep titles under 60 characters so they are not truncated in Google, and write descriptions that earn the click.' },
+  { icon: ShoppingCart, name: 'E-commerce Products', desc: 'Create product-page tags with Open Graph images so shared product links unfurl with a 1200×630 picture on Facebook, WhatsApp, LinkedIn, and Slack.' },
+  { icon: Briefcase, name: 'SEO Agencies & Freelancers', desc: 'Produce consistent, ready-to-paste head snippets for client handoffs — no more hand-typing tags or forgetting the canonical link on a new template.' },
+  { icon: Code2, name: 'Web Developers', desc: 'Drop a complete, HTML-escaped meta block into any static page, template, or CMS head partial without hunting through documentation for og: property names.' },
+  { icon: Share2, name: 'Social Media Managers', desc: 'Control exactly how links look when shared: og:title, og:description, og:image, and twitter:card — instead of letting platforms guess and grab a random image.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to meta tag generator">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Meta Tag Generator: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Everything you need to know about title tags, meta descriptions, Open Graph, Twitter Cards, canonical links, and robots meta — and how to write tags that earn clicks.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is a Meta Tag Generator?</h3>
+          <p>A <strong>meta tag generator</strong> is a free tool that builds the HTML snippet for your page&rsquo;s <code>&lt;head&gt;</code> — the tags that tell Google what your page is about and tell Facebook, X/Twitter, LinkedIn, and Slack how to render a link preview. Instead of memorising property names like <code>og:image</code> or <code>twitter:card</code>, you fill in plain-language fields, toggle the groups you need, and copy a clean, correctly-escaped block of HTML. This generator runs entirely in your browser: your page data never leaves your device.</p>
+          <p>Meta tags do not directly boost rankings the way content and links do, but they control two things you own outright: how your result <strong>looks</strong> in search results and how your link <strong>previews</strong> on social. Both drive click-through rate — and click-through is where identical rankings turn into different traffic numbers.</p>
+
+          <h3>The Title Tag: Your 60-Character Sales Pitch</h3>
+          <p>The <code>&lt;title&gt;</code> is the blue clickable headline in Google results and the tab label in the browser. Google typically truncates it around <strong>600 pixels — roughly 60 characters</strong> — so front-load the important words and put your brand last: <em>Primary Keyword — Secondary Benefit | Brand</em>. This tool concatenates your page title and site name with a pipe separator and shows a live counter that turns green at 60 and red past 75.</p>
+          <ul>
+            <li><strong>One page, one title.</strong> Duplicate titles confuse search engines and split click-through across variants.</li>
+            <li><strong>No keyword stuffing.</strong> <em>Cheap shoes, best shoes, shoes sale, buy shoes</em> reads as spam to users and gets rewritten by Google.</li>
+            <li><strong>Write for the click.</strong> Numbers, years, and clear benefits (<em>7 Ways to… in 2025</em>) consistently out-earn generic labels.</li>
+          </ul>
+
+          <h3>Writing a Meta Description That Gets Clicks</h3>
+          <p>The <code>&lt;meta name="description"&gt;</code> is the two-line snippet under your title. Google does not rank on it directly, but it <strong>bolds query matches</strong> inside it and uses it verbatim when it is better than a scraped excerpt. The sweet spot is <strong>150–160 characters</strong>: long enough to make a case, short enough to avoid the ellipsis. Aim for: what the page offers, who it is for, and one concrete reason to click (free, no signup, updated for this year).</p>
+          <p>Each page should have a unique description. Reusing one description sitewide is worse than having none — Google will just rewrite it. The live counter in this tool turns green between 150 and 160 characters and warns you past 180.</p>
+
+          <h3>Open Graph Tags: Control Your Social Previews</h3>
+          <p>Open Graph (OG) tags were invented by Facebook but are now read by nearly everything: LinkedIn, WhatsApp, Slack, Discord, iMessage, and more. The four that matter most:</p>
+          <ul>
+            <li><strong>og:title</strong> — the headline of the preview card. Often matches your title tag, but can be punchier.</li>
+            <li><strong>og:description</strong> — one or two lines under the headline.</li>
+            <li><strong>og:image</strong> — the preview picture. Use <strong>1200×630 px</strong> (a 1.91:1 ratio), JPG or PNG, under 8 MB, with the important content centred so platform cropping does not cut it off.</li>
+            <li><strong>og:url</strong> — the canonical URL of the page; it anchors all the other OG data to one address.</li>
+          </ul>
+          <p>After fixing OG tags, use the platform&rsquo;s debugger (Facebook Sharing Debugger, LinkedIn Post Inspector) to force a re-scrape — platforms cache previews aggressively and will keep showing the old image otherwise.</p>
+
+          <h3>Twitter Cards: summary_large_image Explained</h3>
+          <p>X/Twitter falls back to Open Graph if no Twitter tags exist, but adding the explicit tags gives you control. This generator emits <code>twitter:card = summary_large_image</code>, which renders a big rectangular image above the tweet text — consistently the highest-clicking card format. <code>twitter:site</code> is your @handle and credits the account in the card; <code>twitter:title</code>, <code>twitter:description</code>, and <code>twitter:image</code> mirror their OG counterparts. If both sets are present, Twitter prefers its own — so keep the two consistent.</p>
+
+          <h3>Canonical Tags: Avoiding Duplicate Content</h3>
+          <p>The <code>&lt;link rel="canonical"&gt;</code> tag tells search engines which URL is the &ldquo;real&rdquo; one when the same content is reachable at several addresses — with and without tracking parameters, trailing slashes, http vs https, or across paginated pages. A canonical to itself is a hint, not a directive, but it consolidates ranking signals that would otherwise be diluted across duplicate URLs. Always make the canonical an <strong>absolute URL</strong> (<code>https://example.com/page</code>, not <code>/page</code>) and make sure it resolves with a 200 status — a canonical that points at a 404 or redirect gets ignored.</p>
+
+          <h3>Robots Meta: index, follow and When to Use It</h3>
+          <p>The <code>&lt;meta name="robots"&gt;</code> tag controls crawling and indexing per page. <code>index, follow</code> is the default — it literally means &ldquo;please index this page and follow its links&rdquo;, and most sites do not need to state it. You add the tag when you want the opposite:</p>
+          <ul>
+            <li><strong>noindex</strong> — keep a page out of search results: thank-you pages, internal admin screens, duplicate print layouts.</li>
+            <li><strong>nofollow</strong> — do not pass link equity through this page&rsquo;s links.</li>
+            <li><strong>noarchive / nosnippet</strong> — hide the cached copy or prevent snippet generation.</li>
+          </ul>
+          <p>Important: a robots meta tag can only be obeyed if the page can be crawled. Blocking a URL in robots.txt prevents the crawler from ever reading the tag — use noindex in the page itself instead.</p>
+
+          <h3>What About the Keywords Meta Tag?</h3>
+          <p>Nothing. Google has ignored <code>&lt;meta name="keywords"&gt;</code> for ranking since 2009, and Bing treats it mainly as a spam signal. The field is included here because a few niche directories and internal search tools still read it — if you use it, keep it to 5–8 genuinely descriptive terms, comma-separated, and never repeat a term. Spending 10 extra minutes on the description instead will return more.</p>
+
+          <h3>Step-by-Step: Using the Meta Tag Generator</h3>
+          <ol>
+            <li><strong>Type the page title.</strong> Watch the counter — green at 60 characters or fewer. The tool appends your site name after a pipe.</li>
+            <li><strong>Write the meta description.</strong> Target 150–160 chars: offer, audience, and one reason to click.</li>
+            <li><strong>Enter the site URL.</strong> The full address of this specific page — it becomes og:url and the canonical link.</li>
+            <li><strong>Add site name and author.</strong> Site name is appended to the title tag; author is optional metadata.</li>
+            <li><strong>Paste an OG image URL.</strong> 1200×630 px works across Facebook, LinkedIn, and Twitter alike.</li>
+            <li><strong>Add your Twitter handle.</strong> It becomes twitter:site with the @ prefix added automatically.</li>
+            <li><strong>Toggle the tag groups.</strong> Open Graph and Twitter Card are on by default; canonical and robots are opt-in.</li>
+            <li><strong>Copy the snippet.</strong> Paste it between <code>&lt;head&gt;</code> and <code>&lt;/head&gt;</code>, or download the .html file for reference.</li>
+          </ol>
+
+          <h3>Ready to Generate Your Meta Tags?</h3>
+          <p>You now know the character limits that matter, what each OG and Twitter tag does, why the canonical link exists, and when a robots meta is worth adding. Scroll back up, fill in your page details, and copy a complete, escaped <code>&lt;head&gt;</code> snippet in under a minute — no signup, nothing leaves your browser.</p>
+          <p><a href="#tool">Jump back to the meta tag generator above ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function MetaTagGeneratorClient() {
   const [pageTitle, setPageTitle] = useState(DEFAULTS.pageTitle);
@@ -488,6 +600,10 @@ export default function MetaTagGeneratorClient() {
           </div>
         </div>
       }
+      howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedGeneratorTools currentHref="/meta-tag-generator/" />}
     />
   );
 }

@@ -4,10 +4,12 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
+import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Copy, Check, ArrowLeftRight, Type, Shield, Zap, Star,
+  Code2, Link2, FileText, Braces, Users, Palette,
 } from 'lucide-react';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -188,6 +190,109 @@ function charCount(s: string): number {
 /* ------------------------------------------------------------------ */
 
 const DEFAULT_INPUT = 'The quick brown fox jumps over the lazy dog. The cake is a lie!';
+
+// ─── How It Works: 3-step explainer ───────────────────────────────────────
+const HOW_IT_WORKS = [
+  {
+    icon: Type,
+    title: '1. Paste Your Text',
+    desc: 'Type or paste any text — a headline, a list of names, code identifiers, a sentence. Live word and character counts track both the input and the output.',
+  },
+  {
+    icon: Zap,
+    title: '2. Pick a Case Format',
+    desc: 'Click one of 9 case buttons: UPPERCASE, lowercase, Title Case, Sentence case, camelCase, PascalCase, snake_case, kebab-case, or CONSTANT_CASE. Output regenerates as you type.',
+  },
+  {
+    icon: Copy,
+    title: '3. Copy or Chain Conversions',
+    desc: 'Copy the result with one click, hit Swap to feed the output back in as the new input (e.g. camelCase → snake_case in two clicks), or Clear to start over.',
+  },
+];
+
+// ─── Use Cases: 6-card grid ───────────────────────────────────────────────
+const USE_CASES = [
+  { icon: Code2, name: 'Developers', desc: 'Turn “user account id” into userAccountId, UserAccountId, user_account_id or USER_ACCOUNT_ID — variable names, class names, and enum keys without retyping.' },
+  { icon: FileText, name: 'Writers & Editors', desc: 'Fix headlines stuck in ALL CAPS from a chat or spreadsheet: convert to Title Case for titles or Sentence case for body copy, and normalize messy pastes in one click.' },
+  { icon: Link2, name: 'SEO & Slugs', desc: 'kebab-case is the search-engine-friendly format for URLs. Convert a page title to kebab-case, trim it, and paste it straight into your CMS slug field.' },
+  { icon: Braces, name: 'Config & Env Files', desc: 'CONSTANT_CASE is the convention for environment variables and settings keys (MAX_RETRY_COUNT). Convert a whole list of option names without hand-editing each line.' },
+  { icon: Palette, name: 'Designers & CSS', desc: 'CSS custom properties and BEM classes use kebab-case (--card-shadow-color), while React components use PascalCase. Convert between naming systems while you prototype.' },
+  { icon: Users, name: 'Students & Office Work', desc: 'Clean up imported data: turn SHOUTING exports into normal sentences, standardize product names into Title Case, or make names uniform before a mail merge.' },
+];
+
+// ─── Complete A-to-Z Guide (long-form SEO article) ────────────────────────
+const guideContent = (
+  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to text case converter">
+    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Text Case Converter: The Complete A-to-Z Guide</h2>
+          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Every case format explained — UPPERCASE to camelCase — where each one is used, and how the converter splits words so your identifiers come out right.</p>
+        </div>
+
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+
+          <h3>What Is a Text Case Converter?</h3>
+          <p>A <strong>text case converter</strong> takes any text and rewrites it in a different capitalization style without changing the words. It sounds trivial — until you have pasted 200 rows of SHOUTING spreadsheet names into a system that expects snake_case, or had to hand-retype a headline because a CMS exported everything in caps. This tool converts between <strong>9 formats</strong> instantly, entirely in your browser, and lets you chain conversions with the Swap button so you can go camelCase → kebab-case in two clicks instead of retyping.</p>
+
+          <h3>The 9 Case Formats at a Glance</h3>
+          <ul>
+            <li><strong>UPPERCASE</strong> — every letter capitalized. Used for warnings, acronyms (NASA), and SQL keywords (SELECT, WHERE).</li>
+            <li><strong>lowercase</strong> — no capitals at all. Email addresses, domains, and most of the internet&rsquo;s URLs.</li>
+            <li><strong>Title Case</strong> — First Letter Of Every Word Capitalized. Headlines, book titles, menu items.</li>
+            <li><strong>Sentence case</strong> — Only the first letter after a . ! or ? is capitalized. Body copy, subtitles, most modern UI text.</li>
+            <li><strong>camelCase</strong> — firstWordLowercaseThenCapitalized. JavaScript variables and functions.</li>
+            <li><strong>PascalCase</strong> — EveryWordCapitalizedIncludingTheFirst. Class names, React components, C#/Java types.</li>
+            <li><strong>snake_case</strong> — lowercase_words_joined_by_underscores. Python, Ruby, Rust, and database columns.</li>
+            <li><strong>kebab-case</strong> — lowercase-words-joined-by-hyphens. URLs, CSS classes, file names, Git branches.</li>
+            <li><strong>CONSTANT_CASE</strong> — UPPERCASE_WORDS_JOINED_BY_UNDERSCORES. Environment variables, config keys, enum values.</li>
+          </ul>
+
+          <h3>camelCase vs PascalCase: Which Goes Where</h3>
+          <p>Both formats squash words together and capitalize each new word — the only difference is the very first letter. <strong>camelCase</strong> starts lowercase (<code>getUserById</code>), <strong>PascalCase</strong> starts uppercase (<code>UserController</code>). The convention in most ecosystems: camelCase for variables and functions, PascalCase for types, classes, and anything you can instantiate. In React it is not even style — it is syntax: components must start with an uppercase letter or the JSX compiler treats the tag as HTML.</p>
+          <p>A useful side effect: converting <code>user_account_id</code> → camelCase and back is lossless with this tool, because the word splitter detects both underscores and internal capital letters. Paste existing code identifiers in and they re-format cleanly instead of merging into one word.</p>
+
+          <h3>snake_case vs kebab-case vs CONSTANT_CASE</h3>
+          <p>All three keep words visibly separated — they differ in separator and capitalization, and each owns a territory:</p>
+          <ul>
+            <li><strong>snake_case</strong> is the default in Python, Ruby, Rust, and SQL column names (<code>created_at</code>). Underscores survive case-insensitive systems and read as spaces.</li>
+            <li><strong>kebab-case</strong> is the right choice for URLs — hyphens are the word separator search engines understand (underscores join words: <code>blue_running_shoes</code> reads as one token). Also CSS custom properties (<code>--main-color</code>) and file names, because hyphens never need escaping in shells or URLs.</li>
+            <li><strong>CONSTANT_CASE</strong> signals that a value should never change: <code>MAX_FILE_SIZE</code>, <code>API_BASE_URL</code>, <code>DEFAULT_TIMEOUT_MS</code>. The visual weight is the point — a SCREAMING value in code draws the eye and says “config, not logic.”</li>
+          </ul>
+
+          <h3>Title Case vs Sentence Case for Headlines</h3>
+          <p>Title Case (<em>The Quick Brown Fox Jumps</em>) dominates news headlines, book covers, and US marketing copy. Sentence case (<em>The quick brown fox jumps</em>) dominates modern UI design, European publications, and documentation — it is calmer and easier to scan. Neither is wrong; consistency is what matters. This converter&rsquo;s Title Case capitalizes the first letter of every word and lowercases the rest, so <code>THE QUICK BROWN FOX</code> becomes <code>The Quick Brown Fox</code> in one click. Sentence case lowercases everything, then re-capitalizes the first letter of the text and after every . ! or ? — so stray capitals from an ALL-CAPS paste get cleaned up too.</p>
+          <p>One caveat: the Title Case algorithm capitalizes <em>every</em> word, including small words like “of” and “the”. Strict editorial style guides (Chicago, AP) skip those mid-title — if you write to one, glance over the result before publishing.</p>
+
+          <h3>How the Converter Splits Words (Camels, Acronyms, Digits)</h3>
+          <p>Converting <code>fooBar</code> to snake_case only works if the tool can see where one word ends and the next begins. The splitter here handles the three cases that actually occur in real data:</p>
+          <ul>
+            <li><strong>Lowercase → uppercase boundary</strong>: <code>fooBar</code> splits into <code>foo</code> + <code>Bar</code>.</li>
+            <li><strong>Acronym runs</strong>: <code>HTTPRequest</code> splits into <code>HTTP</code> + <code>Request</code> — the all-caps run stays intact instead of shattering into single letters.</li>
+            <li><strong>Digit runs</strong>: <code>UserID123</code> splits into <code>User</code> + <code>ID</code> + <code>123</code>, so numbers become their own word.</li>
+          </ul>
+          <p>Any run of non-alphanumeric characters (spaces, dashes, dots, punctuation) also acts as a separator and disappears from the joined output — that is why <code>Best-Seller List!</code> becomes <code>bestSellerList</code> with no residue.</p>
+
+          <h3>Step-by-Step: Using the Text Case Converter</h3>
+          <ol>
+            <li><strong>Paste or type your text</strong> into the input box. Word and character counts update live.</li>
+            <li><strong>Click a case button.</strong> The output area updates immediately (debounced 200 ms while typing so it stays snappy).</li>
+            <li><strong>Compare formats.</strong> Clicking another button re-converts the same input — try camelCase, then snake_case, without retyping anything.</li>
+            <li><strong>Chain with Swap.</strong> Swap feeds the output back in as the new input, so you can go UPPERCASE → Title Case → kebab-case in three clicks.</li>
+            <li><strong>Check the counters.</strong> Meta titles (≤60 chars), tweet limits, and slug lengths are all easier to hit when the count is visible.</li>
+            <li><strong>Copy the result.</strong> One click copies the output; the confirmation clears itself after a moment.</li>
+          </ol>
+
+          <h3>Ready to Convert Your Text?</h3>
+          <p>You now know all 9 formats, where each one belongs — camelCase for JS variables, PascalCase for components, snake_case for Python, kebab-case for URLs, CONSTANT_CASE for env vars — and how the word splitter handles acronyms and digits. Scroll back up, paste your text, and convert it in one click.</p>
+          <p><a href="#tool">Jump back to the text case converter above ↑</a></p>
+
+        </article>
+      </div>
+    </div>
+  </section>
+);
 
 export default function TextCaseConverterClient() {
   const [input, setInput] = useState(DEFAULT_INPUT);
@@ -395,6 +500,10 @@ export default function TextCaseConverterClient() {
           </div>
         </div>
       }
+      howItWorks={HOW_IT_WORKS}
+      useCases={USE_CASES}
+      guide={guideContent}
+      relatedTools={<RelatedGeneratorTools currentHref="/text-case-converter/" />}
     />
   );
 }
