@@ -365,11 +365,6 @@ export default function BarcodeGeneratorClient({
         <section className="bg-background" aria-label="Barcode generator illustration">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="max-w-4xl mx-auto">
-              <div className="mb-1 sm:mb-1.5 flex items-center justify-center gap-1.5 sm:gap-2">
-                <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-foreground uppercase tracking-wider">
-                  Free · Valid · Instant
-                </span>
-              </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5 text-center">
                 Barcode Generator — Create 100+ Barcode Types Online
               </h1>

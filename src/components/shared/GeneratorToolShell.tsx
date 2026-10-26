@@ -29,7 +29,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 
 type GeneratorToolShellProps = {
   title: string;
-  /** Uppercase badge line above the title (QR gold-standard hero pattern) */
+  /** @deprecated badge line removed — kept for backward compat (ignored) */
   badge?: string;
   toolArea: ReactNode;
   seoTitle: string;
@@ -54,7 +54,6 @@ type GeneratorToolShellProps = {
 
 export default function GeneratorToolShell({
   title,
-  badge = 'Free · Fast · Private',
   toolArea,
   seoTitle: _seoTitle,
   seoDescription: _seoDesc,
@@ -68,15 +67,10 @@ export default function GeneratorToolShell({
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
-        {/* 1. HERO TITLE — unified gold-standard hero (badge + big title, matches QR Generator) */}
+        {/* 1. HERO TITLE — unified hero (big title + tagline, badge line removed) */}
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="text-center max-w-3xl mx-auto">
-              <div className="mb-1 sm:mb-1.5 flex items-center justify-center gap-1.5 sm:gap-2">
-                <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-foreground uppercase tracking-wider">
-                  {badge}
-                </span>
-              </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
                 {title}
               </h1>
