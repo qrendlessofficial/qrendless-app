@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { Delete, Globe, Zap, Heart, ShieldCheck, Calculator, Percent, Keyboard, Eye, ArrowRight } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
+import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -233,6 +234,23 @@ const FAQS: readonly { q: string; a: string }[] = [
   { q: 'Does it handle decimals and large numbers?', a: 'Yes. Use the decimal point for any calculation. Floating-point errors are cleaned automatically. Very large or very small results display in scientific notation.' },
 ];
 
+// How It Works — canonical 3-step section (same as GeneratorToolShell calculators)
+const HOW_IT_WORKS: readonly { icon: typeof Globe; title: string; desc: string }[] = [
+  { icon: Keyboard, title: '1. Type or Tap', desc: 'Use your keyboard or tap the on-screen keys. Numbers, operators, parentheses, percent, and sign-flip all work both ways.' },
+  { icon: Eye, title: '2. See Live Results', desc: 'The display updates on every keystroke. The expression line above the result shows exactly what will be calculated.' },
+  { icon: Zap, title: '3. Get Instant Answers', desc: 'Press Enter or tap = for the result. Chain calculations, fix mistakes with backspace, and clear with Esc.' },
+];
+
+// Use Cases — canonical section (same as GeneratorToolShell calculators)
+const USE_CASES: readonly { icon: typeof Globe; name: string; desc: string }[] = [
+  { icon: Calculator, name: 'Everyday Arithmetic', desc: 'Quick addition, subtraction, multiplication, and division for daily calculations at home or work.' },
+  { icon: Percent, name: 'Percentages & Discounts', desc: 'Work out percentages, tax, markups, and discounts instantly with the percent key.' },
+  { icon: Globe, name: 'Works Everywhere', desc: 'Runs in any browser on any device — phone, tablet, or desktop. No install, no account, no limits.' },
+  { icon: ShieldCheck, name: 'Private by Design', desc: 'All math happens in your browser. Nothing you type is ever sent to a server or stored.' },
+  { icon: Keyboard, name: 'Keyboard-First Speed', desc: 'Full keyboard support with Enter equals, Esc clear, and Backspace — perfect for power users.' },
+  { icon: Heart, name: 'Student Friendly', desc: 'The live expression line helps students verify every step of homework and practice problems.' },
+];
+
 // Fixed display font — professional calculators NEVER change size mid-typing
 const DISPLAY_FONT = 'text-4xl sm:text-5xl lg:text-6xl';
 
@@ -448,7 +466,7 @@ export default function BasicCalculatorClient() {
         </section>
 
         <ToolDemoImage
-          src="/images/calculator-tools/basic-calculator.png"
+          src="/images/calculator-tools/basic-calculator.webp"
           alt="Free online basic calculator showing arithmetic operations with addition, subtraction, multiplication, division, and percent"
           ariaLabel="basic calculator illustration"
         />
@@ -489,6 +507,69 @@ export default function BasicCalculatorClient() {
             </div>
           </div>
         </section>
+
+        {/* How It Works — canonical 3-step section (same as GeneratorToolShell calculators) */}
+        <section className="bg-muted/20 scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Calculate in 3 Steps
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-4xl mx-auto">
+              {HOW_IT_WORKS.map((step, i) => {
+                const Icon = step.icon;
+                return (
+                  <Card key={i} className="border-border/40">
+                    <CardContent className="p-4 sm:p-5">
+                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
+                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                      </div>
+                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Use Cases — canonical section (same as GeneratorToolShell calculators) */}
+        <section className="bg-background scroll-mt-14">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
+              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Basic Calculator for Every Need
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 max-w-5xl mx-auto">
+              {USE_CASES.map((uc, i) => {
+                const Icon = uc.icon;
+                return (
+                  <Card key={i} className="border-border/40 hover:border-border/80 transition-all">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
+                          <Icon className="h-4 w-4 text-primary" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-sm sm:text-base font-bold text-foreground">{uc.name}</h3>
+                          <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Related tools — canonical position before FAQ (same as other calculators) */}
+        <RelatedCalculatorTools currentHref="/basic-calculator/" />
 
         {/* FAQ — matches other calculators */}
         <section className="bg-muted/20 scroll-mt-14">

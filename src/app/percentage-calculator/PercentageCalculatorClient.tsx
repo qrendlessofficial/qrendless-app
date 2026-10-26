@@ -194,7 +194,7 @@ export default function PercentageCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/percentage-calculator.png"
+          src="/images/calculator-tools/percentage-calculator.webp"
           alt="Free online percentage calculator computing percent of a number, percentage increase and decrease, and percent difference"
         />
       }

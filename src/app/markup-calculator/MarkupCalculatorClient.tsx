@@ -201,7 +201,7 @@ export default function MarkupCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/markup-calculator.png"
+          src="/images/calculator-tools/markup-calculator.webp"
           alt="Free online markup calculator showing selling price, profit, and margin from cost and markup percentage"
         />
       }

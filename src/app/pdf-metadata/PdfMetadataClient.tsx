@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -1004,7 +1005,15 @@ export default function PdfMetadataClient() {
           </div>
         </section>
 
+
         {!originalFile && (<>
+          {/* Demo image — clean text-free illustration with SEO microdata */}
+          <ToolDemoImage
+          src="/images/pdf-tools/pdf-metadata.webp"
+          alt="Free online PDF metadata editor illustration showing a document with an information tag panel and magnifier"
+          ariaLabel="pdf-metadata illustration"
+          eager={false}
+          />
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}

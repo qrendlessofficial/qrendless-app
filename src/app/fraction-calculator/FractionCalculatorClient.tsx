@@ -354,7 +354,7 @@ export default function FractionCalculatorClient() {
           </div>
         </section>
 
-                <ToolDemoImage src="/images/calculator-tools/fraction-calculator.png" alt="Free online fraction calculator adding subtracting multiplying dividing fractions with step-by-step work" ariaLabel="fraction calculator illustration" />
+                <ToolDemoImage src="/images/calculator-tools/fraction-calculator.webp" alt="Free online fraction calculator adding subtracting multiplying dividing fractions with step-by-step work" ariaLabel="fraction calculator illustration" />
 
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">

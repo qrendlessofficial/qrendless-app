@@ -358,7 +358,7 @@ export default function MetaTagGeneratorClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/meta-tag-generator.png"
+          src="/images/generator-tools/meta-tag-generator.webp"
           alt="Free online meta tag generator creating SEO title, description, keywords, Open Graph, and Twitter card tags"
         />
       }

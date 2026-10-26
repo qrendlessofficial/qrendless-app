@@ -171,7 +171,7 @@ export default function StatisticsCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/statistics-calculator.png"
+          src="/images/calculator-tools/statistics-calculator.webp"
           alt="Free online statistics calculator computing mean, median, mode, range, variance, and standard deviation"
         />
       }

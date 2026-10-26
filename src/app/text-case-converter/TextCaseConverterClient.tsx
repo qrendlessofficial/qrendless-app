@@ -343,7 +343,7 @@ export default function TextCaseConverterClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/text-case-converter.png"
+          src="/images/generator-tools/text-case-converter.webp"
           alt="Free online text case converter converting text to UPPERCASE, lowercase, Title Case, camelCase, snake_case, and kebab-case"
         />
       }

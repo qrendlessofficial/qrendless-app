@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Pipette, Copy, Check, Star, Shield, Palette, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -682,6 +683,14 @@ export default function ImageColorPickerClient() {
           <a href="#tool">Jump back to the image color picker above ↑</a>
         </p>
       </>}
+      demoImage={
+        <ToolDemoImage
+          src="/images/image-tools/image-color-picker.webp"
+          alt="Free online image color picker illustration showing an eyedropper picking a color from a photo with palette swatches"
+          ariaLabel="image-color-picker illustration"
+          eager={false}
+        />
+      }
     />
   );
 }

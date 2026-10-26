@@ -53,6 +53,7 @@ import { jsPDF } from 'jspdf';
 import JSZip from 'jszip';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
 // MARKETING_STATS removed — hero + stats bar sections removed per user request.
@@ -943,6 +944,14 @@ export default function ImageResizerClient() {
                 </div>
               </div>
             </section>
+
+            {/* Demo image — clean text-free illustration with SEO microdata */}
+            <ToolDemoImage
+              src="/images/image-tools/image-resizer.webp"
+              alt="Free online image resizer illustration showing a photo with diagonal resize arrows stretching outward from its corners"
+              ariaLabel="image resizer illustration"
+              eager={false}
+            />
 
             {/* SECTION 4: FEATURES */}
             <section className="bg-background scroll-mt-14">

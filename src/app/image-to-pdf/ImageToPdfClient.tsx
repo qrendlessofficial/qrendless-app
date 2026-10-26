@@ -2,6 +2,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { toast } from 'sonner';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import {
@@ -839,6 +840,14 @@ export default function ImageToPdfClient() {
           <a href="#tool">Jump back to the image to PDF converter above ↑</a>
         </p>
       </>}
+      demoImage={
+        <ToolDemoImage
+          src="/images/image-tools/image-to-pdf.webp"
+          alt="Free online image to PDF converter illustration showing photos stacking into a single PDF document"
+          ariaLabel="image-to-pdf illustration"
+          eager={false}
+        />
+      }
     />
   );
 }

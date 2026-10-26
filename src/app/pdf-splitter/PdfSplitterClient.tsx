@@ -4,6 +4,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import JSZip from 'jszip';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -1376,7 +1377,15 @@ export default function PdfSplitterClient() {
           </div>
         </section>
 
+
         {!originalFile && (<>
+          {/* Demo image — clean text-free illustration with SEO microdata */}
+          <ToolDemoImage
+          src="/images/pdf-tools/pdf-splitter.webp"
+          alt="Free online PDF splitter illustration showing one document splitting into separate pages"
+          ariaLabel="pdf-splitter illustration"
+          eager={false}
+          />
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}

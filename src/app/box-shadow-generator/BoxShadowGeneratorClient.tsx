@@ -223,7 +223,7 @@ export default function BoxShadowGeneratorClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/box-shadow-generator.png"
+          src="/images/generator-tools/box-shadow-generator.webp"
           alt="Free online CSS box shadow generator with live preview and adjustable offset, blur, spread, and color"
         />
       }

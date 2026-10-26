@@ -31,7 +31,7 @@ const SECTIONS: CategorySection[] = [
     features: ['100+ barcode symbologies', 'PNG, SVG, GIF export', 'GS1 composite barcodes', '100% browser-based'],
     ctaText: 'Open Barcode Generator',
     ctaLink: '/barcode-generator/',
-    image: '/images/barcode-tools/barcode-generator.png',
+    image: '/images/barcode-tools/barcode-generator.webp',
     icon: Barcode,
     tools: [
       { name: 'Barcode Generator', link: '/barcode-generator/' },

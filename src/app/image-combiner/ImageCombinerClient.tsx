@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -1037,6 +1038,14 @@ export default function ImageCombinerClient() {
           <a href="#tool">Jump back to the image combiner above ↑</a>
         </p>
       </>}
+      demoImage={
+        <ToolDemoImage
+          src="/images/image-tools/image-combiner.webp"
+          alt="Free online image combiner illustration showing two photos joining side by side into one wide frame"
+          ariaLabel="image-combiner illustration"
+          eager={false}
+        />
+      }
     />
   );
 }

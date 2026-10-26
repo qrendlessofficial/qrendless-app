@@ -181,7 +181,7 @@ export default function TimeCardCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/time-card-calculator.png"
+          src="/images/calculator-tools/time-card-calculator.webp"
           alt="Free online time card calculator computing work hours, breaks, overtime, and gross pay from weekly time sheets"
         />
       }

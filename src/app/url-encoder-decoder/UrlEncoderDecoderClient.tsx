@@ -233,7 +233,7 @@ export default function UrlEncoderDecoderClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/url-encoder-decoder.png"
+          src="/images/generator-tools/url-encoder-decoder.webp"
           alt="Free online URL encoder and decoder converting special characters to and from percent encoding"
         />
       }

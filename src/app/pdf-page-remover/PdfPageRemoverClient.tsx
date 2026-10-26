@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -700,7 +701,15 @@ export default function PdfPageRemoverClient() {
           </div>
         </section>
 
+
         {!originalFile && (<>
+          {/* Demo image — clean text-free illustration with SEO microdata */}
+          <ToolDemoImage
+          src="/images/pdf-tools/pdf-page-remover.webp"
+          alt="Free online PDF page remover illustration showing a page being lifted out of a document"
+          ariaLabel="pdf-page-remover illustration"
+          eager={false}
+          />
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}

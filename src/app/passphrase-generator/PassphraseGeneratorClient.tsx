@@ -266,7 +266,7 @@ export default function PassphraseGeneratorClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/passphrase-generator.png"
+          src="/images/generator-tools/passphrase-generator.webp"
           alt="Free online passphrase generator creating strong memorable passphrases with word count and separator options"
         />
       }

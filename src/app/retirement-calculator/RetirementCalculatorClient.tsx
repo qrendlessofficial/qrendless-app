@@ -269,7 +269,7 @@ export default function RetirementCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/retirement-calculator.png"
+          src="/images/calculator-tools/retirement-calculator.webp"
           alt="Free online retirement calculator projecting retirement savings growth with monthly contributions and compound interest"
         />
       }

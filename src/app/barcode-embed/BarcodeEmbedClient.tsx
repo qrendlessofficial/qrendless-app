@@ -1116,7 +1116,7 @@ ${imgTag}
             <div className="max-w-4xl mx-auto">
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
-                  src="/images/barcode-tools/barcode-embed.png"
+                  src="/images/barcode-tools/barcode-embed.webp"
                   alt="Free barcode embed widget generator creating HTML code snippet for any website — EAN-13, UPC-A, Code 128 embeddable barcodes"
                   width={1344}
                   height={768}

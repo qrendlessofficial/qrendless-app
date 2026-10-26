@@ -318,7 +318,7 @@ export default function UnitConverterClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/unit-converter.png"
+          src="/images/calculator-tools/unit-converter.webp"
           alt="Free online unit converter converting length, weight, temperature, volume, and speed units instantly"
         />
       }

@@ -358,7 +358,7 @@ export default function RobotsTxtGeneratorClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/robots-txt-generator.png"
+          src="/images/generator-tools/robots-txt-generator.webp"
           alt="Free online robots.txt generator creating crawler rules with allow, disallow, and sitemap directives"
         />
       }

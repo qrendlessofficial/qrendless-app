@@ -332,7 +332,7 @@ export default function CompoundInterestClient() {
           </div>
         </section>
 
-                <ToolDemoImage src="/images/calculator-tools/compound-interest-calculator.png" alt="Free online compound interest calculator projecting savings growth over time with regular contributions" ariaLabel="compound interest calculator illustration" />
+                <ToolDemoImage src="/images/calculator-tools/compound-interest-calculator.webp" alt="Free online compound interest calculator projecting savings growth over time with regular contributions" ariaLabel="compound interest calculator illustration" />
 
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">

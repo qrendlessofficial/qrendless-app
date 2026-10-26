@@ -211,7 +211,7 @@ export default function LoanCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/loan-calculator.png"
+          src="/images/calculator-tools/loan-calculator.webp"
           alt="Free online loan calculator showing monthly payment, total interest, and payoff schedule for any loan amount"
         />
       }

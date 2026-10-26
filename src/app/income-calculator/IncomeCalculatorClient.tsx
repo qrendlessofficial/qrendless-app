@@ -287,7 +287,7 @@ export default function IncomeCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/income-calculator.png"
+          src="/images/calculator-tools/income-calculator.webp"
           alt="Free online income calculator converting hourly wage to annual, monthly, and weekly income"
         />
       }

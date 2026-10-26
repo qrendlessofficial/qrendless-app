@@ -286,7 +286,7 @@ export default function LoremIpsumGeneratorClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/lorem-ipsum-generator.png"
+          src="/images/generator-tools/lorem-ipsum-generator.webp"
           alt="Free online lorem ipsum generator producing placeholder text by paragraphs, sentences, or words"
         />
       }

@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -843,7 +844,15 @@ export default function PdfToJpgClient() {
           </div>
         </section>
 
+
         {!originalFile && (<>
+          {/* Demo image — clean text-free illustration with SEO microdata */}
+          <ToolDemoImage
+          src="/images/pdf-tools/pdf-to-jpg.webp"
+          alt="Free online PDF to JPG converter illustration showing a document transforming into photo images"
+          ariaLabel="pdf-to-jpg illustration"
+          eager={false}
+          />
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}

@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Grid3x3, Zap, Shield, Globe, Archive, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import JSZip from 'jszip';
@@ -650,6 +651,14 @@ export default function ImageSplitterClient() {
             <a href="#tool">Jump back to the image splitter above ↑</a>
           </p>
         </>
+      }
+      demoImage={
+        <ToolDemoImage
+          src="/images/image-tools/image-splitter.webp"
+          alt="Free online image splitter illustration showing a photo cut into a grid of tiles with dashed cut lines"
+          ariaLabel="image-splitter illustration"
+          eager={false}
+        />
       }
     />
   );

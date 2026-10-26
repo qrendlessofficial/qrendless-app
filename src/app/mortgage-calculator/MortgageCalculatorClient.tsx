@@ -221,7 +221,7 @@ export default function MortgageCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/mortgage-calculator.png"
+          src="/images/calculator-tools/mortgage-calculator.webp"
           alt="Free online mortgage calculator showing monthly home loan payment with principal, interest, taxes, and insurance breakdown"
         />
       }

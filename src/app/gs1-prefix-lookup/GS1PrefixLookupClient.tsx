@@ -461,7 +461,7 @@ export default function GS1PrefixLookupClient() {
             <div className="max-w-4xl mx-auto">
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
-                  src="/images/barcode-tools/gs1-prefix-lookup.png"
+                  src="/images/barcode-tools/gs1-prefix-lookup.webp"
                   alt="Free GS1 prefix lookup tool showing a world map with barcode prefix regions highlighted by country — instant EAN-13 country code identifier"
                   width={1344}
                   height={768}

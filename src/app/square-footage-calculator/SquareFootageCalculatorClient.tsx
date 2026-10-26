@@ -170,7 +170,7 @@ export default function SquareFootageCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/square-footage-calculator.png"
+          src="/images/calculator-tools/square-footage-calculator.webp"
           alt="Free online square footage calculator computing area in square feet for rectangles, triangles, and circles"
         />
       }

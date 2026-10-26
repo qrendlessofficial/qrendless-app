@@ -351,7 +351,7 @@ export default function SlugGeneratorClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/slug-generator.png"
+          src="/images/generator-tools/slug-generator.webp"
           alt="Free online slug generator converting titles to clean URL-safe slugs with separator options"
         />
       }

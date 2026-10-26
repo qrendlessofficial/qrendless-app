@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Download, Zap, Shield, Star, Globe, Brush, Droplets, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -734,6 +735,14 @@ export default function ImageToOilPaintingClient() {
           <a href="#tool">Jump back to the oil painting converter above ↑</a>
         </p>
       </>}
+      demoImage={
+        <ToolDemoImage
+          src="/images/image-tools/image-to-oil-painting.webp"
+          alt="Free online oil painting effect tool illustration showing a photo turning into brush stroke painting texture"
+          ariaLabel="image-to-oil-painting illustration"
+          eager={false}
+        />
+      }
     />
   );
 }

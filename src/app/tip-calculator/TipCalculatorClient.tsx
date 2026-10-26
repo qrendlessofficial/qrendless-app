@@ -103,7 +103,7 @@ export default function TipCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/tip-calculator.png"
+          src="/images/calculator-tools/tip-calculator.webp"
           alt="Free online tip calculator showing tip amount, tip per person, and total bill for any split"
         />
       }

@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Download, Zap, Shield, Star, Grid3x3, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -686,6 +687,14 @@ export default function ImageToPixelClient() {
           </p>
         </>
       )}
+      demoImage={
+        <ToolDemoImage
+          src="/images/image-tools/image-to-pixel.webp"
+          alt="Free online pixel art converter illustration showing a photo transforming into large pixel blocks"
+          ariaLabel="image-to-pixel illustration"
+          eager={false}
+        />
+      }
     />
   );
 }

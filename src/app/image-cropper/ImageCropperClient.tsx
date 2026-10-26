@@ -26,6 +26,7 @@
 import { useState, useCallback, useRef, useEffect, useDeferredValue, type PointerEvent as ReactPointerEvent } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -1118,6 +1119,15 @@ export default function ImageCropperClient() {
                 </div>
               </div>
             </section>
+
+            {/* Demo image section — same canonical position as ImageToolShell
+                tools (right after the upload/tool section, before Features) */}
+            <ToolDemoImage
+              src="/images/image-tools/image-cropper.webp"
+              alt="Free online image cropper illustration showing a photo with dashed crop selection rectangle and corner crop marks"
+              ariaLabel="image-cropper illustration"
+              eager={false}
+            />
 
             {/* SECTION 4: FEATURES */}
             <section className="bg-background scroll-mt-14">

@@ -372,7 +372,7 @@ export default function AutoLoanCalculatorClient() {
           </div>
         </section>
 
-                <ToolDemoImage src="/images/calculator-tools/auto-loan-calculator.png" alt="Free online auto loan calculator showing monthly car payment, total interest, and amortization breakdown" ariaLabel="auto loan calculator illustration" />
+                <ToolDemoImage src="/images/calculator-tools/auto-loan-calculator.webp" alt="Free online auto loan calculator showing monthly car payment, total interest, and amortization breakdown" ariaLabel="auto loan calculator illustration" />
 
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">

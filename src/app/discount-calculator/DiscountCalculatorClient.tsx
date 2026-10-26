@@ -263,7 +263,7 @@ export default function DiscountCalculatorClient() {
           </div>
         </section>
 
-                <ToolDemoImage src="/images/calculator-tools/discount-calculator.png" alt="Free online discount calculator showing sale price after a percent-off discount, plus original price reverse calculation" ariaLabel="discount calculator illustration" />
+                <ToolDemoImage src="/images/calculator-tools/discount-calculator.webp" alt="Free online discount calculator showing sale price after a percent-off discount, plus original price reverse calculation" ariaLabel="discount calculator illustration" />
 
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">

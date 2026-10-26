@@ -1118,7 +1118,7 @@ export default function GS1DigitalLinkClient() {
             <div className="max-w-4xl mx-auto">
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
-                  src="/images/barcode-tools/gs1-digital-link.png"
+                  src="/images/barcode-tools/gs1-digital-link.webp"
                   alt="GS1 Digital Link generator illustration"
                   width={1344}
                   height={768}

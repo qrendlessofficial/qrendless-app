@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -782,7 +783,15 @@ export default function PdfExtractPagesClient() {
           </div>
         </section>
 
+
         {!originalFile && (<>
+          {/* Demo image — clean text-free illustration with SEO microdata */}
+          <ToolDemoImage
+          src="/images/pdf-tools/pdf-extract-pages.webp"
+          alt="Free online PDF page extractor illustration showing selected pages sliding out of a document"
+          ariaLabel="pdf-extract-pages illustration"
+          eager={false}
+          />
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}

@@ -1312,7 +1312,7 @@ export default function ZPLGeneratorClient() {
             <div className="max-w-4xl mx-auto">
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
-                  src="/images/barcode-tools/zpl-generator.png"
+                  src="/images/barcode-tools/zpl-generator.webp"
                   alt="Free ZPL II generator online creating Zebra printer label commands with barcode preview — ZPL code creator for thermal label printers"
                   width={1344}
                   height={768}

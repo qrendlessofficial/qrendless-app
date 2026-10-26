@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect, useMemo, type ElementType } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -1967,7 +1968,15 @@ export default function PdfAddTextClient() {
           </div>
         </section>
 
+
         {!originalFile && (<>
+          {/* Demo image — clean text-free illustration with SEO microdata */}
+          <ToolDemoImage
+          src="/images/pdf-tools/pdf-add-text.webp"
+          alt="Free online PDF text editor illustration showing a document with a text cursor adding new lines"
+          ariaLabel="pdf-add-text illustration"
+          eager={false}
+          />
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}

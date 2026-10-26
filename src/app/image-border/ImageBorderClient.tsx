@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Download, Zap, Shield, Star, Globe, Palette, Square, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -781,6 +782,14 @@ export default function ImageBorderClient() {
             <a href="#tool">Jump back to the image border tool above ↑</a>
           </p>
         </>
+      }
+      demoImage={
+        <ToolDemoImage
+          src="/images/image-tools/image-border.webp"
+          alt="Free online image border tool illustration showing a photo with a thick decorative frame border being added around it"
+          ariaLabel="image-border illustration"
+          eager={false}
+        />
       }
     />
   );

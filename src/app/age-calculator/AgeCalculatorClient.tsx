@@ -307,7 +307,7 @@ export default function AgeCalculatorClient() {
           </div>
         </section>
 
-                <ToolDemoImage src="/images/calculator-tools/age-calculator.png" alt="Free online age calculator showing exact age in years, months, and days from a birthdate, plus totals and next-birthday countdown" ariaLabel="age calculator illustration" />
+                <ToolDemoImage src="/images/calculator-tools/age-calculator.webp" alt="Free online age calculator showing exact age in years, months, and days from a birthdate, plus totals and next-birthday countdown" ariaLabel="age calculator illustration" />
 
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">

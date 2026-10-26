@@ -604,7 +604,7 @@ export default function Base64EncoderDecoderClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/base64-encoder-decoder.png"
+          src="/images/generator-tools/base64-encoder-decoder.webp"
           alt="Free online Base64 encoder and decoder converting text to and from Base64 strings"
         />
       }

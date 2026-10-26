@@ -398,7 +398,7 @@ export default function HashGeneratorClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/hash-generator.png"
+          src="/images/generator-tools/hash-generator.webp"
           alt="Free online hash generator computing MD5, SHA-1, SHA-256, and SHA-512 hashes from any text"
         />
       }

@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -1089,6 +1090,14 @@ export default function ImageWatermarkClient() {
             <a href="#tool">Jump back to the watermark tool above ↑</a>
           </p>
         </>
+      }
+      demoImage={
+        <ToolDemoImage
+          src="/images/image-tools/image-watermark.webp"
+          alt="Free online image watermark tool illustration showing a photo with a semi-transparent stamp overlay and shield"
+          ariaLabel="image-watermark illustration"
+          eager={false}
+        />
       }
     />
   );

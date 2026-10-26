@@ -224,7 +224,7 @@ export default function PasswordGeneratorClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/password-generator.png"
+          src="/images/generator-tools/password-generator.webp"
           alt="Free online password generator creating strong random passwords with length, symbols, and number options"
         />
       }

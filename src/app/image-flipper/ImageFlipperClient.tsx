@@ -20,6 +20,7 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { type OutputFormat, FORMAT_LABELS, ALL_FORMATS, downloadCanvasAsFormat, formatNeedsBg } from '@/lib/image-formats';
 import { toast } from 'sonner';
 import { Card, CardContent } from '@/components/ui/card';
@@ -685,6 +686,17 @@ export default function ImageFlipperClient() {
             </div>
           </div>
         </section>
+        )}
+        {/* Demo image section — same canonical position as ImageToolShell
+            tools (right after the upload/tool section, before the workspace
+            and landing sections). Pre-upload only. */}
+        {!hasImage && (
+          <ToolDemoImage
+            src="/images/image-tools/image-flipper.webp"
+            alt="Free online image flipper illustration showing two mirrored photos with horizontal flip arrows between them"
+            ariaLabel="image-flipper illustration"
+            eager={false}
+          />
         )}
         {hasImage && (
         <section ref={drawerRootRef} className={'img-settings-root flex-1 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="flip-tool">

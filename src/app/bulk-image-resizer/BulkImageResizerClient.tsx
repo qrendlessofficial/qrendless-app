@@ -47,6 +47,7 @@ import {
 } from 'lucide-react';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 interface UploadedImage {
@@ -1289,27 +1290,11 @@ export default function BulkImageResizerClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3.5: HERO IMAGE (Google Discover friendly)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background" aria-label="Bulk image resizer illustration">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="max-w-4xl mx-auto">
-              <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
-                <img
-                  src="/images/barcode-tools/bulk-image-resizer.png"
-                  alt="Free bulk image resizer — resize multiple images at once to a fixed width, height, or percentage and download all as a single ZIP. 100% browser-based."
-                  width={1344}
-                  height={768}
-                  loading="eager"
-                  decoding="async"
-                  className="w-full h-auto object-cover"
-                />
-                <figcaption className="sr-only">
-                  Illustration: drop many images, set a target width or percentage, pick PNG / JPG / WebP, then download
-                  all resized images as one ZIP. 100% browser-based, no server uploads.
-                </figcaption>
-              </figure>
-            </div>
-          </div>
-        </section>
+        <ToolDemoImage
+          src="/images/image-tools/bulk-image-resizer.webp"
+          alt="Free bulk image resizer — resize multiple images at once to a fixed width, height, or percentage and download all as a single ZIP. 100% browser-based."
+          ariaLabel="Bulk image resizer illustration"
+        />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES

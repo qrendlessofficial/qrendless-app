@@ -390,7 +390,7 @@ export default function ColorPaletteGeneratorClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/color-palette-generator.png"
+          src="/images/generator-tools/color-palette-generator.webp"
           alt="Free online color palette generator building matching color palettes from a base color with hex codes"
         />
       }

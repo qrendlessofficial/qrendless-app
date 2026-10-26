@@ -1409,7 +1409,7 @@ export default function BarcodeVerifierClient() {
             <div className="max-w-4xl mx-auto">
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
-                  src="/images/barcode-tools/barcode-verifier.png"
+                  src="/images/barcode-tools/barcode-verifier.webp"
                   alt="Free online barcode verifier software scanning and grading barcode quality with A to F grade scale — soft ISO 15415 verification tool"
                   width={1344}
                   height={768}

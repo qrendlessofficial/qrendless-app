@@ -73,6 +73,10 @@ type ImageToolShellProps = {
   faqs: { q: string; a: string }[];
   guideContent?: ReactNode;
   relatedTools?: ReactNode;
+  /** Optional demo image section (ToolDemoImage) — rendered right after the
+      upload/tool section, before Features (same canonical position as
+      GeneratorToolShell). */
+  demoImage?: ReactNode;
   /** Mobile-only quick action rendered at the bottom of the main image
       (preview) pane — mirrors the sidebar's primary download button so
       phones can save without opening the Settings drawer. Desktop (md+)
@@ -127,6 +131,7 @@ export default function ImageToolShell({
   leftPane, rightPane,
   seoTitle: _seoTitle, seoDescription: _seoDesc,
   features, howItWorks, useCases, faqs, guideContent, relatedTools, quickDownload,
+  demoImage,
 }: ImageToolShellProps) {
   // ── Mobile-only settings drawer (same tap-to-open / tap-to-close pattern
   // as PDF Watermark) ──
@@ -239,6 +244,10 @@ export default function ImageToolShell({
             </div>
           </div>
         </section>
+
+        {/* Demo image section (optional — same canonical position as
+            GeneratorToolShell: right after the upload/tool section) */}
+        {demoImage}
 
         {/* FEATURES — "Why Choose Us" with SEO heading */}
         <section className="bg-background scroll-mt-14">

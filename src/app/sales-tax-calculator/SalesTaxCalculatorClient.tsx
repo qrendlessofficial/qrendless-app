@@ -121,7 +121,7 @@ export default function SalesTaxCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/sales-tax-calculator.png"
+          src="/images/calculator-tools/sales-tax-calculator.webp"
           alt="Free online sales tax calculator showing final price with tax added or pre-tax amount removed"
         />
       }

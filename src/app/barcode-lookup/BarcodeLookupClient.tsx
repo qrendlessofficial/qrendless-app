@@ -1011,7 +1011,7 @@ export default function BarcodeLookupClient() {
             <div className="max-w-4xl mx-auto">
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
-                  src="/images/barcode-tools/barcode-lookup.png"
+                  src="/images/barcode-tools/barcode-lookup.webp"
                   alt="Free barcode lookup tool finding product information from EAN-13, UPC-A, ISBN — OpenFoodFacts and Open Library database search online"
                   width={1344}
                   height={768}

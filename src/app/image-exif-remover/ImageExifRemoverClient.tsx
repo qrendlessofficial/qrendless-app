@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import {
   Download, Zap, Star, ShieldCheck, Lock, ArrowRight, MapPin, Camera, Calendar,
 } from 'lucide-react';
@@ -1076,6 +1077,14 @@ export default function ImageExifRemoverClient() {
             <a href="#tool">Jump back to the EXIF remover above ↑</a>
           </p>
         </>
+      }
+      demoImage={
+        <ToolDemoImage
+          src="/images/image-tools/image-exif-remover.webp"
+          alt="Free online EXIF remover illustration showing a privacy shield sweeping metadata tags away from a photo"
+          ariaLabel="image-exif-remover illustration"
+          eager={false}
+        />
       }
     />
   );

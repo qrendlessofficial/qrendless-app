@@ -791,7 +791,7 @@ export default function SSCCGeneratorClient() {
             <div className="max-w-4xl mx-auto">
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
-                  src="/images/barcode-tools/sscc-generator.png"
+                  src="/images/barcode-tools/sscc-generator.webp"
                   alt="Free SSCC-18 serial shipping container code generator producing pallet barcode labels — GS1 logistics unit barcode creator"
                   width={1344}
                   height={768}

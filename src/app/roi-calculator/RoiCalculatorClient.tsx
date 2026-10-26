@@ -126,7 +126,7 @@ export default function RoiCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/roi-calculator.png"
+          src="/images/calculator-tools/roi-calculator.webp"
           alt="Free online ROI calculator showing return on investment percentage, net profit, and annualized gains"
         />
       }

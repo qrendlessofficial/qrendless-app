@@ -2,6 +2,7 @@
 import { useState, useCallback, useRef, useEffect, type ReactNode } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -1159,6 +1160,14 @@ export default function ExifViewerClient() {
             <a href="#tool">Jump back to the EXIF viewer above ↑</a>
           </p>
         </>
+      }
+      demoImage={
+        <ToolDemoImage
+          src="/images/image-tools/image-exif-viewer.webp"
+          alt="Free online EXIF viewer illustration showing a photo with a metadata information panel and magnifying glass"
+          ariaLabel="image-exif-viewer illustration"
+          eager={false}
+        />
       }
     />
   );

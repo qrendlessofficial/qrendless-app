@@ -684,7 +684,7 @@ export default function BarcodeLabelsClient() {
             <div className="max-w-4xl mx-auto">
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
-                  src="/images/barcode-tools/barcode-labels.png"
+                  src="/images/barcode-tools/barcode-labels.webp"
                   alt="Free barcode label generator for Avery 5160, 5163, 5164 templates — print barcode labels on A4 and Letter sheets"
                   width={1344}
                   height={768}

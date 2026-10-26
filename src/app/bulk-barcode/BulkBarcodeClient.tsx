@@ -658,7 +658,7 @@ export default function BulkBarcodeClient() {
             <div className="max-w-4xl mx-auto">
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
-                  src="/images/barcode-tools/bulk-barcode.png"
+                  src="/images/barcode-tools/bulk-barcode.webp"
                   alt="Free bulk barcode generator creating hundreds of barcodes at once from CSV data — batch EAN-13, UPC-A, Code 128 download as ZIP"
                   width={1344}
                   height={768}

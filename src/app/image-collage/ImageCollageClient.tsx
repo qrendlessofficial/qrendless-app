@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import {
@@ -1037,6 +1038,14 @@ export default function ImageCollageClient() {
             <a href="#tool">Jump back to the collage maker above ↑</a>
           </p>
         </>
+      }
+      demoImage={
+        <ToolDemoImage
+          src="/images/image-tools/image-collage.webp"
+          alt="Free online image collage maker illustration showing multiple photos arranged in a grid collage frame"
+          ariaLabel="image-collage illustration"
+          eager={false}
+        />
       }
     />
   );

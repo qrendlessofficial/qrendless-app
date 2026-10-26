@@ -320,7 +320,7 @@ export default function BmiCalculatorClient() {
           </div>
         </section>
 
-                <ToolDemoImage src="/images/calculator-tools/bmi-calculator.png" alt="Free online BMI calculator showing Body Mass Index from height and weight in metric or imperial units" ariaLabel="bmi calculator illustration" />
+                <ToolDemoImage src="/images/calculator-tools/bmi-calculator.webp" alt="Free online BMI calculator showing Body Mass Index from height and weight in metric or imperial units" ariaLabel="bmi calculator illustration" />
 
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">

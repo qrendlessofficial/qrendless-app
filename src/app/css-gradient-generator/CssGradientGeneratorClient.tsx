@@ -275,7 +275,7 @@ export default function CssGradientGeneratorClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/css-gradient-generator.png"
+          src="/images/generator-tools/css-gradient-generator.webp"
           alt="Free online CSS gradient generator creating linear and radial gradients with copyable CSS code"
         />
       }

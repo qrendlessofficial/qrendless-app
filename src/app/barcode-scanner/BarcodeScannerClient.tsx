@@ -1933,7 +1933,7 @@ export default function BarcodeScannerClient() {
             <div className="max-w-4xl mx-auto">
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
-                  src="/images/barcode-tools/barcode-scanner.png"
+                  src="/images/barcode-tools/barcode-scanner.webp"
                   alt="Free online barcode scanner using device camera or image upload — decode EAN-13, UPC-A, Code 128, QR Code, Data Matrix, PDF417 online"
                   width={1344}
                   height={768}

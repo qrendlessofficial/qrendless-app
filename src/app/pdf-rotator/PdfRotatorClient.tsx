@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
@@ -759,7 +760,15 @@ export default function PdfRotatorClient() {
           </div>
         </section>
 
+
         {!pdfFile && (<>
+          {/* Demo image — clean text-free illustration with SEO microdata */}
+          <ToolDemoImage
+          src="/images/pdf-tools/pdf-rotator.webp"
+          alt="Free online PDF rotator illustration showing document pages rotating with circular arrows"
+          ariaLabel="pdf-rotator illustration"
+          eager={false}
+          />
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}

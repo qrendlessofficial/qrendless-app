@@ -159,7 +159,7 @@ export default function SalaryCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/salary-calculator.png"
+          src="/images/calculator-tools/salary-calculator.webp"
           alt="Free online salary calculator converting annual salary to monthly, weekly, hourly, and daily pay"
         />
       }

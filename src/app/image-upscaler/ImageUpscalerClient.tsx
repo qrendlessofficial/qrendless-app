@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Download, Zap, Shield, Star, Maximize, Sparkles, Wand2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -728,6 +729,14 @@ export default function ImageUpscalerClient() {
           </p>
         </>
       )}
+      demoImage={
+        <ToolDemoImage
+          src="/images/image-tools/image-upscaler.webp"
+          alt="Free online image upscaler illustration showing a small pixelated photo magnified into a sharp larger version"
+          ariaLabel="image-upscaler illustration"
+          eager={false}
+        />
+      }
     />
   );
 }

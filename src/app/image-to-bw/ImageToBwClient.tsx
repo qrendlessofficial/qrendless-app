@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Download, Zap, Shield, Star, Contrast, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -496,6 +497,14 @@ export default function ImageToBwClient() {
           </p>
         </>
       )}
+      demoImage={
+        <ToolDemoImage
+          src="/images/image-tools/image-to-bw.webp"
+          alt="Free online black and white image converter illustration showing a photo split between full color and grayscale"
+          ariaLabel="image-to-bw illustration"
+          eager={false}
+        />
+      }
     />
   );
 }

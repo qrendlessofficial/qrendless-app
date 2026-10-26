@@ -266,7 +266,7 @@ export default function UuidGeneratorClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/uuid-generator.png"
+          src="/images/generator-tools/uuid-generator.webp"
           alt="Free online UUID generator creating random UUID v4 identifiers in bulk with copy and download"
         />
       }

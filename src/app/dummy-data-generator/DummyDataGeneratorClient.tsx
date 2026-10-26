@@ -464,7 +464,7 @@ export default function DummyDataGeneratorClient() {
     <GeneratorToolShell
       demoImage={
         <ToolDemoImage
-          src="/images/generator-tools/dummy-data-generator.png"
+          src="/images/generator-tools/dummy-data-generator.webp"
           alt="Free online dummy data generator creating fake names, emails, addresses, and JSON test data"
         />
       }

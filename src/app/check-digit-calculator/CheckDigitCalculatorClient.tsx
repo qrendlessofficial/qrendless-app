@@ -656,7 +656,7 @@ export default function CheckDigitCalculatorClient() {
             <div className="max-w-4xl mx-auto">
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
-                  src="/images/barcode-tools/check-digit-calculator.png"
+                  src="/images/barcode-tools/check-digit-calculator.webp"
                   alt="Free online barcode check digit calculator computing the mod-10 check digit of an EAN-13 barcode — supports GTIN, EAN, UPC, ISBN, ISSN, SSCC"
                   width={1344}
                   height={768}

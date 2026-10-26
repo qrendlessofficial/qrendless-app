@@ -349,7 +349,7 @@ export default function FuelCostCalculatorClient() {
           </div>
         </section>
 
-                <ToolDemoImage src="/images/calculator-tools/fuel-cost-calculator.png" alt="Free online fuel cost calculator estimating trip gas cost from distance, MPG, and fuel price" ariaLabel="fuel cost calculator illustration" />
+                <ToolDemoImage src="/images/calculator-tools/fuel-cost-calculator.webp" alt="Free online fuel cost calculator estimating trip gas cost from distance, MPG, and fuel price" ariaLabel="fuel cost calculator illustration" />
 
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">

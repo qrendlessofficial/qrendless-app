@@ -28,6 +28,9 @@ interface ToolDemoImageProps {
 }
 
 export function ToolDemoImage({ src, alt, ariaLabel, eager = true }: ToolDemoImageProps) {
+  // Derive the Schema.org encodingFormat from the file extension
+  // (.webp -> image/webp, anything else -> image/png).
+  const format = src.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/png';
   return (
     <section className="bg-background" aria-label={ariaLabel ?? alt}>
       <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
@@ -50,7 +53,7 @@ export function ToolDemoImage({ src, alt, ariaLabel, eager = true }: ToolDemoIma
             <meta itemProp="url" content={`https://qrendless.pro${src}`} />
             <meta itemProp="width" content="1344" />
             <meta itemProp="height" content="768" />
-            <meta itemProp="encodingFormat" content="image/png" />
+            <meta itemProp="encodingFormat" content={format} />
             <meta itemProp="representativeOfPage" content="true" />
           </figure>
         </div>

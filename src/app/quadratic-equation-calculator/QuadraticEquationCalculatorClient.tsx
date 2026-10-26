@@ -322,7 +322,7 @@ export default function QuadraticEquationCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/quadratic-equation-calculator.png"
+          src="/images/calculator-tools/quadratic-equation-calculator.webp"
           alt="Free online quadratic equation calculator solving ax squared plus bx plus c equals zero with real and complex roots, discriminant, and vertex form"
         />
       }

@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Download, Zap, Shield, Star, Aperture } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -657,6 +658,14 @@ export default function ImageToBlurClient() {
           </p>
         </>
       )}
+      demoImage={
+        <ToolDemoImage
+          src="/images/image-tools/image-to-blur.webp"
+          alt="Free online image blur tool illustration showing a photo half sharp and half softly blurred"
+          ariaLabel="image-to-blur illustration"
+          eager={false}
+        />
+      }
     />
   );
 }

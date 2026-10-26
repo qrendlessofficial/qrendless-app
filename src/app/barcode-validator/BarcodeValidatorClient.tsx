@@ -844,7 +844,7 @@ export default function BarcodeValidatorClient() {
             <div className="max-w-4xl mx-auto">
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
-                  src="/images/barcode-tools/barcode-validator.png"
+                  src="/images/barcode-tools/barcode-validator.webp"
                   alt="Free online barcode validator checking EAN-13 validity with green checkmark stamp — instant UPC-A, ISBN, GTIN, SSCC checksum checker"
                   width={1344}
                   height={768}

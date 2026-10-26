@@ -382,7 +382,7 @@ export default function BarcodeGeneratorClient({
               </div>
               <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
-                  src="/images/barcode-tools/barcode-generator.png"
+                  src="/images/barcode-tools/barcode-generator.webp"
                   alt="Free online barcode generator creating EAN-13, UPC-A, Code 128, QR Code — 100+ barcode types, instant PNG/SVG download, browser-based"
                   width={1344}
                   height={768}

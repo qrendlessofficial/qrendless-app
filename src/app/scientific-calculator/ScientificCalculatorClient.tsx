@@ -577,7 +577,7 @@ export default function ScientificCalculatorClient() {
     <GeneratorToolShell toolFirst={true}
       demoImage={
         <ToolDemoImage
-          src="/images/calculator-tools/scientific-calculator.png"
+          src="/images/calculator-tools/scientific-calculator.webp"
           alt="Free online scientific calculator with trigonometry, logarithms, exponents, roots, and memory functions"
         />
       }

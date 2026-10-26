@@ -385,7 +385,7 @@ export default function DateCalculatorClient() {
           </div>
         </section>
 
-                <ToolDemoImage src="/images/calculator-tools/date-calculator.png" alt="Free online date calculator adding or subtracting days, weeks, months from a date and counting days between two dates" ariaLabel="date calculator illustration" />
+                <ToolDemoImage src="/images/calculator-tools/date-calculator.webp" alt="Free online date calculator adding or subtracting days, weeks, months from a date and counting days between two dates" ariaLabel="date calculator illustration" />
 
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
