@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -184,7 +184,7 @@ export default function DiscountCalculatorClient() {
                   </label>
                   <div className="relative">
                     <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                    <Input
+                    <NumberInput
                       type="number" inputMode="decimal" step="0.01" min={0}
                       value={(mode === 'forward' ? originalPrice : finalPrice) || ''}
                       onChange={(e) => {

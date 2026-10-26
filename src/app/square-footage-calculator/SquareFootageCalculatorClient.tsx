@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -201,7 +202,7 @@ export default function SquareFootageCalculatorClient() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="relative">
                 <Ruler className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
+                <NumberInput
                   type="number" inputMode="decimal" step="0.01" min={0}
                   value={length || ''}
                   onChange={(e) => setLength(parseNum(e.target.value))}
@@ -212,7 +213,7 @@ export default function SquareFootageCalculatorClient() {
               </div>
               <div className="relative">
                 <Ruler className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
+                <NumberInput
                   type="number" inputMode="decimal" step="0.01" min={0}
                   value={width || ''}
                   onChange={(e) => setWidth(parseNum(e.target.value))}
@@ -259,7 +260,7 @@ export default function SquareFootageCalculatorClient() {
                         className="col-span-3 h-8 text-[11px]"
                         aria-label={`Room ${i + 1} label`}
                       />
-                      <Input
+                      <NumberInput
                         type="number" inputMode="decimal" step="0.01" min={0}
                         value={r.length || ''}
                         onChange={(e) => updateRoom(r.id, { length: parseNum(e.target.value) })}
@@ -267,7 +268,7 @@ export default function SquareFootageCalculatorClient() {
                         aria-label={`Room ${i + 1} length`}
                       />
                       <span className="col-span-1 text-center text-[11px] text-muted-foreground">×</span>
-                      <Input
+                      <NumberInput
                         type="number" inputMode="decimal" step="0.01" min={0}
                         value={r.width || ''}
                         onChange={(e) => updateRoom(r.id, { width: parseNum(e.target.value) })}
@@ -318,7 +319,7 @@ export default function SquareFootageCalculatorClient() {
                 <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Price per Sq Ft ($)</label>
                 <div className="relative">
                   <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                  <Input
+                  <NumberInput
                     type="number" inputMode="decimal" step="0.01" min={0}
                     value={pricePerSqFt || ''}
                     onChange={(e) => setPricePerSqFt(parseNum(e.target.value))}

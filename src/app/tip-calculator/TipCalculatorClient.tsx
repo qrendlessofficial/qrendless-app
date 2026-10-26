@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import {
@@ -123,7 +123,7 @@ export default function TipCalculatorClient() {
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Bill Amount ($)</label>
             <div className="relative">
               <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-              <Input
+              <NumberInput
                 type="number" inputMode="decimal" step="0.01" min={0}
                 value={bill || ''}
                 onChange={(e) => setBill(parseNum(e.target.value))}
@@ -163,7 +163,7 @@ export default function TipCalculatorClient() {
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Number of People</label>
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" size="sm" className="h-9 w-9 p-0 text-lg" onClick={() => setPeople(Math.max(1, (people || 1) - 1))} aria-label="Fewer people">−</Button>
-              <Input
+              <NumberInput
                 type="number" inputMode="numeric" min={1}
                 value={people || ''}
                 onChange={(e) => setPeople(Math.max(1, Math.floor(parseNum(e.target.value))))}

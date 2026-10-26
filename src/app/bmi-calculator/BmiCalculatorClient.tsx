@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Button } from '@/components/ui/button';
 import {
   Scale,
@@ -228,14 +228,14 @@ export default function BmiCalculatorClient() {
                     <div>
                       <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Height</label>
                       <div className="relative">
-                        <Input type="number" inputMode="decimal" placeholder="170" value={heightCm} onChange={e => setHeightCm(e.target.value)} className={`${inputCls} pr-10`} />
+                        <NumberInput type="number" inputMode="decimal" placeholder="170" value={heightCm} onChange={e => setHeightCm(e.target.value)} className={`${inputCls} pr-10`} />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-semibold pointer-events-none">cm</span>
                       </div>
                     </div>
                     <div>
                       <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Weight</label>
                       <div className="relative">
-                        <Input type="number" inputMode="decimal" placeholder="65" value={weightKg} onChange={e => setWeightKg(e.target.value)} className={`${inputCls} pr-10`} />
+                        <NumberInput type="number" inputMode="decimal" placeholder="65" value={weightKg} onChange={e => setWeightKg(e.target.value)} className={`${inputCls} pr-10`} />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-semibold pointer-events-none">kg</span>
                       </div>
                     </div>
@@ -245,21 +245,21 @@ export default function BmiCalculatorClient() {
                     <div>
                       <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Height (ft)</label>
                       <div className="relative">
-                        <Input type="number" inputMode="decimal" placeholder="5" value={heightFt} onChange={e => setHeightFt(e.target.value)} className={`${inputCls} pr-10`} />
+                        <NumberInput type="number" inputMode="decimal" placeholder="5" value={heightFt} onChange={e => setHeightFt(e.target.value)} className={`${inputCls} pr-10`} />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-semibold pointer-events-none">ft</span>
                       </div>
                     </div>
                     <div>
                       <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Height (in)</label>
                       <div className="relative">
-                        <Input type="number" inputMode="decimal" placeholder="7" value={heightIn} onChange={e => setHeightIn(e.target.value)} className={`${inputCls} pr-10`} />
+                        <NumberInput type="number" inputMode="decimal" placeholder="7" value={heightIn} onChange={e => setHeightIn(e.target.value)} className={`${inputCls} pr-10`} />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-semibold pointer-events-none">in</span>
                       </div>
                     </div>
                     <div>
                       <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Weight</label>
                       <div className="relative">
-                        <Input type="number" inputMode="decimal" placeholder="150" value={weightLb} onChange={e => setWeightLb(e.target.value)} className={`${inputCls} pr-10`} />
+                        <NumberInput type="number" inputMode="decimal" placeholder="150" value={weightLb} onChange={e => setWeightLb(e.target.value)} className={`${inputCls} pr-10`} />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-semibold pointer-events-none">lb</span>
                       </div>
                     </div>

@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Percent, Shield, Zap, TrendingUp, ShoppingCart, GraduationCap, Briefcase, Tag, Calculator, BarChart3, TrendingDown } from 'lucide-react';
 
@@ -221,7 +221,7 @@ export default function PercentageCalculatorClient() {
               <div>
                 <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Percentage (X)</label>
                 <div className="relative">
-                  <Input
+                  <NumberInput
                     type="number"
                     inputMode="decimal"
                     placeholder="15"
@@ -234,7 +234,7 @@ export default function PercentageCalculatorClient() {
               </div>
               <div>
                 <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Of Number (Y)</label>
-                <Input
+                <NumberInput
                   type="number"
                   inputMode="decimal"
                   placeholder="200"
@@ -262,7 +262,7 @@ export default function PercentageCalculatorClient() {
             <div className="space-y-4">
               <div>
                 <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Part (X)</label>
-                <Input
+                <NumberInput
                   type="number"
                   inputMode="decimal"
                   placeholder="30"
@@ -273,7 +273,7 @@ export default function PercentageCalculatorClient() {
               </div>
               <div>
                 <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Whole (Y)</label>
-                <Input
+                <NumberInput
                   type="number"
                   inputMode="decimal"
                   placeholder="200"
@@ -301,7 +301,7 @@ export default function PercentageCalculatorClient() {
             <div className="space-y-4">
               <div>
                 <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">From (original)</label>
-                <Input
+                <NumberInput
                   type="number"
                   inputMode="decimal"
                   placeholder="100"
@@ -312,7 +312,7 @@ export default function PercentageCalculatorClient() {
               </div>
               <div>
                 <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">To (new)</label>
-                <Input
+                <NumberInput
                   type="number"
                   inputMode="decimal"
                   placeholder="125"

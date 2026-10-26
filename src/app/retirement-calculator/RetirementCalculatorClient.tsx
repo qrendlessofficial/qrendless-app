@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import {
   PiggyBank, TrendingUp, Calendar, Wallet,
   GraduationCap, Briefcase, Landmark, Banknote, Users, Calculator, Rocket,
@@ -205,7 +205,10 @@ export default function RetirementCalculatorClient() {
   const [inflationRate, setInflationRate] = useState<number>(3);
 
   const calc = useMemo(() => {
-    const t = Math.max(0, retirementAge - currentAge);
+    // Ages are clamped at the input (current 10–100, retirement 40–100);
+    // these bounds are re-applied here defensively so t can never blow up
+    // the year-by-year loop (RangeError on absurd ages).
+    const t = Math.max(0, Math.min(100, retirementAge) - Math.max(10, currentAge));
     const r = Math.max(0, annualReturn) / 100;
     const infl = Math.max(0, inflationRate) / 100;
     const PV = Math.max(0, currentSavings);
@@ -255,9 +258,10 @@ export default function RetirementCalculatorClient() {
   }, [currentAge, retirementAge, currentSavings, annualContribution,
       annualReturn, retirementYears, inflationRate]);
 
-  // Max bar value for chart scaling
+  // Max bar value for chart scaling — reduce-based max: Math.max(...spread)
+  // on a large rows array throws RangeError and crashes the render.
   const maxBalance = calc.rows.length > 0
-    ? Math.max(...calc.rows.map(r => r.endBalance), 1)
+    ? calc.rows.reduce((m, r) => (r.endBalance > m ? r.endBalance : m), 1)
     : 1;
 
   return (
@@ -284,19 +288,21 @@ export default function RetirementCalculatorClient() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Current Age</label>
-              <Input
-                type="number" inputMode="numeric" min={0} max={100}
+              <NumberInput
+                type="number" inputMode="numeric" min={10} max={100}
                 value={currentAge || ''}
-                onChange={(e) => setCurrentAge(parseNum(e.target.value))}
+                onChange={(e) => setCurrentAge(Math.min(100, parseNum(e.target.value)))}
+                onBlur={() => setCurrentAge((v) => Math.max(10, v))}
                 placeholder="35"
               />
             </div>
             <div>
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Retirement Age</label>
-              <Input
-                type="number" inputMode="numeric" min={0} max={100}
+              <NumberInput
+                type="number" inputMode="numeric" min={40} max={100}
                 value={retirementAge || ''}
-                onChange={(e) => setRetirementAge(parseNum(e.target.value))}
+                onChange={(e) => setRetirementAge(Math.min(100, parseNum(e.target.value)))}
+                onBlur={() => setRetirementAge((v) => Math.max(40, v))}
                 placeholder="65"
               />
             </div>
@@ -308,7 +314,7 @@ export default function RetirementCalculatorClient() {
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Current Savings ($)</label>
               <div className="relative">
                 <PiggyBank className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
+                <NumberInput
                   type="number" inputMode="decimal" min={0}
                   value={currentSavings || ''}
                   onChange={(e) => setCurrentSavings(parseNum(e.target.value))}
@@ -321,7 +327,7 @@ export default function RetirementCalculatorClient() {
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Annual Contribution ($)</label>
               <div className="relative">
                 <Wallet className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
+                <NumberInput
                   type="number" inputMode="decimal" min={0}
                   value={annualContribution || ''}
                   onChange={(e) => setAnnualContribution(parseNum(e.target.value))}
@@ -336,7 +342,7 @@ export default function RetirementCalculatorClient() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Expected Annual Return (%)</label>
-              <Input
+              <NumberInput
                 type="number" inputMode="decimal" step="0.1" min={0}
                 value={annualReturn || ''}
                 onChange={(e) => setAnnualReturn(parseNum(e.target.value))}
@@ -345,7 +351,7 @@ export default function RetirementCalculatorClient() {
             </div>
             <div>
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Years in Retirement</label>
-              <Input
+              <NumberInput
                 type="number" inputMode="numeric" min={1}
                 value={retirementYears || ''}
                 onChange={(e) => setRetirementYears(Math.max(1, parseNum(e.target.value)))}
@@ -357,7 +363,7 @@ export default function RetirementCalculatorClient() {
           {/* Inflation */}
           <div>
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Inflation Rate (%) — used to compute today&apos;s-dollars income</label>
-            <Input
+            <NumberInput
               type="number" inputMode="decimal" step="0.1" min={0}
               value={inflationRate || ''}
               onChange={(e) => setInflationRate(parseNum(e.target.value))}

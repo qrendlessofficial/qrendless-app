@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Wallet, Clock, Calendar, Percent,
@@ -179,7 +179,7 @@ export default function SalaryCalculatorClient() {
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Amount</label>
             <div className="relative">
               <Wallet className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-              <Input
+              <NumberInput
                 type="number" inputMode="decimal" step="0.01" min={0}
                 value={amount || ''}
                 onChange={(e) => setAmount(parseNum(e.target.value))}
@@ -210,7 +210,7 @@ export default function SalaryCalculatorClient() {
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Hours per Week</label>
               <div className="relative">
                 <Clock className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
+                <NumberInput
                   type="number" inputMode="numeric" min={1} max={168}
                   value={hoursPerWeek || ''}
                   onChange={(e) => setHoursPerWeek(parseNum(e.target.value))}
@@ -223,7 +223,7 @@ export default function SalaryCalculatorClient() {
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Tax Rate (%)</label>
               <div className="relative">
                 <Percent className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
+                <NumberInput
                   type="number" inputMode="decimal" step="0.1" min={0} max={100}
                   value={taxRate || ''}
                   onChange={(e) => setTaxRate(parseNum(e.target.value))}

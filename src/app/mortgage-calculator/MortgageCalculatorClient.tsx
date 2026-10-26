@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Landmark, DollarSign, Home, TrendingUp, Percent,
@@ -241,7 +241,7 @@ export default function MortgageCalculatorClient() {
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Home Price ($)</label>
             <div className="relative">
               <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-              <Input
+              <NumberInput
                 type="number" inputMode="decimal" min={0}
                 value={homePrice || ''}
                 onChange={(e) => setHomePrice(parseNum(e.target.value))}
@@ -258,7 +258,7 @@ export default function MortgageCalculatorClient() {
               <div className="relative flex-1">
                 {dpMode === 'dollars' && <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />}
                 {dpMode === 'percent' && <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>}
-                <Input
+                <NumberInput
                   type="number" inputMode="decimal" min={0}
                   value={dpValue || ''}
                   onChange={(e) => setDpValue(parseNum(e.target.value))}
@@ -280,7 +280,7 @@ export default function MortgageCalculatorClient() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Loan Term (years)</label>
-              <Input
+              <NumberInput
                 type="number" inputMode="numeric" min={1}
                 value={loanTerm || ''}
                 onChange={(e) => setLoanTerm(Math.max(1, parseNum(e.target.value)))}
@@ -289,7 +289,7 @@ export default function MortgageCalculatorClient() {
             </div>
             <div>
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Interest Rate (%)</label>
-              <Input
+              <NumberInput
                 type="number" inputMode="decimal" step="0.01" min={0}
                 value={interestRate || ''}
                 onChange={(e) => setInterestRate(parseNum(e.target.value))}
@@ -302,7 +302,7 @@ export default function MortgageCalculatorClient() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Property Tax / yr ($)</label>
-              <Input
+              <NumberInput
                 type="number" inputMode="decimal" min={0}
                 value={propertyTax || ''}
                 onChange={(e) => setPropertyTax(parseNum(e.target.value))}
@@ -311,7 +311,7 @@ export default function MortgageCalculatorClient() {
             </div>
             <div>
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Home Insurance / yr ($)</label>
-              <Input
+              <NumberInput
                 type="number" inputMode="decimal" min={0}
                 value={homeInsurance || ''}
                 onChange={(e) => setHomeInsurance(parseNum(e.target.value))}
@@ -320,7 +320,7 @@ export default function MortgageCalculatorClient() {
             </div>
             <div>
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">HOA / month ($)</label>
-              <Input
+              <NumberInput
                 type="number" inputMode="decimal" min={0}
                 value={hoa || ''}
                 onChange={(e) => setHoa(parseNum(e.target.value))}

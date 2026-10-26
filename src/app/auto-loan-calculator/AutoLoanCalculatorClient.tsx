@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import {
   Car,
   DollarSign,
@@ -220,7 +220,7 @@ export default function AutoLoanCalculatorClient() {
                   <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Vehicle Price ($)</label>
                   <div className="relative">
                     <Car className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                    <Input
+                    <NumberInput
                       type="number" inputMode="decimal" min={0}
                       value={vehiclePrice || ''}
                       onChange={(e) => setVehiclePrice(parseNum(e.target.value))}
@@ -236,7 +236,7 @@ export default function AutoLoanCalculatorClient() {
                     <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Down Payment ($)</label>
                     <div className="relative">
                       <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                      <Input
+                      <NumberInput
                         type="number" inputMode="decimal" min={0}
                         value={downPayment || ''}
                         onChange={(e) => setDownPayment(parseNum(e.target.value))}
@@ -247,7 +247,7 @@ export default function AutoLoanCalculatorClient() {
                   </div>
                   <div>
                     <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Trade-In Value ($)</label>
-                    <Input
+                    <NumberInput
                       type="number" inputMode="decimal" min={0}
                       value={tradeIn || ''}
                       onChange={(e) => setTradeIn(parseNum(e.target.value))}
@@ -260,7 +260,7 @@ export default function AutoLoanCalculatorClient() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Interest Rate (%)</label>
-                    <Input
+                    <NumberInput
                       type="number" inputMode="decimal" step="0.01" min={0}
                       value={annualRate || ''}
                       onChange={(e) => setAnnualRate(parseNum(e.target.value))}
@@ -269,7 +269,7 @@ export default function AutoLoanCalculatorClient() {
                   </div>
                   <div>
                     <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Sales Tax (%)</label>
-                    <Input
+                    <NumberInput
                       type="number" inputMode="decimal" step="0.01" min={0}
                       value={salesTaxRate || ''}
                       onChange={(e) => setSalesTaxRate(parseNum(e.target.value))}

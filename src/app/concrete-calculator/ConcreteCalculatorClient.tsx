@@ -8,7 +8,7 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Hammer,
@@ -212,16 +212,16 @@ export default function ConcreteCalculatorClient() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Length (ft)</label>
-                    <Input type="number" inputMode="decimal" step="any" min="0" value={length} onChange={(e) => setLength(e.target.value)} aria-label="Length in feet" />
+                    <NumberInput type="number" inputMode="decimal" step="any" min="0" value={length} onChange={(e) => setLength(e.target.value)} aria-label="Length in feet" />
                   </div>
                   <div>
                     <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Width (ft)</label>
-                    <Input type="number" inputMode="decimal" step="any" min="0" value={width} onChange={(e) => setWidth(e.target.value)} aria-label="Width in feet" />
+                    <NumberInput type="number" inputMode="decimal" step="any" min="0" value={width} onChange={(e) => setWidth(e.target.value)} aria-label="Width in feet" />
                   </div>
                   <div>
                     <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Thickness</label>
                     <div className="flex gap-2">
-                      <Input type="number" inputMode="decimal" step="any" min="0" value={thickness} onChange={(e) => setThickness(e.target.value)} aria-label="Thickness" className="flex-1" />
+                      <NumberInput type="number" inputMode="decimal" step="any" min="0" value={thickness} onChange={(e) => setThickness(e.target.value)} aria-label="Thickness" className="flex-1" />
                       <Tabs value={thicknessUnit} onValueChange={(v) => setThicknessUnit(v as 'in' | 'ft')}>
                         <TabsList className="h-9">
                           <TabsTrigger value="in" className="px-3 text-xs">in</TabsTrigger>
@@ -234,7 +234,7 @@ export default function ConcreteCalculatorClient() {
 
                 <div>
                   <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Price per cubic yard ($)</label>
-                  <Input type="number" inputMode="decimal" step="any" min="0" value={pricePerYard} onChange={(e) => setPricePerYard(e.target.value)} aria-label="Price per cubic yard" className="max-w-[200px]" />
+                  <NumberInput type="number" inputMode="decimal" step="any" min="0" value={pricePerYard} onChange={(e) => setPricePerYard(e.target.value)} aria-label="Price per cubic yard" className="max-w-[200px]" />
                 </div>
 
                 {/* Results */}

@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -429,7 +430,7 @@ export default function RobotsTxtGeneratorClient() {
                     <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider shrink-0">
                       Crawl-delay
                     </label>
-                    <Input
+                    <NumberInput
                       type="number"
                       min="0"
                       value={g.crawlDelay}

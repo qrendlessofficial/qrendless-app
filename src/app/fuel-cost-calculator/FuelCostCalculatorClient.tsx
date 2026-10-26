@@ -8,7 +8,7 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Fuel,
@@ -246,15 +246,15 @@ export default function FuelCostCalculatorClient() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Distance (mi)</label>
-                      <Input type="number" inputMode="decimal" step="any" min="0" value={usDist} onChange={(e) => setUsDist(e.target.value)} aria-label="Distance in miles" />
+                      <NumberInput type="number" inputMode="decimal" step="any" min="0" value={usDist} onChange={(e) => setUsDist(e.target.value)} aria-label="Distance in miles" />
                     </div>
                     <div>
                       <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Efficiency (MPG)</label>
-                      <Input type="number" inputMode="decimal" step="any" min="0" value={usMpg} onChange={(e) => setUsMpg(e.target.value)} aria-label="Fuel efficiency in MPG" />
+                      <NumberInput type="number" inputMode="decimal" step="any" min="0" value={usMpg} onChange={(e) => setUsMpg(e.target.value)} aria-label="Fuel efficiency in MPG" />
                     </div>
                     <div>
                       <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Price ($/gal)</label>
-                      <Input type="number" inputMode="decimal" step="any" min="0" value={usPrice} onChange={(e) => setUsPrice(e.target.value)} aria-label="Fuel price per gallon" />
+                      <NumberInput type="number" inputMode="decimal" step="any" min="0" value={usPrice} onChange={(e) => setUsPrice(e.target.value)} aria-label="Fuel price per gallon" />
                     </div>
                   </div>
                 ) : (
@@ -262,15 +262,15 @@ export default function FuelCostCalculatorClient() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Distance (km)</label>
-                      <Input type="number" inputMode="decimal" step="any" min="0" value={metricDist} onChange={(e) => setMetricDist(e.target.value)} aria-label="Distance in km" />
+                      <NumberInput type="number" inputMode="decimal" step="any" min="0" value={metricDist} onChange={(e) => setMetricDist(e.target.value)} aria-label="Distance in km" />
                     </div>
                     <div>
                       <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Efficiency (L/100km)</label>
-                      <Input type="number" inputMode="decimal" step="any" min="0" value={metricL100} onChange={(e) => setMetricL100(e.target.value)} aria-label="Fuel efficiency in L/100km" />
+                      <NumberInput type="number" inputMode="decimal" step="any" min="0" value={metricL100} onChange={(e) => setMetricL100(e.target.value)} aria-label="Fuel efficiency in L/100km" />
                     </div>
                     <div>
                       <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Price ($/L)</label>
-                      <Input type="number" inputMode="decimal" step="any" min="0" value={metricPrice} onChange={(e) => setMetricPrice(e.target.value)} aria-label="Fuel price per liter" />
+                      <NumberInput type="number" inputMode="decimal" step="any" min="0" value={metricPrice} onChange={(e) => setMetricPrice(e.target.value)} aria-label="Fuel price per liter" />
                     </div>
                   </div>
                 )}

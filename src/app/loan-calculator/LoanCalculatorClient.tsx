@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   DollarSign, TrendingUp, Table as TableIcon, Calendar,
@@ -231,7 +231,7 @@ export default function LoanCalculatorClient() {
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Loan Amount ($)</label>
               <div className="relative">
                 <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
+                <NumberInput
                   type="number" inputMode="decimal" min={0}
                   value={loanAmount || ''}
                   onChange={(e) => setLoanAmount(parseNum(e.target.value))}
@@ -242,7 +242,7 @@ export default function LoanCalculatorClient() {
             </div>
             <div>
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Annual Interest Rate (%)</label>
-              <Input
+              <NumberInput
                 type="number" inputMode="decimal" step="0.01" min={0}
                 value={annualRate || ''}
                 onChange={(e) => setAnnualRate(parseNum(e.target.value))}
@@ -255,7 +255,7 @@ export default function LoanCalculatorClient() {
           <div>
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Loan Term</label>
             <div className="flex gap-2">
-              <Input
+              <NumberInput
                 type="number" inputMode="numeric" min={1}
                 value={termValue || ''}
                 onChange={(e) => setTermValue(Math.max(1, parseNum(e.target.value)))}

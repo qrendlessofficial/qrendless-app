@@ -9,6 +9,7 @@ import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
@@ -291,7 +292,7 @@ export default function GpaCalculatorClient() {
                             ))}
                           </SelectContent>
                         </Select>
-                        <Input
+                        <NumberInput
                           type="number" inputMode="numeric" min="0" step="0.5"
                           value={c.credits}
                           onChange={(e) => updateCourse(c.id, { credits: e.target.value })}

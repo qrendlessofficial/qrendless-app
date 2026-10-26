@@ -8,7 +8,7 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
 } from '@/components/ui/select';
@@ -239,12 +239,12 @@ export default function FractionCalculatorClient() {
                   <div className="flex flex-wrap items-end gap-2 sm:gap-3">
                     {/* Fraction 1 */}
                     <div className="flex flex-col items-center">
-                      <Input
+                      <NumberInput
                         type="number" inputMode="numeric" value={n1} onChange={(e) => setN1(e.target.value)}
                         className="w-20 sm:w-24 text-center" aria-label="First numerator"
                       />
                       <div className="h-px w-20 sm:w-24 bg-border my-1" />
-                      <Input
+                      <NumberInput
                         type="number" inputMode="numeric" value={d1} onChange={(e) => setD1(e.target.value)}
                         className="w-20 sm:w-24 text-center" aria-label="First denominator"
                       />
@@ -267,12 +267,12 @@ export default function FractionCalculatorClient() {
 
                     {/* Fraction 2 */}
                     <div className="flex flex-col items-center">
-                      <Input
+                      <NumberInput
                         type="number" inputMode="numeric" value={n2} onChange={(e) => setN2(e.target.value)}
                         className="w-20 sm:w-24 text-center" aria-label="Second numerator"
                       />
                       <div className="h-px w-20 sm:w-24 bg-border my-1" />
-                      <Input
+                      <NumberInput
                         type="number" inputMode="numeric" value={d2} onChange={(e) => setD2(e.target.value)}
                         className="w-20 sm:w-24 text-center" aria-label="Second denominator"
                       />

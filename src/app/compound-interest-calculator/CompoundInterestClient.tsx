@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   TrendingUp,
@@ -139,11 +139,17 @@ function futureValue(P: number, annualRatePct: number, freq: Freq, years: number
 
 type GrowthRow = { year: number; balance: number; interest: number };
 
+// Sanity cap: the year-by-year table renders one row per year, so uncapped
+// input (e.g. 1e9 years) would freeze the tab. 1–100 years is the standard
+// schedule range; larger entries are clamped at the input and defensively here.
+const MAX_YEARS = 100;
+
 export default function CompoundInterestClient() {
   const [principal, setPrincipal] = useState<number>(10000);
   const [annualRate, setAnnualRate] = useState<number>(7);
   const [freq, setFreq] = useState<Freq>('monthly');
   const [years, setYears] = useState<number>(20);
+  const [yearsClamped, setYearsClamped] = useState(false);
   const [monthlyContribution, setMonthlyContribution] = useState<number>(250);
 
   const parseNum = (s: string): number => {
@@ -155,7 +161,7 @@ export default function CompoundInterestClient() {
   const result = useMemo(() => {
     const P = Math.max(0, principal);
     const rate = Math.max(0, annualRate);
-    const t = Math.max(0, years);
+    const t = Math.min(MAX_YEARS, Math.max(0, years));
     const mc = Math.max(0, monthlyContribution);
 
     const finalAmount = futureValue(P, rate, freq, t, mc);
@@ -202,7 +208,7 @@ export default function CompoundInterestClient() {
                     <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Principal ($)</label>
                     <div className="relative">
                       <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                      <Input
+                      <NumberInput
                         type="number" inputMode="decimal" min={0}
                         value={principal || ''}
                         onChange={(e) => setPrincipal(parseNum(e.target.value))}
@@ -213,7 +219,7 @@ export default function CompoundInterestClient() {
                   </div>
                   <div>
                     <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Annual Rate (%)</label>
-                    <Input
+                    <NumberInput
                       type="number" inputMode="decimal" step="0.01" min={0}
                       value={annualRate || ''}
                       onChange={(e) => setAnnualRate(parseNum(e.target.value))}
@@ -238,12 +244,19 @@ export default function CompoundInterestClient() {
                   </div>
                   <div>
                     <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Years</label>
-                    <Input
-                      type="number" inputMode="numeric" min={1}
+                    <NumberInput
+                      type="number" inputMode="numeric" min={1} max={MAX_YEARS}
                       value={years || ''}
-                      onChange={(e) => setYears(Math.max(1, parseNum(e.target.value)))}
+                      onChange={(e) => {
+                        const raw = parseNum(e.target.value);
+                        setYears(Math.min(MAX_YEARS, Math.max(1, raw)));
+                        setYearsClamped(raw > MAX_YEARS);
+                      }}
                       placeholder="20"
                     />
+                    {yearsClamped && (
+                      <p className="mt-1 text-[10px] text-amber-600 dark:text-amber-400">Showing first {MAX_YEARS} years</p>
+                    )}
                   </div>
                 </div>
 
@@ -252,7 +265,7 @@ export default function CompoundInterestClient() {
                   <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Monthly Contribution ($, optional)</label>
                   <div className="relative">
                     <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                    <Input
+                    <NumberInput
                       type="number" inputMode="decimal" min={0}
                       value={monthlyContribution || ''}
                       onChange={(e) => setMonthlyContribution(parseNum(e.target.value))}

@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/number-input';
 import { FunctionSquare, Shield, Sigma, Copy, Check, Equal, Divide, GraduationCap, BookOpen, Atom, FlaskConical, LineChart, Calculator } from 'lucide-react';
 
 /**
@@ -349,16 +349,16 @@ export default function QuadraticEquationCalculatorClient() {
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Coefficient a</label>
-              <Input type="number" inputMode="decimal" step="any" value={a} onChange={(e) => setA(e.target.value)} aria-label="Coefficient a" />
+              <NumberInput type="number" inputMode="decimal" step="any" value={a} onChange={(e) => setA(e.target.value)} aria-label="Coefficient a" />
               <p className="text-[9px] text-muted-foreground/70 mt-1">must be ≠ 0</p>
             </div>
             <div>
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Coefficient b</label>
-              <Input type="number" inputMode="decimal" step="any" value={b} onChange={(e) => setB(e.target.value)} aria-label="Coefficient b" />
+              <NumberInput type="number" inputMode="decimal" step="any" value={b} onChange={(e) => setB(e.target.value)} aria-label="Coefficient b" />
             </div>
             <div>
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Constant c</label>
-              <Input type="number" inputMode="decimal" step="any" value={c} onChange={(e) => setC(e.target.value)} aria-label="Constant c" />
+              <NumberInput type="number" inputMode="decimal" step="any" value={c} onChange={(e) => setC(e.target.value)} aria-label="Constant c" />
             </div>
           </div>
 
