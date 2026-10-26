@@ -17,9 +17,6 @@
  * - Responsive design
  */
 
-import { useCallback } from 'react';
-import { useModeStore, type AppMode } from '@/lib/mode-store';
-import { useQRStore } from '@/lib/qr-store';
 import { CATEGORIES } from '@/lib/qr-categories';
 import {
   QrCode,
@@ -173,28 +170,13 @@ const BLOG_POSTS = [
 
 export default function PremiumFooter() {
   const { page: legalPage, open: legalOpen, openPage: openLegalPage, close: closeLegalPage } = useLegalDialog();
-  const setMode = useModeStore((s) => s.setMode);
   const { resetConsent, isEU } = useCookieConsent();
 
-  const handleCategoryClick = useCallback((categoryId: number) => {
-    setMode('single');
-    const qrState = useQRStore.getState();
-    if (qrState.step !== 'choose-type' || qrState.selectedCategoryId !== null) {
-      useQRStore.getState().setSelectedCategory(null);
-      useQRStore.getState().setStep('choose-type');
-    }
-    if (!qrState.showCategoryGrid) {
-      useQRStore.getState().setShowCategoryGrid(true);
-    }
-    // After a tick, select the category so the user lands on its types
-    requestAnimationFrame(() => {
-      useQRStore.getState().setSelectedCategory(categoryId);
-    });
-    requestAnimationFrame(() => {
-      const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
-      if (scrollable) scrollable.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    });
-  }, [setMode]);
+  // PERF (audit H-1): the old handleCategoryClick (dead code — footer category
+  // links are plain <a href> tags) was the ONLY reason this file imported
+  // qr-store, which transitively pulled qr-types.ts (~129 KB gz) into the
+  // footer chunk on 65+ pages (every calculator, legal page, etc.). Removing
+  // the dead handler + import drops that weight from all those routes.
 
 
 
