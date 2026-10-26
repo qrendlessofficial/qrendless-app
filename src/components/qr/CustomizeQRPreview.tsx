@@ -435,6 +435,16 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
     lastPercent: number;
   }>({ active: false, handle: 'br', startX: 0, startY: 0, startPercent: 0, lastPercent: 0 });
 
+  // PERF (audit H-5): removeDragListenersRef holds the function that detaches
+  // an active drag's window listeners (used by the unmount cleanup below);
+  // the listeners themselves are attached inside handleDragStart.
+  const removeDragListenersRef = useRef<(() => void) | null>(null);
+
+  // Unmount mid-drag safety: detach any active drag listeners.
+  useEffect(() => {
+    return () => { removeDragListenersRef.current?.(); };
+  }, []);
+
   const handleDragStart = useCallback((e: React.MouseEvent | React.TouchEvent, handle: HandlePosition) => {
     e.preventDefault();
     e.stopPropagation();
@@ -457,137 +467,149 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
       handle === 'tl' || handle === 'br' ? 'nwse-resize' :
       handle === 'tr' || handle === 'bl' ? 'nesw-resize' :
       handle === 't' || handle === 'b' ? 'ns-resize' : 'ew-resize';
-  }, [effectiveBoxPercent]);
 
-  useEffect(() => {
-    const pMin = isMobile ? 25 : 10;
-    const pMax = isMobile ? 88 : 95;
-    // Convert box percent → download size (px) using the SAME piecewise-linear
-    // mapping as the QR Generator (inverse of downloadSizeToVisualFraction).
-    // This ensures drag-to-resize produces the correct downloadSize for any
-    // box position, matching the visual scale exactly.
-    const toDownloadSize = (percent: number) => {
-      if (isMobile) {
-        // Inverse of mobile mapping: percent → t → fraction → downloadSize
-        const mobileMin = 25;
-        const mobileMax = 88;
-        const t = (percent - mobileMin) / (mobileMax - mobileMin);
-        const fraction = 0.10 + t * (0.95 - 0.10);
-        return visualFractionToDownloadSize(fraction);
+  // ── Drag-scoped window listeners (audit H-5) ──
+  // The mousemove/mouseup/touchmove/touchend handlers used to live on
+  // window for the whole component lifetime with { passive:false } — every
+  // scroll gesture paid a main-thread round-trip even with no drag running.
+  // They are now created per drag and detached on drag end / unmount.
+  // Closures capture the values current at drag start.
+  const pMin = isMobile ? 25 : 10;
+  const pMax = isMobile ? 88 : 95;
+  // Convert box percent → download size (px) using the SAME piecewise-linear
+  // mapping as the QR Generator (inverse of downloadSizeToVisualFraction).
+  // This ensures drag-to-resize produces the correct downloadSize for any
+  // box position, matching the visual scale exactly.
+  const toDownloadSize = (percent: number) => {
+    if (isMobile) {
+      // Inverse of mobile mapping: percent → t → fraction → downloadSize
+      const mobileMin = 25;
+      const mobileMax = 88;
+      const t = (percent - mobileMin) / (mobileMax - mobileMin);
+      const fraction = 0.10 + t * (0.95 - 0.10);
+      return visualFractionToDownloadSize(fraction);
+    }
+    return visualFractionToDownloadSize(percent / 100);
+  };
+
+  function onMove(e: MouseEvent | TouchEvent) {
+    const ds = dragStateRef.current;
+    if (!ds.active) return;
+    e.preventDefault();
+
+    cancelAnimationFrame(rafRef.current);
+
+    rafRef.current = requestAnimationFrame(() => {
+      const container = containerRef.current;
+      const box = boxRef.current;
+      if (!container || !box) return;
+
+      const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+      const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
+      const rect = container.getBoundingClientRect();
+
+      const dx = clientX - ds.startX;
+      const dy = clientY - ds.startY;
+
+      const isCorner = CORNER_HANDLES.includes(ds.handle);
+      const isEdgeH = ds.handle === 'l' || ds.handle === 'r';
+      const isEdgeV = ds.handle === 't' || ds.handle === 'b';
+
+      let deltaPercent: number;
+
+      if (isCorner) {
+        const containerSize = Math.min(rect.width, rect.height);
+        deltaPercent = ((dx + dy) / 2 / containerSize) * 100;
+      } else if (isEdgeH) {
+        const dir = ds.handle === 'r' ? 1 : -1;
+        deltaPercent = dir * (dx / rect.width) * 100;
+      } else if (isEdgeV) {
+        const dir = ds.handle === 'b' ? 1 : -1;
+        deltaPercent = dir * (dy / rect.height) * 100;
+      } else {
+        deltaPercent = 0;
       }
-      return visualFractionToDownloadSize(percent / 100);
-    };
 
-    function onMove(e: MouseEvent | TouchEvent) {
-      const ds = dragStateRef.current;
-      if (!ds.active) return;
-      e.preventDefault();
+      // Read heightMaxPx from ref to constrain drag on mobile — prevents
+      // the box from being dragged taller than the available container height.
+      const hMaxPx = heightMaxPxRef.current;
+      const newPercent = Math.max(pMin, Math.min(pMax, ds.startPercent + deltaPercent));
+      ds.lastPercent = newPercent;
 
-      cancelAnimationFrame(rafRef.current);
+      // ── Direct DOM mutation — ZERO React re-render during drag ──
+      // Constrain width by both the percent-derived width AND the available
+      // height (since aspect-ratio: 1, width === height). This matches the
+      // QR Generator's drag handler exactly.
+      const newWidthPx = Math.min((newPercent / 100) * rect.width, hMaxPx);
+      box.style.width = `${newWidthPx}px`;
+      box.style.maxHeight = `${hMaxPx}px`;
+      box.style.transition = 'none';
 
-      rafRef.current = requestAnimationFrame(() => {
-        const container = containerRef.current;
-        const box = boxRef.current;
-        if (!container || !box) return;
+      const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(toDownloadSize(newPercent) / 8) * 8));
+      const newMm = pxToMm(newPx);
+      const newMmRounded = Math.round(newMm);
 
-        const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-        const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
-        const rect = container.getBoundingClientRect();
+      if (readoutRef.current) {
+        // XSS-safe: use DOM API instead of innerHTML (values are numeric but defense-in-depth)
+        const pxSpan = document.createElement('span');
+        pxSpan.className = 'text-[11px] font-bold text-white tabular-nums';
+        pxSpan.textContent = `${newPx}px`;
+        const mmSpan = document.createElement('span');
+        mmSpan.className = 'text-[9px] text-white/60 tabular-nums ml-1.5';
+        mmSpan.textContent = `${newMmRounded}mm`;
+        readoutRef.current.replaceChildren(pxSpan, mmSpan);
+      }
+      if (labelTopRef.current) {
+        labelTopRef.current.textContent = `${newMmRounded}mm`;
+      }
+      if (labelRightRef.current) {
+        labelRightRef.current.textContent = `${newMmRounded}mm`;
+      }
+    });
+  }
 
-        const dx = clientX - ds.startX;
-        const dy = clientY - ds.startY;
+  function onUp() {
+    const ds = dragStateRef.current;
+    if (!ds.active) return;
 
-        const isCorner = CORNER_HANDLES.includes(ds.handle);
-        const isEdgeH = ds.handle === 'l' || ds.handle === 'r';
-        const isEdgeV = ds.handle === 't' || ds.handle === 'b';
+    cancelAnimationFrame(rafRef.current);
 
-        let deltaPercent: number;
+    const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(toDownloadSize(ds.lastPercent) / 8) * 8));
 
-        if (isCorner) {
-          const containerSize = Math.min(rect.width, rect.height);
-          deltaPercent = ((dx + dy) / 2 / containerSize) * 100;
-        } else if (isEdgeH) {
-          const dir = ds.handle === 'r' ? 1 : -1;
-          deltaPercent = dir * (dx / rect.width) * 100;
-        } else if (isEdgeV) {
-          const dir = ds.handle === 'b' ? 1 : -1;
-          deltaPercent = dir * (dy / rect.height) * 100;
-        } else {
-          deltaPercent = 0;
-        }
+    startTransition(() => setDownloadSize(newPx));
 
-        // Read heightMaxPx from ref to constrain drag on mobile — prevents
-        // the box from being dragged taller than the available container height.
-        const hMaxPx = heightMaxPxRef.current;
-        const newPercent = Math.max(pMin, Math.min(pMax, ds.startPercent + deltaPercent));
-        ds.lastPercent = newPercent;
+    ds.active = false;
 
-        // ── Direct DOM mutation — ZERO React re-render during drag ──
-        // Constrain width by both the percent-derived width AND the available
-        // height (since aspect-ratio: 1, width === height). This matches the
-        // QR Generator's drag handler exactly.
-        const newWidthPx = Math.min((newPercent / 100) * rect.width, hMaxPx);
-        box.style.width = `${newWidthPx}px`;
-        box.style.maxHeight = `${hMaxPx}px`;
-        box.style.transition = 'none';
+    document.body.style.userSelect = '';
+    document.body.style.webkitUserSelect = '';
+    document.body.style.cursor = '';
 
-        const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(toDownloadSize(newPercent) / 8) * 8));
-        const newMm = pxToMm(newPx);
-        const newMmRounded = Math.round(newMm);
-
-        if (readoutRef.current) {
-          // XSS-safe: use DOM API instead of innerHTML (values are numeric but defense-in-depth)
-          const pxSpan = document.createElement('span');
-          pxSpan.className = 'text-[11px] font-bold text-white tabular-nums';
-          pxSpan.textContent = `${newPx}px`;
-          const mmSpan = document.createElement('span');
-          mmSpan.className = 'text-[9px] text-white/60 tabular-nums ml-1.5';
-          mmSpan.textContent = `${newMmRounded}mm`;
-          readoutRef.current.replaceChildren(pxSpan, mmSpan);
-        }
-        if (labelTopRef.current) {
-          labelTopRef.current.textContent = `${newMmRounded}mm`;
-        }
-        if (labelRightRef.current) {
-          labelRightRef.current.textContent = `${newMmRounded}mm`;
-        }
-      });
+    if (boxRef.current) {
+      boxRef.current.style.transition = '';
     }
 
-    function onUp() {
-      const ds = dragStateRef.current;
-      if (!ds.active) return;
+    // PERF (audit H-5): drag finished — remove the scoped listeners.
+    detach();
+  }
 
-      cancelAnimationFrame(rafRef.current);
-
-      const newPx = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(toDownloadSize(ds.lastPercent) / 8) * 8));
-
-      startTransition(() => setDownloadSize(newPx));
-
-      ds.active = false;
-
-      document.body.style.userSelect = '';
-      document.body.style.webkitUserSelect = '';
-      document.body.style.cursor = '';
-
-      if (boxRef.current) {
-        boxRef.current.style.transition = '';
-      }
-    }
-
+  const detach = () => {
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('mouseup', onUp);
+    window.removeEventListener('touchmove', onMove);
+    window.removeEventListener('touchend', onUp);
+    cancelAnimationFrame(rafRef.current);
+    removeDragListenersRef.current = null;
+  };
+  const attach = () => {
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
     window.addEventListener('touchmove', onMove, { passive: false });
     window.addEventListener('touchend', onUp);
+  };
+  removeDragListenersRef.current = detach;
+  attach();
+  }, [effectiveBoxPercent, isMobile, setDownloadSize]);
 
-    return () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-      window.removeEventListener('touchmove', onMove);
-      window.removeEventListener('touchend', onUp);
-      cancelAnimationFrame(rafRef.current);
-    };
-  }, [setDownloadSize, isMobile]);
 
   // ── Keyboard arrow support in edit mode ──
   useEffect(() => {

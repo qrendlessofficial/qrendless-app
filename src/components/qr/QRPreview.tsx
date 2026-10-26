@@ -345,9 +345,13 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
       handle === 'tl' || handle === 'br' ? 'nwse-resize' :
       handle === 'tr' || handle === 'bl' ? 'nesw-resize' :
       handle === 't' || handle === 'b' ? 'ns-resize' : 'ew-resize';
-  }, [effectiveBoxPercent]);
 
-  useEffect(() => {
+    // ── Drag-scoped window listeners (audit H-5) ──
+    // The mousemove/mouseup/touchmove/touchend handlers used to live on
+    // window for the whole component lifetime with { passive:false } — every
+    // scroll gesture paid a main-thread round-trip even with no drag running.
+    // They are now created per drag and detached on drag end / unmount.
+    // Closures capture the values current at drag start.
     const pMin = isMobile ? 25 : 10;
     const pMax = isMobile ? 88 : 95;
 
@@ -460,21 +464,40 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
       if (boxRef.current) {
         boxRef.current.style.transition = '';
       }
+
+      // PERF (audit H-5): drag finished — remove the scoped listeners.
+      detach();
     }
 
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-    window.addEventListener('touchmove', onMove, { passive: false });
-    window.addEventListener('touchend', onUp, { passive: false });
-
-    return () => {
+    const detach = () => {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
       window.removeEventListener('touchmove', onMove);
       window.removeEventListener('touchend', onUp);
       cancelAnimationFrame(rafRef.current);
+      removeDragListenersRef.current = null;
     };
-  }, [setDownloadSize, isMobile]);
+    const attach = () => {
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onUp, { passive: false });
+    };
+    removeDragListenersRef.current = detach;
+    attach();
+  }, [effectiveBoxPercent, isMobile, setDownloadSize]);
+
+  // PERF (audit H-5): removeDragListenersRef holds the function that detaches
+  // an active drag's window listeners (used by the unmount cleanup below);
+  // the listeners themselves are attached inside handleDragStart.
+  const removeDragListenersRef = useRef<(() => void) | null>(null);
+
+  // Unmount mid-drag safety: detach any active drag listeners.
+  useEffect(() => {
+    return () => { removeDragListenersRef.current?.(); };
+  }, []);
+
+
 
   // ── Keyboard arrow support in edit mode ──
   useEffect(() => {
