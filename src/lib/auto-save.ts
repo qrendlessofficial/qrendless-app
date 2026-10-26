@@ -70,6 +70,7 @@
  *   quota / full disk — the tool keeps working, it just won't persist.
  */
 
+import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
 import { getItemAsync, setItemAsync, removeItemAsync } from '@/lib/idb-storage';
 
@@ -327,6 +328,13 @@ export function createAutoSave<T>(
   const debounceMs = options?.debounceMs ?? 500;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
+  // One-shot user notifications (audit C-1): these failure paths used to be
+  // fully silent — the user closed the tab believing their work was saved.
+  // Notify ONCE per page load per failure class; never spam on the debounce.
+  let sizeNotified = false;
+  let writeNotified = false;
+  let serializeNotified = false;
+
   const save = () => {
     timer = null;
     const entry = registry.get(key);
@@ -350,17 +358,40 @@ export function createAutoSave<T>(
       // Wrap in metadata envelope — ts is used for "Draft from X ago" UI.
       const envelope: Envelope = { v: ENVELOPE_VERSION, ts: Date.now(), state: redacted };
       const json = JSON.stringify(envelope);
-      if (json.length > maxBytes) return; // silent skip if too big
+      if (json.length > maxBytes) {
+        if (!sizeNotified) {
+          sizeNotified = true;
+          toast.warning('Draft too large to auto-save', {
+            id: `autosave-size-${key}`,
+            description: `Your work exceeds the ${Math.round(maxBytes / (1024 * 1024))} MB auto-save limit, so it will not be restored on reload. Use Download / Export to keep a copy.`,
+          });
+        }
+        return;
+      }
 
       // Dual-write: IndexedDB (primary) + localStorage (fallback).
       // Fire-and-forget — the save is best-effort and we don't want to
       // block the debounced timer callback with awaits.
       dualWrite(key, json).catch((err) => {
         logger.warn(LOG_CTX, 'Dual-write save failed', err);
+        if (!writeNotified) {
+          writeNotified = true;
+          toast.error('Auto-save failed', {
+            id: `autosave-write-${key}`,
+            description: 'Your draft could not be saved (storage unavailable or full). Download your work to avoid losing it.',
+          });
+        }
       });
     } catch (err) {
-      // Stringify failure, circular ref — swallowed silently.
+      // Stringify failure, circular ref — surfaced to the user once.
       logger.warn(LOG_CTX, 'Failed to serialize draft for save', err);
+      if (!serializeNotified) {
+        serializeNotified = true;
+        toast.error('Auto-save failed', {
+          id: `autosave-serialize-${key}`,
+          description: 'Your draft could not be serialized. Download your work to avoid losing it.',
+        });
+      }
     }
   };
 
