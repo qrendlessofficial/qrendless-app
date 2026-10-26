@@ -1537,100 +1537,7 @@ export default function ImageCropperClient() {
               </div>
             </section>
 
-            {/* SECTION 8: FINAL CTA */}
-            <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-                <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Crop an Image?</h2>
-                <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-                  Free, no signup, no upload. Rectangle or circle crop. 8 aspect ratio presets. PNG, JPG, WebP
-                  download. 100% in your browser.
-                </p>
-                <a
-                  href="#tool"
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
-                >
-                  <Crop className="h-4 w-4" /> Open the Cropper
-                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                </a>
-                <div className="mt-4 text-[10px] sm:text-[11px] text-white/50 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-                  <Lock className="h-3 w-3 inline" /> 100% private
-                  <span className="hidden sm:inline">·</span>
-                  <a href="/image-resizer/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Image Resizer
-                  </a>{' '}
-                  ·{' '}
-                  <a href="/image-rotator/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Image Rotator
-                  </a>{' '}
-                  ·{' '}
-                  <a href="/image-flipper/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Image Flipper
-                  </a>{' '}
-                  ·{' '}
-                  <a href="/bulk-image-resizer/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Bulk Image Resizer
-                  </a>
-                  {' · '}
-                  <a href="/image-to-pixel/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Pixel Art
-                  </a>
-                  {' · '}
-                  <a href="/image-to-bw/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    B&amp;W Converter
-                  </a>
-                  {' · '}
-                  <a href="/image-to-blur/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Image Blur
-                  </a>
-                  {' · '}
-                  <a href="/image-upscaler/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Image Upscaler
-                  </a>
-                  {' · '}
-                  <a href="/image-to-oil-painting/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Oil Painting
-                  </a>
-                  {' · '}
-                  <a href="/image-to-pdf/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Image to PDF
-                  </a>
-                  {' · '}
-                  <a href="/image-combiner/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Image Combiner
-                  </a>
-                  {' · '}
-                  <a href="/image-color-picker/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Color Picker
-                  </a>
-                  {' · '}
-                  <a href="/image-collage/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Image Collage
-                  </a>
-                  {' · '}
-                  <a href="/image-watermark/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Image Watermark
-                  </a>
-                  {' · '}
-                  <a href="/image-border/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Image Border
-                  </a>
-                  {' · '}
-                  <a href="/image-splitter/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    Image Splitter
-                  </a>
-                  {' · '}
-                  <a href="/image-exif-viewer/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    EXIF Viewer
-                  </a>
-                  {' · '}
-                  <a href="/image-exif-remover/" className="text-white/80 underline underline-offset-2 hover:text-white">
-                    EXIF Remover
-                  </a>
-                </div>
-              </div>
-            </section>
-
-            {/* SECTION 8.5: RELATED IMAGE TOOLS (moved from after Use Cases to after Final CTA, before FAQ) */}
+            {/* SECTION 8.5: RELATED IMAGE TOOLS (before FAQ) */}
             <section className="bg-muted/20 scroll-mt-14">
               <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
                 <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
@@ -1738,7 +1645,7 @@ export default function ImageCropperClient() {
             </section>
 
 
-            {/* SECTION 7: FAQ (moved to end — now the last section before PremiumFooter) */}
+            {/* SECTION 7: FAQ */}
             <section className="bg-background scroll-mt-14">
               <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
                 <div className="max-w-3xl mx-auto">
@@ -1762,6 +1669,99 @@ export default function ImageCropperClient() {
                       </details>
                     ))}
                   </div>
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 8: FINAL CTA — LAST SECTION (before footer) */}
+            <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
+                <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Crop an Image?</h2>
+                <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
+                  Free, no signup, no upload. Rectangle or circle crop. 8 aspect ratio presets. PNG, JPG, WebP
+                  download. 100% in your browser.
+                </p>
+                <a
+                  href="#tool"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+                >
+                  <Crop className="h-4 w-4" /> Open the Cropper
+                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                </a>
+                <div className="mt-4 text-[10px] sm:text-[11px] text-white/50 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                  <Lock className="h-3 w-3 inline" /> 100% private
+                  <span className="hidden sm:inline">·</span>
+                  <a href="/image-resizer/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Resizer
+                  </a>{' '}
+                  ·{' '}
+                  <a href="/image-rotator/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Rotator
+                  </a>{' '}
+                  ·{' '}
+                  <a href="/image-flipper/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Flipper
+                  </a>{' '}
+                  ·{' '}
+                  <a href="/bulk-image-resizer/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Bulk Image Resizer
+                  </a>
+                  {' · '}
+                  <a href="/image-to-pixel/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Pixel Art
+                  </a>
+                  {' · '}
+                  <a href="/image-to-bw/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    B&amp;W Converter
+                  </a>
+                  {' · '}
+                  <a href="/image-to-blur/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Blur
+                  </a>
+                  {' · '}
+                  <a href="/image-upscaler/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Upscaler
+                  </a>
+                  {' · '}
+                  <a href="/image-to-oil-painting/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Oil Painting
+                  </a>
+                  {' · '}
+                  <a href="/image-to-pdf/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image to PDF
+                  </a>
+                  {' · '}
+                  <a href="/image-combiner/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Combiner
+                  </a>
+                  {' · '}
+                  <a href="/image-color-picker/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Color Picker
+                  </a>
+                  {' · '}
+                  <a href="/image-collage/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Collage
+                  </a>
+                  {' · '}
+                  <a href="/image-watermark/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Watermark
+                  </a>
+                  {' · '}
+                  <a href="/image-border/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Border
+                  </a>
+                  {' · '}
+                  <a href="/image-splitter/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    Image Splitter
+                  </a>
+                  {' · '}
+                  <a href="/image-exif-viewer/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    EXIF Viewer
+                  </a>
+                  {' · '}
+                  <a href="/image-exif-remover/" className="text-white/80 underline underline-offset-2 hover:text-white">
+                    EXIF Remover
+                  </a>
                 </div>
               </div>
             </section>

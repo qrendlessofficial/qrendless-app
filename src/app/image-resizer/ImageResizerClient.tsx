@@ -1038,7 +1038,7 @@ export default function ImageResizerClient() {
               </div>
             </section>
 
-            {/* SECTION 7: FAQ — MOVED to end (after FINAL CTA, before footer) */}
+            {/* FAQ section lives at the very end — see SECTION 9 */}
 
             {/* ═══════════════════════════════════════════════════════════════════
                 SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
@@ -1348,49 +1348,7 @@ export default function ImageResizerClient() {
               </div>
             </section>
 
-            {/* SECTION 8: FINAL CTA */}
-            <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-                <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">
-                  Ready to Resize Your Image?
-                </h2>
-                <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-                  Free, no signup, no watermark. Resize by pixels, rotate, flip, and download as PNG, JPG, WebP, PDF, BMP, or the original format — or all formats as a ZIP. 100% browser-based.
-                </p>
-                <a
-                  href="#tool"
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
-                >
-                  <ImageIcon className="h-4 w-4" /> Start Now
-                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                </a>
-                <div className="mt-4">
-                  <div className="text-[10px] sm:text-[11px] text-white/50 mb-2">More free image tools</div>
-                  <div className="flex flex-wrap gap-1.5 justify-center max-w-2xl mx-auto">
-                    <a href="/image-cropper/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Cropper</a>
-                    <a href="/image-rotator/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Rotator</a>
-                    <a href="/image-flipper/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Flipper</a>
-                    <a href="/bulk-image-resizer/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Bulk Image Resizer</a>
-                    <a href="/image-to-pixel/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Pixel Art</a>
-                    <a href="/image-to-bw/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">B&amp;W Converter</a>
-                    <a href="/image-to-blur/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Blur</a>
-                    <a href="/image-upscaler/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Upscaler</a>
-                    <a href="/image-to-oil-painting/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Oil Painting</a>
-                    <a href="/image-to-pdf/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image to PDF</a>
-                    <a href="/image-combiner/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Combiner</a>
-                    <a href="/image-color-picker/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Color Picker</a>
-                    <a href="/image-collage/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Collage</a>
-                    <a href="/image-watermark/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Watermark</a>
-                    <a href="/image-border/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Border</a>
-                    <a href="/image-splitter/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Splitter</a>
-                    <a href="/image-exif-viewer/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">EXIF Viewer</a>
-                    <a href="/image-exif-remover/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">EXIF Remover</a>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* SECTION 8.5: RELATED IMAGE TOOLS (moved from after Use Cases to after Final CTA, before FAQ) */}
+            {/* SECTION 8.5: RELATED IMAGE TOOLS (before FAQ) */}
             <section className="bg-muted/20 scroll-mt-14">
               <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
                 <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
@@ -1570,7 +1528,7 @@ export default function ImageResizerClient() {
             </section>
 
 
-            {/* SECTION 9: FAQ — LAST SECTION (before footer) */}
+            {/* SECTION 9: FAQ */}
             <section className="bg-background scroll-mt-14">
               <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
                 <div className="max-w-3xl mx-auto">
@@ -1593,6 +1551,48 @@ export default function ImageResizerClient() {
                         <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
                       </details>
                     ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 8: FINAL CTA — LAST SECTION (before footer) */}
+            <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
+                <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">
+                  Ready to Resize Your Image?
+                </h2>
+                <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
+                  Free, no signup, no watermark. Resize by pixels, rotate, flip, and download as PNG, JPG, WebP, PDF, BMP, or the original format — or all formats as a ZIP. 100% browser-based.
+                </p>
+                <a
+                  href="#tool"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+                >
+                  <ImageIcon className="h-4 w-4" /> Start Now
+                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                </a>
+                <div className="mt-4">
+                  <div className="text-[10px] sm:text-[11px] text-white/50 mb-2">More free image tools</div>
+                  <div className="flex flex-wrap gap-1.5 justify-center max-w-2xl mx-auto">
+                    <a href="/image-cropper/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Cropper</a>
+                    <a href="/image-rotator/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Rotator</a>
+                    <a href="/image-flipper/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Flipper</a>
+                    <a href="/bulk-image-resizer/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Bulk Image Resizer</a>
+                    <a href="/image-to-pixel/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Pixel Art</a>
+                    <a href="/image-to-bw/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">B&amp;W Converter</a>
+                    <a href="/image-to-blur/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Blur</a>
+                    <a href="/image-upscaler/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Upscaler</a>
+                    <a href="/image-to-oil-painting/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Oil Painting</a>
+                    <a href="/image-to-pdf/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image to PDF</a>
+                    <a href="/image-combiner/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Combiner</a>
+                    <a href="/image-color-picker/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Color Picker</a>
+                    <a href="/image-collage/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Collage</a>
+                    <a href="/image-watermark/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Watermark</a>
+                    <a href="/image-border/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Border</a>
+                    <a href="/image-splitter/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">Image Splitter</a>
+                    <a href="/image-exif-viewer/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">EXIF Viewer</a>
+                    <a href="/image-exif-remover/" className="inline-block px-2.5 py-1 text-[10px] sm:text-[11px] text-white/80 bg-white/10 rounded-full hover:bg-white/20 hover:text-white transition-colors">EXIF Remover</a>
                   </div>
                 </div>
               </div>
