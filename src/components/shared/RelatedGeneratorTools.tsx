@@ -22,6 +22,7 @@ import {
   Link2,
   Palette,
   RefreshCcw,
+  Ruler,
   Shapes,
   ShieldCheck,
   Sparkles,
@@ -42,7 +43,7 @@ export type GeneratorTool = {
 };
 
 /**
- * Canonical, alphabetised list of ALL 15 generator/text tools.
+ * Canonical, alphabetised list of ALL 16 generator/utility tools.
  */
 export const ALL_GENERATOR_TOOLS: GeneratorTool[] = [
   { href: '/base64-encoder-decoder/',   label: 'Base64 Encoder/Decoder',   icon: Binary,           subtitle: 'Encode and decode Base64 text' },
@@ -58,6 +59,7 @@ export const ALL_GENERATOR_TOOLS: GeneratorTool[] = [
   { href: '/robots-txt-generator/',     label: 'Robots.txt Generator',     icon: Braces,           subtitle: 'Crawler rules for your site' },
   { href: '/slug-generator/',           label: 'Slug Generator',           icon: Link2,            subtitle: 'URL-safe slugs from any title' },
   { href: '/text-case-converter/',      label: 'Text Case Converter',      icon: ClipboardType,    subtitle: 'UPPER, lower, Title, camelCase' },
+  { href: '/unit-converter/',           label: 'Unit Converter',           icon: Ruler,            subtitle: 'Length, weight, temperature and more' },
   { href: '/url-encoder-decoder/',      label: 'URL Encoder/Decoder',      icon: RefreshCcw,       subtitle: 'Percent-encode and decode URLs' },
   { href: '/uuid-generator/',           label: 'UUID Generator',           icon: Sparkles,         subtitle: 'UUID v4 identifiers in bulk' },
 ];
