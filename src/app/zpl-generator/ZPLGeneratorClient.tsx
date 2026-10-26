@@ -1266,11 +1266,20 @@ export default function ZPLGeneratorClient() {
                           onClick={handleOpenLabelary}
                           disabled={hasValidationIssues}
                           className="gap-1.5 h-9 text-xs"
-                          aria-label="Open ZPL in Labelary simulator (new tab)"
+                          aria-label="Open ZPL in Labelary simulator (new tab) — uploads your label content to labelary.com"
                         >
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> Labelary
                         </Button>
                       </div>
+                      {/* PRIVACY DISCLOSURE (audit M-1): unlike every other tool on this
+                          site, the Labelary option sends your ZPL content (which may
+                          contain addresses / asset IDs) to a third-party service
+                          (labelary.com). Local preview stays 100% in-browser. */}
+                      <p className="mt-2 text-[10px] text-amber-600 dark:text-amber-500 leading-relaxed" role="note">
+                        <strong>Note:</strong> "Labelary" opens the <em>labelary.com</em> simulator in a new tab and uploads your
+                        ZPL content to that third-party service. Everything else on this page — including the preview —
+                        runs 100% in your browser.
+                      </p>
                       <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed">
                         Send the .zpl file to your printer via Zebra Setup Utilities (USB), Zebra Print Station (mobile),
                         or a network spooler (<code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">COPY label.zpl \\\\printer\\share</code> / <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">lp -d printer label.zpl</code>).
