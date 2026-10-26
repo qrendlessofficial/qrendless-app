@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useState, useEffect, useCallback } from 'react';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import { ArrowLeft, Download, Shield, Zap, CheckCircle2, QrCode, Boxes, Palette, ScanLine, Sparkles, Code2, X, Clock, Copy, Check, ExternalLink, ArrowRight, Monitor, Upload, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -84,10 +86,16 @@ export default function WordPressPluginPage() {
     };
   }, [showModal]);
 
-  const copyInstallCommand = () => {
-    navigator.clipboard?.writeText('wp plugin install qrendlesspro-qr-tools --activate');
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  // HONEST FEEDBACK (audit H-7): the copy used to be a floating promise —
+  // "Copied!" was shown even when the clipboard write failed (iOS Safari / HTTP).
+  const copyInstallCommand = async () => {
+    const ok = await safeCopyToClipboard('wp plugin install qrendlesspro-qr-tools --activate');
+    setCopied(ok);
+    if (ok) {
+      setTimeout(() => setCopied(false), 2000);
+    } else {
+      toast.error('Copy failed — please copy the command manually.');
+    }
   };
 
   // Generate the user's WordPress admin upload URL
