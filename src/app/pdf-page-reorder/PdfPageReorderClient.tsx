@@ -1110,10 +1110,10 @@ export default function PdfPageReorderClient() {
                 {FAQ_ITEMS.map((item, i) => (
                   <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
                     <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
+                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
                       <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
                     </summary>
-                    <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
                   </details>
                 ))}
               </div>

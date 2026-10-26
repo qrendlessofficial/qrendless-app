@@ -607,10 +607,15 @@ export default function ImageFlipperClient() {
         <section className="bg-background scroll-mt-14" id="flip-tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
             <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <div className="mb-1 sm:mb-1.5 flex items-center justify-center gap-1.5 sm:gap-2">
+                <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-foreground uppercase tracking-wider">
+                  Free · Private · Instant
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
                 Flip Your Image Now
               </h1>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+              <p className="text-[13px] sm:text-sm text-muted-foreground leading-relaxed">
                 Drop your image, flip it, download. 100% in your browser.
               </p>
             </div>
@@ -1387,10 +1392,10 @@ export default function ImageFlipperClient() {
                     className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
                   >
                     <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
+                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
                       <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
                     </summary>
-                    <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
                   </details>
                 ))}
               </div>

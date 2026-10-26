@@ -260,7 +260,7 @@ export default async function BarcodeTypePage({
                     <span className="text-[10px] sm:text-xs text-white/80 font-semibold">No Signup · No Watermark</span>
                   </div>
                 </div>
-                <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-3">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white leading-[1.1] mb-3">
                   {t.name} Barcode Generator
                 </h1>
                 <p className="text-xs sm:text-sm md:text-base text-white/70 max-w-2xl mx-auto leading-snug mb-5">
@@ -389,10 +389,10 @@ export default async function BarcodeTypePage({
                   {jsonLd.faq.mainEntity.map((item: { name: string; acceptedAnswer: { text: string } }, i: number) => (
                     <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
                       <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                        <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.name}</span>
+                        <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.name}</span>
                         <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
                       </summary>
-                      <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.acceptedAnswer.text}</p>
+                      <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.acceptedAnswer.text}</p>
                     </details>
                   ))}
                 </div>

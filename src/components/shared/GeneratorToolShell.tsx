@@ -29,6 +29,8 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 
 type GeneratorToolShellProps = {
   title: string;
+  /** Uppercase badge line above the title (QR gold-standard hero pattern) */
+  badge?: string;
   toolArea: ReactNode;
   seoTitle: string;
   seoDescription: string;
@@ -52,6 +54,7 @@ type GeneratorToolShellProps = {
 
 export default function GeneratorToolShell({
   title,
+  badge = 'Free · Fast · Private',
   toolArea,
   seoTitle: _seoTitle,
   seoDescription: _seoDesc,
@@ -65,11 +68,16 @@ export default function GeneratorToolShell({
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
-        {/* 1. HERO TITLE — clean H1 (plain bg, small text) */}
+        {/* 1. HERO TITLE — unified gold-standard hero (badge + big title, matches QR Generator) */}
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground leading-[1.2] mb-2 sm:mb-3">
+              <div className="mb-1 sm:mb-1.5 flex items-center justify-center gap-1.5 sm:gap-2">
+                <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-foreground uppercase tracking-wider">
+                  {badge}
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
                 {title}
               </h1>
             </div>
@@ -166,8 +174,8 @@ export default function GeneratorToolShell({
                             <Icon className="h-4 w-4 text-primary" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                            <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
+                            <h3 className="text-sm sm:text-base font-bold text-foreground">{uc.name}</h3>
+                            <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
                           </div>
                         </div>
                       </CardContent>
@@ -202,10 +210,10 @@ export default function GeneratorToolShell({
                 {faqs.map((item, i) => (
                   <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
                     <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
+                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
                       <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
                     </summary>
-                    <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
                   </details>
                 ))}
               </div>

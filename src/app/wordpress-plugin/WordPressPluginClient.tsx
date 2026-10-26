@@ -176,7 +176,7 @@ export default function WordPressPluginPage() {
               <Badge variant="outline" className="mb-3 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
                 ✅ Now Live on WordPress.org · v1.0.5 · GPL v2
               </Badge>
-              <h1 className="text-white font-extrabold text-xl sm:text-2xl lg:text-4xl tracking-tight mb-3">
+              <h1 className="text-white font-bold text-2xl sm:text-3xl lg:text-4xl tracking-tight mb-3">
                 QREndless QR Tools
               </h1>
               <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">

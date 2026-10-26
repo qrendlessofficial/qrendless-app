@@ -385,7 +385,7 @@ export default function BasicCalculatorClient() {
         <section className="bg-background border-b border-border/30">
           <div className="px-4 pt-3 sm:pt-4 pb-2 sm:pb-3">
             <div className="max-w-[400px] lg:max-w-3xl">
-              <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground leading-[1.15]">Basic Calculator</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15]">Basic Calculator</h1>
               <p className="text-[11px] sm:text-xs text-muted-foreground leading-snug mt-1 truncate">Free online basic calculator with a keypad UI. Add, subtract, multiply, divide, percent, negate. Full keyboard support, live results.</p>
             </div>
           </div>
@@ -490,8 +490,8 @@ export default function BasicCalculatorClient() {
               <div className="space-y-2">
                 {FAQS.map((item, i) => (
                   <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3"><span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span></summary>
-                    <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3"><span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span></summary>
+                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
                   </details>
                 ))}
               </div>

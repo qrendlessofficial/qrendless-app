@@ -187,10 +187,15 @@ export default function CompoundInterestClient() {
         <section className="bg-background">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground leading-[1.2] mb-2 sm:mb-3">
+              <div className="mb-1 sm:mb-1.5 flex items-center justify-center gap-1.5 sm:gap-2">
+                <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-foreground uppercase tracking-wider">
+                  Free · Instant · Accurate
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
                 Compound Interest Calculator
               </h1>
-              <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
+              <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
                 Project how your savings grow with compound interest. Enter principal, rate, term, and monthly contribution to see the final balance and total interest earned.
               </p>
             </div>
@@ -553,10 +558,10 @@ export default function CompoundInterestClient() {
                     className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
                   >
                     <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
+                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
                       <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
                     </summary>
-                    <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
                   </details>
                 ))}
               </div>

@@ -365,10 +365,15 @@ export default function BarcodeGeneratorClient({
         <section className="bg-background" aria-label="Barcode generator illustration">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="max-w-4xl mx-auto">
-              <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-foreground text-center mb-2 sm:mb-3">
+              <div className="mb-1 sm:mb-1.5 flex items-center justify-center gap-1.5 sm:gap-2">
+                <span className="text-[11px] sm:text-xs font-medium text-primary dark:text-foreground uppercase tracking-wider">
+                  Free · Valid · Instant
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5 text-center">
                 Barcode Generator — Create 100+ Barcode Types Online
               </h1>
-              <p className="text-xs sm:text-sm text-muted-foreground text-center max-w-2xl mx-auto mb-4 sm:mb-6">
+              <p className="text-[13px] sm:text-sm text-muted-foreground text-center max-w-2xl mx-auto mb-4 sm:mb-6">
                 Generate EAN-13, UPC-A, Code 128, Data Matrix, PDF417, GS1 DataBar, and 100+ barcode types. Download as PNG or SVG.
               </p>
               <div className="flex justify-center mb-4 sm:mb-6">
@@ -829,10 +834,10 @@ export default function BarcodeGeneratorClient({
                   {FAQ_ITEMS.map((item, i) => (
                     <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
                       <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                        <span className="text-xs sm:text-sm font-semibold text-foreground flex-1">{item.q}</span>
+                        <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
                         <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
                       </summary>
-                      <p className="mt-2 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{item.a}</p>
+                      <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
                     </details>
                   ))}
                 </div>
