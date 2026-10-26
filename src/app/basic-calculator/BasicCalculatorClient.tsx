@@ -5,6 +5,7 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import dynamic from 'next/dynamic';
 import { Delete, Globe, Zap, Heart, ShieldCheck, Calculator, Percent, Keyboard, Eye, ArrowRight } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -445,6 +446,12 @@ export default function BasicCalculatorClient() {
             </div>
           </div>
         </section>
+
+        <ToolDemoImage
+          src="/images/calculator-tools/basic-calculator.png"
+          alt="Free online basic calculator showing arithmetic operations with addition, subtraction, multiplication, division, and percent"
+          ariaLabel="basic calculator illustration"
+        />
 
         {/* Stats bar — matches other calculators */}
         <section className="bg-background">

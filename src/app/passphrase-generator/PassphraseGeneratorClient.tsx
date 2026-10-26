@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, RefreshCw, Check, Shield, Zap, Star, Globe, KeyRound,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Passphrase Generator — Diceware-style memorable passphrases.
@@ -166,6 +167,12 @@ export default function PassphraseGeneratorClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/passphrase-generator.png"
+          alt="Free online passphrase generator creating strong memorable passphrases with word count and separator options"
+        />
+      }
       title="Passphrase Generator"
       seoTitle="Free Passphrase Generator Online — Diceware Word Passphrases | QREndless"
       seoDescription="Generate strong, memorable Diceware-style passphrases online. Choose 3-10 words from a 200-word list, separator, optional number & symbol. 100% browser-based using the Web Crypto API. No signup, no upload, unlimited."

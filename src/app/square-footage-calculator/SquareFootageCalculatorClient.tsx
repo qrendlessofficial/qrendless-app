@@ -11,6 +11,7 @@ import {
   Ruler, Home, Plus, Trash2, DollarSign, TrendingUp,
   Calculator, Check, Building2, Package, ShoppingCart,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Square Footage Calculator — area in sq ft / sq m + multi-room + cost.
@@ -167,6 +168,12 @@ export default function SquareFootageCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/square-footage-calculator.png"
+          alt="Free online square footage calculator computing area in square feet for rectangles, triangles, and circles"
+        />
+      }
       title="Square Footage Calculator"
       seoTitle="Square Footage Calculator"
       seoDescription="Free square footage calculator. Enter length × width in feet or meters to get area in square feet and square meters. Multi-room mode adds rooms together for total floor area. Optional cost estimator multiplies area by price per sq ft."

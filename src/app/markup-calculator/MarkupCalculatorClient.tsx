@@ -11,6 +11,7 @@ import {
   DollarSign, TrendingUp, BadgePercent, Percent, Coins,
   Store, ShoppingBag, Factory, Briefcase, Coffee, Tag, Calculator,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Markup Calculator — two calculation modes.
@@ -198,6 +199,12 @@ export default function MarkupCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/markup-calculator.png"
+          alt="Free online markup calculator showing selling price, profit, and margin from cost and markup percentage"
+        />
+      }
       title="Markup Calculator"
       seoTitle="Markup Calculator"
       seoDescription="Free markup calculator with two modes. Enter cost + markup % to find selling price, profit, and profit margin %. Or enter cost + selling price to recover the markup % and margin %. Live calculation as you type."

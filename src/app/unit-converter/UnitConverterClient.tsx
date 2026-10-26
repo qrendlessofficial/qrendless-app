@@ -13,6 +13,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Ruler, Weight, Thermometer, Beaker, Square, Gauge, HardDrive, ArrowRightLeft, Shield, Zap, Copy, Check,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Unit Converter — 100% browser-based, pure JS Math.
@@ -218,6 +219,12 @@ export default function UnitConverterClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/unit-converter.png"
+          alt="Free online unit converter converting length, weight, temperature, volume, and speed units instantly"
+        />
+      }
       title="Unit Converter"
       seoTitle="Unit Converter"
       seoDescription="Convert units across 7 categories — length, weight, temperature, volume, area, speed, and digital storage. Live conversion using base-unit math, with special formulas for temperature."

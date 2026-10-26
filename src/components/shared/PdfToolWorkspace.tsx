@@ -203,19 +203,21 @@ export function PdfToolWorkspace({
         </div>
       </aside>
 
-      {/* ─── MOBILE-ONLY floating action pill (lg:hidden) — same indigo primary
-          action as the sidebar's sticky bottom button, pinned at the bottom of
-          the screen directly below the floating "Settings" pill (bottom-24
-          right-4). position:fixed escapes to the viewport (no transformed
-          ancestor on this wrapper). Desktop lg+ untouched — the sidebar
-          button is always visible there. ─── */}
+      {/* ─── MOBILE-ONLY floating action button (lg:hidden) — same square
+          rounded-xl shape as the sidebar's sticky bottom button ("Settings"
+          drawer last-end action), but WHITE so it stays fully visible against
+          any background (indigo preview pane, white page, muted sections).
+          Pinned at the bottom of the screen directly below the floating
+          "Settings" pill (bottom-24 right-4). position:fixed escapes to the
+          viewport (no transformed ancestor on this wrapper). Desktop lg+
+          untouched — the sidebar button is always visible there. ─── */}
       {mobileFab && (
         <div className="lg:hidden fixed bottom-10 right-4 z-[80]">
           <Button
             type="button"
             onClick={onAction}
             disabled={isProcessing || actionDisabled}
-            className="h-11 rounded-full bg-primary pl-5 pr-4 text-sm font-bold text-primary-foreground shadow-xl hover:bg-primary/90 active:scale-95 transition-transform gap-2"
+            className="h-12 rounded-xl bg-white pl-5 pr-4 text-sm font-bold text-primary border border-border/60 shadow-xl hover:bg-white/95 disabled:opacity-60 active:scale-95 transition-transform gap-2"
             aria-label={actionLabel}
           >
             {isProcessing ? (

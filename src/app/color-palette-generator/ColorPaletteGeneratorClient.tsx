@@ -9,6 +9,7 @@ import {
   Copy, RefreshCw, Check, Download, Lock, Unlock,
   Shield, Globe, Palette,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Color Palette Generator — generate harmonious color palettes
@@ -297,6 +298,12 @@ export default function ColorPaletteGeneratorClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/color-palette-generator.png"
+          alt="Free online color palette generator building matching color palettes from a base color with hex codes"
+        />
+      }
       title="Color Palette Generator"
       seoTitle="Free Color Palette Generator Online — Hex RGB HSL | QREndless"
       seoDescription="Generate harmonious color palettes online — Random, Monochromatic, Complementary, Analogous, and Triadic. Hex, RGB, and HSL values for each swatch. Lock colors, copy as CSS variables, download PNG. 100% browser-based, free, no signup."

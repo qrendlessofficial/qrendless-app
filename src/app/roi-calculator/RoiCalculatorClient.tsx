@@ -8,6 +8,7 @@ import {
   TrendingUp, TrendingDown, DollarSign, Calendar,
   Calculator, Briefcase, Home, ShoppingCart, Building2, Users,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * ROI Calculator — return on investment + annualized (CAGR).
@@ -123,6 +124,12 @@ export default function RoiCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/roi-calculator.png"
+          alt="Free online ROI calculator showing return on investment percentage, net profit, and annualized gains"
+        />
+      }
       title="ROI Calculator"
       seoTitle="ROI Calculator"
       seoDescription="Calculate return on investment (ROI), net profit, and annualized ROI (CAGR). Enter initial investment, final value, and investment duration in years. See if your investment gained or lost value."

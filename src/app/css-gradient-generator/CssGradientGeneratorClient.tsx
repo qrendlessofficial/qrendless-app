@@ -7,6 +7,7 @@ import { Slider } from '@/components/ui/slider';
 import {
   Copy, Check, Plus, Trash2, Shuffle, Shield, Zap, Star, Palette,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * CSS Gradient Generator — linear / radial / conic gradients with live preview.
@@ -183,6 +184,12 @@ export default function CssGradientGeneratorClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/css-gradient-generator.png"
+          alt="Free online CSS gradient generator creating linear and radial gradients with copyable CSS code"
+        />
+      }
       title="CSS Gradient Generator"
       seoTitle="Free CSS Gradient Generator Online — Linear Radial Conic | QREndless"
       seoDescription="Generate linear, radial, and conic CSS gradients with a live preview. Add up to 6 color stops, control angle and center position, and copy clean CSS or Tailwind classes. 100% browser-based, free, no signup."

@@ -8,6 +8,7 @@ import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
 import { NumberInput } from '@/components/ui/number-input';
 import { FunctionSquare, Shield, Sigma, Copy, Check, Equal, Divide, GraduationCap, BookOpen, Atom, FlaskConical, LineChart, Calculator } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Quadratic Equation Calculator — 100% browser-based, pure JS Math.
@@ -319,6 +320,12 @@ export default function QuadraticEquationCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/quadratic-equation-calculator.png"
+          alt="Free online quadratic equation calculator solving ax squared plus bx plus c equals zero with real and complex roots, discriminant, and vertex form"
+        />
+      }
       title="Quadratic Equation Calculator"
       seoTitle="Quadratic Equation Calculator"
       seoDescription="Solve ax² + bx + c = 0 online free. Enter coefficients a, b, c. Get the discriminant (b²−4ac), both roots (real or complex), and a full step-by-step quadratic-formula breakdown."

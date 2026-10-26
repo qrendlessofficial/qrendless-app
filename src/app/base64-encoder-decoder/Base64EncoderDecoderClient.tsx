@@ -11,6 +11,7 @@ import {
   Copy, Check, Download, ArrowLeftRight, Upload,
   Shield, Zap, Star, Binary, FileBox, Loader2,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Base64 Encoder / Decoder — UTF-8 safe, handles text and files.
@@ -511,6 +512,12 @@ export default function Base64EncoderDecoderClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/base64-encoder-decoder.png"
+          alt="Free online Base64 encoder and decoder converting text to and from Base64 strings"
+        />
+      }
       title="Base64 Encoder / Decoder"
       seoTitle="Free Base64 Encoder Decoder Online — UTF-8 Safe | QREndless"
       seoDescription="Encode text to Base64 and decode Base64 back to text — UTF-8 safe, supports files up to 50MB, chunked processing for large inputs. 100% browser-based, no signup, no upload, unlimited."

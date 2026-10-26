@@ -8,6 +8,7 @@ import {
   PiggyBank, TrendingUp, Calendar, Wallet,
   GraduationCap, Briefcase, Landmark, Banknote, Users, Calculator, Rocket,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Retirement Calculator — future value of retirement savings + withdrawal.
@@ -266,6 +267,12 @@ export default function RetirementCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/retirement-calculator.png"
+          alt="Free online retirement calculator projecting retirement savings growth with monthly contributions and compound interest"
+        />
+      }
       title="Retirement Calculator"
       seoTitle="Retirement Calculator"
       seoDescription="Plan your retirement savings. Enter current age, retirement age, current savings, annual contribution, expected return, and years in retirement. See total at retirement, monthly withdrawal, inflation-adjusted income, and year-by-year growth chart."

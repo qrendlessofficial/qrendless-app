@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Copy, Check, Shuffle, Shield, Zap, Star, Square } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * CSS Box Shadow Generator — visual editor for single-layer box-shadows.
@@ -123,6 +124,12 @@ export default function BoxShadowGeneratorClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/box-shadow-generator.png"
+          alt="Free online CSS box shadow generator with live preview and adjustable offset, blur, spread, and color"
+        />
+      }
       title="CSS Box Shadow Generator"
       seoTitle="Free CSS Box Shadow Generator Online | QREndless"
       seoDescription="Visually generate CSS box-shadow declarations. Drag X/Y offset, blur, spread, color, opacity and inset toggle with a live preview. 8 curated presets. Copy clean CSS instantly. 100% browser-based, free, no signup."

@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Clock, Shield, Calendar, Briefcase, Copy, Check, Trash2, DollarSign, Moon,
   Wallet, Building2, Users, Calculator, FileText,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Time Card Calculator — 100% browser-based, pure JS Date/time math.
@@ -178,6 +179,12 @@ export default function TimeCardCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/time-card-calculator.png"
+          alt="Free online time card calculator computing work hours, breaks, overtime, and gross pay from weekly time sheets"
+        />
+      }
       title="Time Card Calculator"
       seoTitle="Time Card Calculator"
       seoDescription="Calculate weekly work hours and pay from a 7-day timesheet. Enter start/end times and break minutes per day. Get daily hours, weekly total, regular + overtime (over 40h), and gross pay. Handles overnight shifts. Copy timesheet to clipboard."

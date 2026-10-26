@@ -9,6 +9,7 @@ import {
   Landmark, DollarSign, Home, TrendingUp, Percent,
   Building2, Banknote, Users, PiggyBank, KeyRound, Briefcase,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Mortgage Calculator — full PITI breakdown.
@@ -218,6 +219,12 @@ export default function MortgageCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/mortgage-calculator.png"
+          alt="Free online mortgage calculator showing monthly home loan payment with principal, interest, taxes, and insurance breakdown"
+        />
+      }
       title="Mortgage Calculator"
       seoTitle="Mortgage Calculator"
       seoDescription="Free mortgage calculator with PITI. Enter home price, down payment, loan term, interest rate, property tax, insurance, and HOA. See monthly P&I, tax, insurance, HOA, total monthly payment, and total interest."

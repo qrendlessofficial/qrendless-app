@@ -6,6 +6,7 @@
  * CANONICAL SECTION ORDER (matching barcode-scanner template):
  *   1. H1 HERO (bg-background)
  *   2. TOOL SECTION (bg-muted/20)
+ *   2.5. DEMO IMAGE (optional ToolDemoImage — clean text-free illustration)
  *   3. FEATURES / "Why Choose Us" (bg-background)
  *   4. HOW IT WORKS (bg-muted/20) — optional
  *   5. USE CASES (bg-background) — optional
@@ -44,6 +45,8 @@ type GeneratorToolShellProps = {
   guide?: ReactNode;
   /** Optional related tools section (e.g., RelatedCalculatorTools) */
   relatedTools?: ReactNode;
+  /** Optional demo image section (ToolDemoImage) — rendered right after the tool section */
+  demoImage?: ReactNode;
   /** @deprecated hero + stats removed — kept for backward compat (ignored) */
   badges?: never;
   /** @deprecated hero + stats removed — kept for backward compat (ignored) */
@@ -63,6 +66,7 @@ export default function GeneratorToolShell({
   useCases,
   guide,
   relatedTools,
+  demoImage,
 }: GeneratorToolShellProps) {
   return (
     <ContentPageShell>
@@ -90,6 +94,9 @@ export default function GeneratorToolShell({
             </div>
           </div>
         </section>
+
+        {/* 2.5. DEMO IMAGE — optional clean text-free illustration with SEO microdata */}
+        {demoImage}
 
         {/* 3. FEATURES — "Why Choose Us" with SEO heading */}
         <section className="bg-background scroll-mt-14">

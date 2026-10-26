@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Copy, Check, Download, Shield, Zap, Tag, Code } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /** HTML-escape attribute/text values so quotes & ampersands can't break the tag. */
 function escapeHtml(s: string): string {
@@ -243,6 +244,12 @@ export default function MetaTagGeneratorClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/meta-tag-generator.png"
+          alt="Free online meta tag generator creating SEO title, description, keywords, Open Graph, and Twitter card tags"
+        />
+      }
       title="Meta Tag Generator"
       seoTitle="Meta Tag Generator"
       seoDescription="Generate SEO meta tags — title, description, Open Graph, Twitter Cards, canonical, robots — as an HTML snippet for your <head>. Live char counters, HTML-escaped output. 100% browser-based, no signup, free."

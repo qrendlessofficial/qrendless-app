@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Copy, Check, ArrowLeftRight, Type, Shield, Zap, Star,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Text Case Converter — convert text between 9 case formats.
@@ -235,6 +236,12 @@ export default function TextCaseConverterClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/text-case-converter.png"
+          alt="Free online text case converter converting text to UPPERCASE, lowercase, Title Case, camelCase, snake_case, and kebab-case"
+        />
+      }
       title="Text Case Converter"
       seoTitle="Free Text Case Converter Online — UPPER lower Title camelCase | QREndless"
       seoDescription="Convert text between 9 case formats: UPPERCASE, lowercase, Title Case, Sentence case, camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE. Live preview, copy & swap. 100% browser-based, free, no signup."

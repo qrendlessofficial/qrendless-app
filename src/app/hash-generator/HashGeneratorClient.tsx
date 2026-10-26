@@ -10,6 +10,7 @@ import {
   Copy, Check, Upload, FileText, Shield, Zap, Hash,
   AlertTriangle, X, Loader2,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Hash Generator — compute MD5, SHA-1, SHA-256, SHA-384, SHA-512 hashes of
@@ -300,6 +301,12 @@ export default function HashGeneratorClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/hash-generator.png"
+          alt="Free online hash generator computing MD5, SHA-1, SHA-256, and SHA-512 hashes from any text"
+        />
+      }
       title="Hash Generator"
       seoTitle="Hash Generator"
       seoDescription="Generate MD5, SHA-1, SHA-256, SHA-384, SHA-512 hashes of any text or file. 100% browser-based using native Web Crypto API. No upload, no signup, unlimited, free."

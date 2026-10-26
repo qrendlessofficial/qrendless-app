@@ -26,6 +26,7 @@ import {
   GraduationCap,
   BarChart3,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -201,7 +202,11 @@ export default function CompoundInterestClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
 
-              <div className="space-y-5">
+              {/* Premium tool card — same rounded-[28px] shell as QR generator /
+                  GeneratorToolShell landing pages (unified gold-standard UI) */}
+              <Card className="rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] overflow-hidden">
+                <CardContent className="p-4 sm:p-6">
+                  <div className="space-y-5">
                 {/* Inputs */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
@@ -319,29 +324,15 @@ export default function CompoundInterestClient() {
                     </div>
                   </div>
                 )}
-              </div>
+                  </div>
+                </CardContent>
+              </Card>
 
             </div>
           </div>
         </section>
 
-        <section className="bg-background" aria-label="compound interest calculator illustration">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="max-w-4xl mx-auto">
-              <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
-                <img
-                  src="/images/calculator-tools/compound-interest-calculator.png"
-                  alt="Free online compound interest calculator projecting savings growth over time with regular contributions"
-                  width={1344}
-                  height={768}
-                  loading="eager"
-                  decoding="async"
-                  className="w-full h-auto object-cover"
-                />
-              </figure>
-            </div>
-          </div>
-        </section>
+                <ToolDemoImage src="/images/calculator-tools/compound-interest-calculator.png" alt="Free online compound interest calculator projecting savings growth over time with regular contributions" ariaLabel="compound interest calculator illustration" />
 
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">

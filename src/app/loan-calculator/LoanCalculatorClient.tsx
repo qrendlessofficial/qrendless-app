@@ -9,6 +9,7 @@ import {
   DollarSign, TrendingUp, Table as TableIcon, Calendar,
   Car, CreditCard, GraduationCap, RefreshCw, Landmark, Briefcase, Calculator,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Loan Calculator — fixed-rate, fully-amortizing loan.
@@ -208,6 +209,12 @@ export default function LoanCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/loan-calculator.png"
+          alt="Free online loan calculator showing monthly payment, total interest, and payoff schedule for any loan amount"
+        />
+      }
       title="Loan Calculator"
       seoTitle="Loan Calculator"
       seoDescription="Free loan calculator. Enter loan amount, annual interest rate, and term in years or months. See monthly payment, total paid, total interest, and a 3-month amortization sample."

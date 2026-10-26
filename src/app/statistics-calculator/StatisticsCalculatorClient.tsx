@@ -11,6 +11,7 @@ import {
   BarChart3, Sigma, Shield, Copy, Check, Trash2, TrendingUp, Activity,
   Hash, Calculator, GraduationCap, FlaskConical, Briefcase, Users,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Statistics Calculator — 100% browser-based, pure JS Math.
@@ -168,6 +169,12 @@ export default function StatisticsCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/statistics-calculator.png"
+          alt="Free online statistics calculator computing mean, median, mode, range, variance, and standard deviation"
+        />
+      }
       title="Statistics Calculator"
       seoTitle="Statistics Calculator"
       seoDescription="Calculate descriptive statistics online: count, sum, mean, median, mode, min, max, range, variance, standard deviation (population + sample), and sum of squares. Multi-modal aware."

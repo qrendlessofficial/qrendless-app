@@ -6,6 +6,7 @@ import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Percent, Shield, Zap, TrendingUp, ShoppingCart, GraduationCap, Briefcase, Tag, Calculator, BarChart3, TrendingDown } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Percentage Calculator — three live modes.
@@ -191,6 +192,12 @@ export default function PercentageCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/percentage-calculator.png"
+          alt="Free online percentage calculator computing percent of a number, percentage increase and decrease, and percent difference"
+        />
+      }
       title="Percentage Calculator"
       seoTitle="Percentage Calculator"
       seoDescription="Free online percentage calculator. Three modes: what is X% of Y, X is what % of Y, and % change from X to Y. Live calculation."

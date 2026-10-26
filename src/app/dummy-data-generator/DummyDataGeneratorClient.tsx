@@ -26,6 +26,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Copy, RefreshCw, Check, Shield, Zap, Star, Database, Download,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /* ------------------------------------------------------------------ */
 /* Inline data arrays (so the tool works 100% offline)                 */
@@ -367,6 +368,12 @@ export default function DummyDataGeneratorClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/dummy-data-generator.png"
+          alt="Free online dummy data generator creating fake names, emails, addresses, and JSON test data"
+        />
+      }
       title="Dummy Data Generator"
       seoTitle="Free Dummy Data Generator Online — Fake Test Data | QREndless"
       seoDescription="Generate fake test data for development and testing — names, emails, phones, cities, countries, usernames, passwords, dates of birth, companies, job titles, and UUIDs. Export as JSON, CSV, or SQL INSERT. 100% browser-based, no signup, unlimited."

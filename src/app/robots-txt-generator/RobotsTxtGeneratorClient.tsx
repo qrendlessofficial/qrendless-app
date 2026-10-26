@@ -20,6 +20,7 @@ import {
   Globe,
   Bot,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Robots.txt Generator — 100% browser-based.
@@ -247,6 +248,12 @@ export default function RobotsTxtGeneratorClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/robots-txt-generator.png"
+          alt="Free online robots.txt generator creating crawler rules with allow, disallow, and sitemap directives"
+        />
+      }
       title="Robots.txt Generator"
       seoTitle="Free Robots.txt Generator Online — SEO Crawler Rules | QREndless"
       seoDescription="Generate a robots.txt file for your website to control search engine crawlers. Add User-agent groups, Allow/Disallow rules, Crawl-delay, and Sitemap URLs. 100% browser-based, no signup."

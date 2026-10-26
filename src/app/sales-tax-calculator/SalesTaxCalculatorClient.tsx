@@ -11,6 +11,7 @@ import {
   DollarSign, BadgePercent, Percent, TrendingUp, Tag, Receipt,
   Calculator, ShoppingCart, Store, Building2, Users,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Sales Tax Calculator — add-tax and reverse-tax modes.
@@ -118,6 +119,12 @@ export default function SalesTaxCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/sales-tax-calculator.png"
+          alt="Free online sales tax calculator showing final price with tax added or pre-tax amount removed"
+        />
+      }
       title="Sales Tax Calculator"
       seoTitle="Sales Tax Calculator"
       seoDescription="Free sales tax calculator with two modes. Add tax: enter pre-tax amount and rate to find tax amount and total with tax. Reverse tax: enter total and rate to find the pre-tax amount. Quick buttons for CA 7.25%, NY 8%, TX 6.25%, FL 6%, no-tax 0%."

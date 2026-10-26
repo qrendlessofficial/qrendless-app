@@ -8,6 +8,7 @@ import { FunctionSquare, Shield, Keyboard, MemoryStick, Delete, type LucideIcon,
   Calculator, Check, GraduationCap, FlaskConical, Ruler, Users, BookOpen,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Scientific Calculator — trig, log, powers, factorial, constants, memory.
@@ -574,6 +575,12 @@ export default function ScientificCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/scientific-calculator.png"
+          alt="Free online scientific calculator with trigonometry, logarithms, exponents, roots, and memory functions"
+        />
+      }
       title="Scientific Calculator"
       seoTitle="Scientific Calculator"
       seoDescription="Free online scientific calculator. Trigonometry (sin/cos/tan with deg/rad), logarithms, ln, powers, square root, factorial (n!), π, e, memory keys. Keyboard support."

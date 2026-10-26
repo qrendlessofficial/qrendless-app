@@ -10,6 +10,7 @@ import {
   Receipt, DollarSign, Users, Calculator,
   Utensils, Briefcase,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Tip Calculator + Bill Splitter.
@@ -100,6 +101,12 @@ export default function TipCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/tip-calculator.png"
+          alt="Free online tip calculator showing tip amount, tip per person, and total bill for any split"
+        />
+      }
       title="Tip Calculator"
       seoTitle="Tip Calculator"
       seoDescription="Free tip calculator. Enter bill amount, choose tip percentage (slider 0-30% with quick buttons 10/15/18/20/25%), and split by number of people. See tip amount, total bill, and per-person share."

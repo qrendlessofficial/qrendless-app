@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, RefreshCw, Check, Shield, Zap, Star, Fingerprint,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * UUID Generator — cryptographically secure UUID v4 / v1 / v7 in bulk.
@@ -172,6 +173,12 @@ export default function UuidGeneratorClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/uuid-generator.png"
+          alt="Free online UUID generator creating random UUID v4 identifiers in bulk with copy and download"
+        />
+      }
       title="UUID Generator"
       seoTitle="UUID Generator"
       seoDescription="Generate UUID v4, v1, and v7 in bulk online. Cryptographically secure via the Web Crypto API (crypto.getRandomValues). Uppercase, hyphenated, copy-all, copy-first. 100% browser-based, no signup, unlimited."

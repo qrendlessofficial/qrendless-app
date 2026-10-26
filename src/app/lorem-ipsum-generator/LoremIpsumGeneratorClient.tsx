@@ -11,6 +11,7 @@ import {
   Copy, RefreshCw, Check, Download, Shield, Zap, Star, Globe,
   AlignLeft, AlignJustify, Type,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Lorem Ipsum Generator — 100% browser-based placeholder text generator.
@@ -188,6 +189,12 @@ export default function LoremIpsumGeneratorClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/lorem-ipsum-generator.png"
+          alt="Free online lorem ipsum generator producing placeholder text by paragraphs, sentences, or words"
+        />
+      }
       title="Lorem Ipsum Generator"
       seoTitle="Free Lorem Ipsum Generator Online — Placeholder Text | QREndless"
       seoDescription="Generate Lorem ipsum placeholder text in paragraphs, sentences, or words (up to 500). 100% browser-based using the Web Crypto API. No signup, no upload, unlimited. Copy or download as .txt."

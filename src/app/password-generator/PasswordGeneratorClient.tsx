@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Copy, RefreshCw, Check, Shield, Zap, Star, Globe, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Password Generator — cryptographically secure random passwords.
@@ -125,6 +126,12 @@ export default function PasswordGeneratorClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/password-generator.png"
+          alt="Free online password generator creating strong random passwords with length, symbols, and number options"
+        />
+      }
       title="Password Generator"
       seoTitle="Password Generator"
       seoDescription="Generate strong, secure, random passwords with the Web Crypto API. Choose length (8-64), uppercase, lowercase, numbers, symbols. 100% browser-based, unlimited, no signup."

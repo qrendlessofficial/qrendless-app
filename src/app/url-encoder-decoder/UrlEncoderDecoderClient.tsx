@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, Check, ArrowLeftRight, Shield, Zap, Globe, Link, AlertTriangle,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * URL Encoder / Decoder — percent-encode and decode URLs and query strings.
@@ -146,6 +147,12 @@ export default function UrlEncoderDecoderClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/url-encoder-decoder.png"
+          alt="Free online URL encoder and decoder converting special characters to and from percent encoding"
+        />
+      }
       title="URL Encoder / Decoder"
       seoTitle="Free URL Encoder Decoder Online — Percent Encoding | QREndless"
       seoDescription="Encode and decode URLs, query strings, and form data with percent-encoding. Convert special characters to %XX or + form, preserve URL structure, and safely decode invalid input. 100% browser-based, free, no signup."

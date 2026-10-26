@@ -9,6 +9,7 @@ import {
   Wallet, Clock, Calendar, Percent,
   Calculator, Briefcase, Building2, Users, FileText,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Salary Calculator — convert any pay rate to all 6 frequencies.
@@ -156,6 +157,12 @@ export default function SalaryCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/salary-calculator.png"
+          alt="Free online salary calculator converting annual salary to monthly, weekly, hourly, and daily pay"
+        />
+      }
       title="Salary Calculator"
       seoTitle="Salary Calculator"
       seoDescription="Convert any pay rate to all 6 frequencies: hourly, daily, weekly, bi-weekly, monthly, and annual. Enter hourly wage or annual salary, set hours per week and tax rate, and see take-home pay."

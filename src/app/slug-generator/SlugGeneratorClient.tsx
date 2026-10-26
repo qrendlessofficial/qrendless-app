@@ -12,6 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, Check, Link, Shield, Star, Slash, Type,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Slug Generator — turn any title, heading or product name into a clean,
@@ -253,6 +254,12 @@ export default function SlugGeneratorClient() {
 
   return (
     <GeneratorToolShell
+      demoImage={
+        <ToolDemoImage
+          src="/images/generator-tools/slug-generator.png"
+          alt="Free online slug generator converting titles to clean URL-safe slugs with separator options"
+        />
+      }
       title="Slug Generator"
       seoTitle="Free Slug Generator Online — URL Slugs from Text | QREndless"
       seoDescription="Turn any title, heading or product name into a clean, URL-friendly slug. Pick hyphen, underscore or dot separators; lowercase; strip diacritics, stop words, emojis and symbols; set a max length. 100% browser-based, free, no signup."

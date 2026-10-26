@@ -9,6 +9,7 @@ import {
   DollarSign, Receipt, TrendingUp, Shield, Users,
   Briefcase, Building2, FileText, PiggyBank, Calculator,
 } from 'lucide-react';
+import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
  * Income Tax Calculator — 2024 US federal income tax.
@@ -284,6 +285,12 @@ export default function IncomeCalculatorClient() {
 
   return (
     <GeneratorToolShell toolFirst={true}
+      demoImage={
+        <ToolDemoImage
+          src="/images/calculator-tools/income-calculator.png"
+          alt="Free online income calculator converting hourly wage to annual, monthly, and weekly income"
+        />
+      }
       title="Income Tax Calculator"
       seoTitle="Income Tax Calculator"
       seoDescription="Free 2024 US federal income tax calculator. Enter gross annual income, filing status (single, married jointly, married separately, head of household), and standard or custom deductions. See taxable income, federal tax, effective rate, marginal rate, and take-home pay."
