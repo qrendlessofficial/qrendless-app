@@ -7,7 +7,7 @@ import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
 import CategoryMarketingSections from '@/components/shared/CategoryMarketingSections';
 import { useQRStore } from '@/lib/qr-store';
 import { useModeStore } from '@/lib/mode-store';
-import { CATEGORIES, QR_TYPES, getActivePopularTypes, getTypeById } from '@/lib/qr-types';
+import { CATEGORIES, TOTAL_TYPES, getActivePopularTypes, getTypeById } from '@/lib/qr-types';
 import { getCategorySlugById } from '@/lib/category-seo-config';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
@@ -66,7 +66,9 @@ import { trackQRGenerate } from '@/lib/analytics';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
-const TOTAL_TYPES = QR_TYPES.length;
+// PERF (audit H-2): QR_TYPES.length on the lazy Proxy materialized the full
+// 14k-line array at module init. TOTAL_TYPES is a plain constant — same value,
+// zero allocation.
 const TOTAL_CATEGORIES = CATEGORIES.filter((c) => c.id !== 39).length;
 
 // ─── Tool href mapping for Googlebot crawlability ────────────────────────────

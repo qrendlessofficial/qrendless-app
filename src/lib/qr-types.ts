@@ -35,6 +35,15 @@ import type { QRType } from './qr-categories';
 
 let _QR_TYPES: QRType[] | null = null;
 
+/**
+ * Total number of QR types in the corpus. Hardcoded (audit H-2) so UI copy
+ * can display the count WITHOUT materializing the 14k-line lazy array —
+ * `QR_TYPES.length` on the Proxy forces full array construction at module
+ * init on every page that imports it. A dev-time assertion in getQRTypes()
+ * warns if this constant drifts from the real array length.
+ */
+export const TOTAL_TYPES = 1421;
+
 export function getQRTypes(): QRType[] {
   if (!_QR_TYPES) {
     _QR_TYPES = [
@@ -13326,6 +13335,12 @@ export function getQRTypes(): QRType[] {
     encodeData: (d) => ['Tech QR', (d.tech_style ? 'Tech Style: ' + d.tech_style : ''), (d.dark_mode ? 'Dark Mode: ' + d.dark_mode : ''), (d.data || '')].filter(Boolean).join(' | '),
   },
     ];
+    if (process.env.NODE_ENV === 'development' && _QR_TYPES.length !== TOTAL_TYPES) {
+      // eslint-disable-next-line no-console -- intentional dev-only drift warning
+      console.warn(
+        `[qr-types] TOTAL_TYPES constant (${TOTAL_TYPES}) does not match actual array length (${_QR_TYPES.length}). Update the constant in src/lib/qr-types.ts.`
+      );
+    }
   }
   return _QR_TYPES;
 }

@@ -12,7 +12,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useCustomizeStore } from '@/lib/customize-store';
-import { QR_TYPES, getTypeById } from '@/lib/qr-types';
+import { TOTAL_TYPES, getTypeById } from '@/lib/qr-types';
 import { generateCustomQR, isSvgTemplateFrame } from '@/lib/qr-custom-renderer';
 import type { CustomQROptions } from '@/lib/qr-custom-renderer';
 import { QR_FRAME_TEMPLATES, FRAME_FONTS_GOOGLE_URL } from '@/lib/qr-frame-templates';
@@ -78,7 +78,7 @@ function HeroHeader() {
           Customize QR Code
         </h2>
         <p className="text-[13px] sm:text-sm text-muted-foreground max-w-md mx-auto">
-          Choose from {QR_TYPES.length} types, then style with premium colors, logos, frames & effects.
+          Choose from {TOTAL_TYPES} types, then style with premium colors, logos, frames & effects.
         </p>
         <div className="flex justify-center mt-2.5 sm:mt-3">
           <UploadJsonButton
