@@ -41,6 +41,7 @@ import { notFound } from 'next/navigation';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 const AdSenseFooter = dynamic(() => import('@/components/qr/AdSenseFooter'));
+import PremiumFooter from '@/components/shared/PremiumFooter';
 
 interface BlogArticlePageProps {
   slug: string;
@@ -314,6 +315,7 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
         )}
       </div>
       <AdSenseFooter />
+      <PremiumFooter />
     </div>
   );
 }
