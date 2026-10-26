@@ -277,6 +277,36 @@ function dataUrlToBlob(dataUrl: string): Promise<Blob> {
   });
 }
 
+// ─── Safe Composited-Image Loader ────────────────────────────────────────────
+// The composited-logo paths re-decode a canvas data URL via <img> before
+// re-encoding. The old onload-only wait left the download spinner running
+// forever if decoding never completed (corrupt/oversized data URL, browser
+// quirk). Every load now rejects on decode failure and is capped by a 15 s
+// safety timeout so the download flow can never hang; the rejection is
+// surfaced by the existing 'Download failed' toast (single download) or the
+// per-format ZIP error handling (ZIP download).
+const IMAGE_LOAD_TIMEOUT_MS = 15000;
+
+function loadImageWithTimeout(dataUrl: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image();
+    const timer = window.setTimeout(() => {
+      img.onload = null;
+      img.onerror = null;
+      reject(new Error('Image could not be processed — please try again.'));
+    }, IMAGE_LOAD_TIMEOUT_MS);
+    img.onload = () => {
+      window.clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      reject(new Error('Composited image failed to load — please try again.'));
+    };
+    img.src = dataUrl;
+  });
+}
+
 async function generateQRBlob(
   data: string,
   format: string,
@@ -319,11 +349,7 @@ async function generateQRBlob(
         // Need to re-composite with the JPG dataUrl
         dataUrl = await compositeLogoWithQR(canvas.toDataURL('image/png'), logoData, logoPercent, logoPaddingPercent, logoBg);
         // Re-convert to JPG
-        const compositedImg = new window.Image();
-        await new Promise<void>((resolve) => {
-          compositedImg.onload = () => resolve();
-          compositedImg.src = dataUrl;
-        });
+        const compositedImg = await loadImageWithTimeout(dataUrl);
         const jpgCanvas = document.createElement('canvas');
         jpgCanvas.width = compositedImg.naturalWidth;
         jpgCanvas.height = compositedImg.naturalHeight;
@@ -355,11 +381,7 @@ async function generateQRBlob(
       if (logoData) {
         dataUrl = await compositeLogoWithQR(canvas.toDataURL('image/png'), logoData, logoPercent, logoPaddingPercent, logoBg);
         if (webpSupported) {
-          const compositedImg = new window.Image();
-          await new Promise<void>((resolve) => {
-            compositedImg.onload = () => resolve();
-            compositedImg.src = dataUrl;
-          });
+          const compositedImg = await loadImageWithTimeout(dataUrl);
           const webpCanvas = document.createElement('canvas');
           webpCanvas.width = compositedImg.naturalWidth;
           webpCanvas.height = compositedImg.naturalHeight;
@@ -669,8 +691,7 @@ export default function DownloadPanel() {
             let dataUrl = canvas.toDataURL('image/png', 1.0);
             dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
             // Convert composited PNG to JPG
-            const compositedImg = new window.Image();
-            await new Promise<void>((resolve) => { compositedImg.onload = () => resolve(); compositedImg.src = dataUrl; });
+            const compositedImg = await loadImageWithTimeout(dataUrl);
             const jpgCanvas = document.createElement('canvas');
             jpgCanvas.width = compositedImg.naturalWidth;
             jpgCanvas.height = compositedImg.naturalHeight;
@@ -695,8 +716,7 @@ export default function DownloadPanel() {
             dataUrl = await compositeLogoWithQR(dataUrl, logoDataUrl, logoSize, logoPadding, logoBgColor);
             const webpSupported = document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');
             if (webpSupported) {
-              const compositedImg = new window.Image();
-              await new Promise<void>((resolve) => { compositedImg.onload = () => resolve(); compositedImg.src = dataUrl; });
+              const compositedImg = await loadImageWithTimeout(dataUrl);
               const webpCanvas = document.createElement('canvas');
               webpCanvas.width = compositedImg.naturalWidth;
               webpCanvas.height = compositedImg.naturalHeight;
@@ -963,7 +983,7 @@ export default function DownloadPanel() {
     }
 
     // For human-readable content (URLs, plain text), use wa.me text API
-    window.open('https://wa.me/?text=' + encodeURIComponent(encodedContent), '_blank');
+    window.open('https://wa.me/?text=' + encodeURIComponent(encodedContent), '_blank', 'noopener,noreferrer');
     toast.success('Opening WhatsApp...', { description: 'Share your QR code content' });
   }, [encodedContent, errorCorrectionLevel, foregroundColor, backgroundColor]);
 

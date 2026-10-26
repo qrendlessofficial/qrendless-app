@@ -2,7 +2,6 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { Reorder } from 'framer-motion';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -126,6 +125,10 @@ export default function PdfMergerClient() {
   const [mergedSize, setMergedSize] = useState<number>(0);
   const [hasResult, setHasResult] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  // Per-file flag (keyed by item id): the first-page preview render failed for
+  // that file, so its card shows a "Preview unavailable" badge instead of a
+  // silently blank thumbnail. Merge flow is unaffected.
+  const [previewFailed, setPreviewFailed] = useState<Record<string, boolean>>({});
   const [dragOver, setDragOver] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const idCounterRef = useRef<number>(0);
@@ -144,6 +147,7 @@ export default function PdfMergerClient() {
           if (cancelled) return;
           const canvas = document.querySelector<HTMLCanvasElement>(`canvas[data-file-idx="${i}"]`);
           if (!canvas) continue;
+          const itemId = items[i].id;
           try {
             const buf = await items[i].file.arrayBuffer();
             const doc = await pdfjs.getDocument({ data: buf }).promise;
@@ -162,9 +166,34 @@ export default function PdfMergerClient() {
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             await page.render({ canvasContext: ctx, viewport }).promise;
-          } catch { /* skip files that fail */ }
+            if (cancelled) return;
+            // Success — clear any stale flag from a previous failed attempt.
+            setPreviewFailed((prev) => {
+              if (!prev[itemId]) return prev;
+              const next = { ...prev };
+              delete next[itemId];
+              return next;
+            });
+          } catch {
+            // Per-file preview failure — flag the card so it shows a
+            // "Preview unavailable" badge instead of a silently blank
+            // thumbnail (merge flow is unaffected).
+            if (!cancelled) {
+              setPreviewFailed((prev) => (prev[itemId] ? prev : { ...prev, [itemId]: true }));
+            }
+          }
         }
-      } catch { /* pdfjs failed */ }
+      } catch {
+        // pdfjs itself failed to load — flag every card so no thumbnail is
+        // silently blank.
+        if (!cancelled) {
+          setPreviewFailed((prev) => {
+            const next = { ...prev };
+            for (const it of items) next[it.id] = true;
+            return next;
+          });
+        }
+      }
     }
     renderAllPreviews();
     return () => { cancelled = true; };
@@ -186,8 +215,17 @@ export default function PdfMergerClient() {
     setProgress(0);
 
     // Lazy import pdf-lib here so we can fetch page counts upfront.
-    // This also keeps pdf-lib out of the main bundle.
-    const { PDFDocument } = await import('pdf-lib');
+    // This also keeps pdf-lib out of the main bundle. A chunk-load failure
+    // (e.g. offline first load) must surface to the user instead of becoming
+    // an unhandled rejection — this import used to sit outside any try/catch.
+    let pdfLib: typeof import('pdf-lib');
+    try {
+      pdfLib = await import('pdf-lib');
+    } catch {
+      setError('Failed to load the PDF engine — check your connection and retry.');
+      return;
+    }
+    const { PDFDocument } = pdfLib;
     const newItems: PdfQueueItem[] = [];
     for (const file of arr) {
       try {
@@ -222,7 +260,9 @@ export default function PdfMergerClient() {
   // ─── File input + drag/drop + paste handlers ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      void addFiles(e.target.files);
+      void addFiles(e.target.files).catch(() => {
+        setError('Failed to add files — please try again.');
+      });
     }
     e.target.value = '';
   }, [addFiles]);
@@ -231,7 +271,9 @@ export default function PdfMergerClient() {
     e.preventDefault();
     setDragOver(false);
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      void addFiles(e.dataTransfer.files);
+      void addFiles(e.dataTransfer.files).catch(() => {
+        setError('Failed to add files — please try again.');
+      });
     }
   }, [addFiles]);
 
@@ -262,7 +304,9 @@ export default function PdfMergerClient() {
       }
       if (files.length > 0) {
         // Build a FileList-like array — addFiles accepts File[] too
-        void addFiles(files);
+        void addFiles(files).catch(() => {
+          setError('Failed to add files — please try again.');
+        });
         e.preventDefault();
       }
     };
@@ -534,6 +578,11 @@ export default function PdfMergerClient() {
                                   {items[0].pageCount}
                                 </span>
                               ) : null}
+                              {previewFailed[items[0].id] ? (
+                                <span className="absolute bottom-2 left-2 inline-flex items-center rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200">
+                                  Preview unavailable
+                                </span>
+                              ) : null}
                               <button
                                 type="button"
                                 onClick={() => removeItem(items[0].id)}
@@ -582,6 +631,11 @@ export default function PdfMergerClient() {
                                 <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
                                   {idx + 1}
                                 </span>
+                                {previewFailed[item.id] ? (
+                                  <span className="absolute bottom-1 left-1 inline-flex items-center rounded-full border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200">
+                                    Preview unavailable
+                                  </span>
+                                ) : null}
                                 <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
                                   <button
                                     type="button"

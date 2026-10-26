@@ -10,8 +10,10 @@
  * Architecture:
  *   - pdfjs-dist is dynamically imported (only loaded when a PDF is uploaded)
  *     to keep the initial JS bundle small.
- *   - The PDF worker is loaded from a CDN URL matching the installed version
- *     to avoid bundler worker configuration issues.
+ *   - The PDF worker is loaded from a LOCAL copy (/pdf-worker.min.mjs served
+ *     from /public — same pattern as the PDF tool clients). Local keeps the
+ *     tool fully offline/PWA-capable and removes the third-party CDN
+ *     (jsdelivr) dependency.
  *   - The first page is rendered at 2x scale for better QR detection accuracy.
  */
 
@@ -32,10 +34,11 @@ export async function renderPdfFirstPage(file: File): Promise<PdfRenderResult> {
   // Dynamic import — keeps pdf.js out of the initial bundle
   const pdfjs = await import('pdfjs-dist');
 
-  // Configure the worker — use CDN matching the installed version
-  // This avoids bundler worker configuration issues in Next.js
-  const pdfjsVersion = pdfjs.version;
-  const workerUrl = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsVersion}/build/pdf.worker.min.mjs`;
+  // Configure the worker — use the LOCAL worker served from /public
+  // (/pdf-worker.min.mjs, same pattern as all PDF tool clients). Local worker
+  // keeps this tool fully offline/PWA-capable (works under the service worker)
+  // and removes the third-party CDN (jsdelivr) dependency.
+  const workerUrl = '/pdf-worker.min.mjs';
 
   if (pdfjs.GlobalWorkerOptions) {
     pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
