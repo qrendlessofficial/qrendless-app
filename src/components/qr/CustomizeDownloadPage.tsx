@@ -72,6 +72,7 @@ import {
 } from '@/components/ui/tooltip';
 import { recommendECC, mmToPx } from '@/lib/qr-visual-utils';
 import { toast } from 'sonner';
+import { safeCopyToClipboard } from '@/lib/clipboard';
 import { logger } from '@/lib/logger';
 import { ShareButton } from '@/components/shared/ShareButton';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
@@ -614,8 +615,12 @@ export default function CustomizeDownloadPage() {
   }, [qrGenerated, foregroundColor, backgroundColor, dotStyle, finderStyle, frameEnabled, shadowEnabled, glowEnabled]);
 
   // ─── Copy Share Link ────────────────────────────────────────────────────────
-  const handleCopyShareLink = useCallback(() => {
-    navigator.clipboard.writeText(shareLink).then(() => toast.success('Share link copied!')).catch(() => toast.error('Failed to copy'));
+  const handleCopyShareLink = useCallback(async () => {
+    // HONEST FEEDBACK (audit H-7): the shared util also covers insecure
+    // origins (execCommand fallback) and only reports real success.
+    const ok = await safeCopyToClipboard(shareLink);
+    if (ok) toast.success('Share link copied!');
+    else toast.error('Failed to copy');
   }, [shareLink]);
 
   // ─── CMYK Warning logic removed (audit edge case 7) ─────────────────────────

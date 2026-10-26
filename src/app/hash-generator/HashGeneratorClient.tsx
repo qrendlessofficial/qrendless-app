@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -240,17 +242,10 @@ export default function HashGeneratorClient() {
 
   const handleCopy = useCallback(async (algo: Algo, value: string) => {
     if (!value) return;
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = value;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch { /* ignore */ }
-      document.body.removeChild(ta);
+    const ok = await safeCopyToClipboard(value);
+    if (!ok) {
+      toast.error('Copy failed — please copy manually.');
+      return;
     }
     setCopiedAlgo(algo);
     const prev = copyTimers.current[algo];
@@ -264,17 +259,10 @@ export default function HashGeneratorClient() {
       .map((a) => `${a}: ${results[a]}`);
     const allText = lines.join('\n');
     if (!allText) return;
-    try {
-      await navigator.clipboard.writeText(allText);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = allText;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch { /* ignore */ }
-      document.body.removeChild(ta);
+    const ok = await safeCopyToClipboard(allText);
+    if (!ok) {
+      toast.error('Copy failed — please copy manually.');
+      return;
     }
     setCopiedAll(true);
     const prev = copyTimers.current['all'];

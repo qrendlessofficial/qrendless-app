@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
@@ -155,11 +157,13 @@ export default function StatisticsCalculatorClient() {
   const handleCopy = useCallback(async () => {
     if (!stats) return;
     const text = `n=${stats.n}, mean=${fmt(stats.mean)}, median=${fmt(stats.median)}, std=${fmt(stats.popStdDev)}`;
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
+    const ok = await safeCopyToClipboard(text);
+    setCopied(ok);
+    if (ok) {
       setTimeout(() => setCopied(false), 1800);
-    } catch { /* ignore */ }
+    } else {
+      toast.error('Copy failed — please copy manually.');
+    }
   }, [stats]);
 
   return (

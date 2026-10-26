@@ -2,6 +2,8 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
 import { Card, CardContent } from '@/components/ui/card';
@@ -190,26 +192,12 @@ export default function GS1PrefixLookupClient() {
 
   const handleCopyBarcode = useCallback(async () => {
     if (!cleanedBarcode) return;
-    try {
-      await navigator.clipboard.writeText(cleanedBarcode);
-      setCopied(true);
+    const ok = await safeCopyToClipboard(cleanedBarcode);
+    setCopied(ok);
+    if (ok) {
       setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Fallback for older browsers
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = cleanedBarcode;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      } catch {
-        // Silent fail — copy is a nice-to-have
-      }
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [cleanedBarcode]);
 

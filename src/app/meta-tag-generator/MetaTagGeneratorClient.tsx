@@ -13,6 +13,8 @@
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -194,28 +196,13 @@ export default function MetaTagGeneratorClient() {
 
   const handleCopy = useCallback(async () => {
     if (!html) return;
-    try {
-      await navigator.clipboard.writeText(html);
-      setCopied(true);
+    const ok = await safeCopyToClipboard(html);
+    setCopied(ok);
+    if (ok) {
       if (copyTimer.current) clearTimeout(copyTimer.current);
       copyTimer.current = setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Fallback for non-secure contexts (e.g. plain HTTP)
-      const ta = document.createElement('textarea');
-      ta.value = html;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        setCopied(true);
-        if (copyTimer.current) clearTimeout(copyTimer.current);
-        copyTimer.current = setTimeout(() => setCopied(false), 1800);
-      } catch {
-        /* ignore */
-      }
-      document.body.removeChild(ta);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [html]);
 

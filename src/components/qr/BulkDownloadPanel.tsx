@@ -87,6 +87,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
+import { safeCopyToClipboard } from '@/lib/clipboard';
 import { logger } from '@/lib/logger';
 
 // ─── Format Config ───────────────────────────────────────────────────────────
@@ -1602,8 +1603,7 @@ export default function BulkDownloadPanel() {
           break;
         case 'raw':
           const allData = validRows.map((r, i) => `#${i + 1}: ${r.encodedContent}`).join('\n');
-          await navigator.clipboard.writeText(allData);
-          success = true;
+          success = await safeCopyToClipboard(allData);
           break;
         case 'svg':
           success = await copySVGCode(validRows[0].encodedContent, { errorCorrectionLevel });
@@ -1612,8 +1612,7 @@ export default function BulkDownloadPanel() {
           success = await copyBase64(validRows[0].encodedContent, { errorCorrectionLevel });
           break;
         case 'embed':
-          await copyEmbedCode(validRows[0].encodedContent, { errorCorrectionLevel });
-          success = true;
+          success = await copyEmbedCode(validRows[0].encodedContent, { errorCorrectionLevel });
           break;
       }
       if (success) {
@@ -1650,8 +1649,7 @@ export default function BulkDownloadPanel() {
           break;
         case 'raw':
           const allData = validRows.map((r, i) => `#${i + 1}: ${r.encodedContent}`).join('\n');
-          await navigator.clipboard.writeText(allData);
-          success = true;
+          success = await safeCopyToClipboard(allData);
           break;
         case 'svg':
           success = await copySVGCode(validRows[0].encodedContent, { errorCorrectionLevel });
@@ -1660,8 +1658,7 @@ export default function BulkDownloadPanel() {
           success = await copyBase64(validRows[0].encodedContent, { errorCorrectionLevel });
           break;
         case 'embed':
-          await copyEmbedCode(validRows[0].encodedContent, { errorCorrectionLevel });
-          success = true;
+          success = await copyEmbedCode(validRows[0].encodedContent, { errorCorrectionLevel });
           break;
       }
       if (success) {

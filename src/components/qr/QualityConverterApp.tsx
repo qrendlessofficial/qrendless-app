@@ -98,6 +98,7 @@ import {
 } from '@/components/ui/tooltip';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
+import { safeCopyToClipboard } from '@/lib/clipboard';
 import {
   calculateScanDistance,
   downloadSizeToVisualFraction,
@@ -172,26 +173,9 @@ function pxToMmNum(px: number): number {
   return Math.round((px / 300) * 25.4);
 }
 
-async function safeCopyToClipboard(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    document.execCommand('copy');
-    document.body.removeChild(textarea);
-    return true;
-  } catch (error) {
-    console.warn('[QualityConverterApp] clipboard fallback failed:', error);
-    return false;
-  }
-}
+// HONEST FEEDBACK (audit H-7): the shared util (src/lib/clipboard.ts) replaces
+// the previous local safeCopyToClipboard whose execCommand fallback ignored
+// the result — it returns true only when the copy actually succeeded.
 
 /** Download helper — uses BlobCache for streaming, no base64 in memory */
 async function downloadInFormat(

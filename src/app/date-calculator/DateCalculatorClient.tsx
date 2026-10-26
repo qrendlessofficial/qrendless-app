@@ -2,6 +2,8 @@
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
@@ -215,11 +217,13 @@ export default function DateCalculatorClient() {
       ? (diff ? `${diff.totalDays} days (${diff.years}y ${diff.months}m ${diff.days}d)` : '')
       : `${resultDate} (${resultDateLong})`;
     if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
+    const ok = await safeCopyToClipboard(text);
+    setCopied(ok);
+    if (ok) {
       setTimeout(() => setCopied(false), 1800);
-    } catch { /* ignore */ }
+    } else {
+      toast.error('Copy failed — please copy manually.');
+    }
   }, [mode, diff, resultDate, resultDateLong]);
 
   return (

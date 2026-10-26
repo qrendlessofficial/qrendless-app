@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -149,28 +151,13 @@ export default function PassphraseGeneratorClient() {
 
   const handleCopy = useCallback(async () => {
     if (!passphrase) return;
-    try {
-      await navigator.clipboard.writeText(passphrase);
-      setCopied(true);
+    const ok = await safeCopyToClipboard(passphrase);
+    setCopied(ok);
+    if (ok) {
       if (copyTimer.current) clearTimeout(copyTimer.current);
       copyTimer.current = setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Fallback for non-secure contexts
-      const ta = document.createElement('textarea');
-      ta.value = passphrase;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        setCopied(true);
-        if (copyTimer.current) clearTimeout(copyTimer.current);
-        copyTimer.current = setTimeout(() => setCopied(false), 1800);
-      } catch {
-        /* ignore */
-      }
-      document.body.removeChild(ta);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [passphrase]);
 

@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
@@ -306,11 +308,13 @@ export default function QuadraticEquationCalculatorClient() {
       `Discriminant Δ = ${fmt(result.discriminant)}`,
       ...result.roots.map((r, i) => `x${result.roots.length > 1 ? (i === 0 ? '₁' : '₂') : ''} = ${r}`),
     ].join('\n');
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
+    const ok = await safeCopyToClipboard(text);
+    setCopied(ok);
+    if (ok) {
       setTimeout(() => setCopied(false), 1800);
-    } catch { /* ignore */ }
+    } else {
+      toast.error('Copy failed — please copy manually.');
+    }
   }, [result]);
 
   return (

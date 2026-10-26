@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { safeCopyToClipboard } from '@/lib/clipboard';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -119,24 +120,9 @@ function uuidV7(hyphenated: boolean, upper: boolean): string {
 
 /** Copy text to clipboard with a non-secure-context fallback. */
 async function copyToClipboard(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      return true;
-    } catch {
-      return false;
-    }
-  }
+  // HONEST FEEDBACK (audit H-7): the util returns true only if the copy
+  // actually succeeded (clipboard API result OR the execCommand boolean).
+  return safeCopyToClipboard(text);
 }
 
 export default function UuidGeneratorClient() {

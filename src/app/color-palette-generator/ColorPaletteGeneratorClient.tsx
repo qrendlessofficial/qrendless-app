@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import { safeCopyToClipboard } from '@/lib/clipboard';
 import {
   Copy, RefreshCw, Check, Download, Lock, Unlock,
   Shield, Globe, Palette,
@@ -203,24 +204,9 @@ function hexInfo(hex: string) {
 // ---------- Clipboard ----------
 
 async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      return true;
-    } catch {
-      return false;
-    }
-  }
+  // HONEST FEEDBACK (audit H-7): the util returns true only if the copy
+  // actually succeeded (clipboard API result OR the execCommand boolean).
+  return safeCopyToClipboard(text);
 }
 
 // ---------- Component ----------

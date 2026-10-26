@@ -75,6 +75,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
+import { safeCopyToClipboard } from '@/lib/clipboard';
 
 // ─── Image Downscale Utility (VECTOR 1 hardened) ─────────────────────────
 
@@ -1512,22 +1513,12 @@ export default function BulkScanner() {
   // ── Copy to Clipboard ────────────────────────────────────────────────────
 
   const handleCopyResult = useCallback(async (text: string) => {
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-      }
+    // HONEST FEEDBACK (audit H-7): only claim success when the copy actually
+    // succeeded (clipboard API OR execCommand boolean via the shared util).
+    const ok = await safeCopyToClipboard(text);
+    if (ok) {
       toast.success('Copied to clipboard');
-    } catch (error) {
-      console.warn('[BulkScanner] copy to clipboard failed:', error);
+    } else {
       toast.error('Failed to copy');
     }
   }, []);

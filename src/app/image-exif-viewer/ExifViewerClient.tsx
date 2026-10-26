@@ -1,5 +1,6 @@
 'use client';
 import { useState, useCallback, useRef, useEffect, type ReactNode } from 'react';
+import { safeCopyToClipboard } from '@/lib/clipboard';
 import ImageToolShell from '@/components/shared/ImageToolShell';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -526,27 +527,14 @@ export default function ExifViewerClient() {
       null,
       2,
     );
-    try {
-      await navigator.clipboard.writeText(json);
-      setCopied(true);
+    // HONEST FEEDBACK (audit H-7): util covers the execCommand fallback AND
+    // reports whether the copy actually succeeded.
+    const ok = await safeCopyToClipboard(json);
+    setCopied(ok);
+    if (ok) {
       setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard API can be blocked in non-secure contexts — fall back to
-      // a temporary <textarea> + document.execCommand('copy').
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = json;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      } catch {
-        toast.error('Could not copy the EXIF JSON to the clipboard. Your browser may block clipboard access.');
-      }
+    } else {
+      toast.error('Could not copy the EXIF JSON to the clipboard. Your browser may block clipboard access.');
     }
   }, [exifData]);
 

@@ -72,6 +72,7 @@ import { Badge } from '@/components/ui/badge';
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
+import { safeCopyToClipboard } from '@/lib/clipboard';
 import { logger } from '@/lib/logger';
 
 // ─── Format Label Helper ───────────────────────────────────────────────────
@@ -187,33 +188,10 @@ function parseContent(result: ScanResult): { label: string; detail: string; link
   }
 }
 
-// ─── Clipboard Utility (with fallback) ──────────────────────────────────────
-
-async function safeCopyToClipboard(text: string): Promise<boolean> {
-  if (!navigator.clipboard?.writeText) {
-    try {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-      return true;
-    } catch (error) {
-      console.warn('[ScannerApp] clipboard execCommand fallback failed:', error);
-      return false;
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch (error) {
-    console.warn('[ScannerApp] clipboard writeText failed:', error);
-    return false;
-  }
-}
+// ─── Clipboard Utility (with fallback) ────────────────────────────────────
+// HONEST FEEDBACK (audit H-7): the shared util (src/lib/clipboard.ts) replaces
+// the previous local safeCopyToClipboard whose execCommand fallback ignored
+// the result — it returns true only when the copy actually succeeded.
 
 // ─── Image Downscale Utility (VECTOR 1 hardened) ─────────────────────────
 

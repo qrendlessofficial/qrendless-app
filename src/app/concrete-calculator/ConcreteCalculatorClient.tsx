@@ -2,6 +2,8 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
@@ -175,11 +177,13 @@ export default function ConcreteCalculatorClient() {
       `Bags: 80lb × ${result.bags80}, 60lb × ${result.bags60}, 40lb × ${result.bags40}`,
       result.cost !== null ? `Estimated cost: $${fmt(result.cost)}` : '',
     ].filter(Boolean).join('\n');
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
+    const ok = await safeCopyToClipboard(text);
+    setCopied(ok);
+    if (ok) {
       setTimeout(() => setCopied(false), 1800);
-    } catch { /* ignore */ }
+    } else {
+      toast.error('Copy failed — please copy manually.');
+    }
   }, [result]);
 
   return (

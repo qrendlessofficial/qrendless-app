@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
@@ -165,11 +167,13 @@ export default function TimeCardCalculatorClient() {
     lines.push(`Total: ${fmtHours(totalHours)}h (Regular: ${fmtHours(regularHours)}h, Overtime: ${fmtHours(overtimeHours)}h)`);
     lines.push(`Rate: ${rateStr}${applyOt ? ` (OT ×${parseFloat(otMult) || 1})` : ''}`);
     lines.push(`Gross pay: $${fmtMoney(pay)}`);
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
-      setCopied(true);
+    const ok = await safeCopyToClipboard(lines.join('\n'));
+    setCopied(ok);
+    if (ok) {
       setTimeout(() => setCopied(false), 1800);
-    } catch { /* ignore */ }
+    } else {
+      toast.error('Copy failed — please copy manually.');
+    }
   }, [dayResults, totalHours, regularHours, overtimeHours, hourlyRate, otMult, applyOt, pay]);
 
   return (

@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -220,28 +222,13 @@ export default function SlugGeneratorClient() {
 
   const handleCopy = useCallback(async () => {
     if (!slug) return;
-    try {
-      await navigator.clipboard.writeText(slug);
-      setCopied(true);
+    const ok = await safeCopyToClipboard(slug);
+    setCopied(ok);
+    if (ok) {
       if (copyTimer.current) clearTimeout(copyTimer.current);
       copyTimer.current = setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Fallback for non-secure contexts (HTTP, old browsers)
-      const ta = document.createElement('textarea');
-      ta.value = slug;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        setCopied(true);
-        if (copyTimer.current) clearTimeout(copyTimer.current);
-        copyTimer.current = setTimeout(() => setCopied(false), 1800);
-      } catch {
-        /* ignore */
-      }
-      document.body.removeChild(ta);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [slug]);
 

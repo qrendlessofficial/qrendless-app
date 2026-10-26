@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -202,11 +204,13 @@ export default function UnitConverterClient() {
     const fromLabel = cat.units.find((u) => u.id === fromId)?.label ?? fromId;
     const toLabel = cat.units.find((u) => u.id === toId)?.label ?? toId;
     const text = `${fmtNumber(num)} ${fromLabel} = ${fmtNumber(result)} ${toLabel}`;
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
+    const ok = await safeCopyToClipboard(text);
+    setCopied(ok);
+    if (ok) {
       setTimeout(() => setCopied(false), 1800);
-    } catch { /* ignore */ }
+    } else {
+      toast.error('Copy failed — please copy manually.');
+    }
   }, [result, num, cat, fromId, toId]);
 
   const fromLabel = cat.units.find((u) => u.id === fromId)?.label ?? fromId;

@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -120,26 +122,13 @@ export default function UrlEncoderDecoderClient() {
 
   const handleCopy = useCallback(async () => {
     if (!output) return;
-    try {
-      await navigator.clipboard.writeText(output);
-      setCopied(true);
+    const ok = await safeCopyToClipboard(output);
+    setCopied(ok);
+    if (ok) {
       if (copyTimer.current) clearTimeout(copyTimer.current);
       copyTimer.current = setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Fallback for non-secure contexts
-      const ta = document.createElement('textarea');
-      ta.value = output;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        setCopied(true);
-        if (copyTimer.current) clearTimeout(copyTimer.current);
-        copyTimer.current = setTimeout(() => setCopied(false), 1800);
-      } catch { /* ignore */ }
-      document.body.removeChild(ta);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [output]);
 

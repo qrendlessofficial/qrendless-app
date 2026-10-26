@@ -72,6 +72,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
+import { safeCopyToClipboard } from '@/lib/clipboard';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { trackQRScan } from '@/lib/analytics';
 
@@ -253,27 +254,9 @@ function highlightCode(code: string, format: CodeFormat): string {
 }
 
 // ─── Clipboard utility ──────────────────────────────────────────────────────
-
-async function safeCopyToClipboard(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    document.execCommand('copy');
-    document.body.removeChild(textarea);
-    return true;
-  } catch (error) {
-    console.warn('[DecoderApp] clipboard fallback failed:', error);
-    return false;
-  }
-}
+// HONEST FEEDBACK (audit H-7): the shared util (src/lib/clipboard.ts) replaces
+// the previous local copy whose execCommand fallback ignored the result —
+// it returns true only when the copy actually succeeded.
 
 // ─── Format Data ────────────────────────────────────────────────────────────
 

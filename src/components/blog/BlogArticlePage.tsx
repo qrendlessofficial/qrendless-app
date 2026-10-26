@@ -20,6 +20,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { BLOG_POSTS_META as BLOG_POSTS, getBlogPostMeta } from '@/lib/blog-data-meta';
 import { sanitizeHtmlSync } from '@/lib/secure-utils';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -59,22 +61,12 @@ function ShareButtons({ title, slug }: { title: string; slug: string }) {
   const encodedTitle = encodeURIComponent(title);
 
   const handleCopyLink = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
+    const ok = await safeCopyToClipboard(url);
+    setCopied(ok);
+    if (ok) {
       setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Fallback for older browsers
-      const textarea = document.createElement('textarea');
-      textarea.value = url;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [url]);
 

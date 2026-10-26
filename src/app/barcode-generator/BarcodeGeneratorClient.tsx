@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useRef, useEffect, useDeferredValue } from 'react';
 import dynamic from 'next/dynamic';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
@@ -339,11 +341,13 @@ export default function BarcodeGeneratorClient({
     // API disabled — barcode tool is 100% browser-based, no server API
     // Copy the tool page URL instead of the API URL
     const link = `https://qrendless.pro/barcode-generator/${getBarcodeSlug(selectedType)}/`;
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
+    const ok = await safeCopyToClipboard(link);
+    setCopied(ok);
+    if (ok) {
       setTimeout(() => setCopied(false), 1500);
-    } catch {}
+    } else {
+      toast.error('Copy failed — please copy manually.');
+    }
   }, [selectedType]);
 
   return (

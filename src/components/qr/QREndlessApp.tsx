@@ -14,6 +14,7 @@ import { getTypeById } from '@/lib/qr-types';
 import { generateQR } from '@/lib/qr-generator';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { toast } from 'sonner';
 
 // Lazy-load TypeList — it's only shown when a user clicks a category.
 // This keeps the massive QR_TYPES array out of the initial page bundle,
@@ -360,10 +361,16 @@ function BottomActionBar() {
   const handleQuickCopy = useCallback(async () => {
     if (!encodedContent) return;
     const { copyToClipboard } = await import('@/lib/qr-generator');
-    await copyToClipboard(encodedContent, { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } });
+    // HONEST FEEDBACK (audit H-7): copyToClipboard reports whether the copy
+    // actually succeeded — never show "Copied!" on a failed write.
+    const ok = await copyToClipboard(encodedContent, { errorCorrectionLevel, color: { dark: foregroundColor, light: backgroundColor } });
     haptic(5);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setCopied(ok);
+    if (ok) {
+      setTimeout(() => setCopied(false), 2000);
+    } else {
+      toast.error('Copy failed — please copy manually.');
+    }
   }, [encodedContent, errorCorrectionLevel, foregroundColor, backgroundColor]);
 
   return (

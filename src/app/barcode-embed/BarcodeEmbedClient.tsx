@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
+import { safeCopyToClipboard } from '@/lib/clipboard';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
 import { Card, CardContent } from '@/components/ui/card';
@@ -409,26 +410,12 @@ ${imgTag}
   );
 
   // ── Copy handlers (with clipboard fallback) ──
-  const copyToClipboard = useCallback(async (text: string): Promise<boolean> => {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        return true;
-      } catch {
-        return false;
-      }
-    }
-  }, []);
+  // HONEST FEEDBACK (audit H-7): delegate to the shared util — returns true
+  // only if the copy actually succeeded (clipboard API OR execCommand result).
+  const copyToClipboard = useCallback(
+    (text: string): Promise<boolean> => safeCopyToClipboard(text),
+    [],
+  );
 
   const handleCopyCode = useCallback(async () => {
     const ok = await copyToClipboard(embedCode);

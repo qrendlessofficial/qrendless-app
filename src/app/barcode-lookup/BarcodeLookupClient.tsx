@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
 import { Card, CardContent } from '@/components/ui/card';
@@ -492,27 +494,12 @@ export default function BarcodeLookupClient() {
       `Source: ${result.source}`,
       result.sourceUrl ? `Source URL: ${result.sourceUrl}` : '',
     ].filter(Boolean);
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
-      setCopied(true);
+    const ok = await safeCopyToClipboard(lines.join('\n'));
+    setCopied(ok);
+    if (ok) {
       setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // Clipboard API may be unavailable (older browsers / iframe).
-      // Fall back to a temporary textarea + execCommand.
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = lines.join('\n');
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      } catch {
-        // give up silently
-      }
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [result]);
 
