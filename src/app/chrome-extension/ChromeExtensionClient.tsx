@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft, Download, Shield, Zap, CheckCircle2, QrCode, ScanLine, Wifi, User, Layers, X, Clock, Copy, Check, ExternalLink } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Download, Shield, Zap, CheckCircle2, QrCode, ScanLine, Wifi, User, Layers, X, Clock, Copy, Check, ExternalLink } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { ContentPageHeader } from '@/components/shared/ContentPageShell';
+import PremiumFooter from '@/components/shared/PremiumFooter';
 
 const DOWNLOAD_URL = '/downloads/qrendless-extension.zip';
 
@@ -55,17 +56,10 @@ export default function ChromeExtensionClient() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-background">
-      <header className="shrink-0 border-b border-border/40 bg-background/95 backdrop-blur-md sticky top-0 z-50">
-        <div className="mx-auto max-w-5xl flex items-center gap-3 px-4 sm:px-6 h-14 sm:h-16">
-          <Button variant="ghost" size="sm" asChild className="gap-1.5 text-muted-foreground hover:text-foreground shrink-0 -ml-1">
-            <Link href="/"><ArrowLeft className="h-4 w-4" /><span className="text-sm font-medium hidden sm:inline">Back to Home</span></Link>
-          </Button>
-          <div className="flex-1" />
-          <button onClick={handleDownload} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 active:scale-95 transition-all">
-            <Download className="h-4 w-4" /><span className="hidden sm:inline">Download Extension</span><span className="sm:hidden">Get</span>
-          </button>
-        </div>
-      </header>
+      {/* Site-wide top header (same as every QREndless page): logo/home, tool
+          dropdowns, theme toggle, mobile drawer. Replaces the old standalone
+          "Back to Home" mini-header — download CTA lives in the hero below. */}
+      <ContentPageHeader />
 
       <main className="flex-1">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 py-4 sm:py-8 pb-[max(2rem,env(safe-area-inset-bottom)+2rem)]">
@@ -142,6 +136,12 @@ export default function ChromeExtensionClient() {
           </div>
         </div>
       </main>
+
+      {/* Site-wide footer (same as every QREndless page); mt-auto pins it to
+          the viewport bottom when content is shorter than one screen */}
+      <div className="mt-auto">
+        <PremiumFooter />
+      </div>
 
       {/* Download Modal */}
       {showModal && (
