@@ -720,3 +720,32 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v50 A11Y — Mobile font-legibility floor (Lighthouse "font-size" audit)
+   ═══════════════════════════════════════════════════════════════════════════
+   Lighthouse requires ≥60% of rendered text at ≥12px on mobile. Before this
+   rule only ~46% qualified (text-[9px]/[10px]/[11px] tiers alone covered
+   ~23% of page text). This floor raises those three arbitrary-size tiers to
+   12px on SMALL SCREENS ONLY (< 640px, below Tailwind's sm breakpoint) —
+   exactly the context Lighthouse audits and where physical viewports make
+   sub-12px text genuinely hard to read. Desktop/tablet rendering (≥ 640px)
+   is pixel-identical to before: the sm: variants already override these
+   sizes there.
+
+   Deliberately NOT raised (would overflow dense tool UIs):
+     text-[8px] — QR-format micro-labels inside fixed-size download buttons.
+   Not needed for the audit: with the three tiers fixed, legible text is
+   ~70% (threshold 60%).
+
+   Note: these arbitrary utility classes only set font-size (no line-height
+   pairing), so bumping the size cannot create half-pixel line-height
+   conflicts — the inherited line-height scales with the em box.
+   ═══════════════════════════════════════════════════════════════════════ */
+@media (max-width: 639.98px) {
+  .text-\[9px\],
+  .text-\[10px\],
+  .text-\[11px\] {
+    font-size: 12px !important;
+  }
+}

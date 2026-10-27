@@ -35,6 +35,15 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
 
+  // ─── Browser Source Maps (Lighthouse valid-source-maps fix, v50) ─────────
+  // Emits .map files next to production client chunks. Lighthouse Best
+  // Practices requires source maps for large first-party JavaScript (it
+  // flagged a >100KB chunk with "Large JavaScript file is missing a source
+  // map"). Zero runtime cost: maps are only downloaded when DevTools is
+  // open. The project is GPL open-source, so there is no source-exposure
+  // concern, and static export just ships them as extra static files.
+  productionBrowserSourceMaps: true,
+
   // Skip TypeScript checking during build to reduce memory usage
   // (the dev server already checks types in real-time)
   typescript: {

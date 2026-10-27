@@ -125,9 +125,12 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
       />
 
       {/* Key Features — Grid of feature cards */}
-      <h3 className="mt-8 text-lg font-semibold text-foreground">
+      {/* v50 SEO/A11Y FIX: was <h3> — it skipped from the <h1> straight to h3
+          (heading-order failure on EVERY tool page + homepage). <h2> under the
+          <h1> is the correct sequential level; visual styling unchanged. */}
+      <h2 className="mt-8 text-lg font-semibold text-foreground">
         Key Features
-      </h3>
+      </h2>
       <ul
         role="list"
         className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3"
@@ -150,9 +153,9 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
       {/* Popular Use Cases — Badge-style list */}
       {useCases && useCases.length > 0 && (
         <>
-          <h3 className="mt-8 text-lg font-semibold text-foreground">
+          <h2 className="mt-8 text-lg font-semibold text-foreground">
             Popular Use Cases
-          </h3>
+          </h2>
           <ul
             role="list"
             className="mt-4 flex flex-wrap gap-2"

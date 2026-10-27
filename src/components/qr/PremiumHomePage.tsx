@@ -10,6 +10,7 @@ import { useModeStore } from '@/lib/mode-store';
 import { CATEGORIES, TOTAL_TYPES, getActivePopularTypes, getTypeById } from '@/lib/qr-types';
 import { getCategorySlugById } from '@/lib/category-seo-config';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { INITIAL_QR_DATA_URL } from '@/lib/initial-qr-data';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import OfflinePackButton from '@/components/shared/OfflinePackButton';
@@ -79,6 +80,11 @@ const TOOL_HREF: Record<string, string> = {
   scanner: '/qr-scanner/',
   converter: '/qr-enhancer/',
   decoder: '/qr-decoder/',
+  // v50 SEO FIX: 'expiry' card existed in FEATURE_CARDS but had no entry here,
+  // so its <a href={TOOL_HREF['expiry']}> rendered WITHOUT an href — an
+  // uncrawlable anchor (Lighthouse crawlable-anchors failure) and the only
+  // tool card Googlebot couldn't follow. Real destination, same as the tool.
+  expiry: '/qr-expiry-checker/',
 };
 
 const QUICK_CATEGORIES = [
@@ -1617,11 +1623,54 @@ const SAFETY_BADGES = [
 // template button. Shows what the template actually looks like — not just
 // a color swatch. Generated once per template on mount, cached in state.
 function TemplateThumbnail({ preset }: { preset: QRPreset }) {
+  // v50 PERF (TBT): generation is now LAZY. The homepage renders 12 desktop +
+  // 12 mobile thumbnails; previously all 24 generated on mount (24 × QR canvas
+  // render) and dominated main-thread time during load. Now each thumbnail
+  // generates only when it actually scrolls into view (IntersectionObserver,
+  // idle-callback deferred). display:none duplicates (the inactive layout)
+  // never intersect, so only the active layout's thumbnails are generated.
+  // v50 A11Y: alt="" — the template name is rendered as text right next to
+  // the image and the button already has aria-label="Template: …".
   const [dataUrl, setDataUrl] = useState<string>('');
+  const [visible, setVisible] = useState(false);
+  const hostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (visible) return;
+    const el = hostRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      // No IO support (very old browsers) — generate immediately, but defer
+      // the setState out of the effect body (react-compiler lint rule:
+      // synchronous setState inside effects can cascade renders).
+      const t = setTimeout(() => setVisible(true), 0);
+      return () => clearTimeout(t);
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '120px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
     let cancelled = false;
-    (async () => {
+    let idleId: number | null = null;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    // Idle-callback deferral keeps canvas work off the critical load path.
+    if (typeof requestIdleCallback === 'function') {
+      idleId = requestIdleCallback(() => { if (!cancelled) void run(); }, { timeout: 800 });
+    } else {
+      timerId = setTimeout(() => { if (!cancelled) void run(); }, 0);
+    }
+    async function run() {
       try {
         const qr = await getQRCode();
         // 256px canvas — 16x faster than 1024px. Visual preview only,
@@ -1631,15 +1680,20 @@ function TemplateThumbnail({ preset }: { preset: QRPreset }) {
       } catch {
         if (!cancelled) setDataUrl('');
       }
-    })();
-    return () => { cancelled = true; };
-  }, [preset.key, preset.dark, preset.light, preset.dot, preset.cornerSquare, preset.cornerDot]);
+    }
+    return () => {
+      cancelled = true;
+      if (idleId !== null && typeof cancelIdleCallback === 'function') cancelIdleCallback(idleId);
+      if (timerId !== null) clearTimeout(timerId);
+    };
+  }, [visible, preset.key, preset.dark, preset.light, preset.dot, preset.cornerSquare, preset.cornerDot]);
 
   if (!dataUrl) {
     // Loading placeholder — solid background matching template's light color.
     // NOT a gradient (gradient looked like an old/different template during load).
     return (
       <div
+        ref={hostRef}
         className="w-[22px] h-[22px] rounded shrink-0 border border-white/20 animate-pulse"
         style={{ background: preset.light }}
       />
@@ -1649,7 +1703,7 @@ function TemplateThumbnail({ preset }: { preset: QRPreset }) {
   return (
     <img
       src={dataUrl}
-      alt={preset.label}
+      alt=""
       className="w-[22px] h-[22px] rounded shrink-0 border border-white/30 object-cover"
       style={{ imageRendering: 'auto' }}
     />
@@ -1660,11 +1714,45 @@ function TemplateThumbnail({ preset }: { preset: QRPreset }) {
 // Same as TemplateThumbnail but with 28px size for mobile (bigger, easier to see).
 // Shares the same data URL generation logic but renders at 28px instead of 22px.
 function TemplateThumbnailMobile({ preset }: { preset: QRPreset }) {
+  // Same LAZY generation as TemplateThumbnail (IntersectionObserver + idle
+  // callback) and decorative alt="" — see that component for rationale.
   const [dataUrl, setDataUrl] = useState<string>('');
+  const [visible, setVisible] = useState(false);
+  const hostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (visible) return;
+    const el = hostRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      // No IO support — deferred setVisible (see TemplateThumbnail note).
+      const t = setTimeout(() => setVisible(true), 0);
+      return () => clearTimeout(t);
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '120px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
     let cancelled = false;
-    (async () => {
+    let idleId: number | null = null;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    if (typeof requestIdleCallback === 'function') {
+      idleId = requestIdleCallback(() => { if (!cancelled) void run(); }, { timeout: 800 });
+    } else {
+      timerId = setTimeout(() => { if (!cancelled) void run(); }, 0);
+    }
+    async function run() {
       try {
         const qr = await getQRCode();
         const url = await generateQRWithPattern(qr, 'https://qr.pro', preset, 256);
@@ -1672,13 +1760,18 @@ function TemplateThumbnailMobile({ preset }: { preset: QRPreset }) {
       } catch {
         if (!cancelled) setDataUrl('');
       }
-    })();
-    return () => { cancelled = true; };
-  }, [preset.key, preset.dark, preset.light, preset.dot, preset.cornerSquare, preset.cornerDot]);
+    }
+    return () => {
+      cancelled = true;
+      if (idleId !== null && typeof cancelIdleCallback === 'function') cancelIdleCallback(idleId);
+      if (timerId !== null) clearTimeout(timerId);
+    };
+  }, [visible, preset.key, preset.dark, preset.light, preset.dot, preset.cornerSquare, preset.cornerDot]);
 
   if (!dataUrl) {
     return (
       <div
+        ref={hostRef}
         className="w-7 h-7 rounded shrink-0 border border-white/20 animate-pulse"
         style={{ background: preset.light }}
       />
@@ -1688,7 +1781,7 @@ function TemplateThumbnailMobile({ preset }: { preset: QRPreset }) {
   return (
     <img
       src={dataUrl}
-      alt={preset.label}
+      alt=""
       className="w-7 h-7 rounded shrink-0 border border-white/30 object-cover"
       style={{ imageRendering: 'auto' }}
     />
@@ -1823,7 +1916,12 @@ export default function PremiumHomePage() {
 
   // QR generator state
   const [inputValue, setInputValue] = useState('');
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  // v50 PERF (LCP): initial state = the exact sample QR shipped in the HTML
+  // (see src/lib/initial-qr-data.ts). The preview <img> is therefore painted
+  // with the first contentful paint instead of waiting for post-hydration
+  // canvas generation — this element is the page's Largest Contentful Paint.
+  // It MUST stay a PNG data URI (downloadAsPNG hands it to the browser as-is).
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(INITIAL_QR_DATA_URL);
   const [isGenerating, setIsGenerating] = useState(false);
   const [downloadingFormat, setDownloadingFormat] = useState<string | null>(null);
   const [selectedInputType, setSelectedInputType] = useState<string | null>(null);
@@ -2140,11 +2238,18 @@ export default function PremiumHomePage() {
   }, [selectedStylePreset]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // v49: Generate initial sample QR on mount so the preview is NEVER blank.
-  // Without this, first-time visitors see a placeholder "QR Preview" icon
-  // instead of an actual QR code — which looks like an old/broken template.
-  // Uses 'https://qrendless.pro' as sample data (same as template thumbnails).
-  // When the user starts typing, the debounce replaces this sample.
+  // v50 PERF (LCP): the default-state sample is already in the HTML
+  // (INITIAL_QR_DATA_URL, pre-generated with this exact engine) — client-side
+  // regeneration would repaint the preview <img> seconds later and destroy
+  // the early Largest Contentful Paint. Skip it while the default state
+  // (empty input + preset 't01') is untouched; the GA4 'qr_generate' event is
+  // still fired so analytics stay identical. Any user interaction (typing,
+  // preset change, form fields) regenerates through the normal paths.
   useEffect(() => {
+    if (inputValue === '' && !selectedInputType && selectedStylePreset === 't01') {
+      trackQRGenerate({ tool: 'home', qrType: 'URL', category: 'Auto-Detect' });
+      return;
+    }
     generateQR('https://qrendless.pro');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -2635,7 +2740,7 @@ export default function PremiumHomePage() {
                       onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
                       className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
                       style={{ touchAction: 'manipulation', minHeight: '36px' }}
-                      aria-label="Customize and more options"
+                      aria-label="Customize & more options"
                     >
                       <Palette className="h-3 w-3" />
                       Customize &amp; more options
@@ -2765,7 +2870,7 @@ export default function PremiumHomePage() {
                       onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
                       className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
                       style={{ touchAction: 'manipulation', minHeight: '36px' }}
-                      aria-label="Customize and more options"
+                      aria-label="Customize & more options"
                     >
                       <Palette className="h-3 w-3" />
                       Customize &amp; more options
@@ -3015,7 +3120,6 @@ export default function PremiumHomePage() {
                 <a
                   key={feature.title}
                   href={TOOL_HREF[feature.mode]}
-                  custom={i}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
                   className="group flex flex-col items-center sm:items-start gap-2 sm:gap-3 p-3 sm:p-5 rounded-xl border border-border/40 bg-card hover:bg-accent/50 hover:border-border/80 transition-all text-center sm:text-left active:scale-[0.98] no-underline"
                   style={{ touchAction: 'manipulation' }}
@@ -3332,7 +3436,7 @@ export default function PremiumHomePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 my-4 sm:my-6">
                 <Card className="border-border/40">
                   <CardContent className="p-3 sm:p-4">
-                    <h4 className="text-xs sm:text-sm font-bold text-foreground mb-1.5 sm:mb-2">Static QR Codes</h4>
+                    <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1.5 sm:mb-2">Static QR Codes</h3>
                     <p className="text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
                       The data inside a static QR code is fixed. Once you create it, the content cannot be changed. Static QR codes are best for WiFi passwords, contact details, and permanent links.
                     </p>
@@ -3340,7 +3444,7 @@ export default function PremiumHomePage() {
                 </Card>
                 <Card className="border-border/40">
                   <CardContent className="p-3 sm:p-4">
-                    <h4 className="text-xs sm:text-sm font-bold text-foreground mb-1.5 sm:mb-2">How QR Codes Work</h4>
+                    <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1.5 sm:mb-2">How QR Codes Work</h3>
                     <p className="text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
                       A QR code stores data as black and white squares in a grid pattern. Your phone camera reads these squares and decodes the information. Error correction lets QR codes work even when partially damaged.
                     </p>

@@ -321,8 +321,23 @@ export default async function RootLayout({
             to enable tracking. */}
         {/* GA consent default MUST execute synchronously BEFORE any Google scripts.
             This is the Google-recommended pattern (https://developers.google.com/tag-platform/security/guides/consent). */}
-        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
-        <script src="/js/ga-consent-default.js" />
+        {/* v50 PERF: consent default is now INLINE (was external /js/ga-consent-default.js).
+            The external file was RENDER-BLOCKING (synchronous <script src> in <head> —
+            Lighthouse wasted ~500ms on throttled mobile) and was flagged by the
+            unminified-javascript audit. The inline version:
+              • runs at the exact same point in the parse order (BEFORE every Google
+                script — async gtag/AdSense can never jump ahead of it), so consent
+                ordering semantics are byte-identical;
+              • costs zero network requests (the old file cost one blocking fetch);
+              • is allowed by CSP script-src 'unsafe-inline' (already required by
+                Next.js App Router inline flight scripts).
+            The public/js/ga-consent-default.js file stays on disk so any long-cached
+            HTML (offline PWA snapshots) that references it keeps working. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments)};var GDPR_COUNTRIES={AT:1,BE:1,BG:1,HR:1,CY:1,CZ:1,DK:1,EE:1,FI:1,FR:1,DE:1,GR:1,HU:1,IE:1,IT:1,LV:1,LT:1,LU:1,MT:1,NL:1,PL:1,PT:1,RO:1,SK:1,SI:1,ES:1,SE:1,IS:1,LI:1,NO:1,GB:1,CH:1};gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',functionality_storage:'granted',security_storage:'granted',wait_for_update:500,url_passthrough:true,ads_data_redaction:true,cookie_flags:'SameSite=None;Secure'});var gpcActive=false;try{if(navigator.globalPrivacyControl===true)gpcActive=true}catch(e){}var visitorCountry='';try{var m=document.cookie.match(/qrendless-country=([A-Z]{2})/);if(m)visitorCountry=m[1]}catch(e){}if(!gpcActive&&visitorCountry&&!GDPR_COUNTRIES[visitorCountry]){gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'})}try{var stored=localStorage.getItem('qrendless-cookie-consent');if(stored){var p=JSON.parse(stored);if(p&&typeof p==='object'){if(p.analytics===true){gtag('consent','update',{analytics_storage:'granted'})}else if(p.analytics===false){gtag('consent','update',{analytics_storage:'denied'})}if(p.advertising===true){gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted'})}else if(p.advertising===false){gtag('consent','update',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'})}}}}catch(e){}})();`,
+          }}
+        />
         {/* ─── Google AdSense loader (site ownership verification) ───
             Publisher ID: ca-pub-2238618379690676 (QREndless AdSense account).
             This loader tag is what AdSense's site verifier crawls for — it must

@@ -48,14 +48,18 @@
 /sw.js
   Content-Type: application/javascript
   Service-Worker-Allowed: /
-  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
+  # v50: no-store REMOVED — it blocked back/forward cache (Lighthouse bf-cache).
+  # no-cache keeps the always-revalidate guarantee (browser must revalidate on
+  # every use → never serves stale), and SW updates bypass the HTTP cache
+  # entirely because the SW registers with updateViaCache: 'none'.
+  Cache-Control: no-cache, must-revalidate, proxy-revalidate
   X-Content-Type-Options: nosniff
 
 # --- Update Guard (open-tab freshness net; revalidate on every load) ---
 # Fetched by every page (via layout.tsx next/script). Keep revalidation
 # cheap and always-fresh. File 33 v3.
 /update-guard.js
-  Cache-Control: no-cache, no-store, must-revalidate
+  Cache-Control: no-cache, must-revalidate
   Content-Type: application/javascript
   X-Content-Type-Options: nosniff
 
@@ -65,7 +69,9 @@
 # logic won't run on update.
 /custom-sw.js
   Content-Type: application/javascript
-  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
+  # v50: no-store removed (bf-cache) — imported via importScripts by sw.js,
+  # whose update checks bypass the HTTP cache (updateViaCache: 'none').
+  Cache-Control: no-cache, must-revalidate, proxy-revalidate
   X-Content-Type-Options: nosniff
 
 # ─── Root-Level Static Images ─────────────────────────────────────────────
@@ -139,27 +145,30 @@
 /offline/*
   Cache-Control: public, max-age=3600
 
-# ─── HTML Pages (NEVER cache in browser — always fetch fresh) ─────────────
-# CRITICAL FIX: Changed from no-cache, must-revalidate to no-store.
+# ─── HTML Pages (never serve stale — always revalidated) ─────────────────
+# v50 CHANGE: no-store → no-cache, must-revalidate (bfcache fix).
 #
-# Problem: no-cache, must-revalidate tells the browser "you CAN cache this,
-# but validate first." If the server returns 304 (Not Modified), the browser
-# serves the OLD cached version. Users see stale content after updates.
+# Why: Cache-Control: no-store on the main resource BLOCKS the browser's
+# back/forward cache (Lighthouse bf-cache audit fails; back navigation
+# re-downloads the full page every time). no-cache keeps the SAME freshness
+# guarantee: the browser MUST revalidate with the server on every
+# navigation, and may only reuse content the server just confirmed is
+# unchanged (a 304 response — which by definition means content is NOT
+# stale). Cloudflare Pages static export always serves the current
+# deployment, so after a deploy every revalidation returns fresh 200 HTML.
+# The service worker's NetworkFirst strategy and the version.json update
+# probe (fetched with cache:'no-store' in JS) are unaffected.
 #
-# Fix: no-store tells the browser "NEVER cache this — always fetch from server."
-# This ensures visitors ALWAYS see the latest version after a deploy.
-# Static assets (JS, CSS, images) still have long cache (hashed filenames).
-# The service worker still caches HTML for offline use (NetworkFirst strategy).
+# Net effect: identical freshness + bfcache enabled + 304 bandwidth savings.
 #
-# Cloudflare edge cache (s-maxage=60, stale-while-revalidate=300) is separate
-# from the browser cache — it controls CDN caching, not browser caching.
+# Cloudflare edge cache (s-maxage=60, stale-while-revalidate=300 via the
+# Dashboard Cache Rule) is separate from browser caching — it controls CDN
+# caching, not browser caching — and is unchanged.
 # The /*/*.html rule is intentionally DISABLED. Cloudflare _headers joins all
 # matching rules, so a Cache-Control here would APPEND to /offline.html (and
 # any *.html route), duplicating values and defeating the per-route intent.
-# HTML browser-cache behavior is handled by the /* Cache-Control below and
-# the service worker's NetworkFirst strategy for offline access.
 #
-# ─── ACTIVE: no-store for main HTML page routes ──────────────────────────
+# ─── ACTIVE: no-cache for main HTML page routes ──────────────────────────
 # These patterns match ONLY HTML page paths (no static assets exist under them).
 # Static assets are under /_next/static/, /images/, /demo-images/, /js/ —
 # these patterns do NOT match those paths, so no duplication bug.
@@ -167,87 +176,87 @@
 # For comprehensive coverage of ALL pages (including /blog/*, /pdf-merger/, etc.),
 # create a Cloudflare Transform Rule: Rules → Transform Rules → Response Header
 # → "If NOT (URI Path starts with /_next/static/ OR contains /images/ OR
-# contains /demo-images/) → Set Cache-Control to no-store, no-cache, must-revalidate"
+# contains /demo-images/) → Set Cache-Control to no-cache, must-revalidate"
 /
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /qr-generator/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /qr-customize/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /bulk-qr/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /qr-scanner/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /qr-decoder/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /qr-enhancer/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /qr-expiry-checker/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /barcode-generator/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /barcode-scanner/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /barcode-lookup/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /barcode-validator/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /barcode-verifier/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /barcode-embed/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /barcode-labels/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /barcode/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /bulk-barcode/*
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /about
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /contact
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /privacy
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /terms
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /disclaimer
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /cookies
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /chrome-extension
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /wordpress-plugin
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /api-docs
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /sitemap-page
-  Cache-Control: no-store, no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 # ─── Global Security Headers + CSP ────────────────────────────────────────
 # Applied to ALL routes. Cloudflare applies these at the CDN edge.
@@ -328,13 +337,16 @@
   # ROLLBACK SIGNAL: if HTML goes cf-cache-status: DYNAMIC after this change,
   # the Cache Rule is set to "Respect origin" — revert this commit and change
   # the Cache Rule to "Override origin" first.
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro https://images.openfoodfacts.org https://covers.openlibrary.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com https://world.openfoodfacts.org https://openlibrary.org; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com; manifest-src 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://*.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro https://images.openfoodfacts.org https://covers.openlibrary.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com https://world.openfoodfacts.org https://openlibrary.org https://*.adtrafficquality.google; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://www.google.com; manifest-src 'self'; upgrade-insecure-requests
 
-# ─── version.json (NEVER cache — used for instant PWA update detection) ───
-# This file is fetched by SWUpdateNotifier with cache: 'no-store' to detect
+# ─── version.json (always revalidated — instant PWA update detection) ───
+# This file is fetched by SWUpdateNotifier with cache: 'no-store' (in the
+# fetch() options — unaffected by these headers) to detect
 # new deploys INSTANTLY on mobile devices (even before the SW updates).
+# v50: header changed no-store → no-cache (bfcache); revalidation still
+# guarantees the freshest version.json on every probe.
 /version.json
-  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
+  Cache-Control: no-cache, must-revalidate, proxy-revalidate
   Content-Type: application/json
   X-Content-Type-Options: nosniff
   # Access-Control-Allow-Origin intentionally NOT set here — inherited from /*

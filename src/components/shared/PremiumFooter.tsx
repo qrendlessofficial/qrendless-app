@@ -223,9 +223,9 @@ export default function PremiumFooter() {
 
             {/* ── Column 2: Tools ── */}
             <div>
-              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Tools
-              </h4>
+              </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 {TOOLS_LIST.map((tool) => (
                   <li key={tool.mode}>
@@ -243,9 +243,9 @@ export default function PremiumFooter() {
 
             {/* ── Column 3: QR Categories ── */}
             <div>
-              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Categories
-              </h4>
+              </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 {FOOTER_CATEGORIES.map((cat) => (
                   <li key={cat.id}>
@@ -272,9 +272,9 @@ export default function PremiumFooter() {
 
             {/* ── Column 4: Blog & Resources ── */}
             <div>
-              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Blog & Resources
-              </h4>
+              </h3>
               <ul className="space-y-2.5 sm:space-y-3" role="list">
                 {BLOG_POSTS.map((post) => (
                   <li key={post.slug}>
@@ -303,9 +303,9 @@ export default function PremiumFooter() {
 
             {/* ── Column 5: Services (NEW) ── */}
             <div>
-              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Services
-              </h4>
+              </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 <li>
                   <a
@@ -330,9 +330,9 @@ export default function PremiumFooter() {
 
             {/* ── Column 5b: Barcode Tools (SEPARATE from QR Tools) ── */}
             <div>
-              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Barcode Tools
-              </h4>
+              </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 <li>
                   <a
@@ -457,9 +457,9 @@ export default function PremiumFooter() {
 
             {/* ── Column 5b: Image Tools ── */}
             <div>
-              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Image Tools
-              </h4>
+              </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 <li>
                   <a
@@ -637,9 +637,9 @@ export default function PremiumFooter() {
 
             {/* ── Column 5c: Generators ── */}
             <div>
-              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Generators
-              </h4>
+              </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 <li>
                   <a href="/password-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
@@ -736,9 +736,9 @@ export default function PremiumFooter() {
 
             {/* ── Column 5d: Calculators ── */}
             <div>
-              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Calculators
-              </h4>
+              </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 <li><a href="/basic-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Calculator className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Basic Calculator</a></li>
                 <li><a href="/percentage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Percent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Percentage Calculator</a></li>
@@ -772,9 +772,9 @@ export default function PremiumFooter() {
 
             {/* ── Column 5c: PDF Tools ── */}
             <div>
-              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 PDF Tools
-              </h4>
+              </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 <li>
                   <a href="/pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground hover:text-primary transition-colors min-h-[28px] no-underline">
@@ -958,9 +958,9 @@ export default function PremiumFooter() {
 
             {/* ── Column 6: About, Legal & Contact ── */}
             <div>
-              <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 About & Legal
-              </h4>
+              </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 <li>
                   <a
