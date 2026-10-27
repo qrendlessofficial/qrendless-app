@@ -15,10 +15,10 @@
  *   - Cookie present + non-GDPR country → returns `false` (auto-accept)
  *   - Cookie present + GDPR country → returns `true` (banner)
  *
- * The legacy `detectIsEU()` async function is kept for backwards compat with
- * `CookieConsentProvider` — but it now resolves synchronously from the cookie
- * (the async wrapper is just API surface). The `getCachedIsEU()` sync
- * function is the preferred way to read geo.
+ * The legacy `detectIsEU()` async wrapper is kept for backwards compat — it
+ * now resolves synchronously from the cookie (the async wrapper is just API
+ * surface). The `getCachedIsEU()` sync function is the preferred way to read
+ * geo.
  */
 
 // ─── EU/EEA/UK/CH Country Codes ─────────────────────────────────────────────
@@ -139,14 +139,13 @@ export function isGDPRRegionSync(): boolean | null {
 
 // ─── Legacy async API (kept for backwards compat) ──────────────────────────
 //
-// `detectIsEU()` is still async (the CookieConsentProvider calls it in a
-// useEffect for backwards-compat). It now resolves synchronously from the
-// cookie — no network fetch. The legacy `/cdn-cgi/trace` fetch has been
-// REMOVED (it was the root cause of the GA4 race condition).
+// `detectIsEU()` is still async (API surface only). It resolves
+// synchronously from the cookie — no network fetch. The legacy
+// `/cdn-cgi/trace` fetch has been REMOVED (it was the root cause of the
+// GA4 race condition).
 //
-// Preferred path: use `isGDPRRegionSync()` directly in a useState
-// initializer (no useEffect, no async, no race). The CookieConsentProvider
-// has been updated to do this.
+// Preferred path: use `isGDPRRegionSync()` directly (no useEffect, no
+// async, no race).
 
 export async function detectIsEU(): Promise<boolean> {
   // 1. Check the cookie first (synchronous, the new path)

@@ -32,9 +32,31 @@
  * after receiving your AdSense publisher ID from Google.
  */
 
-import { useEffect } from 'react';
-import { useCookieConsent } from '@/components/shared/CookieConsentProvider';
+import { useEffect, useState } from 'react';
+import { isGDPRRegionSync } from '@/lib/geo-detect';
 import { useModeStore } from '@/lib/mode-store';
+
+/**
+ * Legacy consent reader — the custom consent UI was removed (a certified CMP
+ * with Consent Mode v2 will own consent later). Visitors who made a choice in
+ * the previous banner still have their stored choice honored from
+ * localStorage('qrendless-cookie-consent') so their experience never regresses.
+ * Returns true (accepted), false (rejected) or null (no choice).
+ */
+function readLegacyAdvertisingChoice(): boolean | null {
+  try {
+    const raw = localStorage.getItem('qrendless-cookie-consent');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      if (parsed.advertising === true) return true;
+      if (parsed.advertising === false) return false;
+    }
+  } catch {
+    // corrupt/unavailable storage — treat as no choice
+  }
+  return null;
+}
 
 // Read from environment variables — with the account's publisher ID baked in
 // as fallback (ca-pub-2238618379690676). The SLOT ID still requires an env var
@@ -72,7 +94,16 @@ const TOOL_PATH_PREFIXES = [
 ];
 
 export default function AdSenseFooter() {
-  const { hasConsent, advertisingConsent, isGeoLoading } = useCookieConsent();
+  // Ad decision computed client-side AFTER mount (useState 'none' initial →
+  // server HTML and first client render are identical → zero hydration
+  // mismatch risk). Decision matrix (same as the previous consent system,
+  // minus the removed UI):
+  //   non-GDPR country (geo cookie)      → personalized ads
+  //   GDPR country + legacy accepted     → personalized ads
+  //   GDPR country + legacy rejected     → non-personalized ads (NPA)
+  //   GDPR country + no stored choice    → no ads (fail-closed)
+  //   country unknown (cookie stripped)  → no ads (fail-closed)
+  const [adType, setAdType] = useState<'none' | 'personalized' | 'npa'>('none');
   // Read current AppPageShell mode — when on a tool page, suppress the ad.
   // AppPageShell always sets the mode; the home route sets 'home'. Other
   // routes that mount AdSenseFooter directly (blog, blog article) don't use
@@ -98,18 +129,28 @@ export default function AdSenseFooter() {
     if (typeof window === 'undefined') return;
     // Tool pages NEVER get ads — clean tool UX + AdSense policy compliance
     if (isToolPage) return;
-    // Wait for geo-detection to complete
-    if (isGeoLoading) return;
-    // Wait for consent decision (EU users must choose first)
-    if (!hasConsent) return;
     // Don't insert twice
     if (document.getElementById('adsense-footer-script')) return;
 
-    // Determine ad type based on consent:
-    // - advertisingConsent = true  → Personalized ads (no NPA flag)
-    // - advertisingConsent = false → Non-personalized ads (NPA flag set)
-    // Non-EU users are auto-accepted → always get personalized ads
-    const useNPA = !advertisingConsent;
+    // ── Geo + legacy-choice decision (replaces the removed consent UI) ──
+    const region = isGDPRRegionSync(); // true = GDPR region, false = not, null = unknown
+    let decision: 'none' | 'personalized' | 'npa' = 'none';
+    if (region === false) {
+      decision = 'personalized';
+    } else if (region === true) {
+      const legacy = readLegacyAdvertisingChoice();
+      if (legacy === true) decision = 'personalized';
+      else if (legacy === false) decision = 'npa';
+      // legacy === null → no choice recorded → stay ad-free (fail-closed)
+    }
+    // region === null → country unknown → fail-closed, no ads
+
+    if (decision === 'none') return;
+    setAdType(decision); // releases the container div for script.onload below
+
+    // - decision 'personalized' → Personalized ads (no NPA flag)
+    // - decision 'npa'          → Non-personalized ads (NPA flag set)
+    const useNPA = decision === 'npa';
 
     // Insert the AdSense script dynamically (CSP-safe via strict-dynamic)
     const script = document.createElement('script');
@@ -132,11 +173,11 @@ export default function AdSenseFooter() {
 
       if (useNPA) {
         // Non-Personalized Ads — no tracking cookies, contextual only
-        // Used for EU visitors who rejected advertising cookies
+        // Used for EU visitors whose stored choice rejected advertising
         ins.setAttribute('data-npa', '1');
       }
       // If !useNPA → Personalized ads (no data-npa attribute)
-      // Used for non-EU visitors AND EU visitors who accepted cookies
+      // Used for non-EU visitors AND EU visitors who accepted ads
 
       // Find the ad container div and insert
       const container = document.getElementById('adsense-footer-container');
@@ -148,15 +189,15 @@ export default function AdSenseFooter() {
         ((window as unknown as Record<string, unknown>).adsbygoogle as unknown[]).push({});
       }
     };
-  }, [hasConsent, advertisingConsent, isGeoLoading, isToolPage]);
+  }, [isToolPage]);
 
   // Don't render the container if we're on a tool page (No Ads in Tools
   // guarantee). Checked FIRST — defense-in-depth: even if env vars are set
   // later, tool pages NEVER get the ad container div.
   if (isToolPage) return null;
-  // Don't render the container if IDs are not configured or no consent yet.
+  // Don't render the container if IDs are not configured or no ad decision.
   if (!ADSENSE_PUBLISHER_ID || !ADSENSE_SLOT_ID) return null;
-  if (isGeoLoading || !hasConsent) return null;
+  if (adType === 'none') return null;
 
   return (
     <div id="adsense-footer-container" className="w-full max-w-4xl mx-auto mt-4 mb-2" />

@@ -40,7 +40,6 @@ import {
   Download,
   Zap,
   Heart,
-  Settings2,
   Eraser,
   Barcode,
   Search,
@@ -117,7 +116,6 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { useLegalDialog } from '@/components/qr/LegalPageDialog';
 import LegalPageOverlay from '@/components/qr/LegalPageDialog';
-import { useCookieConsent } from '@/components/shared/CookieConsentProvider';
 import { getCategorySlugById } from '@/lib/category-seo-config';
 
 // ─── Footer Data ───────────────────────────────────────────────────────────
@@ -170,7 +168,6 @@ const BLOG_POSTS = [
 
 export default function PremiumFooter() {
   const { page: legalPage, open: legalOpen, openPage: openLegalPage, close: closeLegalPage } = useLegalDialog();
-  const { resetConsent, isEU } = useCookieConsent();
 
   // PERF (audit H-1): the old handleCategoryClick (dead code — footer category
   // links are plain <a href> tags) was the ONLY reason this file imported
@@ -1016,19 +1013,8 @@ export default function PremiumFooter() {
                     Cookie Policy
                   </a>
                 </li>
-                {/* Cookie Settings — GDPR Art. 7(3): withdrawal must be as easy as giving */}
-                {isEU && (
-                  <li>
-                    <button
-                      onClick={resetConsent}
-                      className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
-                      aria-label="Change cookie preferences"
-                    >
-                      <Settings2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
-                      Cookie Settings
-                    </button>
-                  </li>
-                )}
+                {/* Cookie Settings removed with the custom consent UI —
+                    a certified CMP (Consent Mode v2) will own this later. */}
               </ul>
 
 
@@ -1093,19 +1079,6 @@ export default function PremiumFooter() {
               >
                 Sitemap
               </a>
-              {isEU && (
-                <>
-                  <span className="text-muted-foreground/30">|</span>
-                  <button
-                    onClick={resetConsent}
-                    className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 flex items-center gap-1"
-                    aria-label="Change cookie preferences"
-                  >
-                    <Settings2 className="h-3 w-3" />
-                    Cookie Settings
-                  </button>
-                </>
-              )}
             </div>
           </div>
         </div>

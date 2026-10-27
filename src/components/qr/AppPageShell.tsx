@@ -1629,7 +1629,10 @@ export default function AppPageShell({ initialMode, initialCategory, initialType
           </a>
           <DynamicSEO />
           <AppHeaderMemo />
-          <main id="main-content" className="flex-1 min-h-0 flex flex-col">
+          <main
+            id="main-content"
+            className="flex-1 min-h-0 flex flex-col"
+          >
             <ToolContentRouter />
           </main>
           {/* Global persistence drawers (My Designs / History) — always mounted

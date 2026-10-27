@@ -23,9 +23,11 @@
  *
  * Flow:
  *   1. Load gtag.js immediately (in HTML, afterInteractive)
- *   2. Layout.tsx sets consent to "denied" (before gtag.js loads)
+ *   2. layout.tsx sets consent to "denied" (before gtag.js loads)
  *   3. gtag.js loads → initializes GA4 → consent still "denied" → no data sent
- *   4. CookieConsentProvider detects geo (non-EU = auto-accept, EU = banner)
+ *   4. The inline consent-default script in layout.tsx <head> auto-grants
+ *      consent for non-GDPR countries (geo cookie) and honors legacy stored
+ *      choices — this is Consent Mode v2 and is INDEPENDENT of any UI.
  *   5. When consent is granted → gtag('consent', 'update', {analytics_storage: 'granted'})
  *   6. Queued events are sent → GA4 starts counting
  */
@@ -33,7 +35,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Script from 'next/script';
 import { usePathname } from 'next/navigation';
-import { useCookieConsent } from '@/components/shared/CookieConsentProvider';
 
 // ─── GA4 Measurement ID ──────────────────────────────────────────────────────
 // Priority: NEXT_PUBLIC_GA_MEASUREMENT_ID env var → hardcoded fallback
@@ -47,7 +48,6 @@ const SPA_NAV_DEBOUNCE_MS = 100; // Debounce for rapid SPA navigations
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function GoogleAnalytics() {
-  const { analyticsConsent, advertisingConsent } = useCookieConsent();
   const [gaLoaded, setGaLoaded] = useState(false);
   const pathname = usePathname();
 
@@ -87,42 +87,10 @@ export function GoogleAnalytics() {
     };
   }, [pathname, gaLoaded]);
 
-  // ── Update analytics consent when analyticsConsent changes ───────────────
-  // This is the KEY fix: consent is granted/denied based on the user's choice
-  // (auto-accepted for non-EU, banner for EU). GA4 loads immediately but only
-  // sends data when consent is "granted".
-  useEffect(() => {
-    if (!gaLoaded) return;
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const gtag = (window as any).gtag;
-      if (typeof gtag === 'function') {
-        gtag('consent', 'update', {
-          analytics_storage: analyticsConsent ? 'granted' : 'denied',
-        });
-      }
-    } catch {
-      // gtag not available — skip
-    }
-  }, [analyticsConsent, gaLoaded]);
-
-  // ── Update ad consent when advertising consent changes ────────────────────
-  useEffect(() => {
-    if (!gaLoaded) return;
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const gtag = (window as any).gtag;
-      if (typeof gtag === 'function') {
-        gtag('consent', 'update', {
-          ad_storage: advertisingConsent ? 'granted' : 'denied',
-          ad_user_data: advertisingConsent ? 'granted' : 'denied',
-          ad_personalization: advertisingConsent ? 'granted' : 'denied',
-        });
-      }
-    } catch {
-      // gtag not available — skip
-    }
-  }, [advertisingConsent, gaLoaded]);
+  // ── Consent updates are handled by the inline consent-default script in
+  // layout.tsx <head> (geo-based grant + legacy stored choice, Consent Mode
+  // v2). This component no longer needs to push consent updates — the custom
+  // consent UI was removed; a certified CMP will own this later.
 
   // ── Dev debug log (CSP-safe: useEffect instead of inline <script>) ────────
   useEffect(() => {

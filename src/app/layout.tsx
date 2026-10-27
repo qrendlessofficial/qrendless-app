@@ -9,8 +9,6 @@ import { Toaster } from "@/components/ui/sonner";
 import { OfflineBanner, BrowserCompatBanner } from "@/components/shared/OfflineBanner";
 import { PWAInstallBanner } from "@/components/shared/PWAInstallBanner";
 import { SWCustomRegister } from "@/components/shared/SWCustomRegister";
-import { CookieConsentProvider } from "@/components/shared/CookieConsentProvider";
-import CookieConsentBanner from "@/components/shared/CookieConsentBanner";
 import { StoragePersistenceInit } from "@/components/shared/StoragePersistenceProvider";
 import { PWAAnalyticsInit } from "@/components/shared/PWAAnalyticsInit";
 import { GoogleAnalytics } from "@/components/shared/GoogleAnalytics";
@@ -502,19 +500,16 @@ export default async function RootLayout({
           Skip to content
         </a>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <CookieConsentProvider>
-            <StoragePersistenceInit />
-            <OfflineBanner />
-            <BrowserCompatBanner />
-            <SWCustomRegister />
-            <PWAAnalyticsInit />
-            <GoogleAnalytics />
-            {children}
-            <Script src="/update-guard.js" strategy="afterInteractive" />
-            <CookieConsentBanner />
-            <Toaster richColors position="bottom-right" />
-            <PWAInstallBanner />
-          </CookieConsentProvider>
+          <StoragePersistenceInit />
+          <OfflineBanner />
+          <BrowserCompatBanner />
+          <SWCustomRegister />
+          <PWAAnalyticsInit />
+          <GoogleAnalytics />
+          {children}
+          <Script src="/update-guard.js" strategy="afterInteractive" />
+          <Toaster richColors position="bottom-right" />
+          <PWAInstallBanner />
         </ThemeProvider>
       </body>
     </html>

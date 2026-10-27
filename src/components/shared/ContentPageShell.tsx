@@ -729,7 +729,10 @@ export default function ContentPageShell({ children }: { children: React.ReactNo
           Skip to main content
         </a>
         <ContentPageHeader />
-        <main id="main-content" className="flex-1 min-h-0 overflow-y-auto">
+        <main
+          id="main-content"
+          className="flex-1 min-h-0 overflow-y-auto"
+        >
           {/* COVERAGE (audit: boundary coverage 3/103): every ContentPageShell tool
               now renders inside an error boundary — a crash shows a recovery UI
               (Reload / Go Home) instead of the whole-page error screen. */}
