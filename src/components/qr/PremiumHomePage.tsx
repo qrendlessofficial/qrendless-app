@@ -10,7 +10,7 @@ import { useModeStore } from '@/lib/mode-store';
 import { CATEGORIES, TOTAL_TYPES, getActivePopularTypes, getTypeById } from '@/lib/qr-types';
 import { getCategorySlugById } from '@/lib/category-seo-config';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { INITIAL_QR_DATA_URL } from '@/lib/initial-qr-data';
+import { INITIAL_QR_DISPLAY, INITIAL_QR_DOWNLOAD } from '@/lib/initial-qr-data';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import OfflinePackButton from '@/components/shared/OfflinePackButton';
@@ -1622,6 +1622,21 @@ const SAFETY_BADGES = [
 // Generates a small QR preview (256px canvas → 22px display) for each
 // template button. Shows what the template actually looks like — not just
 // a color swatch. Generated once per template on mount, cached in state.
+// ─── Thumbnail generation queue (v51 TBT) ──────────────────────────────
+// Serializes all template-thumbnail generations and inserts a small gap
+// between tasks. Each 256px render takes ~20-40ms; running 5-6 of them in
+// parallel created 100-300ms long tasks (Lighthouse Total Blocking Time).
+// One-at-a-time + 120ms gaps keeps every task under the 50ms long-task
+// threshold, so thumbnail rendering contributes ~0ms of blocking time.
+let qrThumbQueue: Promise<void> = Promise.resolve();
+function enqueueQrThumbTask<T>(task: () => Promise<T>): Promise<T> {
+  const result = qrThumbQueue.then(task);
+  qrThumbQueue = result
+    .then(() => new Promise<void>((r) => setTimeout(r, 120)))
+    .catch(() => undefined);
+  return result;
+}
+
 function TemplateThumbnail({ preset }: { preset: QRPreset }) {
   // v50 PERF (TBT): generation is now LAZY. The homepage renders 12 desktop +
   // 12 mobile thumbnails; previously all 24 generated on mount (24 × QR canvas
@@ -1666,9 +1681,9 @@ function TemplateThumbnail({ preset }: { preset: QRPreset }) {
     let timerId: ReturnType<typeof setTimeout> | null = null;
     // Idle-callback deferral keeps canvas work off the critical load path.
     if (typeof requestIdleCallback === 'function') {
-      idleId = requestIdleCallback(() => { if (!cancelled) void run(); }, { timeout: 800 });
+      idleId = requestIdleCallback(() => { if (!cancelled) void enqueueQrThumbTask(run); }, { timeout: 800 });
     } else {
-      timerId = setTimeout(() => { if (!cancelled) void run(); }, 0);
+      timerId = setTimeout(() => { if (!cancelled) void enqueueQrThumbTask(run); }, 0);
     }
     async function run() {
       try {
@@ -1748,9 +1763,9 @@ function TemplateThumbnailMobile({ preset }: { preset: QRPreset }) {
     let idleId: number | null = null;
     let timerId: ReturnType<typeof setTimeout> | null = null;
     if (typeof requestIdleCallback === 'function') {
-      idleId = requestIdleCallback(() => { if (!cancelled) void run(); }, { timeout: 800 });
+      idleId = requestIdleCallback(() => { if (!cancelled) void enqueueQrThumbTask(run); }, { timeout: 800 });
     } else {
-      timerId = setTimeout(() => { if (!cancelled) void run(); }, 0);
+      timerId = setTimeout(() => { if (!cancelled) void enqueueQrThumbTask(run); }, 0);
     }
     async function run() {
       try {
@@ -1916,12 +1931,23 @@ export default function PremiumHomePage() {
 
   // QR generator state
   const [inputValue, setInputValue] = useState('');
-  // v50 PERF (LCP): initial state = the exact sample QR shipped in the HTML
-  // (see src/lib/initial-qr-data.ts). The preview <img> is therefore painted
-  // with the first contentful paint instead of waiting for post-hydration
-  // canvas generation — this element is the page's Largest Contentful Paint.
+  // v50 PERF (LCP): initial state = the exact sample QR shipped in the JS
+  // bundle (see src/lib/initial-qr-data.ts) — downloads of the untouched
+  // sample produce the full 1024px PNG, identical to client-side output.
   // It MUST stay a PNG data URI (downloadAsPNG hands it to the browser as-is).
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(INITIAL_QR_DATA_URL);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(INITIAL_QR_DOWNLOAD);
+  // v51: separate DISPLAY src — the <img> renders the 512px variant embedded
+  // in the HTML (crisper than needed at 240-300 CSS px, decodes ~4× faster,
+  // keeps the HTML ~50KB lighter → earlier FCP+LCP). Any regeneration clears
+  // the override so the img tracks qrDataUrl again.
+  const [displaySrcOverride, setDisplaySrcOverride] = useState<string | null>(INITIAL_QR_DISPLAY);
+  const displaySrc = displaySrcOverride ?? qrDataUrl;
+  // Single funnel for every QR state change — guarantees the display override
+  // clears whenever the real (download-grade) data URL changes.
+  const applyQrState = useCallback((url: string | null) => {
+    setQrDataUrl(url);
+    setDisplaySrcOverride(null);
+  }, []);
   const [isGenerating, setIsGenerating] = useState(false);
   const [downloadingFormat, setDownloadingFormat] = useState<string | null>(null);
   const [selectedInputType, setSelectedInputType] = useState<string | null>(null);
@@ -1997,7 +2023,8 @@ export default function PremiumHomePage() {
 
   const generateQR = useCallback(async (text: string) => {
     if (!text.trim()) {
-      setQrDataUrl(null);
+      applyQrState(null);
+      setDisplaySrcOverride(null);
       return;
     }
     setIsGenerating(true);
@@ -2007,7 +2034,8 @@ export default function PremiumHomePage() {
       const dataToEncode = detected.formatted || text.trim();
       const preset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset) || QR_STYLE_PRESETS[0];
       const dataUrl = await generateQRWithPattern(qr, dataToEncode, preset);
-      setQrDataUrl(dataUrl);
+      applyQrState(dataUrl);
+      setDisplaySrcOverride(null);
       // GA4: track QR generation on the homepage hero (previously missing — homepage
       // QR generations were not counted in GA4, only /qr-generator/ tool was tracked)
       trackQRGenerate({
@@ -2019,7 +2047,7 @@ export default function PremiumHomePage() {
       // is now replaced, the old string is eligible for GC. Setting
       // qr to undefined helps the engine reclaim memory sooner.
     } catch {
-      setQrDataUrl(null);
+      applyQrState(null);
     } finally {
       setIsGenerating(false);
     }
@@ -2044,7 +2072,7 @@ export default function PremiumHomePage() {
       }
     }
     if (!dataToEncode.trim()) {
-      setQrDataUrl(null);
+      applyQrState(null);
       return;
     }
     setIsGenerating(true);
@@ -2052,7 +2080,7 @@ export default function PremiumHomePage() {
       const qr = await getQRCode();
       const preset = QR_STYLE_PRESETS.find(p => p.key === selectedStylePreset) || QR_STYLE_PRESETS[0];
       const dataUrl = await generateQRWithPattern(qr, dataToEncode, preset);
-      setQrDataUrl(dataUrl);
+      applyQrState(dataUrl);
       // GA4: track real user-initiated QR generations only (skip sample preview).
       // Ensures qr_generate count reflects actual user engagement, not auto-preview.
       if (hasRealUserData) {
@@ -2067,7 +2095,7 @@ export default function PremiumHomePage() {
       // toDataURL(), the canvas is no longer needed. JavaScript GC handles
       // this automatically, but we set qr to undefined to help the engine.
     } catch {
-      setQrDataUrl(null);
+      applyQrState(null);
     } finally {
       setIsGenerating(false);
     }
@@ -2100,7 +2128,7 @@ export default function PremiumHomePage() {
       setSelectedInputType(null); // Deselect, go back to auto-detect
       // Restore QR from inputValue (auto-detect mode)
       if (inputValue.trim()) generateQR(inputValue);
-      else setQrDataUrl(null);
+      else applyQrState(null);
     } else {
       setSelectedInputType(type);
       // Generate QR immediately from form fields for this type
@@ -2120,7 +2148,7 @@ export default function PremiumHomePage() {
   const handleClear = useCallback(() => {
     setInputValue('');
     setFormFields({});
-    setQrDataUrl(null);
+    applyQrState(null);
     inputRef.current?.focus();
   }, []);
 
@@ -2604,7 +2632,7 @@ export default function PremiumHomePage() {
                             {/* just dim the existing image briefly — no flash/spinner flicker. */}
                             {qrDataUrl ? (
                               <img
-                                src={qrDataUrl}
+                                src={displaySrc}
                                 alt="Generated QR Code"
                                 className={`w-full h-full object-contain p-3 transition-opacity duration-150 ${isGenerating ? 'opacity-40' : 'opacity-100'}`}
                               />
@@ -2762,7 +2790,7 @@ export default function PremiumHomePage() {
                         {/* just dim the existing image briefly — no flash/spinner flicker. */}
                         {qrDataUrl ? (
                           <img
-                            src={qrDataUrl}
+                            src={displaySrc}
                             alt="Generated QR Code"
                             className={`w-full h-full object-contain p-3 transition-opacity duration-150 ${isGenerating ? 'opacity-40' : 'opacity-100'}`}
                           />
