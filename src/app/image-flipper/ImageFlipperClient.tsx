@@ -728,22 +728,8 @@ export default function ImageFlipperClient() {
               }
               @keyframes imgBackdropIn { from { opacity: 0; } to { opacity: 1; } }
             `}</style>
-            {/* ── Mobile-only workspace header — tool name + Back. Desktop (md+)
-                is untouched: name/Back already live in the settings sidebar. ── */}
-            <div className="shrink-0 md:hidden border-b border-border/40 px-3 py-2 flex items-center justify-between bg-background">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <FlipHorizontal className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-                <span className="text-xs font-bold text-foreground truncate">Image Flipper</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleReset}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline shrink-0"
-                aria-label="Clear image and pick another"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back
-              </button>
-            </div>
+            {/* NOTE: no title/Back header above the preview (removed by design) —
+                title + Back live only in the settings sidebar/drawer. */}
                 {/* ── LEFT PANE: preview on gradient bg ── */}
                   <div
                     className="flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"

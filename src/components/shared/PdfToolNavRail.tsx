@@ -7,7 +7,9 @@
  *   • Floating toggle tab on the left edge (always visible)
  *   • Click tab to open / close the sidebar
  *   • Desktop: inline collapsible rail (pushes workspace when open)
- *   • Mobile (<md): overlay drawer with backdrop
+ *   • Mobile (<md): overlay drawer with backdrop — drawer starts BELOW the
+ *     57px sticky top header (never covers/dims it), matching desktop where
+ *     the header always stays on top
  *   • Full safety: Escape to close, click backdrop to close, body scroll lock
  *     on mobile, ARIA attributes, focus management, localStorage persistence
  *   • Next.js <Link> for instant client-side navigation (no full page reload)
@@ -140,7 +142,7 @@ export default function PdfToolNavRail({ activeHref }: { activeHref: string }) {
       {/* Backdrop (mobile only) */}
       {isOpen && isMobile && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 backdrop-blur-sm animate-in fade-in-0 duration-200"
+          className="fixed left-0 right-0 bottom-0 top-[57px] bg-black/50 z-40 backdrop-blur-sm animate-in fade-in-0 duration-200"
           onClick={close}
           aria-hidden="true"
         />
@@ -156,8 +158,14 @@ export default function PdfToolNavRail({ activeHref }: { activeHref: string }) {
           'transition-all duration-300 ease-in-out',
           isMobile
             ? [
-                'fixed top-0 left-0 z-50 h-full',
-                'w-16',
+                // Start below the 57px sticky header (not top-0/h-full) so the
+                // top header stays visible + tappable while the drawer is open
+                // — same header-always-on-top behavior as desktop.
+                'fixed top-[57px] left-0 z-50 h-[calc(100dvh-57px)]',
+                // Widths match the toggle tab positions (left-16 / sm:left-20)
+                // and the desktop rail (w-16 sm:w-20) — removes the 16px dead
+                // strip at 640–767px where a tap hit the backdrop and closed.
+                'w-16 sm:w-20',
                 isOpen ? 'translate-x-0' : '-translate-x-full',
               ].join(' ')
             : [
