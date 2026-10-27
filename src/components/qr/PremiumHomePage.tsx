@@ -1624,9 +1624,9 @@ const SAFETY_BADGES = [
 // a color swatch. Generated once per template on mount, cached in state.
 // ─── Thumbnail generation queue (v51 TBT) ──────────────────────────────
 // Serializes all template-thumbnail generations and inserts a small gap
-// between tasks. Each 256px render takes ~20-40ms; running 5-6 of them in
+// between tasks. Each 48-64px render takes ~5-15ms; running 5-6 of them in
 // parallel created 100-300ms long tasks (Lighthouse Total Blocking Time).
-// One-at-a-time + 120ms gaps keeps every task under the 50ms long-task
+// One-at-a-time + 120ms gaps keeps every task far under the 50ms long-task
 // threshold, so thumbnail rendering contributes ~0ms of blocking time.
 let qrThumbQueue: Promise<void> = Promise.resolve();
 function enqueueQrThumbTask<T>(task: () => Promise<T>): Promise<T> {
@@ -1688,9 +1688,11 @@ function TemplateThumbnail({ preset }: { preset: QRPreset }) {
     async function run() {
       try {
         const qr = await getQRCode();
-        // 256px canvas — 16x faster than 1024px. Visual preview only,
-        // doesn't need to be scannable.
-        const url = await generateQRWithPattern(qr, 'https://qr.pro', preset, 256);
+        // 48px canvas — matches the 22px CSS display @2x DPR (44px needed).
+        // v51: was 256px — massively oversized for a 22px thumbnail (flagged
+        // by uses-responsive-images and 4x the decode cost for zero gain).
+        // Visual preview only, doesn't need to be scannable.
+        const url = await generateQRWithPattern(qr, 'https://qr.pro', preset, 48);
         if (!cancelled) setDataUrl(url);
       } catch {
         if (!cancelled) setDataUrl('');
@@ -1770,7 +1772,9 @@ function TemplateThumbnailMobile({ preset }: { preset: QRPreset }) {
     async function run() {
       try {
         const qr = await getQRCode();
-        const url = await generateQRWithPattern(qr, 'https://qr.pro', preset, 256);
+        // 64px canvas — matches the 28px CSS display @2x DPR (56px needed).
+        // See TemplateThumbnail note — was 256px, massively oversized.
+        const url = await generateQRWithPattern(qr, 'https://qr.pro', preset, 64);
         if (!cancelled) setDataUrl(url);
       } catch {
         if (!cancelled) setDataUrl('');
@@ -2634,6 +2638,7 @@ export default function PremiumHomePage() {
                               <img
                                 src={displaySrc}
                                 alt="Generated QR Code"
+                                decoding="sync"
                                 className={`w-full h-full object-contain p-3 transition-opacity duration-150 ${isGenerating ? 'opacity-40' : 'opacity-100'}`}
                               />
                             ) : isGenerating ? (
@@ -2792,6 +2797,7 @@ export default function PremiumHomePage() {
                           <img
                             src={displaySrc}
                             alt="Generated QR Code"
+                            decoding="sync"
                             className={`w-full h-full object-contain p-3 transition-opacity duration-150 ${isGenerating ? 'opacity-40' : 'opacity-100'}`}
                           />
                         ) : isGenerating ? (
