@@ -44,6 +44,47 @@ const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-QS7J65
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 const SPA_NAV_DEBOUNCE_MS = 100; // Debounce for rapid SPA navigations
+// Max time to wait for the geo decision (layout.tsx consent script settles it
+// synchronously when the qrendless-country cookie exists, or asynchronously
+// via /cdn-cgi/trace when the edge middleware was cache-bypassed). /cdn-cgi/
+// trace is a same-origin edge endpoint — typically resolves in <100ms. The
+// timeout is a safety net so the page_view ALWAYS fires (worst case it goes
+// out as consent-denied, exactly the pre-fix behavior — never worse).
+const GEO_SETTLE_TIMEOUT_MS = 1500;
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+/**
+ * Resolves once the visitor's geo consent decision is final.
+ *
+ * layout.tsx's inline consent script sets `window.__qreGeoSettled = true`
+ * and dispatches 'qre-geo-settled' when the country is known (immediately
+ * for cookie-hits, after the /cdn-cgi/trace fallback otherwise). Waiting for
+ * it before the FIRST page_view guarantees non-EU visitors' hits go out with
+ * consent=granted (gcs=G11x) instead of denied (gcs=G100) — the fix for the
+ * GA4 data-loss bug where cached HTML bypassed the edge geo-cookie setter.
+ *
+ * Never rejects; always resolves (timeout safety net).
+ */
+function whenGeoSettled(timeoutMs = GEO_SETTLE_TIMEOUT_MS): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve();
+  const w = window as unknown as { __qreGeoSettled?: boolean };
+  if (w.__qreGeoSettled === true) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      window.removeEventListener('qre-geo-settled', finish);
+      resolve();
+    };
+    const timer = setTimeout(finish, timeoutMs);
+    window.addEventListener('qre-geo-settled', () => {
+      clearTimeout(timer);
+      finish();
+    }, { once: true });
+  });
+}
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -56,9 +97,12 @@ export function GoogleAnalytics() {
   // Ref for debounce timer
   const debounceTimer = useRef<ReturnType<typeof setTimeout>>(null);
 
-  // ── Track SPA page views on route change (debounced + rAF) ────────────────
-  // Big-site pattern: debounce rapid navigations, then use requestAnimationFrame
-  // to ensure document.title is updated by React BEFORE we read it.
+  // ── Track SPA page views on route change (debounced + rAF + geo-settle) ────
+  // Big-site pattern: debounce rapid navigations, then wait for the geo
+  // consent decision to settle (fast, see whenGeoSettled), then use
+  // requestAnimationFrame to ensure document.title is updated by React BEFORE
+  // we read it. The geo wait only delays the FIRST hit on cookie-less first
+  // visits (usually <100ms) — it is what makes the hit count as granted.
   useEffect(() => {
     if (!gaLoaded) return;
 
@@ -70,17 +114,24 @@ export function GoogleAnalytics() {
       clearTimeout(debounceTimer.current);
     }
 
+    let cancelled = false;
+
     // Debounce: wait SPA_NAV_DEBOUNCE_MS after the LAST navigation
     debounceTimer.current = setTimeout(() => {
-      // requestAnimationFrame: ensures React has updated document.title
-      // before we read it. This is the fix for the page_title race condition.
-      requestAnimationFrame(() => {
-        trackPageView();
-        lastTrackedPath.current = pathname;
+      whenGeoSettled().then(() => {
+        if (cancelled) return;
+        // requestAnimationFrame: ensures React has updated document.title
+        // before we read it. This is the fix for the page_title race condition.
+        requestAnimationFrame(() => {
+          if (cancelled) return;
+          trackPageView();
+          lastTrackedPath.current = pathname;
+        });
       });
     }, SPA_NAV_DEBOUNCE_MS);
 
     return () => {
+      cancelled = true;
       if (debounceTimer.current) {
         clearTimeout(debounceTimer.current);
       }
