@@ -131,7 +131,7 @@ export default function GeneratorToolShell({
               <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
                 <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
-                  Calculate in 3 Steps
+                  How to Use It in 3 Steps
                 </h2>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-4xl mx-auto">

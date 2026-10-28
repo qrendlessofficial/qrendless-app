@@ -345,6 +345,25 @@ export function AboutUsContent() {
         </div>
       </div>
 
+      {/* ─── Founder's Note — first-person E-E-A-T signal (real facts only) ─── */}
+      <div className="rounded-xl bg-card border border-border/30 p-4 sm:p-6 shadow-sm">
+        <h3 className="text-foreground font-bold text-base sm:text-lg mb-2">Why I Built QREndless</h3>
+        <p>
+          I built QREndless because I kept running into the same trade-off on every free QR code generator I
+          tried: a watermark on the download, an account wall before exporting, or my data sent to a server
+          just to render a simple code. I wanted the opposite — a tool that runs quietly in the browser tab,
+          never asks who I am, and hands me a clean file. So I built one, and then I kept building: bulk
+          generation, full design customization, scanning, decoding, enhancement, and an expiry checker.
+        </p>
+        <p className="mt-3">
+          Everything on this site is tested before it ships. Every one of the 1,421+ QR types is
+          self-verified to encode and scan, every barcode in the generator is rendered through the same
+          self-test pipeline, and the Chrome extension works fully offline. When something breaks, fixing it
+          and re-testing is the first job on my list. That is the standard I hold this platform to — free,
+          private, and reliable, with no sign-up between you and the file you came for.
+        </p>
+      </div>
+
       {/* ─── What Makes Us Different — card grid ─── */}
       <div>
         <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">What Makes Us Different</h3>
@@ -355,7 +374,7 @@ export function AboutUsContent() {
             { title: 'Premium Customization', desc: '61 dot styles, 46 finder/eye patterns, 25 frame templates, gradient colors (linear, radial, conic), logo overlay with Smart ECC H, and Scannability Score (0–100%).' },
             { title: '7 Export Formats', desc: 'PNG, SVG, PDF, JPG, WebP, EPS, and Transparent PNG. Download all formats as ZIP in one click.' },
             { title: '100% Browser-Based', desc: 'All QR code generation, scanning, decoding, and enhancement happens in your browser. No data ever leaves your device (unless you use the optional Share feature, which temporarily stores your design for 30 days so others can view it via a link).' },
-            { title: 'No Signup Required', desc: 'Just visit and start creating. No accounts, no emails, no tracking, no watermarks. Free forever — no premium tiers, no hidden charges, no feature gates.' },
+            { title: 'No Signup Required', desc: 'Just visit and start creating. No accounts, no emails, no watermarks — and none of your QR input data is tracked or uploaded. Free forever — no premium tiers, no hidden charges, no feature gates.' },
           ].map((item) => (
             <div key={item.title} className="rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md transition-shadow">
               <p className="text-foreground font-semibold text-sm flex items-center gap-2">
@@ -825,7 +844,7 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
         </div>
         <div className="mt-3 rounded-xl bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/20 border border-primary/20 p-4 text-center">
           <p className="text-xs text-muted-foreground">
-            <strong className="text-foreground">Privacy &amp; data:</strong> Questions about how we handle your data. Spoiler: we don&apos;t collect any — everything runs in your browser. See our <a href="/privacy/" className="text-primary underline">Privacy Policy</a> for details.
+            <strong className="text-foreground">Privacy &amp; data:</strong> Questions about how we handle your data. Your QR data is never uploaded — the tools run entirely in your browser. Full details in our <a href="/privacy/" className="text-primary underline">Privacy Policy</a>.
           </p>
         </div>
       </div>
@@ -833,14 +852,18 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
       {/* ─── Other Ways to Reach Us — info cards ─── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: 'Email', value: 'hello@qrendless.pro' },
+          { label: 'Email', value: 'hello@qrendless.pro', href: 'mailto:hello@qrendless.pro' },
           { label: 'Response time', value: 'Within 48 hours' },
           { label: 'Languages', value: 'English' },
           { label: 'Support hours', value: 'Mon–Fri, 9–6 IST' },
         ].map((info) => (
           <div key={info.label} className="rounded-xl bg-muted/50 border border-border/30 p-3 text-center">
             <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">{info.label}</p>
-            <p className="text-xs font-medium text-foreground">{info.value}</p>
+            {info.href ? (
+              <a href={info.href} className="text-xs font-medium text-primary underline hover:text-primary/80">{info.value}</a>
+            ) : (
+              <p className="text-xs font-medium text-foreground">{info.value}</p>
+            )}
           </div>
         ))}
       </div>

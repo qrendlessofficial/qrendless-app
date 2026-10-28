@@ -87,6 +87,8 @@ ${n} QR codes are static, meaning the encoded data is fixed at generation time a
     { q: `Does the ${n} QR code expire?`, a: `No, the ${n} QR code is static and never expires. The data is encoded directly in the image.` },
     { q: `Is my ${n} data private?`, a: `Yes, all ${n.toLowerCase()} QR code generation happens in your browser. Your data is never uploaded to any server.` },
     { q: `What export formats are available?`, a: `PNG, SVG, PDF, EPS, JPG, WebP, and transparent PNG. All free and downloadable instantly.` },
+    { q: `What data goes into a ${n} QR code?`, a: `${td.typeDescription}. Fill in the fields above and the encoder builds the payload in the correct format automatically — the preview updates as you type.` },
+    { q: `Can I customize how my ${n} QR code looks?`, a: `Yes. Open the Customize tool to choose from 61 dot styles, 46 finder patterns, 25 frame templates, gradient colors, and a logo overlay. The Scannability Score confirms the code stays readable as you design.` },
   ];
 
   const features = [`Free ${n} QR code`, 'No sign-up required', 'No watermark', '100% browser-based', 'Export PNG, SVG, PDF, EPS', 'Works offline (PWA)'];
@@ -129,6 +131,35 @@ ${n} QR codes are static, meaning the encoded data is fixed at generation time a
           <h2 className="text-xl sm:text-2xl font-bold mb-4">{n} QR Code — Frequently Asked Questions</h2>
           <div className="space-y-4">
             {faqs.map((f, i) => (<div key={i}><h3 className="font-semibold text-base sm:text-lg mb-1">{f.q}</h3><p className="text-sm sm:text-base text-muted-foreground">{f.a}</p></div>))}
+          </div>
+        </section>
+        {/* AdSense readiness fix #2: data-driven per-type content + real sibling links (additive only) */}
+        <section className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 border-t">
+          <h2 className="text-xl sm:text-2xl font-bold mb-4">About {n} QR Codes</h2>
+          <div className="space-y-3 text-sm sm:text-base text-muted-foreground leading-relaxed">
+            <p>A {n} QR code is a static QR code: the data ({td.typeDescription.replace(/\.$/, "").toLowerCase()}) is encoded directly into the symbol at generation time. That means the code works forever — no server lookup, no subscription, no per-scan fee — and it keeps scanning even without internet access.</p>
+            <p>This generator builds the {n} QR code locally in your browser and updates the preview as you type. Nothing is uploaded, the finished image has no watermark, and you are free to use it commercially or personally. If you want a branded version, the Customize tool adds 61 dot styles, 46 finder patterns, 25 frames, gradient colors, and a logo overlay while keeping the code fully scannable.</p>
+          </div>
+          <ul className="mt-4 grid sm:grid-cols-2 gap-2 text-sm text-muted-foreground list-disc pl-5">
+            <li><strong className="text-foreground">Encoded data:</strong> {td.typeDescription}</li>
+            <li><strong className="text-foreground">Category:</strong> {td.categoryName} QR codes</li>
+            <li><strong className="text-foreground">Code type:</strong> static — never expires, no per-scan cost</li>
+            <li><strong className="text-foreground">Export formats:</strong> PNG, SVG, PDF, EPS, JPG, WebP, transparent PNG</li>
+            <li><strong className="text-foreground">Privacy:</strong> 100% local processing — data never leaves your device</li>
+            <li><strong className="text-foreground">Offline:</strong> works as an installed PWA without internet</li>
+          </ul>
+        </section>
+        <section className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 border-t">
+          <h2 className="text-xl sm:text-2xl font-bold mb-4">More {td.categoryName} QR Types</h2>
+          <p className="text-sm sm:text-base text-muted-foreground mb-4">Every type below lives in the {td.categoryName} category and has its own free generator page with the same browser-based, no-signup workflow.</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {Object.entries(loadTypeData())
+              .filter(([k, v]) => v.categorySlug === td.categorySlug && k !== `${category}/${type}`)
+              .map(([k, v]) => (
+                <Link key={k} href={`/qr-generator/${k}/`} className="rounded-lg bg-muted/50 border border-border/30 px-3 py-2 text-xs sm:text-sm text-foreground hover:border-primary/40 hover:bg-muted transition-colors" title={v.typeDescription}>
+                  {v.cleanName || v.typeName}
+                </Link>
+              ))}
           </div>
         </section>
       </div>

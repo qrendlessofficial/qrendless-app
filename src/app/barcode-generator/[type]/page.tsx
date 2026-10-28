@@ -15,8 +15,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import BarcodeGeneratorClient from '../BarcodeGeneratorClient';
+import BarcodeTypeGuide from '@/components/shared/BarcodeTypeGuide';
 import {
   ALL_BARCODE_SLUGS,
+  BARCODE_CATEGORIES,
   TOTAL_BARCODE_TYPES,
   findBarcodeTypeBySlug,
   getBarcodeSlug,
@@ -115,5 +117,15 @@ export default async function BarcodeGeneratorTypePage({
 
   // Render the generator in TOOL view with the type pre-selected (via props).
   // isTypeRoute=true so "Back to Overview" links cleanly to /barcode-generator/.
-  return <BarcodeGeneratorClient initialTypeSlug={getBarcodeSlug(t.id)} initialView="tool" isTypeRoute />;
+  // AdSense readiness fix #1: data-driven content section (guide + FAQ schema
+  // + sibling links) rendered below the tool UI — additive only, tool untouched.
+  const category = BARCODE_CATEGORIES.find((c) => c.types.some((x) => x.id === t.id));
+  const siblings = (category?.types ?? []).filter((x) => x.id !== t.id);
+
+  return (
+    <>
+      <BarcodeGeneratorClient initialTypeSlug={getBarcodeSlug(t.id)} initialView="tool" isTypeRoute />
+      <BarcodeTypeGuide type={t} categoryLabel={category?.label ?? 'Barcode'} siblings={siblings} />
+    </>
+  );
 }

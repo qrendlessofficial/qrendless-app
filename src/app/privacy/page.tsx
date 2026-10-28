@@ -7,7 +7,7 @@ import { PrivacyPolicyContent } from '@/components/shared/LegalContent';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy | QREndless',
-  description: 'Privacy policy for QREndless. Zero server processing, no tracking, no data collection. Your privacy comes first.',
+  description: 'Privacy policy for QREndless. Your QR data never leaves your device. Full disclosure of cookies, Google Analytics consent mode, and Google AdSense.',
   alternates: {
     canonical: 'https://qrendless.pro/privacy/',
     languages: {
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
   openGraph: {
     title: 'Privacy Policy | QREndless',
-    description: 'Privacy policy for QREndless. Zero server processing, no tracking, no data collection. Your privacy comes first.',
+    description: 'Privacy policy for QREndless. Your QR data never leaves your device. Full disclosure of cookies, Google Analytics consent mode, and Google AdSense.',
     url: 'https://qrendless.pro/privacy/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Privacy Policy | QREndless',
-    description: 'Privacy policy for QREndless. Zero server processing, no tracking, no data collection. Your privacy comes first.',
+    description: 'Privacy policy for QREndless. Your QR data never leaves your device. Full disclosure of cookies, Google Analytics consent mode, and Google AdSense.',
   },
 };
 

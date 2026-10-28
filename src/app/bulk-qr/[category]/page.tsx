@@ -33,6 +33,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
+import CategoryTypeLinks from '@/components/shared/CategoryTypeLinks';
 import {
   SEO_CATEGORY_SLUGS,
   getCategorySeoBySlug,
@@ -204,6 +205,8 @@ export default async function BulkQRCategoryPage({
         features={bulkFeatures}
         useCases={bulkUseCases}
       />
+      {/* AdSense readiness fix #6: per-category type links — unique content, all valid static URLs */}
+      <CategoryTypeLinks categorySlug={category} cleanName={cleanName} mode="bulk" />
     </>
   );
 }
