@@ -49,7 +49,7 @@ export function PrivacyPolicyContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
       <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Privacy Policy</h1>
-      <p className="text-foreground font-semibold">Last updated: October 27, 2026</p>
+      <p className="text-foreground font-semibold">Last updated: October 28, 2026</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. What This Page Is About</h3>
@@ -104,7 +104,7 @@ export function PrivacyPolicyContent() {
         <div className="mt-3 space-y-3">
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-xs">Google Analytics 4</p>
-            <p className="text-xs mt-1">We use Google Analytics to understand how visitors use our site — which pages are popular, how people find us, and what devices they use. It uses cookies to collect this data. For EU/EEA/UK/CH visitors, analytics cookies are only activated after you accept them in the cookie banner. For visitors outside those regions, analytics are enabled automatically. We use Google Consent Mode v2 so no data is collected until you consent. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy →</a></p>
+            <p className="text-xs mt-1">We use Google Analytics to understand how visitors use our site — which pages are popular, how people find us, and what devices they use. It uses cookies to collect this data. For EU/EEA/UK/CH visitors, analytics are only activated after you allow them in Google&apos;s consent message (see Section 7). For visitors outside those regions, analytics are enabled automatically. We use Google Consent Mode v2 so no ad or analytics data is collected until you consent. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy →</a></p>
           </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-xs">Google Search Console</p>
@@ -119,28 +119,32 @@ export function PrivacyPolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">7. How We Handle Ads &amp; Cookie Consent</h3>
-        <p>We show ads through Google AdSense to keep our site free for everyone. We use a <strong className="text-foreground">location-based cookie consent</strong> method — the same approach used by popular sites like iLovePDF and Smallpdf:</p>
+        <p>We show ads through Google AdSense to keep our site free for everyone. We use <strong className="text-foreground">Google&apos;s certified Consent Management Platform (CMP)</strong> — the consent dialogs are built, hosted, and kept up to date by Google — together with <strong className="text-foreground">Google Consent Mode v2</strong>, which applies your choices to ads and analytics:</p>
 
         <div className="mt-4 space-y-3">
           <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/50 dark:border-emerald-800/50">
             <p className="text-foreground font-semibold text-xs">🌍 Visitors outside EU/EEA/UK/Switzerland</p>
-            <p className="text-xs mt-1">We show personalized ads based on your browsing. No cookie banner is shown because your region does not require it by law. This gives us better ad revenue to keep the site free.</p>
+            <p className="text-xs mt-1">We show personalized ads based on your browsing. No consent dialog is shown because your region does not require it by law. This gives us better ad revenue to keep the site free.</p>
           </div>
           <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200/50 dark:border-blue-800/50">
-            <p className="text-foreground font-semibold text-xs">🇪🇺 EU/EEA/UK/CH visitors — You Accept cookies</p>
-            <p className="text-xs mt-1">If you click &quot;Accept All&quot; on our cookie banner, we show personalized ads. These are more relevant to your interests.</p>
+            <p className="text-foreground font-semibold text-xs">🇪🇺 EU/EEA/UK/CH visitors — You Consent</p>
+            <p className="text-xs mt-1">If you click &quot;Consent&quot; in Google&apos;s consent message, we show personalized ads. These are more relevant to your interests.</p>
           </div>
           <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200/50 dark:border-amber-800/50">
-            <p className="text-foreground font-semibold text-xs">🇪🇺 EU/EEA/UK/CH visitors — You Reject cookies</p>
-            <p className="text-xs mt-1">If you click &quot;Essential Only&quot;, we show non-personalized ads only. These ads are based on the page content, not on you. No tracking cookies, no profile built about you.</p>
+            <p className="text-foreground font-semibold text-xs">🇪🇺 EU/EEA/UK/CH visitors — You Do Not Consent</p>
+            <p className="text-xs mt-1">If you click &quot;Do not consent&quot;, Google serves only non-personalized ads — based on the page content, not on you — or no ads at all, depending on the granular choices you make under &quot;Manage options&quot;. No profile is built about you.</p>
           </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-xs">🇪🇺 EU/EEA/UK/CH visitors — No choice yet</p>
-            <p className="text-xs mt-1">Until you make a choice, no ads are shown. We wait for your consent first.</p>
+            <p className="text-xs mt-1">Until you make a choice, Google Consent Mode keeps ads and analytics denied. We wait for your consent first.</p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">🇺🇸 Regulated US states (e.g., California)</p>
+            <p className="text-xs mt-1">Google automatically shows a &quot;Do Not Sell or Share My Personal Information&quot; link that lets you opt out of the sale or sharing of your personal data. You can also manage US-state privacy choices anytime from this link.</p>
           </div>
         </div>
 
-        <p className="mt-4">This is fully compliant with GDPR and ePrivacy laws. For full details on each cookie we use, see our <a href="/cookies/" className="text-primary underline">Cookie Policy</a>. <a href="https://support.google.com/adsense/answer/7670384" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google AdSense NPA →</a></p>
+        <p className="mt-4">You can change or withdraw your consent anytime via the <strong className="text-foreground">Privacy Options</strong> link in our footer (EU/EEA/UK/CH) — see our <a href="/cookies/" className="text-primary underline">Cookie Policy</a> for details. This setup is fully compliant with GDPR and ePrivacy laws. <a href="https://support.google.com/adsense/answer/7670384" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google AdSense NPA →</a></p>
 
         <p className="mt-3">You can opt out of personalized ads anytime through these links:</p>
         <ul className="list-disc pl-5 mt-2 space-y-1">
@@ -200,7 +204,7 @@ export function TermsOfServiceContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
       <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Terms of Service</h1>
-      <p className="text-foreground font-semibold">Last updated: October 27, 2026</p>
+      <p className="text-foreground font-semibold">Last updated: October 28, 2026</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. Using Our Site</h3>
@@ -263,9 +267,9 @@ export function TermsOfServiceContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">9. Third-Party Services</h3>
         <p>We use these services to run and improve our site:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li><strong className="text-foreground">Google Analytics 4</strong> — helps us understand site usage, traffic sources, and popular pages. Gated by cookie consent for EU visitors</li>
+          <li><strong className="text-foreground">Google Analytics 4</strong> — helps us understand site usage, traffic sources, and popular pages. Gated by consent for EU/EEA/UK/CH visitors via Google&apos;s consent message (Consent Mode v2)</li>
           <li><strong className="text-foreground">Google Search Console</strong> — helps us understand how Google sees our site</li>
-          <li><strong className="text-foreground">Google AdSense</strong> — shows ads to keep the site free. Non-EU visitors see personalized ads. EU visitors who accept cookies see personalized ads; those who reject see non-personalized ads only. See our <a href="/cookies/" className="text-primary underline">Cookie Policy</a> for details</li>
+          <li><strong className="text-foreground">Google AdSense</strong> — shows ads to keep the site free. Non-EU visitors see personalized ads. EU/EEA/UK/CH visitors decide in Google&apos;s consent message: those who consent see personalized ads; those who do not consent see non-personalized (or no) ads. See our <a href="/cookies/" className="text-primary underline">Cookie Policy</a> for details</li>
         </ul>
         <p className="mt-3">By using our site, you also agree to <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> and <a href="https://policies.google.com/terms" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Terms of Service</a>.</p>
       </section>
@@ -519,7 +523,7 @@ export function CookiePolicyContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
       <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Cookie Policy</h1>
-      <p className="text-foreground font-semibold">Last updated: October 27, 2026</p>
+      <p className="text-foreground font-semibold">Last updated: October 28, 2026</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. What Are Cookies?</h3>
@@ -527,17 +531,21 @@ export function CookiePolicyContent() {
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">2. How We Use Cookies — Location-Based</h3>
-        <p>We follow a <strong className="text-foreground">location-based cookie consent</strong> method — the same approach used by popular sites like iLovePDF and Smallpdf:</p>
+        <h3 className="text-foreground font-bold text-lg mb-3">2. How We Use Cookies — Consent by Location</h3>
+        <p>We use <strong className="text-foreground">Google&apos;s certified Consent Management Platform (CMP)</strong> (Google AdSense — Privacy &amp; messaging) to collect your choices, and <strong className="text-foreground">Google Consent Mode v2</strong> to apply them:</p>
 
         <div className="mt-4 space-y-3">
           <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/50 dark:border-emerald-800/50">
             <p className="text-foreground font-semibold text-xs">🌍 Outside EU/EEA/UK/Switzerland</p>
-            <p className="text-xs mt-1">We set all cookies automatically because your region does not require consent by law. You see personalized ads. No cookie banner is shown.</p>
+            <p className="text-xs mt-1">Your region does not require consent by law, so ads and analytics are granted automatically and you see personalized ads. No consent dialog is shown.</p>
           </div>
           <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200/50 dark:border-blue-800/50">
             <p className="text-foreground font-semibold text-xs">🇪🇺 Inside EU/EEA/UK/Switzerland</p>
-            <p className="text-xs mt-1">We show a cookie banner and wait for your choice. Only essential cookies are set before you choose. If you accept, we set all cookies. If you reject, we only set essential and non-personalized ad cookies.</p>
+            <p className="text-xs mt-1">Google shows a consent message and waits for your choice. Only essential functionality runs before you choose. <strong className="text-foreground">Consent</strong> = personalized ads + analytics. <strong className="text-foreground">Do not consent</strong> = non-personalized (or no) ads. <strong className="text-foreground">Manage options</strong> = your granular choice, applied instantly.</p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">🇺🇸 Regulated US states</p>
+            <p className="text-xs mt-1">Google automatically shows a &quot;Do Not Sell or Share My Personal Information&quot; link so you can opt out of the sale or sharing of your personal data.</p>
           </div>
         </div>
       </section>
@@ -561,20 +569,20 @@ export function CookiePolicyContent() {
               </thead>
               <tbody className="divide-y divide-border/20">
                 <tr>
-                  <td className="p-2 font-mono text-[11px]">qrendless-cookie-consent</td>
-                  <td className="p-2">Stores your cookie consent choice</td>
-                  <td className="p-2">6 months</td>
+                  <td className="p-2 font-mono text-[11px]">qrendless-country</td>
+                  <td className="p-2">Caches your general region (country code) so consent behavior matches your location</td>
+                  <td className="p-2">30 days</td>
                   <td className="p-2">First-party</td>
                 </tr>
                 <tr>
-                  <td className="p-2 font-mono text-[11px]">qrendless-geo-is-eu</td>
-                  <td className="p-2">Caches your region (EU or not) to avoid re-detection</td>
-                  <td className="p-2">24 hours</td>
-                  <td className="p-2">First-party</td>
+                  <td className="p-2 font-mono text-[11px]">FCCDCF, FCNEC (Google)</td>
+                  <td className="p-2">Google&apos;s Consent Management Platform stores your consent choices</td>
+                  <td className="p-2">Up to 13 months</td>
+                  <td className="p-2">Third-party (Google)</td>
                 </tr>
                 <tr>
                   <td className="p-2 font-mono text-[11px]">Local Storage keys</td>
-                  <td className="p-2">Theme choice, QR settings, app mode</td>
+                  <td className="p-2">Theme choice, QR settings, app mode, legacy consent cache</td>
                   <td className="p-2">Until cleared</td>
                   <td className="p-2">First-party</td>
                 </tr>
@@ -598,7 +606,7 @@ export function CookiePolicyContent() {
         {/* ── Performance / Analytics Cookies ── */}
         <div className="mt-5">
           <h4 className="text-foreground font-semibold text-sm mb-2">Performance Cookies (Optional)</h4>
-          <p className="text-xs mb-2">These help us understand how the site is used so we can improve it. They are off by default for EU visitors until you accept.</p>
+          <p className="text-xs mb-2">These help us understand how the site is used so we can improve it. They are off by default for EU/EEA/UK/CH visitors until you allow them in Google&apos;s consent message.</p>
           <div className="overflow-x-auto">
             <table className="w-full text-xs border border-border/30 rounded-lg overflow-hidden">
               <thead>
@@ -630,7 +638,7 @@ export function CookiePolicyContent() {
         {/* ── Advertising Cookies ── */}
         <div className="mt-5">
           <h4 className="text-foreground font-semibold text-sm mb-2">Advertising Cookies (Optional)</h4>
-          <p className="text-xs mb-2">These are used by Google AdSense to show ads. They are off by default for EU visitors until you accept. For non-EU visitors, they are set automatically.</p>
+          <p className="text-xs mb-2">These are used by Google AdSense to show ads. Their use depends on your consent choice (EU/EEA/UK/CH) or your region&apos;s default (elsewhere) — see Section 2.</p>
           <div className="overflow-x-auto">
             <table className="w-full text-xs border border-border/30 rounded-lg overflow-hidden">
               <thead>
@@ -694,8 +702,9 @@ export function CookiePolicyContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">5. How to Control Cookies</h3>
         <p>You have several options to control or delete cookies:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li><strong className="text-foreground">Our cookie banner:</strong> Accept or reject non-essential cookies when you visit from the EU</li>
-          <li><strong className="text-foreground">Cookie settings icon:</strong> Click the cookie icon in the footer anytime to change your preferences</li>
+          <li><strong className="text-foreground">Google&apos;s consent message:</strong> Visitors from the EU/EEA/UK/CH can Consent, Do not consent, or Manage options when the message appears</li>
+          <li><strong className="text-foreground">Privacy Options link:</strong> Click &quot;Privacy Options&quot; in the footer anytime to reopen Google&apos;s consent message and change your preferences (EU/EEA/UK/CH)</li>
+          <li><strong className="text-foreground">US state opt-out:</strong> Visitors in regulated US states can use the &quot;Do Not Sell or Share My Personal Information&quot; link shown automatically by Google</li>
           <li><strong className="text-foreground">Browser settings:</strong> Most browsers let you block or delete cookies in their settings</li>
           <li><strong className="text-foreground">Google Ads Settings:</strong> <a href="https://www.google.com/settings/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">Control your ad personalization</a></li>
           <li><strong className="text-foreground">Network Advertising Initiative:</strong> <a href="http://www.networkadvertising.org/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Opt out of interest-based ads</a></li>
@@ -706,17 +715,17 @@ export function CookiePolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">6. Consent Withdrawal</h3>
-        <p>Under GDPR, you can withdraw your cookie consent at any time — it should be as easy as giving it. To change your cookie preferences after your initial choice:</p>
+        <p>Under GDPR, you can withdraw your consent at any time — it should be as easy as giving it. To change your cookie preferences after your initial choice:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li>Click the <strong className="text-foreground">cookie icon</strong> in the page footer</li>
-          <li>Or clear your browser&apos;s local storage for this site and reload the page</li>
+          <li>Click the <strong className="text-foreground">Privacy Options</strong> link in the page footer — Google&apos;s consent message reopens so you can change or withdraw your choice</li>
+          <li>Or clear your browser&apos;s cookies and storage for this site and reload the page — the consent message will appear again</li>
         </ul>
-        <p className="mt-3">When you withdraw consent, we will stop setting new advertising cookies and switch to non-personalized ads (NPA) for the rest of your session.</p>
+        <p className="mt-3">When you withdraw consent, Google Consent Mode applies it immediately: no new advertising or analytics cookies are set, and non-personalized ads (or no ads) apply.</p>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">7. Do Not Track</h3>
-        <p>If your browser sends a Do Not Track (DNT) signal, we respect it for our own cookies. However, third-party services like Google AdSense may not recognize DNT signals — you should use their opt-out tools listed above for full control.</p>
+        <p>If your browser sends a Do Not Track (DNT) or Global Privacy Control (GPC) signal, we honor it: GPC keeps ad and analytics signals denied regardless of region (see Section 2). Third-party services like Google AdSense may not recognize DNT — you should use their opt-out tools listed above for full control.</p>
       </section>
 
       <section>

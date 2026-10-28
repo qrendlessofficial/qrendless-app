@@ -17,6 +17,8 @@
  * - Responsive design
  */
 
+import { useSyncExternalStore } from 'react';
+import { isGDPRRegionSync } from '@/lib/geo-detect';
 import { CATEGORIES } from '@/lib/qr-categories';
 import {
   QrCode,
@@ -166,8 +168,27 @@ const BLOG_POSTS = [
 
 // ─── Main PremiumFooter Component ──────────────────────────────────────────
 
+const emptySubscribe = () => () => {};
+
 export default function PremiumFooter() {
   const { page: legalPage, open: legalOpen, openPage: openLegalPage, close: closeLegalPage } = useLegalDialog();
+
+  // ── Google CMP revocation entrypoint (replaces the pre-Task-39 Cookie Settings button) ──
+  // Only rendered for GDPR-region visitors (EU/EEA/UK/CH). The qrendless-country cookie is
+  // set by the Cloudflare edge middleware, so useSyncExternalStore reads it client-side only
+  // (server snapshot = false → no hydration mismatch).
+  const showPrivacyOptions = useSyncExternalStore(
+    emptySubscribe,
+    () => isGDPRRegionSync() === true,
+    () => false
+  );
+  const openPrivacyOptions = () => {
+    // Google's documented API to reopen the consent message (Privacy & messaging / AdSense tag)
+    const fc = (window as unknown as { googlefc?: { showRevocationMessage?: () => void } }).googlefc;
+    if (fc && typeof fc.showRevocationMessage === 'function') {
+      fc.showRevocationMessage();
+    }
+  };
 
   // PERF (audit H-1): the old handleCategoryClick (dead code — footer category
   // links are plain <a href> tags) was the ONLY reason this file imported
@@ -1013,8 +1034,21 @@ export default function PremiumFooter() {
                     Cookie Policy
                   </a>
                 </li>
-                {/* Cookie Settings removed with the custom consent UI —
-                    a certified CMP (Consent Mode v2) will own this later. */}
+                {/* Privacy Options: Google CMP revocation entrypoint (EU/EEA/UK/CH only).
+                    Reopens Google's certified consent message via googlefc.showRevocationMessage(). */}
+                {showPrivacyOptions && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={openPrivacyOptions}
+                      className="group flex w-full items-center gap-1.5 text-left text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] bg-transparent border-0 p-0 cursor-pointer"
+                      aria-label="Reopen the consent message to manage your privacy choices"
+                    >
+                      <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                      Privacy Options
+                    </button>
+                  </li>
+                )}
               </ul>
 
 
