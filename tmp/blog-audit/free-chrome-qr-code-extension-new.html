@@ -1,0 +1,115 @@
+<h2>Table of Contents</h2>
+<ol>
+<li><a href="#why">Why I Put Six QR Tools in a Browser Extension</a></li>
+<li><a href="#tools">The Six Tools, One Popup</a></li>
+<li><a href="#install">Install It in Two Minutes</a></li>
+<li><a href="#menus">Right-Click Menus and Keyboard Shortcuts</a></li>
+<li><a href="#safe">What Happens to Your Data</a></li>
+<li><a href="#offline">Offline Use and Themes</a></li>
+<li><a href="#browsers">Which Browsers Work</a></li>
+<li><a href="#free">Why It Costs Nothing</a></li>
+<li><a href="#faq">Frequently Asked Questions</a></li>
+<li><a href="#start">Get the Extension</a></li>
+</ol>
+
+<h2 id="why">Why I Put Six QR Tools in a Browser Extension</h2>
+<p>Every QR tool I ship runs in the browser, and for a long time there was one gap left: the tab switch itself. You read an article, you want its QR code, and suddenly you are opening a new tab, pasting a URL, and clicking download. I built this extension to delete that step.</p>
+<p>The whole thing is a 96KB download. That is smaller than most photos you scroll past in a day. It holds six tools, a scan engine, and every QR library it needs, so it keeps working when your internet does not.</p>
+<p>I also skipped the Chrome Web Store on purpose. The store adds a review queue and a second download page to maintain. Loading it unpacked takes about two minutes and you get the same Manifest V3 code either way.</p>
+
+<h2 id="tools">The Six Tools, One Popup</h2>
+<p>Click the QREndless icon in your toolbar and a popup opens with six tabs. Here is what each one does.</p>
+
+<h3>Page QR: Share the Tab You Are On</h3>
+<p>This one makes a QR code for the page you are reading. The code appears the moment the popup opens, and you can download it as PNG or SVG or copy it straight to your clipboard. Press Alt+Q instead and you skip the popup entirely.</p>
+
+<h3>Text QR: Any Text, Including All 1,421+ QR Types</h3>
+<p>Type anything into this tab and the QR code updates as you type. A link, a phone number, an email, a WiFi password, plain text. Because you can feed it any payload, this tab can produce every QR type that exists, more than 1,421 of them.</p>
+
+<h3>Scan QR: Read a Code From Any Image</h3>
+<p>Drag a photo into the scan area or upload it, and the extension reads the QR code with the jsQR library. Decoding runs in your browser, so no image ever touches a server. You get the decoded text plus the type it detected: URL, email, phone, WiFi, or plain text.</p>
+
+<h3>WiFi QR: Guest Access Without Typed Passwords</h3>
+<p>Enter your network name, pick your security type (WPA, WEP, or open), type the password, and generate. Guests scan the code and their phone connects, which suits restaurants, hotels, offices, and home guests. If you want the full picture on guest networks, I wrote a separate guide to <a href="/blog/wifi-qr-code-generator">WiFi QR codes</a>.</p>
+
+<h3>vCard QR: Contact Cards for Badges and Handshakes</h3>
+<p>Fill in name, phone, email, organization, and website, and this tab builds a vCard QR code. Scanning it opens a ready-to-save contact card on the phone. That fits business cards, name badges, and networking events. Field-level tips live in my <a href="/blog/vcard-qr-code">vCard QR code guide</a>.</p>
+
+<h3>Batch QR: Up to 50 Codes in One ZIP</h3>
+<p>Paste a list, one line per code, and the extension generates up to 50 QR codes in one run. They arrive as a single ZIP download. This is the fastest path to event tickets, product labels, or inventory tags when you need a small batch right now.</p>
+
+<h2 id="install">Install It in Two Minutes</h2>
+<p>There is no store listing to find. You download the file from this site and load it into your browser yourself.</p>
+<ol>
+<li><strong>Download the ZIP file</strong> from our <a href="/chrome-extension/">Chrome extension page</a>. It is only 96KB, smaller than most photos.</li>
+<li><strong>Extract the ZIP</strong>. Right-click and choose Extract All on Windows, or double-click it on Mac. Remember the folder.</li>
+<li><strong>Open the extensions page</strong>. Type <code>chrome://extensions/</code> in the address bar and press Enter.</li>
+<li><strong>Turn on Developer mode</strong> with the toggle in the top right corner.</li>
+<li><strong>Click Load unpacked</strong> and pick the folder you extracted in step 2. The extension is now installed.</li>
+</ol>
+<p>That is the whole install. The QREndless icon appears in your toolbar, and the six tools are one click away from then on.</p>
+
+<h2 id="menus">Right-Click Menus and Keyboard Shortcuts</h2>
+<p>The popup is only half the story. The extension also adds five options to your right-click menu, so you can work without opening it at all.</p>
+<ul>
+<li>Select text and right-click: generate a QR from the text</li>
+<li>Right-click any page: generate a QR from the page URL</li>
+<li>Right-click a link: generate a QR from that link</li>
+<li>Right-click an image: scan a QR with QREndless</li>
+<li>Right-click an image: generate a QR from the image URL</li>
+</ul>
+<p>Context-menu jobs do not interrupt you. The extension stores the action and shows a badge on the icon, and the QR code appears when you click the icon.</p>
+<p>Three keyboard shortcuts cover the common cases:</p>
+<ul>
+<li>Alt+Q: generate a QR from the current page URL</li>
+<li>Alt+S: scan the QR inside a right-clicked image</li>
+<li>Alt+Shift+Q: generate a QR from selected text</li>
+</ul>
+<p>You can remap all three at <code>chrome://extensions/shortcuts</code> if they clash with another extension you use.</p>
+
+<h2 id="safe">What Happens to Your Data</h2>
+<p>Nothing leaves your browser. Here is the complete list of what the extension does and does not do.</p>
+<ul>
+<li><strong>Local processing.</strong> Generation and scanning happen in JavaScript on your machine.</li>
+<li><strong>No server calls.</strong> The extension never connects to any website or API.</li>
+<li><strong>No tracking.</strong> No analytics, no cookies, no tracking pixels.</li>
+<li><strong>Local storage.</strong> Your QR history sits in <code>chrome.storage</code> on your device.</li>
+<li><strong>You stay in control.</strong> Export, import, or clear your history from the settings page at any time.</li>
+</ul>
+<p>That history earns its place, by the way. Every code you generate is saved, so last week's WiFi code can be re-downloaded without rebuilding it. The settings page exports the whole history as a JSON file, imports it on another computer, or clears it completely.</p>
+
+<h2 id="offline">Offline Use and Themes</h2>
+<p>After install, the extension needs no internet connection. All the QR libraries are bundled inside it, so you can generate, scan, and download on a plane, in a tunnel, or anywhere with no WiFi.</p>
+<p>The popup ships in dark and light themes. Click the moon icon in the popup header to switch, and your choice is saved for next time.</p>
+
+<h2 id="browsers">Which Browsers Work</h2>
+<p>Any Chromium browser from the last few years will run it:</p>
+<ul>
+<li>Google Chrome, version 88 or newer</li>
+<li>Microsoft Edge, version 88 or newer</li>
+<li>Brave, all recent versions</li>
+<li>Opera, version 74 or newer</li>
+<li>Vivaldi, version 3.7 or newer</li>
+</ul>
+<p>The extension targets Manifest V3, the current Chrome extension standard. Every Chrome API it uses is supported by all Chromium browsers.</p>
+
+<h2 id="free">Why It Costs Nothing</h2>
+<p>The extension is 100% free. No premium version, no limits, no sign-up, and the code is open source. Each generated QR code can include a small link to our website (qrendless.pro), which is how we fund the project, the same way free apps work. You can remove the link if you want.</p>
+
+<h2 id="faq">Frequently Asked Questions</h2>
+<h3>Is this extension free?</h3>
+<p>Yes, completely free. No premium tiers, no watermarks, no sign-up.</p>
+<h3>Does it work offline?</h3>
+<p>Yes. All QR generation and scanning happens in your browser. No internet needed after install.</p>
+<h3>Is my data safe?</h3>
+<p>Yes. No data is sent to any server. All QR codes are generated and stored locally.</p>
+<h3>Do I need the Chrome Web Store?</h3>
+<p>No. You download directly from our website and install using Developer mode.</p>
+<h3>Can I make WiFi QR codes?</h3>
+<p>Yes. The WiFi tab creates QR codes that phones scan to connect to your WiFi.</p>
+<h3>Can I scan QR codes from images?</h3>
+<p>Yes. The Scan tab takes any uploaded or dragged image and reads it with jsQR.</p>
+
+<h2 id="start">Get the Extension</h2>
+<p>Six tools, 96KB, two minutes of setup. Load it once and it works everywhere, online or off.</p>
+<p><a href="/chrome-extension/">Download the Chrome extension now</a> or <a href="/qr-generator/">try the QR Generator online</a> to see the same engine in your browser.</p>

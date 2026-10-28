@@ -1,0 +1,149 @@
+<h2>Table of Contents</h2>
+<ol>
+<li><a href="#what">What Is ZPL?</a></li>
+<li><a href="#why">Why I Built a Visual Front End for a Text Language</a></li>
+<li><a href="#how">How ZPL Works: The Core Commands</a></li>
+<li><a href="#steps">Using the Generator, Step by Step</a></li>
+<li><a href="#examples">Three Real Label Examples</a></li>
+<li><a href="#who">Who Uses ZPL?</a></li>
+<li><a href="#tips">Tips for Best Results</a></li>
+<li><a href="#mistakes">Common Mistakes to Avoid</a></li>
+<li><a href="#faq">Frequently Asked Questions</a></li>
+<li><a href="#start">Ready to Print?</a></li>
+</ol>
+
+<h2 id="what">What Is ZPL?</h2>
+<p><strong>ZPL</strong> (Zebra Programming Language) is a small text-based language used to tell Zebra thermal printers what to print. Zebra Technologies created it, and it is the native command set for nearly every Zebra label printer ever sold, from the desktop GK420 to the industrial ZT411. Brother, TSC, Honeywell, and other thermal printer makers also support ZPL on most of their industrial models.</p>
+<p>A ZPL file is just plain text. It looks like this:</p>
+<pre style="background:#f8fafc;padding:1rem;border-radius:8px;overflow-x:auto;font-size:0.85rem">^XA
+^FO50,50^BY3,2.0,100^BCN,100,Y,N,N^FDABC-1234^FS
+^FO50,200^A0N,40,40^FDHello World^FS
+^XZ</pre>
+<p>Each line is one instruction. The printer reads them in order, lays out the label, and prints it. No drag-and-drop, no preview window, no graphic designer, just text the printer understands. That sounds old-fashioned, but it is exactly why ZPL is still everywhere: it is fast, predictable, tiny, and it works the same way on a 1995 printer and a 2025 one.</p>
+<p>If you have ever shipped a box, scanned a wristband in a hospital, or checked a price tag at a store, the label was almost certainly printed with ZPL.</p>
+
+<h2 id="why">Why I Built a Visual Front End for a Text Language</h2>
+<p>Writing ZPL by hand is painful. You need the command names, the parameter order, the field origin coordinates, and the barcode type codes in your head at the same time. One wrong comma and the label prints blank, or the printer beeps and flashes an error.</p>
+<p>So I built the free <a href="/zpl-generator/">ZPL generator</a> to write the code for you. You design the label visually and the tool outputs clean, well-formatted ZPL II that any Zebra printer accepts. It supports Code 128, EAN-13, UPC-A, Code 39, QR code, Data Matrix, and PDF417, and a live preview matches what the printer will output, dot for dot.</p>
+<p>You can drag text, barcodes, lines, boxes, and images onto the canvas, export ZPL text plus PNG previews and a print-ready PDF, and pick common label sizes (4×6 inch, 4×4, 2×1, wristband, and more). Everything runs in the browser with no sign-up and no install. The output is compatible with Zebra ZT411, ZT230, GK420, ZD420, ZD621, and any printer that supports ZPL II.</p>
+
+<h2 id="how">How ZPL Works: The Core Commands</h2>
+<p>ZPL is built from commands that start with the caret (<code>^</code>) or tilde (<code>~</code>) character. The most important ones:</p>
+<ul>
+<li><strong><code>^XA</code></strong>: start of label format. Every label begins here.</li>
+<li><strong><code>^XZ</code></strong>: end of label format. The printer only prints when it sees <code>^XZ</code>.</li>
+<li><strong><code>^FO&lt;x&gt;,&lt;y&gt;</code></strong>: Field Origin. Sets the X and Y position (in dots) of the next element.</li>
+<li><strong><code>^FD&lt;data&gt;</code></strong>: Field Data. The text or barcode value to print.</li>
+<li><strong><code>^FS</code></strong>: Field Separator. Ends one field and starts the next.</li>
+<li><strong><code>^A&lt;font&gt;N,&lt;height&gt;,&lt;width&gt;</code></strong>: Font. <code>N</code> means normal orientation; height and width are in dots.</li>
+<li><strong><code>^BY&lt;width&gt;,&lt;ratio&gt;,&lt;height&gt;</code></strong>: Barcode default. Sets module width, narrow-to-wide ratio, and bar height for the barcode that follows.</li>
+<li><strong><code>^BCN,&lt;height&gt;,...</code></strong>: Code 128 barcode. Others use <code>^BE</code> (EAN-13), <code>^BU</code> (UPC-A), <code>^BQ</code> (QR code), <code>^BX</code> (Data Matrix).</li>
+<li><strong><code>^GB&lt;w&gt;,&lt;h&gt;,&lt;t&gt;</code></strong>: Graphic Box. Draws a rectangle with a given thickness.</li>
+</ul>
+<p>Take the four-line snippet at the start of this guide. Here is what each part does:</p>
+<ol>
+<li><code>^XA</code> starts the label.</li>
+<li><code>^FO50,50</code> moves to position X=50, Y=50 dots.</li>
+<li><code>^BY3,2.0,100</code> sets barcode defaults: module width 3, ratio 2.0, height 100 dots.</li>
+<li><code>^BCN,100,Y,N,N</code> draws a Code 128 barcode, normal orientation, height 100 dots, with human-readable text below (Y), no check digit printed above, no UCC check digit.</li>
+<li><code>^FDABC-1234</code> is the data inside the barcode.</li>
+<li><code>^FS</code> ends the field.</li>
+<li><code>^FO50,200</code> moves below the barcode.</li>
+<li><code>^A0N,40,40</code> selects font 0 (the built-in scalable font), normal orientation, 40 dots tall and wide.</li>
+<li><code>^FDHello World</code> is the text to print.</li>
+<li><code>^FS</code> ends the text field.</li>
+<li><code>^XZ</code> ends the label and prints.</li>
+</ol>
+<p>The whole label is 12 lines of text and the printer renders it in under a second. No PDF, no image file, no driver overhead, just the raw ZPL string sent over USB, network, or Bluetooth.</p>
+
+<h2 id="steps">Using the Generator, Step by Step</h2>
+<ol>
+<li><strong>Open the tool</strong>: go to <a href="/zpl-generator/">/zpl-generator/</a> in your browser. You see a blank label canvas and a components panel.</li>
+<li><strong>Pick a label size</strong>: choose a common size (4×6 inch shipping label, 4×4, 2×1, wristband, and others) or set a custom width and height in millimeters or inches.</li>
+<li><strong>Add a barcode</strong>: drag the Barcode component onto the canvas. Pick a symbology (Code 128 for shipping, EAN-13 for retail, QR code for marketing, Data Matrix for pharma). Type the data.</li>
+<li><strong>Add text</strong>: drag a Text block and type your title, address, or human-readable copy. Set the font, size, and orientation.</li>
+<li><strong>Add shapes</strong>: drag a Box or Line for borders and dividers, useful for SSCC-18 pallet labels with a "peel here" box.</li>
+<li><strong>Add images</strong>: upload a logo (PNG, JPG, or BMP) and the tool converts it to ZPL graphic format automatically.</li>
+<li><strong>Preview</strong>: click Render. The preview shows what the printer will output, dot for dot.</li>
+<li><strong>Export ZPL</strong>: click Download ZPL and save the text file. Send it to the printer over USB, network (TCP 9100), or Bluetooth, and the label prints instantly.</li>
+<li><strong>Save the template</strong>: the tool saves your design as a JSON file, so you can reopen it later and make variations without starting over.</li>
+</ol>
+<p>Need 500 labels in one go? Bulk mode accepts a CSV file (one row per label) and merges each row into the template, producing 500 ZPL strings to send as a batch.</p>
+
+<h2 id="examples">Three Real Label Examples</h2>
+<h3>A 4×6 shipping label with Code 128</h3>
+<pre style="background:#f8fafc;padding:1rem;border-radius:8px;overflow-x:auto;font-size:0.85rem">^XA
+^FO50,50^BY3,2.0,100^BCN,100,Y,N,N^FD1234567890^FS
+^FO50,200^A0N,40,40^FDShip To: John Smith^FS
+^FO50,250^A0N,30,30^FD123 Main Street, Anytown, USA^FS
+^XZ</pre>
+<p>This prints a 100-dot-tall Code 128 barcode at the top and two lines of address text below, sized for a standard 4×6 inch thermal label.</p>
+<h3>A 2×1 retail price tag with UPC-A</h3>
+<pre style="background:#f8fafc;padding:1rem;border-radius:8px;overflow-x:auto;font-size:0.85rem">^XA
+^FO20,30^A0N,30,30^FDT-Shirt - Blue, M^FS
+^FO20,80^BY2,2.0,80^BUN,80,Y,Y,Y^FD012345678905^FS
+^FO20,200^A0N,40,40^FD$14.99^FS
+^XZ</pre>
+<p>Product name, UPC-A barcode, price. The <code>^BU</code> command tells the printer to render the UPC-A symbology.</p>
+<h3>A wristband for patient ID with QR code</h3>
+<pre style="background:#f8fafc;padding:1rem;border-radius:8px;overflow-x:auto;font-size:0.85rem">^XA
+^FO30,30^A0N,30,30^FDPatient: J. Doe^FS
+^FO30,80^A0N,25,25^FDMRN: 0042156^FS
+^FO30,150^BQN,2,6^FDQA,P0042156^FS
+^XZ</pre>
+<p>The <code>^BQ</code> command renders a QR code, and the <code>FDQA,</code> prefix marks the field as alphanumeric mode. The wristband scans at the bedside and links the patient to the electronic medical record.</p>
+<p>Three different labels, one small set of commands. That is the strength of ZPL: a single tool can output every kind of label a business needs.</p>
+
+<h2 id="who">Who Uses ZPL?</h2>
+<ul>
+<li><strong>Logistics:</strong> every major carrier (UPS, FedEx, DHL, USPS, regional LTL carriers) accepts ZPL shipping labels. The label on the box at your door was almost certainly a ZPL file sent to a thermal printer at the shipper's dock.</li>
+<li><strong>Retail:</strong> shelf-edge price tags, markdown labels, and back-room bin labels, usually from Zebra desktop printers (ZD420, ZD621).</li>
+<li><strong>Manufacturing:</strong> work-in-process, batch, and quality-control labels printed on demand at the factory floor.</li>
+<li><strong>Healthcare:</strong> patient wristbands, specimen labels, and medication labels, typically on a Zebra HC100 or ZD420R.</li>
+<li><strong>Warehousing:</strong> SSCC-18 pallet labels, bin labels, and put-away slips at 3PL operations.</li>
+<li><strong>Apparel:</strong> care labels, hang tags, and size stickers.</li>
+<li><strong>Food and beverage:</strong> ingredient, batch, and best-by labels on inline thermal printers at bottling lines and bakeries.</li>
+</ul>
+<p>If a business prints more than a few dozen labels a day, the printer in the back room is almost certainly a Zebra running ZPL.</p>
+
+<h2 id="tips">Tips for Best Results</h2>
+<ul>
+<li><strong>Print at the printer's native DPI.</strong> A 203 DPI printer (ZT230, GK420) wants 203-dot-per-inch measurements; a 300 DPI printer (ZT411, ZD621) wants 300. Mixing them up makes labels fuzzy. Our tool sets the right DPI when you pick a printer model.</li>
+<li><strong>Always include <code>^XA</code> and <code>^XZ</code>.</strong> Without them the printer treats the data as garbage. It starts on <code>^XA</code> and only ejects on <code>^XZ</code>.</li>
+<li><strong>Use <code>^PQ&lt;n&gt;</code> for quantity.</strong> To print 50 copies, add <code>^PQ50</code> before <code>^XZ</code> instead of sending the same ZPL 50 times.</li>
+<li><strong>Leave a quiet zone.</strong> Barcodes need at least 10 dots of empty space on each side, and ZPL does not enforce it. Design it in.</li>
+<li><strong>Test on the actual printer.</strong> A 4×6 label behaves differently from a 2×1. Print one test label before the batch of 500.</li>
+<li><strong>Use <code>~PS</code> for a status request.</strong> Before a big run, send <code>~PS</code> over the network; the printer replies with status (ready, paused, label out) so you avoid pile-ups.</li>
+<li><strong>Keep font 0 for crisp text.</strong> Zebra's built-in scalable font prints cleaner than bitmap fonts on most printers. Use it unless you need a specific corporate typeface.</li>
+<li><strong>Save your template.</strong> The same template can print 5,000 different shipping labels if you change only the <code>^FD</code> values. Save it and re-merge for every batch.</li>
+</ul>
+
+<h2 id="mistakes">Common Mistakes to Avoid</h2>
+<ul>
+<li><strong>Forgetting <code>^FS</code>.</strong> Every field needs a Field Separator. Miss one and the printer merges two fields and prints nothing useful.</li>
+<li><strong>Wrong DPI.</strong> Designing at 300 DPI and printing on a 203 DPI printer makes everything oversized; the reverse makes labels tiny.</li>
+<li><strong>Barcodes off the edge.</strong> A <code>^FO</code> value that places the barcode past the label boundary clips it. Check the preview first.</li>
+<li><strong>Sending ZPL to a non-Zebra driver.</strong> If Windows prints ZPL through the standard text driver, nothing happens. Add the printer as a raw ZPL device (Generic / Text Only, or Zebra's official driver).</li>
+<li><strong>Using lowercase commands.</strong> ZPL is case-sensitive: <code>^xa</code> does nothing, <code>^XA</code> works.</li>
+<li><strong>Forgetting the <code>^FD</code> data.</strong> A barcode command without <code>^FD</code> prints an empty barcode that scans as nothing.</li>
+<li><strong>Image too large.</strong> Converting a 4-megapixel logo to ZPL graphic format produces a string that takes the printer 30 seconds to process. Resize logos to print size first.</li>
+<li><strong>Not testing QR codes.</strong> A QR code that looks fine in preview may be too small to scan. The GS1 standard calls for at least 20×20 mm on packaging. Verify with a real phone before printing 5,000.</li>
+</ul>
+
+<h2 id="faq">Frequently Asked Questions</h2>
+<h3>What does ZPL stand for?</h3>
+<p>ZPL stands for Zebra Programming Language, the native text command set Zebra thermal printers use to render labels. ZPL II is the current version, supported by virtually every Zebra printer sold in the last 25 years.</p>
+<h3>Do I need to write code to use a Zebra printer?</h3>
+<p>No. With our <a href="/zpl-generator/">ZPL generator</a>, you design the label on a visual canvas and the tool writes the ZPL. Zebra's free ZebraDesigner software is another option. Hand-writing ZPL is only necessary for developers integrating printers into custom apps.</p>
+<h3>Can I send ZPL to a printer over the network?</h3>
+<p>Yes. Open a raw TCP connection to the printer on port 9100 and send the ZPL string. Most Zebra printers also accept ZPL over USB, Bluetooth, and serial connections, and the ZPL is identical regardless of connection type.</p>
+<h3>What is the difference between ZPL and ZPL II?</h3>
+<p>ZPL II is the modern version, supported on every printer Zebra has shipped for decades. It added a few commands and removed some obsolete ones. In practice, "ZPL" today means ZPL II.</p>
+<h3>Will ZPL work on non-Zebra printers?</h3>
+<p>Often yes. TSC, Honeywell, SATO, and Brother ship models that accept ZPL for compatibility, though label quality and command support vary by model. With a mixed fleet, test the ZPL on each model before deploying.</p>
+<h3>How do I preview ZPL without printing it?</h3>
+<p>Our <a href="/zpl-generator/">ZPL generator</a> has a built-in preview that renders the ZPL exactly as the printer would. Free online viewers like Labelary render ZPL in the browser too. Both catch layout mistakes before a print run.</p>
+
+<h2 id="start">Ready to Print?</h2>
+<p>You now know what ZPL is, how the core commands fit together, why it runs the thermal label world, and which mistakes waste labels. The next step is to design one and print it.</p>
+<p>Open our <a href="/zpl-generator/">ZPL generator</a>, drag a barcode and some text onto the canvas, and download clean ZPL II code in seconds. To make SSCC-18 pallet labels and send them straight to a Zebra, pair it with our <a href="/sscc-generator/">SSCC-18 generator</a>. To encode GS1 Digital Link QR codes for retail packaging, visit our <a href="/gs1-digital-link/">GS1 Digital Link tool</a>. And to verify that a printed label meets ISO quality standards before you ship, run it through our <a href="/barcode-verifier/">barcode verifier</a>.</p>
