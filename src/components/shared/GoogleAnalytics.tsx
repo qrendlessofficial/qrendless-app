@@ -26,15 +26,18 @@
  *   2. layout.tsx sets consent to "denied" (before gtag.js loads)
  *   3. gtag.js loads → initializes GA4 → consent still "denied" → no data sent
  *   4. The inline consent-default script in layout.tsx <head> auto-grants
- *      consent for non-GDPR countries (geo cookie) and honors legacy stored
- *      choices — this is Consent Mode v2 and is INDEPENDENT of any UI.
+ *      consent for non-GDPR countries (geo cookie + /cdn-cgi/trace fallback)
+ *      and honors legacy stored choices — Consent Mode v2, INDEPENDENT of UI.
  *   5. When consent is granted → gtag('consent', 'update', {analytics_storage: 'granted'})
  *   6. Queued events are sent → GA4 starts counting
+ *
+ * SPA page views are NOT sent manually — GA4 Enhanced Measurement's
+ * history-change tracking owns them (see the effect comment below). Only the
+ * initial load's page_view is sent manually, after the geo decision settles.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Script from 'next/script';
-import { usePathname } from 'next/navigation';
 
 // ─── GA4 Measurement ID ──────────────────────────────────────────────────────
 // Priority: NEXT_PUBLIC_GA_MEASUREMENT_ID env var → hardcoded fallback
@@ -90,53 +93,39 @@ function whenGeoSettled(timeoutMs = GEO_SETTLE_TIMEOUT_MS): Promise<void> {
 
 export function GoogleAnalytics() {
   const [gaLoaded, setGaLoaded] = useState(false);
-  const pathname = usePathname();
 
-  // Ref to track the last pathname we sent a page_view for (prevents duplicates)
-  const lastTrackedPath = useRef<string>(null);
-  // Ref for debounce timer
-  const debounceTimer = useRef<ReturnType<typeof setTimeout>>(null);
-
-  // ── Track SPA page views on route change (debounced + rAF + geo-settle) ────
-  // Big-site pattern: debounce rapid navigations, then wait for the geo
-  // consent decision to settle (fast, see whenGeoSettled), then use
-  // requestAnimationFrame to ensure document.title is updated by React BEFORE
-  // we read it. The geo wait only delays the FIRST hit on cookie-less first
-  // visits (usually <100ms) — it is what makes the hit count as granted.
+  // ── Send the INITIAL page load's page_view (geo-settle gated) ──────────────
+  // ONLY the initial load fires a manual page_view (the config uses
+  // send_page_view:false, so nothing is auto-sent). GA4 Enhanced
+  // Measurement's "page changes based on browser history events" covers SPA
+  // navigations: it sends its own page_view per client-side navigation with
+  // the correct URL, title, referrer AND our config params (app_name /
+  // site_version) — verified live. Firing manual SPA page_views as well
+  // produced TWO counted pageviews per navigation (GA4 does NOT dedupe
+  // manual + Enhanced Measurement hits — Google's guidance is to not send
+  // manual page_views on history changes when EM history tracking is on).
+  // DO NOT reintroduce manual SPA tracking unless EM history events are
+  // disabled in the GA4 property (Admin → Data streams → Enhanced
+  // measurement) — and if you disable EM, restore manual SPA tracking here.
+  //
+  // The geo wait only delays the FIRST hit on cookie-less first visits
+  // (usually <100ms) — it is what makes the hit count as granted instead of
+  // denied (see whenGeoSettled).
   useEffect(() => {
     if (!gaLoaded) return;
 
-    // Skip if this pathname was already tracked (prevents double-fire)
-    if (lastTrackedPath.current === pathname) return;
-
-    // Clear any pending debounce timer (rapid navigation protection)
-    if (debounceTimer.current) {
-      clearTimeout(debounceTimer.current);
-    }
-
-    let cancelled = false;
-
-    // Debounce: wait SPA_NAV_DEBOUNCE_MS after the LAST navigation
-    debounceTimer.current = setTimeout(() => {
+    const timer = setTimeout(() => {
       whenGeoSettled().then(() => {
-        if (cancelled) return;
-        // requestAnimationFrame: ensures React has updated document.title
-        // before we read it. This is the fix for the page_title race condition.
+        // requestAnimationFrame: lets React paint before we read
+        // document.title for the initial hit metadata.
         requestAnimationFrame(() => {
-          if (cancelled) return;
           trackPageView();
-          lastTrackedPath.current = pathname;
         });
       });
     }, SPA_NAV_DEBOUNCE_MS);
 
-    return () => {
-      cancelled = true;
-      if (debounceTimer.current) {
-        clearTimeout(debounceTimer.current);
-      }
-    };
-  }, [pathname, gaLoaded]);
+    return () => clearTimeout(timer);
+  }, [gaLoaded]);
 
   // ── Consent updates are handled by the inline consent-default script in
   // layout.tsx <head> (geo-based grant + legacy stored choice, Consent Mode
