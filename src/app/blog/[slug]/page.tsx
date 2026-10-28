@@ -11,6 +11,46 @@ import { notFound } from 'next/navigation';
 import { BLOG_POSTS, getBlogPost } from '@/lib/blog-data';
 import BlogArticlePage from '@/components/blog/BlogArticlePage';
 
+/**
+ * Strip HTML tags and decode the handful of entities our content uses, so
+ * FAQPage schema text matches the visible page content as Google requires.
+ */
+function stripTagsToText(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Extract visible FAQ Q&A pairs from an article body. Posts mark their FAQ
+ * section with <h2 id="faq"> (or any h2 id containing "faq") and questions as
+ * <h3> elements followed by their answer paragraphs. Returns [] when a post
+ * has no FAQ section, in which case no FAQPage schema is emitted.
+ */
+function extractFaqPairs(html: string): { q: string; a: string }[] {
+  const sectionMatch = html.match(
+    /<h2[^>]*id="[^"]*faq[^"]*"[^>]*>[\s\S]*?<\/h2>([\s\S]*?)(?=<h2[\s>]|$)/i
+  );
+  if (!sectionMatch) return [];
+  const pairs: { q: string; a: string }[] = [];
+  const questionRe = /<h3[^>]*>([\s\S]*?)<\/h3>([\s\S]*?)(?=<h3[\s>]|$)/gi;
+  let match: RegExpExecArray | null;
+  while ((match = questionRe.exec(sectionMatch[1])) !== null) {
+    const q = stripTagsToText(match[1]);
+    const a = stripTagsToText(match[2]);
+    if (q && a) pairs.push({ q, a });
+    if (pairs.length >= 25) break;
+  }
+  return pairs;
+}
+
 // Generate static params for all blog posts (SSG)
 export function generateStaticParams() {
   return BLOG_POSTS.map((post) => ({
@@ -130,9 +170,26 @@ export default async function BlogArticleRoutePage({
     wordCount: post.content.split(/\s+/).length,
   };
 
-  // Additional structured data for WiFi QR code post — FAQPage + HowTo schemas
-  // These enable rich snippets (expandable FAQs, step-by-step results) in Google SERPs
+  // Additional structured data — FAQPage schema for every post with a visible
+  // FAQ section (auto-extracted so schema always matches on-page content),
+  // plus the WiFi QR code post's HowTo schema.
   const additionalSchemas: object[] = [];
+
+  const faqPairs = extractFaqPairs(post.content);
+  if (faqPairs.length > 0) {
+    additionalSchemas.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqPairs.map((pair) => ({
+        '@type': 'Question',
+        name: pair.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: pair.a,
+        },
+      })),
+    });
+  }
 
   if (slug === 'wifi-qr-code-generator') {
     // FAQPage schema — drives expandable Q&A rich snippets in search results
