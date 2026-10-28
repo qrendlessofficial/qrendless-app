@@ -1,6 +1,16 @@
 /* ===================================================================
-   QREndless SAFE-SW-V3-OFFLINE - hand-written, never generated.
+   QREndless SAFE-SW-V4-PACK - hand-written, never generated.
    HTML = network-first, assets = cache-first, caches = buildId-named.
+
+   V4 ROOT-CAUSE FIX ("whole software offline doesn't work"):
+   V3 stored the offline pack in buildId-named caches AND purged every
+   non-current cache whenever version.json reported a different buildId.
+   generate-version.js mints a NEW buildId on EVERY build, and Cloudflare
+   Pages rebuilds on every push - so each deploy silently destroyed the
+   user's entire saved offline pack. V4 keeps the pack in two
+   BUILD-INDEPENDENT caches (qre-pack-pages / qre-pack-static) that no
+   deploy can touch; only the pack button's finalize message may trim
+   them. Build-scoped runtime caches keep rotating exactly as before.
    =================================================================== */
 var VERSION_URL = '/version.json';
 var VCHECK_GAP = 60 * 60 * 1000; /* 1 hour */
@@ -8,6 +18,12 @@ var PAGES_LIMIT = 4000;  /* every sitemap page (1769) + its RSC flight
                             payload (1769) + headroom for new tools/blogs */
 var STATIC_LIMIT = 1200; /* room for ALL build chunks (lazy libs incl.) +
                             the measured 311 page-referenced assets */
+/* V4 BUILD-INDEPENDENT PACK CACHES - written for fetches that carry the
+   X-QRE-Pack: 1 header (OfflinePackButton), never purged by deploys,
+   trimmed only via the button's QRE_PACK_CLEANUP finalize message.
+   Offline reads span ALL qre-* caches through global caches.match(). */
+var PACK_PAGES = 'qre-pack-pages';
+var PACK_STATIC = 'qre-pack-static';
 var lastCheck = 0;
 var curStatic = null;
 var curPages = null;
@@ -25,10 +41,18 @@ var OFFLINE_HTML = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
 'font-size:14px}</style></head><body><main><h1>You are offline</h1>' +
 '<p>This page was not saved for offline use yet. Every tool you opened ' +
 'before - and everything saved with Save all tools for offline - still ' +
-'works with zero internet.</p><a href="/">Go to homepage</a></main></body></html>';
+'works with zero internet, and the saved pack survives site updates.' +
+'</p><a href="/">Go to homepage</a></main></body></html>';
 
 function isStaticAsset(url) {
   var p = url.pathname;
+  /* V4: blog post images. Post HTML references /blog/*.png but the
+     asset-manifest does not list them, so packed/visited blog posts
+     rendered with broken images offline. Navigations never reach this
+     check (isNav wins first) - HTML routing is unaffected. */
+  if (p.indexOf('/blog/') === 0) {
+    return /\.(?:png|jpe?g|webp|avif|gif|svg|ico)$/i.test(p);
+  }
   return p.indexOf('/_next/static/') === 0 ||
          p.indexOf('/images/') === 0 ||
          p.indexOf('/demo-images/') === 0 ||
@@ -38,7 +62,9 @@ function isStaticAsset(url) {
          p === '/favicon.ico' ||
          p === '/favicon.svg' ||
          p === '/pdf-worker.min.mjs' ||
-         p === '/manifest.json';
+         p === '/manifest.json' ||
+         p === '/apple-touch-icon.png' ||
+         p === '/og-image.png';
 }
 
 /* RSC flight payload (trailingSlash:true + output:'export' layout):
@@ -85,9 +111,14 @@ function adoptBuild(build) {
 }
 
 function purgeNonCurrent() {
+  /* V4 ROOT-CAUSE FIX: rotate ONLY the build-scoped runtime caches.
+     V3 deleted every non-current cache - including the offline pack -
+     whenever version.json reported a new buildId (i.e. on EVERY
+     deploy). The pack (qre-pack-*) is now untouchable from here. */
   return caches.keys().then(function (names) {
     return Promise.all(names.map(function (n) {
       if (n === curStatic || n === curPages) return null;
+      if (n === PACK_PAGES || n === PACK_STATIC) return null;
       return caches.delete(n);
     }));
   }).catch(function () {});
@@ -109,13 +140,13 @@ function syncBuildCaches(force) {
   }).catch(function () {});
 }
 
-function warmPageAssets(htmlText) {
+function warmPageAssets(htmlText, isPack) {
   if (!htmlText) return;
   /* Same-origin assets a page references directly (architecture table:
      the page's own JS/CSS/fonts/images so it is FULLY offline-capable,
      not just the HTML). Lazy-loaded chunks and /pdf-worker.min.mjs are
      covered by the offline pack's asset-manifest phase. */
-  var re = /\/(?:_next\/static\/[^"'\s\\<>]+?|images\/[^"'\s\\<>]+?|demo-images\/[^"'\s\\<>]+?|fonts\/[^"'\s\\<>]+?|js\/[^"'\s\\<>]+?)\.(?:js|css|woff2?|png|jpe?g|webp|svg|ico|ttf)/g;
+  var re = /\/(?:_next\/static\/[^"'\s\\<>]+?|images\/[^"'\s\\<>]+?|demo-images\/[^"'\s\\<>]+?|fonts\/[^"'\s\\<>]+?|js\/[^"'\s\\<>]+?|blog\/[^"'\s\\<>]+?)\.(?:js|css|woff2?|png|jpe?g|webp|svg|ico|ttf|avif|gif)/g;
   var seen = {};
   var found = [];
   var m;
@@ -123,7 +154,7 @@ function warmPageAssets(htmlText) {
     if (!seen[m[0]]) { seen[m[0]] = 1; found.push(m[0]); }
   }
   if (!found.length) return;
-  var name = curStatic || 'qre-static-tmp';
+  var name = isPack ? PACK_STATIC : (curStatic || 'qre-static-tmp');
   caches.open(name).then(function (cache) {
     /* Limited concurrency (4): a warm storm of dozens of parallel
        fetches starves the browser's per-host connection pool and can
@@ -148,7 +179,7 @@ function warmPageAssets(htmlText) {
   }).catch(function () {});
 }
 
-function warmFlight(pageUrl) {
+function warmFlight(pageUrl, isPack) {
   /* Fetch and store the page's RSC flight payload (/path/index.txt) so
      OFFLINE client-side navigation (tapping links inside the site)
      works, not just cold loads. Runs in waitUntil chained after
@@ -156,7 +187,7 @@ function warmFlight(pageUrl) {
   try {
     var fp = flightPathFor(new URL(pageUrl).pathname);
     var furl = self.location.origin + fp;
-    var name = curPages || 'qre-pages-tmp';
+    var name = isPack ? PACK_PAGES : (curPages || 'qre-pages-tmp');
     caches.open(name).then(function (cache) {
       return cache.match(fp).then(function (hit) {
         if (hit) return null;
@@ -172,16 +203,21 @@ function warmFlight(pageUrl) {
   } catch (e) {}
 }
 
-function networkFirstPage(req, event, isFlight) {
+function networkFirstPage(req, event, isFlight, isPack) {
   return (async function () {
-    syncBuildCaches(false);
+    /* Pack fetches are explicit user intent - no build sync needed. */
+    if (!isPack) syncBuildCaches(false);
     var cached = null;
     try {
       cached = await caches.match(req, { ignoreSearch: true });
     } catch (e) {}
     var fresh = null;
     try {
-      if (cached) {
+      /* Pack fetches ALWAYS await the full network - they are explicit
+         "save this page" intent, so a slow response must still be
+         stored (the 3.5s race would silently skip the pack put).
+         Browsing keeps the race: never stall UX on a slow first paint. */
+      if (cached && !isPack) {
         /* Slow-network guard: if a saved copy exists, give the
            network 3.5s, else serve the copy. No copy -> keep
            waiting for the network (never fake an offline page
@@ -197,7 +233,7 @@ function networkFirstPage(req, event, isFlight) {
       }
     } catch (e) {}
     if (fresh && fresh.ok && fresh.type !== 'opaqueredirect') {
-      var name = curPages || 'qre-pages-tmp';
+      var name = isPack ? PACK_PAGES : (curPages || 'qre-pages-tmp');
       try {
         var cache = await caches.open(name);
         /* Await the put: guarantees the offline copy is fully stored
@@ -220,8 +256,8 @@ function networkFirstPage(req, event, isFlight) {
       if (!isFlight) {
         try {
           var warmP = fresh.clone().text().then(function (t) {
-            warmPageAssets(t);
-            return warmFlight(req.url);
+            warmPageAssets(t, isPack);
+            return warmFlight(req.url, isPack);
           }).then(function () {
             return trimCache(name, PAGES_LIMIT);
           }).catch(function () {});
@@ -245,14 +281,14 @@ function networkFirstPage(req, event, isFlight) {
   })();
 }
 
-function cacheFirst(req, limit, allowOpaque) {
+function cacheFirst(req, limit, allowOpaque, isPack) {
   return (async function () {
     try {
       var hit = await caches.match(req);
       if (hit) return hit;
       var fresh = await fetch(req);
       if (fresh && (fresh.ok || (allowOpaque && fresh.type === 'opaque'))) {
-        var name = curStatic || 'qre-static-tmp';
+        var name = isPack ? PACK_STATIC : (curStatic || 'qre-static-tmp');
         try {
           var cache = await caches.open(name);
           await cache.put(req, fresh.clone());
@@ -288,11 +324,59 @@ self.addEventListener('activate', function (event) {
   })());
 });
 
+/* V4 PACK FINALIZE - sent by OfflinePackButton after a successful
+   "Save all tools for offline" run (ONLY when the asset manifest was
+   fetched online). Two jobs:
+     1. Trim pack-static /_next/static entries that are not part of the
+        current build's manifest (dead chunks from older builds).
+     2. Reset the transient build-scoped runtime caches - the pack is
+        now the complete offline truth; browsing repopulates the rest.
+   Guarded: an empty/missing keep list does NOTHING (an offline re-run
+   fetches no manifest and must never wipe the existing pack). */
+self.addEventListener('message', function (event) {
+  var d = event.data || {};
+  if (d.type !== 'QRE_PACK_CLEANUP') return;
+  if (!Array.isArray(d.keep) || !d.keep.length) return;
+  event.waitUntil((async function () {
+    try {
+      var keep = {};
+      for (var i = 0; i < d.keep.length; i++) {
+        try { keep[new URL(d.keep[i], self.location.origin).pathname] = 1; }
+        catch (e) {}
+      }
+      var stat = await caches.open(PACK_STATIC);
+      var keys = await stat.keys();
+      await Promise.all(keys.map(function (k) {
+        var pn;
+        try { pn = new URL(k.url).pathname; } catch (e) { return null; }
+        if (pn.indexOf('/_next/static/') !== 0) return null; /* stable assets kept */
+        if (keep[pn]) return null;
+        return stat.delete(k);
+      }));
+      var names = await caches.keys();
+      await Promise.all(names.map(function (n) {
+        if (n === PACK_PAGES || n === PACK_STATIC) return null;
+        if (n.indexOf('qre-pages-') === 0 || n.indexOf('qre-static-') === 0) {
+          return caches.delete(n);
+        }
+        return null;
+      }));
+    } catch (e) {}
+  })());
+});
+
 self.addEventListener('fetch', function (event) {
   var req = event.request;
   if (req.method !== 'GET') return;
   var url;
   try { url = new URL(req.url); } catch (e) { return; }
+
+  /* V4: fetches carrying X-QRE-Pack: 1 come from the offline pack
+     button ("Save all tools for offline"). They are stored in the
+     build-INDEPENDENT pack caches so a deploy can never wipe them.
+     Same-origin custom header - no CORS preflight involved. */
+  var isPack = false;
+  try { isPack = req.headers.get('x-qre-pack') === '1'; } catch (e) {}
 
   if (url.origin !== self.location.origin) {
     var h = url.hostname;
@@ -307,18 +391,24 @@ self.addEventListener('fetch', function (event) {
   /* RSC flight FIRST - a router fetch never carries text/html and must
      never be mistaken for a passthrough (the offline-navigation bug). */
   if (isFlightUrl(url)) {
-    event.respondWith(networkFirstPage(req, event, true));
+    event.respondWith(networkFirstPage(req, event, true, isPack));
     return;
   }
 
   var accept = '';
   try { accept = req.headers.get('accept') || ''; } catch (e) {}
   var isNav = req.mode === 'navigate' || accept.indexOf('text/html') !== -1;
-  if (isNav) { event.respondWith(networkFirstPage(req, event, false)); return; }
+  if (isNav) { event.respondWith(networkFirstPage(req, event, false, isPack)); return; }
 
-  if (isStaticAsset(url)) { event.respondWith(cacheFirst(req, STATIC_LIMIT, false)); return; }
+  /* isPack: pack asset fetches may target paths outside isStaticAsset
+     (the asset-manifest listing) - pack intent overrides the gate. */
+  if (isStaticAsset(url) || isPack) {
+    event.respondWith(cacheFirst(req, STATIC_LIMIT, false, isPack));
+    return;
+  }
 
   /* version.json, update-guard.js, sitemap.xml, robots.txt, ads, GA,
      CF beacon, anything else: pure network passthrough. */
 });
 /* =================== END OF sw.js =================== */
+/* V4.1 pack save race fix + blog image offline caching */

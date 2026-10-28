@@ -31,6 +31,18 @@
  *
  * Burst-safe: 3 gentle workers with pacing gaps; static files only -
  * zero server code, zero middleware, zero billable calls.
+ *
+ * V4 (DEPLOY-PROOF PACK - root-cause fix): fetches now carry the
+ * X-QRE-Pack: 1 header, so the service worker stores everything in
+ * BUILD-INDEPENDENT caches (qre-pack-pages / qre-pack-static) that no
+ * deploy can touch. V3 stored the pack under the current buildId and
+ * the SW's build-rotation purge deleted the whole pack on EVERY deploy
+ * (buildId changes each build) - users' offline packs silently died.
+ * Source maps (.map) are skipped - dev-tools-only, never needed
+ * offline. After a successful run the button sends QRE_PACK_CLEANUP so
+ * the SW trims dead old-build chunks and resets transient runtime
+ * caches. Guarded: an offline re-run fetches no manifest and can never
+ * wipe the existing pack.
  */
 
 import { useState } from 'react';
@@ -117,12 +129,17 @@ export default function OfflinePackButton() {
       // build from the actual static export) lists EVERY page.
       let locs: string[] = [];
       let assets: string[] = [];
+      let manifestOk = false;
       try {
         const mres = await fetch('/asset-manifest.json', { cache: 'no-store' });
         if (mres.ok) {
           const m = await mres.json();
-          if (m && Array.isArray(m.files)) assets = m.files;
+          if (m && Array.isArray(m.files)) {
+            // Source maps are dev-tools-only - never pack them offline.
+            assets = (m.files as string[]).filter((f) => !f.endsWith('.map'));
+          }
           if (m && Array.isArray(m.pages) && m.pages.length) locs = m.pages;
+          manifestOk = assets.length > 0;
         }
       } catch { /* older deploy - sitemap fallback below still works */ }
 
@@ -168,7 +185,9 @@ export default function OfflinePackButton() {
           const p = pages[pidx++];
           try {
             const r = await fetch(p, {
-              headers: { Accept: 'text/html' },
+              // X-QRE-Pack routes the SW's storage into the
+              // build-independent pack caches (survive every deploy).
+              headers: { Accept: 'text/html', 'X-QRE-Pack': '1' },
               cache: 'no-store',
             });
             if (!r.ok) { /* counted by the verified report below */ }
@@ -188,7 +207,10 @@ export default function OfflinePackButton() {
         while (aidx < assets.length) {
           const i = aidx++;
           try {
-            await fetch(new Request(assets[i], { cache: 'no-store' }));
+            await fetch(new Request(assets[i], {
+              cache: 'no-store',
+              headers: { 'X-QRE-Pack': '1' },
+            }));
           } catch { /* keep going */ }
           bump();
           await gap();
@@ -200,20 +222,35 @@ export default function OfflinePackButton() {
         );
       }
 
+      // ── Phase 3: finalize the DEPLOY-PROOF pack ──
+      // Hand the SW the current build's asset list: it trims dead
+      // old-build chunks from the pack and resets the transient runtime
+      // caches. Guarded: only when the manifest was fetched ONLINE -
+      // an offline re-run must never wipe the existing pack.
+      if (manifestOk && reg.active) {
+        try {
+          reg.active.postMessage({ type: 'QRE_PACK_CLEANUP', keep: assets });
+        } catch { /* non-fatal - the pack is still valid */ }
+      }
+
       // ── VERIFIED REPORT: count what is ACTUALLY in Cache Storage.
       // Never trust fetch 200s - the cache is the ground truth.
       let pagesSaved = 0, flightsSaved = 0, assetsSaved = 0;
       try {
         const keys = await caches.keys();
         for (const k of keys) {
-          if (k.indexOf('qre-pages-') === 0) {
+          const isPagesCache =
+            k.indexOf('qre-pages-') === 0 || k === 'qre-pack-pages';
+          const isStaticCache =
+            k.indexOf('qre-static-') === 0 || k === 'qre-pack-static';
+          if (isPagesCache) {
             const entries = await (await caches.open(k)).keys();
             for (const e of entries) {
               if (e.url.endsWith('/index.txt')) flightsSaved += 1;
               else pagesSaved += 1;
             }
-          } else if (k.indexOf('qre-static-') === 0) {
-            assetsSaved = (await (await caches.open(k)).keys()).length;
+          } else if (isStaticCache) {
+            assetsSaved += (await (await caches.open(k)).keys()).length;
           }
         }
       } catch { /* report just skips verification */ }
@@ -235,7 +272,8 @@ export default function OfflinePackButton() {
           ? '\n\nQR type pages were skipped (525 MB is too much for this ' +
             'device) - every tool still works offline.'
           : '') +
-        '\n\nRe-run after updates to save the newest version.'
+        '\n\nThis pack now survives site updates. Re-run while online ' +
+        'to refresh it to the newest version.'
       );
     } catch {
       setState('idle');
