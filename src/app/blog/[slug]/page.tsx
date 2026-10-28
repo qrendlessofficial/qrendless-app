@@ -191,95 +191,9 @@ export default async function BlogArticleRoutePage({
     });
   }
 
+  // WiFi QR code post keeps its HowTo schema (its visible step-by-step
+  // section stays eligible for step-by-step rich results).
   if (slug === 'wifi-qr-code-generator') {
-    // FAQPage schema — drives expandable Q&A rich snippets in search results
-    additionalSchemas.push({
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: [
-        {
-          '@type': 'Question',
-          name: 'Do WiFi QR codes work on iPhone?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Yes. iPhones running iOS 11 or later (released in 2017) support WiFi QR codes natively. Open the Camera app, point it at the QR code, tap the notification, and join the network. No app needed.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'Do WiFi QR codes work on Android?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Yes. Android 10 and later (released in 2019) support WiFi QR codes natively. Open the Camera app or WiFi settings, scan the QR code, and connect. Older Android phones may need Google Lens or a QR scanner app.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'Is it safe to put my WiFi password in a QR code?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'A WiFi QR code lets anyone who scans it see your password — but this is the same as writing the password on a sign. Best practice: use the QR code on a separate guest network, and keep your main network password private.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'What is the difference between a static and dynamic WiFi QR code?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'A static WiFi QR code encodes your WiFi details directly — it works forever, offline, and for free, but you must generate a new one if you change your password. A dynamic WiFi QR code contains a URL that serves your current WiFi details — you can update the password without reprinting, but it requires a subscription and stores your password on a third-party server.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'Does WPA3 work with WiFi QR codes?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Yes. For WPA2/WPA3 transition mode (most common), the QR code format is the same as WPA2. For WPA3-only networks, add the R:1 flag. Note that R:1 support is not yet universal across all phones and generators.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'Should I use 2.4 GHz or 5 GHz for my WiFi QR code?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Use 2.4 GHz as your default WiFi QR code network — it has better range and works with every device. Create a second QR code for 5 GHz and label them clearly if you want to offer faster speeds too.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'Can I change my WiFi password without making a new QR code?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'No for static QR codes — the password is encoded inside the QR code. If you change your WiFi password, you need to create a new QR code. For dynamic QR codes, you can update the password server-side without reprinting.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'How long does a WiFi QR code last?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'A WiFi QR code works forever as long as your network name and password do not change. QR codes do not expire. If you change your WiFi password, just create a new QR code in 30 seconds.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'What error correction level should I use for a WiFi QR code?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Use Level M (15%) for normal digital display and clean indoor prints. Use Level H (30%) if you are adding a logo, printing for outdoor use, or expect the QR code might get damaged.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: 'How do I protect my WiFi QR code from tampering?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Use tamper-evident frames or stickers, periodically test-scan the QR code to confirm it connects correctly, use WPA3 for stronger security, and keep QR codes in supervised areas.',
-          },
-        },
-      ],
-    });
-
     // HowTo schema — drives step-by-step rich results in Google
     additionalSchemas.push({
       '@context': 'https://schema.org',
