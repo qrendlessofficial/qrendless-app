@@ -1,0 +1,237 @@
+<h2>Table of Contents</h2>
+<ol>
+<li><a href="#why">Why I Wrote This Guide</a></li>
+<li><a href="#workflow">The Check-In Workflow in Five Steps</a></li>
+<li><a href="#math">The Time Math at Different Event Sizes</a></li>
+<li><a href="#rsvp">Before the Event: RSVPs and Walk-Ins</a></li>
+<li><a href="#types">What Different Event Types Need</a></li>
+<li><a href="#create">Creating the Codes</a></li>
+<li><a href="#door">Setting Up the Door</a></li>
+<li><a href="#security">Duplicates, Screenshots, and Shared Codes</a></li>
+<li><a href="#offline">Check-In Without Internet</a></li>
+<li><a href="#mistakes">Seven Mistakes That Cause Door Problems</a></li>
+<li><a href="#costs">What It Costs Next to the Alternatives</a></li>
+<li><a href="#checklist">Your Pre-Event Checklist</a></li>
+<li><a href="#faq">Frequently Asked Questions</a></li>
+</ol>
+
+<h2 id="why">Why I Wrote This Guide</h2>
+<p>Check-in is the first five minutes of your event, and it is where almost all of the waiting happens. I built the bulk generator's ZIP-plus-spreadsheet output for exactly this job: one unique code per attendee, plus a mapping file so nobody has to match downloaded images to names by hand. This guide collects what I learned about the door side of that workflow.</p>
+<p>One promise before we start. Everything below runs on free tools and a phone. No badge printers, no dedicated scanning hardware, nothing to install.</p>
+
+<h2 id="workflow">The Check-In Workflow in Five Steps</h2>
+<p>The whole system fits in five steps. Registration, ticket generation, delivery, scanning, and tracking. Once the flow is clear, every choice later in this guide becomes obvious.</p>
+<ol>
+<li><strong>Registration.</strong> People sign up through a form on your site, an event platform, or a social media page. You collect name, email, and ticket type.</li>
+<li><strong>Ticket generation.</strong> Every attendee gets a unique QR code holding a ticket ID, their name, and their ticket type. No two guests share a code.</li>
+<li><strong>Delivery.</strong> Email each guest their code as an image or a downloadable ticket. Some events print codes on paper tickets or wristbands instead.</li>
+<li><strong>Scan at the door.</strong> Staff point a phone at the code. Valid tickets confirm in under 3 seconds. Used or unknown codes get flagged.</li>
+<li><strong>Entry and tracking.</strong> Every scan records a check-in time, so you know who arrived, who did not, and when the crowd peaked.</li>
+</ol>
+
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
+<img src="/blog/qr-codes-for-events-content.png" alt="QR code event check-in workflow diagram showing registration, ticket generation, scan, and entry" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code event check-in workflow</figcaption>
+</figure>
+
+<h2 id="math">The Time Math at Different Event Sizes</h2>
+<p>Manual check-in with a printed list runs about 45 seconds per person. Staff find the name, cross it off, and hand over materials, and guests arrive out of order no matter how carefully you alphabetize. QR check-in runs about 3 seconds per person, because pointing a camera beats reading a list.</p>
+<table>
+<thead>
+<tr>
+<th>Event Size</th>
+<th>Manual Check-In</th>
+<th>QR Code Check-In</th>
+<th>Time Saved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>50 guests</td>
+<td>37 minutes</td>
+<td>2.5 minutes</td>
+<td>34 minutes</td>
+</tr>
+<tr>
+<td>200 guests</td>
+<td>2.5 hours</td>
+<td>10 minutes</td>
+<td>2 hours 20 minutes</td>
+</tr>
+<tr>
+<td>500 guests</td>
+<td>6.25 hours</td>
+<td>25 minutes</td>
+<td>6 hours</td>
+</tr>
+<tr>
+<td>1,000 guests</td>
+<td>12.5 hours</td>
+<td>50 minutes</td>
+<td>11 hours 40 minutes</td>
+</tr>
+<tr>
+<td>5,000 guests</td>
+<td>62.5 hours</td>
+<td>4 hours 10 minutes</td>
+<td>58+ hours</td>
+</tr>
+</tbody>
+</table>
+<p>The 1,000-guest row is the one to stare at. Manual check-in needs over 12 staff-hours, which does not fit in a single door shift. QR check-in clears the same crowd in under an hour with one station, and more stations make it faster still.</p>
+
+<h2 id="rsvp">Before the Event: RSVPs and Walk-Ins</h2>
+<p>QR codes start working long before anyone queues at the door. Put a code on the invitation that opens your RSVP form, whether that form lives on Google Forms, Typeform, or your own site. Guests scan, the form opens, and the reply lands in your sheet in under a minute. For this job use a <a href="/qr-generator/">static QR code</a>: it is free, it never expires, and it keeps working for as long as your form does.</p>
+<p>Walk-ins deserve the same treatment. Set a code on a sign at the registration desk that opens a short registration form. The guest fills in their details, receives their event code on the spot, and walks straight into the check-in line. You capture their information digitally, so there is no paper stack to type up afterward.</p>
+
+<h2 id="types">What Different Event Types Need</h2>
+<p>The same five steps flex to fit very different rooms. Here is how the setup changes by event type.</p>
+<h3>Conferences: one badge, many sessions</h3>
+<p>Give each attendee one master code on their badge. It covers general check-in, and staff at session-room doors can scan the same badge to record attendance. By the end of day one you know which rooms filled up and which speakers drew the crowd.</p>
+<h3>Weddings: RSVPs and table plans</h3>
+<p>The invitation code handles the RSVPs. At the reception, a code at the entrance can open the seating chart, so guests find their table without hunting for a card. Some couples link a guest book page the same way.</p>
+<h3>Trade shows: badges that capture leads</h3>
+<p>Attendees wear QR badges holding their contact details. Exhibitors scan badges instead of collecting business cards, and every scan becomes a lead record with a timestamp. Follow-up gets faster because nobody retypes anything.</p>
+<h3>Concerts and festivals: throughput is the whole game</h3>
+<p>Big gates live and die on scan speed. Unique codes per ticket, multiple scanning stations, and automatic duplicate flags are the core setup. Codes can also gate specific areas or days, which keeps backstage and VIP entry simple.</p>
+<h3>Workshops and credited classes</h3>
+<p>When attendance counts toward professional credits, a per-session code turns attendance into a clean record. One scan per person replaces the sign-in sheet and the disputes about who arrived late.</p>
+<h3>Company all-hands and off-sites</h3>
+<p>Internal events rarely need formal check-in, but large all-hands still benefit from a headcount. Put the code in the calendar invite and scan at the door. Whoever runs the event gets an accurate count without anyone taking roll.</p>
+
+<h2 id="create">Creating the Codes</h2>
+<h3>Under 50 attendees</h3>
+<p>Use the <a href="/qr-generator/">QR code generator</a> and create one code per guest. Pick the Text type and keep the payload short and structured, like <code>EV001-JaneSmith-VIP</code>: ticket ID, name, and ticket type separated by dashes. Download each PNG, email it to the right person, and ask guests to show the code at the entrance.</p>
+<h3>50 or more attendees</h3>
+<p>Hand-typing three hundred codes is nobody's idea of a good evening. Put your attendee list in a spreadsheet with columns for ticket ID, name, email, and ticket type, then upload it to the <a href="/bulk-qr/">bulk QR code generator</a>. You get a ZIP of individual code images plus a spreadsheet mapping every image to its attendee, and all of it is generated in your browser, so guest data never touches a server. Mail-merge the images into your confirmation emails and you are done.</p>
+<h3>Before you send anything</h3>
+<p>If you want the codes to match your event branding, run them through the <a href="/qr-customize/">QR code customizer</a> for colors, logos, and frames. Keep the contrast strong, and raise the error correction level if a logo will cover part of the pattern; the guide on <a href="/blog/qr-code-error-correction">QR error correction</a> explains which level survives how much coverage. Then scan the final design once before anything goes to print.</p>
+
+<h2 id="door">Setting Up the Door</h2>
+<h3>Equipment</h3>
+<p>Any phone or tablet with a camera works as your scanner. Tablets are popular at check-in desks because staff can read the confirmation at arm's length. Open the <a href="/qr-scanner/">free browser-based QR scanner</a> on the device, bookmark it, and you have a working station with nothing to install.</p>
+<p>Three accessories earn their place in the bag. A power bank, because camera use drains batteries. A spare device, because hardware fails at the worst time. And a mobile hotspot, if you plan to validate tickets against a live list.</p>
+<h3>Staff training</h3>
+<p>Five minutes before doors open is enough, as long as you cover the right points.</p>
+<ol>
+<li>How to open the scanner and hold the camera.</li>
+<li>What a successful scan looks like on your setup.</li>
+<li>What a duplicate or unknown code looks like.</li>
+<li>When to fall back to the printed guest list.</li>
+<li>Who handles VIPs, accessibility needs, and day-of registrations.</li>
+</ol>
+<h3>The flow at the door</h3>
+<p>The attendee holds up their code, staff scan, and the screen confirms. Valid code, the guest walks in. Unknown or already-used code, staff take the name, check the backup list, and resolve it away from the line. Keep the queue moving and send problem cases to a side table.</p>
+
+<h2 id="security">Duplicates, Screenshots, and Shared Codes</h2>
+<p>Every one of these problems is the same problem: two people, one code. The fix is singular, too. Your scan record treats the first scan as the valid one and every later scan of the same code as a duplicate. Screenshot sharing falls under the same rule, because a forwarded image is just a copied code.</p>
+<p>If your tickets must not change hands, put the attendee's name in the code data and check ID at the door. That costs a few seconds per guest, so save it for events where the badge is personal, like conferences. General admission shows can skip it; the code only needs to be valid and unused.</p>
+<p>Rotating codes that refresh every 30 seconds exist, and they defeat screenshots almost entirely, but they need a server and a dedicated app. For most events the first-scan-wins rule is plenty. The guide to <a href="/blog/static-vs-dynamic-qr-code">static versus dynamic QR codes</a> lays out that trade-off in detail, and <a href="/blog/is-your-qr-code-secure">QR code security</a> covers what to check before you trust a code you did not make.</p>
+
+<h2 id="offline">Check-In Without Internet</h2>
+<p>Static codes carry their data inside the pattern itself, which is why <a href="/blog/how-qr-codes-work">QR codes keep working with no connection at all</a>. If your scanner holds a pre-downloaded guest list, check-in runs fully offline: the device reads the code, matches it against the local list, and marks the entry. Sync the results once you are back online.</p>
+<p>Dynamic codes are the opposite. Each scan reaches out to a server, so a dead connection means a dead gate. If your venue has unreliable Wi-Fi, bring a hotspot or, better, use static codes with a local list. Outdoor venues and rural halls make this an easy call.</p>
+
+<h2 id="mistakes">Seven Mistakes That Cause Door Problems</h2>
+<p>Nearly every check-in failure traces back to one of these seven. All of them are cheap to prevent.</p>
+<h3>Codes that are too small</h3>
+<p>Two by two centimeters is the floor for a printed code, and three by three is more comfortable on phone screens. Larger codes scan faster and from farther away. The <a href="/blog/qr-code-size-guide">QR code size guide</a> has the full size-to-distance math.</p>
+<h3>Weak contrast</h3>
+<p>Light gray on white looks refined and scans badly. Dark modules on a light background is the rule, and black on white is still unbeaten. Test the printed code under the lighting your entrance will actually have.</p>
+<h3>No backup plan</h3>
+<p>Batteries die and connections drop, usually at the same time. Keep a printed guest list at the door and train staff on manual check-in. Ten minutes of preparation covers the worst day your hardware can have.</p>
+<h3>One scanner for a big room</h3>
+<p>Even at 3 seconds per scan, 300 guests in a single line take 15 minutes, and arrivals never come in a neat stream. People travel in packs. Use at least two stations for 100 to 300 guests, and budget roughly one scanner per 150 expected guests beyond that.</p>
+<h3>Skipping the dry run</h3>
+<p>Test the full loop before the event: create a few codes, scan them on the exact devices you will use, and try both iPhone and Android. If the venue is available, test there. Fifteen minutes of rehearsal beats an hour of repairs with a queue watching.</p>
+<h3>Cramming data into the code</h3>
+<p>More data means a denser pattern, and dense patterns scan slower, especially on older phones. Keep the payload to <code>ID-Name-Type</code> and store the rest in your own records, with the ticket ID as the lookup key. Short codes are also more forgiving when a ticket gets crumpled.</p>
+<h3>Forgetting screen brightness</h3>
+<p>A dim phone screen in daylight is the most common scan failure there is. When I test batches of codes before shipping changes to the scanner, the failures are almost always low-brightness phone screens and almost never printed codes. Ask guests to raise brightness in the pre-event email, and train staff to request it without making it awkward.</p>
+
+<h2 id="costs">What It Costs Next to the Alternatives</h2>
+<p>For a 500-person event, the price gap between approaches is wide.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Setup Cost</th>
+<th>Per-Event Cost</th>
+<th>Time for 500 Guests</th>
+<th>Accuracy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Printed guest list (manual)</td>
+<td>$0</td>
+<td>$20 (printing)</td>
+<td>6+ hours</td>
+<td>Low (human error)</td>
+</tr>
+<tr>
+<td>QR codes with free scanner</td>
+<td>$0</td>
+<td>$0</td>
+<td>25 minutes</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Dedicated event platform</td>
+<td>$0-$200</td>
+<td>$50-$500</td>
+<td>15-25 minutes</td>
+<td>High</td>
+</tr>
+<tr>
+<td>RFID badges</td>
+<td>$500+</td>
+<td>$1,000+</td>
+<td>10-15 minutes</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Biometric check-in</td>
+<td>$2,000+</td>
+<td>$2,000+</td>
+<td>15-20 minutes</td>
+<td>Very high</td>
+</tr>
+</tbody>
+</table>
+<p>The free QR setup is the sweet spot for most events: it matches the paid platforms on speed and accuracy at zero cost. RFID and biometric systems buy marginal seconds at a four-figure price, which rarely pencils out unless security genuinely demands it. Manual lists win only on nostalgia.</p>
+
+<h2 id="checklist">Your Pre-Event Checklist</h2>
+<ol>
+<li><strong>Create the codes.</strong> One at a time with the <a href="/qr-generator/">generator</a> for small events, or from your spreadsheet with the <a href="/bulk-qr/">bulk generator</a> for bigger ones.</li>
+<li><strong>Send tickets.</strong> Email each guest their code with one line of instructions: show this at the entrance, and turn your brightness up.</li>
+<li><strong>Prepare the scanner.</strong> Open the <a href="/qr-scanner/">scanner</a> on every station device and bookmark it.</li>
+<li><strong>Run the dry run.</strong> Scan test codes on the actual devices, on both phone platforms, in the venue if you can.</li>
+<li><strong>Stage the backups.</strong> Printed guest list, spare device, power banks, hotspot.</li>
+<li><strong>Brief the staff.</strong> Walk the team through success, failure, and the fallback in five minutes.</li>
+<li><strong>Set up tracking.</strong> Point every station at a shared sheet so check-ins land in one live view.</li>
+</ol>
+
+<h2 id="faq">Frequently Asked Questions</h2>
+<h3>How do QR codes work for event check-in?</h3>
+<p>Each attendee receives a unique QR code as their ticket. At the entrance, staff scan the code with a phone or tablet, the app verifies it against the guest list, and the check-in is recorded. The whole exchange takes under 3 seconds per person.</p>
+<h3>Can I use QR codes for event RSVP?</h3>
+<p>Yes. Add a code to your invitation that opens your RSVP form, and guests can respond the moment they read the invite. Responses arrive in real time, so you always know who is coming.</p>
+<h3>Do QR codes work without internet at events?</h3>
+<p>Static codes work offline because all the data lives in the code pattern itself. Pair them with a pre-downloaded guest list and check-in runs with no connection at all. Dynamic codes need internet for every scan because they resolve through a server.</p>
+<h3>Are QR codes free to use for events?</h3>
+<p>Yes. Create codes with the <a href="/qr-generator/">free QR code generator</a> and read them with the <a href="/qr-scanner/">free QR scanner</a>. There is no sign-up and no per-scan charge.</p>
+<h3>How many times can a QR code be scanned?</h3>
+<p>The pattern itself has no scan limit and will read thousands of times. For check-in, your scan record should flag duplicates so each ticket admits one person. The first scan shows as valid, and every later scan of the same code shows as already used.</p>
+<h3>What information should I put in an event QR code?</h3>
+<p>Keep it short: a unique ticket ID, the attendee's name, and the ticket type. A format like <code>EV001-JaneSmith-VIP</code> works well. Shorter data produces a simpler pattern that scans faster and forgives more wear.</p>
+<h3>What if my scanner stops working at the event?</h3>
+<p>Switch to the printed guest list and check people in by hand while you fix the device. Most failures come down to dead batteries or lost internet, which is why the checklist puts chargers, a spare device, and a hotspot in the bag. A second device with the scanner already bookmarked gets you back in minutes.</p>
+<h3>Can I use QR codes for multi-day events?</h3>
+<p>Yes. Either give each attendee a different code for each day, or use one master code that your scan record checks against a daily attendance list. Both approaches tell you who came on which day and which sessions they joined.</p>
+<h3>How big should a QR code be on an event ticket?</h3>
+<p>At least 2 by 2 centimeters for print, and 3 by 3 is more comfortable for codes shown on phone screens. Bigger codes scan faster and from greater distances. Whatever size you pick, test it with your actual scanner before the event.</p>
+<h3>How do I prevent duplicate ticket use?</h3>
+<p>Your scan record must track which codes have already been used. The first scan of a code confirms entry, and the second scan of the same code raises an alert. That single rule covers copied tickets, forwarded screenshots, and double scanning.</p>
+<h3>Can QR codes be used for lead retrieval at trade shows?</h3>
+<p>Yes. Attendees wear QR badges carrying their contact details, and exhibitors scan the badges to capture leads instantly. Every capture gets a timestamp, and nobody spends the evening typing business cards into a spreadsheet.</p>
