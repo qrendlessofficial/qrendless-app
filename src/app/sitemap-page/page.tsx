@@ -23,7 +23,8 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Button } from '@/components/ui/button';
+import { ContentPageHeader } from '@/components/shared/ContentPageShell';
+import PremiumFooter from '@/components/shared/PremiumFooter';
 
 // ─── Metadata ────────────────────────────────────────────────────────────────
 
@@ -84,20 +85,17 @@ export default function SitemapPage() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-background">
-      {/* ── Header with Back Button ── */}
-      <header className="shrink-0 border-b border-border/40 bg-background/95 backdrop-blur-md">
-        <div className="mx-auto max-w-4xl flex items-center gap-3 px-4 sm:px-6 h-14 sm:h-16">
-          <Button variant="ghost" size="sm" asChild className="gap-1.5 text-muted-foreground hover:text-foreground shrink-0 -ml-1">
-            <Link href="/">
-              <ArrowLeft className="h-4 w-4" />
-              <span className="text-sm font-medium">Back to Home</span>
-            </Link>
-          </Button>
-        </div>
-      </header>
+      {/* ── Site-wide top header (same as every QREndless page): logo/home, tool
+          dropdowns, theme toggle, mobile drawer. ── */}
+      <ContentPageHeader />
       <main className="flex-1">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        {/* ── Header ── */}
+        {/* ── Back to Home (same pattern as /about/ and other content pages) ── */}
+        <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6">
+          <ArrowLeft className="h-4 w-4" />
+          Back to Home
+        </Link>
+        {/* ── Page Heading ── */}
         <div className="mb-10 sm:mb-12">
           <div className="flex items-center gap-3 mb-4">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary shadow-sm shadow-primary/20">
@@ -353,6 +351,9 @@ export default function SitemapPage() {
         </div>
       </div>
       </main>
+      <div className="mt-auto">
+        <PremiumFooter />
+      </div>
     </div>
   );
 }

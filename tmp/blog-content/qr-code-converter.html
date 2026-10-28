@@ -1,0 +1,158 @@
+<h2>Table of Contents</h2>
+<ol>
+<li><a href="#intro">The Problem: Your QR Code Is Right, But the Format Is Wrong</a></li>
+<li><a href="#what-it-does">What the Converter Can Do</a></li>
+<li><a href="#formats">7 Export Formats for Converted QR Codes</a></li>
+<li><a href="#scenarios">Real-World Conversion Scenarios</a></li>
+<li><a href="#how-to-use">How to Use the Converter</a></li>
+<li><a href="#data-preservation">What Happens to Your Data During Conversion</a></li>
+<li><a href="#related-tools">When to Use vs. Related Tools</a></li>
+<li><a href="#faq">Frequently Asked Questions</a></li>
+</ol>
+
+<h2 id="intro">The Problem: Your QR Code Is Right, But the Format Is Wrong</h2>
+<p>You generated a URL QR code for your website. Now you need it as a vCard for your business card. You made codes in PNG format for email. Now the print team needs SVG. You built a batch at Level L error correction. Now they're going outdoors and need Level H. You have 200 codes that need converting — and re-making them from scratch would take hours.</p>
+<p>Most QR code tools ignore this gap. They help you make codes, but they don't help you change existing ones. The <a href="/qr-enhancer/">QR Code Converter</a> fills that gap — it takes an existing code's data and turns it into a new format, data type, or error correction level without typing everything again.</p>
+<p>I ran into this last month. A print shop asked for 150 event badges in SVG. I had them all as PNG. Making 150 codes by hand would have eaten an afternoon. I ran them through the converter instead and had the new files in a few minutes. Same data, same look, different file type.</p>
+
+<h2 id="what-it-does">What the Converter Can Do</h2>
+
+<h3>Change the Data Type</h3>
+<p>This is the most useful conversion — turning one kind of code data into another:</p>
+<ul>
+<li><strong>URL to vCard</strong> — take a website link code and turn it into a contact card that includes the link as the website field. Good for business cards.</li>
+<li><strong>vCard to URL</strong> — pull the website link out of a contact card and make a plain link code. Useful when you only need the URL.</li>
+<li><strong>Wi-Fi to text</strong> — turn a structured Wi-Fi code into plain text showing the network name and password.</li>
+<li><strong>Payment to URL</strong> — turn a UPI payment code into a link that opens a payment page. Useful for people whose phones don't support UPI directly.</li>
+<li><strong>SMS to URL</strong> — turn an SMS code into a link that opens a web-based SMS service.</li>
+<li><strong>Any type to any type</strong> — the converter pulls out the underlying data and puts it into a new format, keeping as much as the new type can hold.</li>
+</ul>
+
+<h3>Upgrade the Error Correction Level</h3>
+<p>You can raise a code's error correction without changing its data:</p>
+<ul>
+<li><strong>Level L to M</strong> — from 7% to 15% damage tolerance</li>
+<li><strong>Level M to Q</strong> — from 15% to 25%</li>
+<li><strong>Level Q to H</strong> — from 25% to 30%</li>
+<li><strong>Any level to H</strong> — the maximum, best for logos, outdoor use, or rough handling</li>
+</ul>
+<p>Upgrading makes the code slightly larger (more dots) but much more resistant to damage, dirt, and partial covering. This is a required step before adding a logo with the <a href="/qr-customize/">QR code customizer</a>.</p>
+
+<h3>Change the File Format</h3>
+<p>You can change the output file type without re-making the code:</p>
+<ul>
+<li><strong>PNG to SVG</strong> — from image to scalable vector for print. SVG stays sharp at any size.</li>
+<li><strong>SVG to PNG</strong> — from vector to image for digital display. PNG works everywhere.</li>
+<li><strong>Any format to PDF</strong> — for document embedding and professional printing</li>
+<li><strong>Any format to EPS</strong> — for professional design workflows</li>
+<li><strong>Any format to WebP</strong> — for modern web and app use, 30–50% smaller than PNG</li>
+</ul>
+<p>Format conversion keeps the code's look and data exactly the same — it's a file change, not a new code.</p>
+
+<h3>Batch Conversion</h3>
+<p>You can process many codes at once — upload a batch of images or data rows, and the converter handles them all together:</p>
+<ul>
+<li>Upgrade error correction for 50 codes in one go</li>
+<li>Convert 100 URL codes to vCard format</li>
+<li>Change 200 PNG codes to SVG</li>
+<li>Re-encode a batch with better settings</li>
+</ul>
+<p>This works well with the <a href="/bulk-qr/">bulk QR code generator</a> — make a batch first, then convert it for different uses.</p>
+
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
+<img src="/blog/qr-code-converter-content.png" alt="QR code conversion workflow — transforming QR data between formats with export options" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">QR code conversion workflow — transforming QR data between formats with export options</figcaption>
+</figure>
+
+<h2 id="formats">7 Export Formats for Converted QR Codes</h2>
+<p>After conversion, pick the format based on where the code will be used:</p>
+<ul>
+<li><strong>PNG 4K (3840 × 3840 px)</strong> — best for digital display, presentations, or email. High resolution keeps quality after conversion.</li>
+<li><strong>JPG</strong> — smaller files for sharing in documents or email where file size matters.</li>
+<li><strong>WebP</strong> — 30–50% smaller than PNG at the same quality. Best for websites and apps.</li>
+<li><strong>Transparent PNG</strong> — no background. Useful when the code will sit over a colored surface, photo, or branded design.</li>
+<li><strong>SVG</strong> — scales perfectly at any size. The best choice for print.</li>
+<li><strong>PDF</strong> — print-ready for professional print workflows.</li>
+<li><strong>EPS</strong> — for commercial printers and sign shops that require it.</li>
+</ul>
+
+<h2 id="scenarios">Real-World Conversion Scenarios</h2>
+
+<h3>Business Card Upgrade</h3>
+<p>You have a URL code on your business card linking to your portfolio. You want a full vCard instead, with your name, phone, email, company, and that same portfolio link. Convert URL to vCard — the original link becomes the "website" field, and you add the contact fields. Then style it with the <a href="/qr-customize/">customizer</a>.</p>
+
+<h3>Outdoor Signage Prep</h3>
+<p>You made codes for indoor posters at Level M. Now you need the same codes for outdoor billboards facing weather and sun. Upgrade from Level M to Level H — same data, 30% damage tolerance instead of 15%. Export as SVG for large-format print.</p>
+
+<h3>Print Format Change</h3>
+<p>Your designer made codes in PNG for web. The print team needs SVG for a magazine ad. Convert PNG to SVG — no data loss, no quality loss, sharp at any print size.</p>
+
+<h3>International Payment</h3>
+<p>Your UPI code works in India, but international customers can't scan UPI directly. Convert the payment code to a URL code linking to a web payment page that works anywhere. Same payment destination, different way in.</p>
+
+<h3>Campaign Cleanup</h3>
+<p>You made marketing codes with another tool that used Level L and an unnecessarily high version — making the code dense and hard to scan. Decode it with the <a href="/qr-decoder/">decoder</a>, then convert it — same data, better version, Level Q error correction. The result is smaller, cleaner, and more reliable.</p>
+
+<h3>Multi-Format Distribution</h3>
+<p>You need the same code in three formats — PNG for email, SVG for print, PDF for presentation decks. Make it once, convert to all three. One data source, three channels.</p>
+
+<h2 id="how-to-use">How to Use the Converter</h2>
+<ol>
+<li><strong>Add your code data.</strong> Upload a code image (it decodes automatically), paste data from the <a href="/qr-decoder/">decoder</a>, or type it in.</li>
+<li><strong>Pick the conversion type.</strong> Data type change, error correction upgrade, file format change, or batch processing.</li>
+<li><strong>Set the target options.</strong> Choose the new type, error correction level, format, and any extra fields.</li>
+<li><strong>Convert.</strong> The tool does the work in your browser — no server uploads.</li>
+<li><strong>Download.</strong> Get your new code in the chosen format, ready to use or style further with the <a href="/qr-customize/">customizer</a>.</li>
+</ol>
+
+<h2 id="data-preservation">What Happens to Your Data During Conversion</h2>
+<p>This is the question people ask most, and the honest answer has three parts.</p>
+<p><strong>Same-type conversions keep data 100% intact.</strong> Upgrading error correction or changing the file format doesn't touch the data. Nothing is lost, nothing changes.</p>
+<p><strong>Cross-type conversions can lose some data — and the tool tells you.</strong> If you convert a vCard to a URL, only the website field fits. The phone number and email don't have a place in a URL code. The converter shows you exactly which fields will carry over and which won't, and lets you decide before converting. This is important — a tool that silently drops data is dangerous.</p>
+<p><strong>Adding new fields keeps the old data.</strong> If you're adding UTM parameters to a link or adding vCard fields, the original data stays and the new data is added on top. You review and confirm the additions before converting.</p>
+
+<h2 id="related-tools">When to Use vs. Related Tools</h2>
+<ul>
+<li>Making a new code from scratch? Use the <a href="/qr-generator/">QR code generator</a>.</li>
+<li>Making many codes from a spreadsheet? Use the <a href="/bulk-qr/">bulk QR code generator</a>.</li>
+<li>Adding brand colors and logos? Use the <a href="/qr-customize/">QR code customizer</a>.</li>
+<li>Quick scan of a code? Use the <a href="/qr-scanner/">QR code scanner</a>.</li>
+<li>Deep technical analysis? Use the <a href="/qr-decoder/">QR code decoder</a>.</li>
+<li>Transforming existing code data? Use the <a href="/qr-enhancer/">converter</a>.</li>
+</ul>
+<p>A common workflow: generate with the generator → upgrade error correction with the converter → style with the customizer → check with the scanner → analyze with the decoder → convert again for a new purpose.</p>
+
+<h2 id="faq">Frequently Asked Questions</h2>
+
+<h3>Does conversion change the encoded data?</h3>
+<p>Same-type conversions (error correction upgrade, format change) keep data 100% intact. Cross-type conversions (URL to vCard) keep the original data within the new format, and clearly show any data that can't carry over. Adding fields keeps the original data and adds new fields with your confirmation.</p>
+
+<h3>Can I convert a QR code image directly?</h3>
+<p>Yes. Upload a code image (PNG, JPG, SVG) and the converter decodes it automatically, then shows conversion options based on the detected content type. You don't need to decode it separately first.</p>
+
+<h3>What happens when I upgrade error correction?</h3>
+<p>The data stays the same, but more backup dots are added. The code becomes slightly larger (more dots per side) but much more resistant to damage. Level H survives 30% damage, compared to Level L's 7%. The look is similar — just a slightly denser pattern.</p>
+
+<h3>Can I batch-convert multiple QR codes?</h3>
+<p>Yes. Upload multiple images or a batch data file, pick the conversion type, and the converter processes everything at once. Good for upgrading error correction across a batch, converting PNG to SVG in bulk, or turning many URL codes into vCards.</p>
+
+<h3>What format conversions are supported?</h3>
+<p>PNG to SVG, SVG to PNG, any format to PDF, any format to EPS, and any format to WebP. These are pure file changes — the code's look and data stay the same. SVG is especially useful for print because it scales without blur.</p>
+
+<h3>Can I convert a URL QR code to a vCard?</h3>
+<p>Yes. The converter pulls the link out and creates a vCard with the link as the "website" field. You can add name, phone, email, and company during conversion. The original link is kept, and the new vCard has richer contact info.</p>
+
+<h3>Is converted data still processed in-browser?</h3>
+<p>Yes. All conversion work — decoding, data changes, re-encoding, and file rendering — happens in your browser. Your code data, images, and converted files never leave your device. Zero server uploads.</p>
+
+<h3>Can I add UTM parameters to a URL QR code?</h3>
+<p>Yes. This is one of the most useful marketing conversions. The converter takes your existing URL code, adds UTM parameters (source, medium, campaign, content, term), and makes a new code with the tracked link. This gives you campaign tracking without re-making from scratch.</p>
+
+<h3>What if the target type can't hold all the original data?</h3>
+<p>The converter clearly shows which fields from the original code can carry over and which can't. You review this before converting. Data that can't carry over is flagged — you decide whether to go ahead with partial data or pick a different target type that keeps everything.</p>
+
+<h3>Can I convert and then customize in one workflow?</h3>
+<p>Yes. Convert first (upgrade error correction to Level H, change the data type), then take the result to the <a href="/qr-customize/">QR code customizer</a> for branding. This two-step path is the recommended way to transform codes for new uses with new visual needs.</p>
+
+<h3>What export formats are available?</h3>
+<p>Seven formats: PNG 4K (3840 × 3840 px), JPG, WebP, Transparent PNG, SVG, PDF, and EPS. Pick one or generate several at once. SVG is recommended for print, WebP for web and apps, and Transparent PNG for overlays on colored backgrounds.</p>

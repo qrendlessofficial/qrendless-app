@@ -1,0 +1,13 @@
+const m = await import('/home/z/my-project/src/lib/blog-post-content.ts');
+const c = m.BLOG_POST_CONTENT['qr-code-converter'];
+console.log('posts:', Object.keys(m.BLOG_POST_CONTENT).length);
+console.log('converter chars:', c.length);
+console.log('starts:', JSON.stringify(c.slice(0, 60)));
+console.log('ends:', JSON.stringify(c.slice(-60)));
+const ids = Array.from(c.matchAll(/<h2 id="([a-z-]+)"/g), x => x[1]);
+console.log('h2 ids:', ids.join(','));
+const links = [...new Set(Array.from(c.matchAll(/href="(\/[a-z-]+\/?)"/g), x => x[1]))];
+console.log('links:', links.join(','));
+console.log('figure kept:', c.includes('/blog/qr-code-converter-content.png'));
+const badUrls = ['qr-converter', 'qr-customizer', 'bulk-qr-generator'].filter(u => c.includes(u));
+console.log('bad rewrite URLs present (must be none):', badUrls.length ? badUrls : 'NONE');
