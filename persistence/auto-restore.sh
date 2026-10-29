@@ -118,4 +118,21 @@ else
   date +%s > "$STAMP_WORK" 2>/dev/null || true
 fi
 
+# --- Git credential restore (runs every boot; survives home-dir wipe) ---
+# The credential FILE itself lives ONLY on persistent PolarFS, never in the repo.
+CRED_SRC="/tmp/my-project/persist-system/git-credentials"
+CRED_DST="$HOME/.git-credentials"
+if [ -f "$CRED_SRC" ]; then
+  if [ ! -f "$CRED_DST" ] || ! cmp -s "$CRED_SRC" "$CRED_DST" 2>/dev/null; then
+    mkdir -p "$HOME"
+    cp "$CRED_SRC" "$CRED_DST"
+    chmod 600 "$CRED_DST"
+    alog "git credential restored from persistent storage"
+  fi
+fi
+if ! git config --global credential.helper >/dev/null 2>&1; then
+  git config --global credential.helper store 2>/dev/null || true
+  alog "git credential.helper set to store"
+fi
+
 exit 0
