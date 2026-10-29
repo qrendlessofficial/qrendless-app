@@ -71,8 +71,12 @@ export async function generateMetadata({
     return { title: 'Article Not Found | QREndless' };
   }
 
+  // P4: metaTitle is a verbatim ≤60-char SERP title override; the default
+  // pattern appends the " | QREndless Blog" suffix to the (long) article title.
+  const serpTitle = post.metaTitle || `${post.title} | QREndless Blog`;
+
   return {
-    title: `${post.title} | QREndless Blog`,
+    title: serpTitle,
     description: post.description,
     robots: { index: true, follow: true },
     keywords: [
@@ -100,12 +104,15 @@ export async function generateMetadata({
       canonical: `https://qrendless.pro/blog/${post.slug}/`,
     },
     openGraph: {
-      title: `${post.title} | QREndless Blog`,
+      title: serpTitle,
       description: post.description,
       url: `https://qrendless.pro/blog/${post.slug}/`,
       siteName: 'QREndless — Free Online Tools',
       type: 'article',
       publishedTime: post.publishedAt,
+      // P4: article:modified_time — real revision date when present,
+      // else the publish date (truthful: unmodified since publish).
+      modifiedTime: post.updatedAt || post.publishedAt,
       images: [
         {
           url: `https://qrendless.pro${post.coverImage}`,
@@ -117,7 +124,9 @@ export async function generateMetadata({
     },
     twitter: {
       card: 'summary_large_image',
-      title: post.title,
+      // Reviewer WARN fix: only overridden posts get serpTitle here — posts
+      // WITHOUT metaTitle keep their previous suffix-free twitter:title.
+      title: post.metaTitle ? serpTitle : post.title,
       description: post.description,
       images: [`https://qrendless.pro${post.coverImage}`],
     },
@@ -147,7 +156,9 @@ export default async function BlogArticleRoutePage({
       `https://qrendless.pro${post.contentImage}`,
     ],
     datePublished: post.publishedAt,
-    dateModified: post.publishedAt,
+    // P4: dateModified present on every article — real revision date when
+    // the meta carries updatedAt, else the publish date (truthful fallback).
+    dateModified: post.updatedAt || post.publishedAt,
     author: {
       '@type': 'Organization',
       name: 'QREndless',

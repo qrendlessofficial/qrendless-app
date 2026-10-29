@@ -60,13 +60,13 @@ export const metadata: Metadata = {
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Embed Widget — QREndless' }],
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Free Barcode Embed Widget — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free Barcode Embed Widget — HTML Code for Any Website | QREndless',
     description: 'Embed barcodes on any website with a copy-ready <img> tag. 100+ types, live preview, free.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

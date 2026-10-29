@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free PDF Rotator — Rotate PDF Pages | QREndless',
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     title: 'Free PDF Rotator Online — Rotate PDF Pages | QREndless',
     description:
       'Free online PDF rotator. Rotate all or specific pages by 90°, 180°, 270°. 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

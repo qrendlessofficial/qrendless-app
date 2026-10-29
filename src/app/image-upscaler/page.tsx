@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless',
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     title: 'Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless',
     description:
       'Upscale images online free. Enlarge photos 2x, 3x, or 4x with smooth, sharp, or Lanczos resampling + edge enhance. No upload, 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -184,8 +184,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online',
   description:
     'Free online image upscaler. Enlarge photos 2x, 3x, or 4x with smooth (bicubic), sharp (nearest-neighbor), or Lanczos resampling + edge enhance. 100% browser-based — no server upload, no signup, no watermark.',

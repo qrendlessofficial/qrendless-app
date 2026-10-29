@@ -101,7 +101,7 @@ export async function generateMetadata({
       locale: 'en_US',
       images: [
         {
-          url: '/og-image.png',
+          url: '/og-image.jpg',
           width: 1200,
           height: 630,
           alt: `${t.name} Barcode Generator — QREndless`,
@@ -112,7 +112,7 @@ export async function generateMetadata({
       card: 'summary_large_image',
       title: fullTitle,
       description,
-      images: ['/og-image.png'],
+      images: ['/og-image.jpg'],
     },
   };
 }

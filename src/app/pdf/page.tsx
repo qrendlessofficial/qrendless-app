@@ -3,8 +3,9 @@ import PdfHomePageClient from './PdfHomePageClient';
 
 export const metadata: Metadata = {
   title: 'Free PDF Tools Online — 22 Browser-Based PDF Tools | QREndless',
+  // P4: description trimmed 160 → 139 chars (≤155 limit).
   description:
-    '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark. Works on any device.',
+    '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
   keywords: [
     'free pdf tools',
     'online pdf tools',
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Free PDF Tools Online — 22 Browser-Based PDF Tools | QREndless',
     description:
-      '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark. Works on any device.',
+      '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
     url: 'https://qrendless.pro/pdf/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Free PDF Tools Online — 22 Browser-Based PDF Tools | QREndless',
     description:
-      '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark. Works on any device.',
+      '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
   },
   robots: { index: true, follow: true },
 };

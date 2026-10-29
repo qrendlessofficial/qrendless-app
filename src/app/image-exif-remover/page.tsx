@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free Image EXIF Remover — Strip Photo Metadata for Privacy | QREndless',
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Free Image EXIF Remover — Strip Photo Metadata for Privacy | QREndless',
     description: 'Remove EXIF metadata from photos online free. Strip GPS, camera data, timestamps for privacy. JPG, PNG, WebP. No upload, 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -181,8 +181,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Image EXIF Remover — Strip Photo Metadata for Privacy Online',
   description:
     'Free online EXIF metadata remover. Strip GPS location, camera make and model, lens info, aperture, shutter speed, ISO, timestamps, and software tags from your photos in one click. Download PNG, JPG, or WebP. 100% browser-based — no server upload, no signup, no watermark.',

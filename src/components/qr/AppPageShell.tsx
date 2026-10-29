@@ -1349,14 +1349,14 @@ function DynamicSEO() {
     setMeta('property', 'og:type', 'website');
     setMeta('property', 'og:site_name', 'QREndless — Free Online Tools');
     setMeta('property', 'og:locale', 'en_US');
-    setMeta('property', 'og:image', 'https://qrendless.pro/og-image.png');
+    setMeta('property', 'og:image', 'https://qrendless.pro/og-image.jpg');
 
     // ─── Twitter Card tags (full set like ilovepdf) ───
     setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', seo.title);
     setMeta('name', 'twitter:description', seo.description);
     // twitter:site removed — create @QREndless account first, then re-add: setMeta('name', 'twitter:site', '@QREndless');
-    setMeta('name', 'twitter:image', 'https://qrendless.pro/og-image.png');
+    setMeta('name', 'twitter:image', 'https://qrendless.pro/og-image.jpg');
 
     // ─── Update canonical link — unique per tool mode ───
     let canonical = document.querySelector('link[rel="canonical"]');

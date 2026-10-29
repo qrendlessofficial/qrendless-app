@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free PDF Compressor — Reduce PDF File Size | QREndless',
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     title: 'Free PDF Compressor Online — Reduce PDF File Size | QREndless',
     description:
       'Free online PDF compressor. Reduce PDF size in your browser. Three levels. 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -182,8 +182,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free PDF Compressor — Reduce PDF File Size',
   description:
     'Free online PDF compressor. Reduce PDF size in your browser. Three compression levels. 100% browser-based — no server upload, no signup, no watermark.',

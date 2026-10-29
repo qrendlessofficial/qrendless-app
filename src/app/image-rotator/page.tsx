@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free Image Rotator Online — QREndless',
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     title: 'Free Image Rotator Online — Rotate Photo 90, 180, 270° | QREndless',
     description:
       'Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
   robots: {
     index: true,
@@ -187,8 +187,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Image Rotator — Rotate Images 90 180 270 Degrees Online',
   description:
     'Free online image rotator screenshot. Drag-drop or paste an image, rotate it by 90°, 180°, 270°, or any custom angle from 0 to 360 degrees, and download as PNG, JPG, or WebP. 100% browser-based via Canvas API — no server uploads.',

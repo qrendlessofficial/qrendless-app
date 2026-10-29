@@ -48,13 +48,13 @@ export const metadata: Metadata = {
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'QREndless Free Barcode Generator' }],
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'QREndless Free Barcode Generator' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free Barcode Generator — 100+ Barcode Types Online | QREndless',
     description: 'Free online barcode generator. 100+ types. No signup. Download PNG or SVG.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
   robots: {
     index: true,

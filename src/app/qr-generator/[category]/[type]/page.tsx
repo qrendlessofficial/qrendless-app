@@ -45,8 +45,8 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
     creator: 'QREndless', publisher: 'QREndless',
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-video-preview': -1, 'max-image-preview': 'large', 'max-snippet': -1 } },
     alternates: { canonical: u, languages: { en: u, 'x-default': u } },
-    openGraph: { title: t, description: d, url: u, siteName: 'QREndless — Free Online Tools', type: 'website', locale: 'en_US', images: [{ url: '/og-image.png', width: 1200, height: 630, alt: `${n} QR Code Generator — QREndless` }] },
-    twitter: { card: 'summary_large_image', title: t, description: d, images: ['/og-image.png'] },
+    openGraph: { title: t, description: d, url: u, siteName: 'QREndless — Free Online Tools', type: 'website', locale: 'en_US', images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: `${n} QR Code Generator — QREndless` }] },
+    twitter: { card: 'summary_large_image', title: t, description: d, images: ['/og-image.jpg'] },
   };
 }
 

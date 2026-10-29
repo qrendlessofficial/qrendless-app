@@ -65,13 +65,13 @@ export const metadata: Metadata = {
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Scanner — QREndless' }],
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Free Barcode Scanner — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free Barcode Scanner Online — Camera, Upload, URL | QREndless',
     description: 'Scan barcodes from camera, upload, or URL. 13+ formats. Batch scan. CSV export. 100% browser-based, free.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

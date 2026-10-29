@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free PDF Splitter — Extract Pages from PDF | QREndless',
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
     title: 'Free PDF Splitter Online — Extract Pages from PDF | QREndless',
     description:
       'Free online PDF splitter. Split by ranges or individual pages. ZIP download. 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -181,8 +181,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free PDF Splitter — Extract Pages from PDF',
   description:
     'Free online PDF splitter. Split by page ranges, individual pages, or every N pages. Download as ZIP. 100% browser-based — no server upload, no signup, no watermark.',

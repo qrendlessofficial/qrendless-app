@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'QR Code Decoder — QREndless',
@@ -81,7 +81,7 @@ export const metadata: Metadata = {
     title: 'Free QR Code Decoder Online — Read QR & Export 9 Formats',
     description:
       'Free QR code decoder online — read any QR or barcode from images, export to JSON, Python, SVG & 6 more formats. Unlimited, no sign-up, 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

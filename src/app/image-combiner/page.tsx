@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free Image Combiner — Stitch Photos Side by Side Online | QREndless',
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     title: 'Free Image Combiner — Stitch Photos Side by Side Online | QREndless',
     description:
       'Combine images online free. Stitch photos side by side or stacked, gap, alignment, normalize. No upload, 100% browser-based, no signup.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -184,8 +184,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Image Combiner — Stitch Photos Side by Side or Stacked Online',
   description:
     'Free online image combiner. Combine multiple images into one. Horizontal (side by side) or vertical (stacked) layout. Gap, alignment, normalize heights or widths. 100% browser-based — no server upload, no signup, no watermark on output.',

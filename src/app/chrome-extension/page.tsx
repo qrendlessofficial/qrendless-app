@@ -29,13 +29,13 @@ export const metadata: Metadata = {
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'QREndless Chrome QR Code Extension' }],
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'QREndless Chrome QR Code Extension' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free Chrome QR Code Extension — QREndless Toolkit | QREndless',
     description: 'Free Chrome extension for QR codes — generate, scan, customize & share. 100% offline, no server. Download and install directly.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

@@ -52,7 +52,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'QREndless QR Tools — Free WordPress Plugin with 6 QR Code Tools',
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Free WordPress QR Code Plugin — 6 Tools, 100% Browser-Based | QREndless',
     description: 'Free WordPress plugin with 6 QR code tools — Generator, Bulk QR, Customizer, Scanner, Enhancer, Decoder. 100% browser-based, Gutenberg blocks, shortcodes, GPL v2.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

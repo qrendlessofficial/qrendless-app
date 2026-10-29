@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free Image Border Adder — Add Frame to Photo Online | QREndless',
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     title: 'Free Image Border Adder — Add Frame to Photo Online | QREndless',
     description:
       'Add border to image online free. Solid, double, rounded styles, custom width, color, inner padding. JPG, PNG, WebP. No upload, 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -184,8 +184,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Image Border — Add Frame to Photo Online',
   description:
     'Free online image border adder. Add a colored border or frame to any image. Solid, double, or rounded styles. Custom width, color, inner padding, and background. 100% browser-based — no server upload, no signup, no watermark on output.',

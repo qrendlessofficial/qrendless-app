@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free Image EXIF Viewer — View Photo Metadata & Camera Settings | QREndless',
@@ -70,7 +70,7 @@ export const metadata: Metadata = {
     title: 'Free Image EXIF Viewer — View Photo Metadata & Camera Settings | QREndless',
     description:
       'View EXIF data from photos online free. Camera, lens, aperture, shutter speed, GPS, date taken. Copy as JSON. No upload, 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -185,8 +185,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Image EXIF Viewer — View Photo Metadata & Camera Settings Online',
   description:
     'Free online EXIF metadata viewer. Inspect camera, lens, aperture, shutter speed, ISO, focal length, white balance, GPS coordinates, date taken, orientation, software, and copyright tags in your photos. Copy full report as JSON. 100% browser-based — no server upload, no signup, no watermark.',

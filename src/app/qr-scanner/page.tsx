@@ -65,7 +65,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'QR Code Scanner — QREndless',
@@ -77,7 +77,7 @@ export const metadata: Metadata = {
     title: 'QR Code Scanner Online — Free Camera & Image Scanner',
     description:
       'Free QR code scanner online — scan QR & barcodes from camera or image. 13+ formats, bulk scan, CSV export, PII masking. No app, no sign-up, browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

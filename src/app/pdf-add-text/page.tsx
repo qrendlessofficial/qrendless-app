@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free Add Text to PDF Online — Write Text on PDF Pages | QREndless',
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     title: 'Free Add Text to PDF Online — Write Text on PDF Pages | QREndless',
     description:
       'Free online PDF text tool. Add text on any page at any position with custom font size, color, and opacity. 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -183,8 +183,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Add Text to PDF Online — Write Text on PDF Pages',
   description:
     'Preview of the QREndless add text to PDF tool. Upload a PDF, type your text, pick font size, color, and opacity, click on a preview to place the text, and download. 100% browser-based.',

@@ -59,13 +59,13 @@ export const metadata: Metadata = {
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Label Generator — QREndless' }],
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Free Barcode Label Generator — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free Barcode Label Generator — Avery Labels with Barcodes | QREndless',
     description: 'Generate print-ready Avery barcode labels (5160, 5163, 5164, 5167, 22806). 100% browser-based, free.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

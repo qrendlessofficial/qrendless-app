@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free Image to PDF Converter — JPG, PNG, WebP to PDF | QREndless',
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     title: 'Free Image to PDF Converter — JPG, PNG, WebP to PDF | QREndless',
     description:
       'Convert images to PDF online free. Multi-image, A4/Letter/Fit page size, margins, quality. JPG, PNG, WebP, GIF, BMP. No upload, 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -183,8 +183,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Image to PDF Converter — Convert JPG, PNG, WebP to PDF',
   description:
     'Free online image to PDF converter. Convert JPG, PNG, WebP, GIF, and BMP images to a single PDF. Each image becomes one page. A4, Letter, or Fit-to-image page sizes. Adjustable margins and JPEG quality. 100% browser-based — no server upload, no signup, no watermark.',

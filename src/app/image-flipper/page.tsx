@@ -78,7 +78,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free Image Flipper — Flip Images Horizontally or Vertically — QREndless',
@@ -90,7 +90,7 @@ export const metadata: Metadata = {
     title: 'Free Image Flipper Online — Mirror Photo Horizontal or Vertical | QREndless',
     description:
       'Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -204,8 +204,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Image Flipper — Flip Images Horizontally or Vertically',
   description:
     'Free online image flipper tool. Mirror images left-right (horizontal flip), top-bottom (vertical flip), or both. 100% browser-based via Canvas API. No uploads, no signup, no watermark. Download as PNG, JPG, or WebP.',

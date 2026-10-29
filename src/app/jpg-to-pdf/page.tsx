@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free JPG to PDF Converter — Images to PDF | QREndless',
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     title: 'Free JPG to PDF Converter Online — Images to PDF | QREndless',
     description:
       'Free online JPG to PDF converter. Combine JPG, PNG, and WebP images into one PDF. 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

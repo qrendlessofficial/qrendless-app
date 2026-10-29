@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free PDF Metadata Editor — Edit PDF Properties | QREndless',
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     title: 'Free PDF Metadata Editor Online — Edit PDF Properties | QREndless',
     description:
       'Free online PDF metadata editor. Edit title, author, subject, keywords, dates. 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -182,8 +182,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free PDF Metadata Editor — Edit PDF Properties',
   description:
     'Free online PDF metadata editor. Edit title, author, subject, keywords, creator, producer, and creation date. 100% browser-based — no server upload, no signup, no watermark.',

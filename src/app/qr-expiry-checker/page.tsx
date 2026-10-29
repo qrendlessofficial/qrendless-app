@@ -82,7 +82,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'QR Code Expiry Checker — Check if your QR code is static or dynamic — QREndless',
@@ -94,7 +94,7 @@ export const metadata: Metadata = {
     title: 'QR Code Expiry Checker — Is My QR Code Static or Dynamic?',
     description:
       'Free QR code expiry checker — upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire). Detects 10+ QR types, checks URL reachability, masks PII. 100% browser-based, no sign-up, instant results.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

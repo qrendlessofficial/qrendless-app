@@ -63,13 +63,13 @@ export const metadata: Metadata = {
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Verifier — QREndless' }],
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Free Barcode Verifier — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free Barcode Verifier — Soft ISO Quality Grade Online | QREndless',
     description: 'Soft A-F grade with 6-parameter breakdown. ZXing decode + Canvas pixel analysis. 100% browser-based, no signup.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

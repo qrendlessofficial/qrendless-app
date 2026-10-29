@@ -20,8 +20,9 @@ import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 export const metadata: Metadata = {
   title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndless',
+  // P4: description trimmed 173 → 116 chars (≤155 limit) — owner-approved copy.
   description:
-    '70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.',
+    '70+ free browser tools — QR, barcode, 28 calculators, 18 image & 22 PDF tools. No sign-up, no upload, works offline.',
   alternates: {
     canonical: 'https://qrendless.pro/',
     languages: {
@@ -32,14 +33,14 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndless',
     description:
-      '70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA.',
+      '70+ free browser tools — QR, barcode, 28 calculators, 18 image & 22 PDF tools. No sign-up, no upload, works offline.',
     url: 'https://qrendless.pro/',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndless',
     description:
-      '70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private.',
+      '70+ free browser tools — QR, barcode, 28 calculators, 18 image & 22 PDF tools. No sign-up, no upload, works offline.',
   },
 };
 

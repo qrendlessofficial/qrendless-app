@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free PDF Watermark — Add Watermark to PDF | QREndless',
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     title: 'Free PDF Watermark Online — Add Watermark to PDF | QREndless',
     description:
       'Free online PDF watermark. Add text watermark to every page. Pick font size, color, opacity, position, rotation. 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -182,8 +182,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free PDF Watermark — Add Watermark to PDF',
   description:
     'Free online PDF watermark. Add a text watermark to every page with custom font size, color, opacity, position, and rotation. 100% browser-based — no server upload, no signup, no watermark from us.',

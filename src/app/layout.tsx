@@ -154,8 +154,10 @@ export const metadata: Metadata = {
       { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
     apple: [
+      // P4: exactly ONE apple-touch-icon — the 180×180 PNG. The SVG entry was
+      // removed (SVG apple-touch-icons are ignored/mishandled by iOS and were
+      // flagged by the SEO audit). Renders a single <link rel="apple-touch-icon">.
       { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-      { url: "/favicon.svg" },
     ],
   },
   alternates: {
@@ -186,7 +188,7 @@ export const metadata: Metadata = {
     locale: "en_US",
     images: [
       {
-        url: "/og-image.png",
+        url: "/og-image.jpg",
         width: 1200,
         height: 630,
         alt: "Free 70+ Tools — QR, Barcode, Calculator, Image & PDF | QREndless",
@@ -198,7 +200,7 @@ export const metadata: Metadata = {
     title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
     description:
       "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private.",
-    images: ["/og-image.png"],
+    images: ["/og-image.jpg"],
     // ─── twitter:site removed — create @QREndless account first, then re-add as: site: "@QREndless" ───
   },
   // ─── Category for app directories (Bing/Google Discover) ───
@@ -230,7 +232,9 @@ export default async function RootLayout({
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
         <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        {/* P4: manual <link rel="apple-touch-icon"> REMOVED — metadata.icons.apple
+            above already renders exactly one; the duplicate link was flagged
+            by the SEO audit. */}
         {/* Sitemap reference — helps Google/Bing discover all 1673+ URLs including
             the 104 /barcode-generator/<slug>/ type pages and 104 /barcode/<slug>/ SEO landing pages */}
         <link rel="sitemap" type="application/xml" title="QREndless Sitemap" href="/sitemap.xml" />
@@ -268,11 +272,11 @@ export default async function RootLayout({
         {/* Next.js metadata should generate this, but static export sometimes
             omits it. Adding explicitly as a fallback. */}
         <meta property="og:site_name" content="QREndless — Free Online Tools" />
-        <meta property="og:image" content="https://qrendless.pro/og-image.png" />
+        <meta property="og:image" content="https://qrendless.pro/og-image.jpg" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:image:alt" content="Free 70+ Tools — QR, Barcode, Calculator, Image & PDF | QREndless" />
-        <meta name="twitter:image" content="https://qrendless.pro/og-image.png" />
+        <meta name="twitter:image" content="https://qrendless.pro/og-image.jpg" />
         <meta name="twitter:image:alt" content="Free 70+ Tools — QR, Barcode, Calculator, Image & PDF | QREndless" />
         {/* CSP nonce — exposed via meta tag so client components (ThemeProvider)
             can read it and pass it to their inline <script> tags. The nonce is
@@ -294,7 +298,9 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://www.googletagmanager.com" />
         <link rel="preconnect" href="https://www.google-analytics.com" />
         <link rel="preconnect" href="https://static.cloudflareinsights.com" />
-        <link rel="manifest" href="/manifest.json" />
+        {/* P4: manual <link rel="manifest"> REMOVED — metadata.manifest above
+            already renders exactly one; the duplicate link was flagged by the
+            SEO audit. */}
         {/* ─── GA4 Consent Default (GDPR Consent Mode v2) ───
             MUST be the FIRST Google tag on the page — sets default consent
             to 'denied' before any Google scripts load. This ensures no

@@ -65,13 +65,13 @@ export const metadata: Metadata = {
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Validator — QREndless' }],
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Free Barcode Validator — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free Barcode Validator — Validate GTIN, EAN, UPC, ISBN, SSCC | QREndless',
     description: 'Validate any barcode instantly. 8 formats (GTIN, EAN, UPC, ISBN, ISSN, SSCC). Real mod-10 + mod-11 math. 100% browser-based, free, no signup.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

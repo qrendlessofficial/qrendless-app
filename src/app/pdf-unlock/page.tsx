@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free PDF Unlock — Remove PDF Password | QREndless',
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
     title: 'Free PDF Unlock Online — Remove PDF Password | QREndless',
     description:
       'Free online PDF unlock tool. Remove a password in your browser. 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -181,8 +181,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free PDF Unlock — Remove PDF Password',
   description:
     'Free online PDF unlock tool. Remove a password in your browser. 100% browser-based — no server upload, no signup, no watermark.',

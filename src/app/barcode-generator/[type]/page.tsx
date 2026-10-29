@@ -90,13 +90,13 @@ export async function generateMetadata({
       siteName: 'QREndless — Free Online Tools',
       type: 'website',
       locale: 'en_US',
-      images: [{ url: '/og-image.png', width: 1200, height: 630, alt: `${t.name} Barcode Generator — QREndless` }],
+      images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: `${t.name} Barcode Generator — QREndless` }],
     },
     twitter: {
       card: 'summary_large_image',
       title: fullTitle,
       description,
-      images: ['/og-image.png'],
+      images: ['/og-image.jpg'],
     },
   };
 }

@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free Image to Oil Painting — Photo to Art Effect Online | QREndless',
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     title: 'Free Image to Oil Painting — Photo to Art Effect Online | QREndless',
     description:
       'Convert photo to oil painting online free. 3 styles: Oil (Kuwahara), Watercolor, Impasto with grain. Adjustable brush size. No upload, 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -184,8 +184,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Image to Oil Painting — Photo to Art Effect Online',
   description:
     'Free online image to oil painting converter. 3 painting styles: Oil (Kuwahara), Watercolor, Impasto with canvas grain. Adjustable brush size. 100% browser-based — no server upload, no signup, no watermark.',

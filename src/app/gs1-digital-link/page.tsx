@@ -65,13 +65,13 @@ export const metadata: Metadata = {
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free GS1 Digital Link Generator — QREndless' }],
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Free GS1 Digital Link Generator — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free GS1 Digital Link Generator — Sunrise 2027 QR Codes | QREndless',
     description: 'Encode GTIN + batch + expiry + serial in one GS1 Digital Link URL. Render as a QR code. Sunrise 2027 compliant. Free, no signup.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

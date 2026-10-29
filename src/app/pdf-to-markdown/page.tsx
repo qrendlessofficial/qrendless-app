@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free PDF to Markdown Converter — Extract Text as Markdown | QREndless',
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     title: 'Free PDF to Markdown Converter Online — Extract Text as Markdown | QREndless',
     description:
       'Free online PDF to Markdown converter. Extract text content from each PDF page into clean Markdown. 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -183,8 +183,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free PDF to Markdown Converter — Extract Text as Markdown',
   description:
     'Preview of the QREndless PDF to Markdown converter. Upload a PDF, extract the text content from each page, preview, and download as a clean .md file. 100% browser-based.',

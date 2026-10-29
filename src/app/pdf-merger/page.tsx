@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free PDF Merger — Combine Multiple PDFs into One | QREndless',
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     title: 'Free PDF Merger Online — Combine Multiple PDFs into One | QREndless',
     description:
       'Free online PDF merger. Combine PDFs in your browser. Reorder files. 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -182,8 +182,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free PDF Merger — Combine Multiple PDFs into One',
   description:
     'Free online PDF merger. Combine multiple PDF files into one in your browser. Reorder, add, or remove files. 100% browser-based — no server upload, no signup, no watermark.',

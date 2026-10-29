@@ -63,7 +63,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'QR Code Enhancer — QREndless',
@@ -75,7 +75,7 @@ export const metadata: Metadata = {
     title: 'QR Code Enhancer — Fix Blurry & Upscale to 4K Free Online',
     description:
       'Free QR code enhancer online — fix blurry QR codes, upscale to 4K, boost error correction & quiet zones. Export PNG, SVG, PDF. No sign-up, browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

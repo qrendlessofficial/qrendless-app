@@ -64,6 +64,15 @@ export interface BlogPostMeta {
   contentImage: string;
   /** Alt text for the in-content image */
   contentImageAlt: string;
+  /** Optional ≤60-char SERP title override. When present it is used VERBATIM
+   *  as <title>/og:title/twitter:title (instead of the default
+   *  `${title} | QREndless Blog` suffix pattern). Keep the brand suffix in
+   *  the value itself. (P4: is-your-qr-code-secure 100 → 57 chars.) */
+  metaTitle?: string;
+  /** ISO date of the last meaningful content revision. Feeds schema
+   *  dateModified + article:modified_time. Falls back to publishedAt.
+   *  Bump ONLY when the article body actually changes (never a build date). */
+  updatedAt?: string;
 }
 
 export const BLOG_POSTS_META: BlogPostMeta[] = [
@@ -109,6 +118,9 @@ export const BLOG_POSTS_META: BlogPostMeta[] = [
   {
     slug: "is-your-qr-code-secure",
     icon: Shield,
+    // P4: SERP title was 100 chars (`title | QREndless Blog` suffix) — capped
+    // at ≤60 via this verbatim override. The on-page H1 keeps the long title.
+    metaTitle: "Is Your QR Code Secure? QR Phishing Explained | QREndless",
     title: "Is Your QR Code Secure? — How to Avoid QR Phishing, Malicious Codes, and Data Theft",
     description: "How to identify and avoid malicious QR codes — quishing attacks, URL safety checks, and best practices for secure QR code scanning and sharing.",
     category: "Technical",

@@ -59,14 +59,14 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     images: [
-      { url: '/og-image.png', width: 1200, height: 630, alt: 'Free Image Cropper Online — QREndless' },
+      { url: '/og-image.jpg', width: 1200, height: 630, alt: 'Free Image Cropper Online — QREndless' },
     ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free Image Cropper Online — Crop Photo to Any Size | QREndless',
     description: 'Crop any image to any size or aspect ratio. Rectangle or circle crop, 8 drag handles, live preview. Download PNG, JPG, WebP. 100% browser-based, free.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -176,8 +176,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Image Cropper Online — QREndless',
   description: 'Free browser-based image cropper with rectangle and circle crop modes, aspect ratio presets (1:1, 16:9, 9:16), and PNG/JPG/WebP download. No upload, no signup.',
   width: '1200',

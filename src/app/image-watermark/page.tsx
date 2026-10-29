@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free Image Watermark Online — Add Text Watermark to Photo | QREndless',
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     title: 'Free Image Watermark Online — Add Text Watermark to Photo | QREndless',
     description:
       'Add text watermark to image online free. Font, size, color, position, opacity, tile/repeat mode for full-image protection. No upload, 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -184,8 +184,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Image Watermark — Add Text Watermark to Photo Online',
   description:
     'Free online image watermark tool. Add a text watermark to any image. Font family, size, color, opacity, 9-point position, tile/repeat mode with adjustable angle for full-image protection. 100% browser-based — no server upload, no signup, no watermark on output.',

@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free Image Splitter — Cut Photo into Grid Pieces | QREndless',
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Free Image Splitter — Cut Photo into Grid Pieces | QREndless',
     description: 'Split image into grid pieces online free. 2×2 to 5×5 grids, download as ZIP for Instagram 9-grid. No upload, 100% browser-based, no signup.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -181,8 +181,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Image Splitter — Cut Photo into Grid Pieces Online',
   description:
     'Free online image splitter. Cut any photo into 2×2, 3×3, 4×4, or 5×5 grid tiles. Download all tiles as a single ZIP for the Instagram 9-grid puzzle post. PNG, JPG, or WebP export. 100% browser-based — no server upload, no signup, no watermark.',

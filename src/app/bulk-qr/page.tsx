@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Bulk QR Code Generator — QREndless',
@@ -79,7 +79,7 @@ export const metadata: Metadata = {
     title: 'Bulk QR Code Generator — 5,000+ Codes, CSV, Free Online',
     description:
       'Free bulk QR code generator online — create 5,000+ codes from CSV. Print-ready Grid PDFs, sequential numbering, ZIP download. No sign-up required.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

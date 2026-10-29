@@ -65,13 +65,13 @@ export const metadata: Metadata = {
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free Barcode Check Digit Calculator — QREndless' }],
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Free Barcode Check Digit Calculator — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free Barcode Check Digit Calculator — GTIN, EAN, UPC, ISBN, ISSN, SSCC | QREndless',
     description: 'Enter the first N-1 digits, get the check digit instantly. 8 barcode formats, mod-10 + mod-11, auto-detect. Free, no signup.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

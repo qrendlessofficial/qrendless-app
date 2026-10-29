@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free PDF to HTML Converter — Extract Text from PDF | QREndless',
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     title: 'Free PDF to HTML Converter Online — Extract Text from PDF | QREndless',
     description:
       'Free online PDF to HTML converter. Extract text content from each PDF page into clean HTML. 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -182,8 +182,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free PDF to HTML Converter — Extract Text from PDF',
   description:
     'Preview of the QREndless PDF to HTML converter. Upload a PDF, extract the text content from each page, preview, and download as a clean HTML file. 100% browser-based.',

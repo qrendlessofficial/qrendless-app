@@ -39,7 +39,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'QREndless Blog — QR Code Guides & Tutorials',
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     title: 'QR Code Guides, Tutorials & Best Practices | QREndless',
     description:
       'Free QR code guides & tutorials. Learn how QR codes work, business strategies, error correction & design best practices.',
-    images: ['https://qrendless.pro/og-image.png'],
+    images: ['https://qrendless.pro/og-image.jpg'],
   },
 };
 

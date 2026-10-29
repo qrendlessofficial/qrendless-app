@@ -71,7 +71,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free QR Code Generator — QREndless',
@@ -83,7 +83,7 @@ export const metadata: Metadata = {
     title: 'Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types',
     description:
       'Free QR code generator online — create URLs, WiFi, vCard, UPI & 1,421+ QR types. 7 export formats, no sign-up, no watermarks. 100% browser-based & private.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

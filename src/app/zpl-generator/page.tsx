@@ -65,14 +65,14 @@ export const metadata: Metadata = {
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Free ZPL Generator — QREndless' }],
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Free ZPL Generator — QREndless' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free ZPL Generator — Zebra Programming Language Labels | QREndless',
     description:
       'Generate ZPL II labels for Zebra / Honeywell / TSC printers. 10 barcode types, live preview, copy or download .zpl. Free, no signup.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

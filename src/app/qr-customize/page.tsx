@@ -65,7 +65,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'QR Code Customizer — QREndless',
@@ -77,7 +77,7 @@ export const metadata: Metadata = {
     title: 'QR Code Customizer with Logo — Free Online Designer',
     description:
       'Free QR code customizer online — add logo, colors, gradients, frames & 35+ fonts. Design branded QRs, export PNG, SVG, PDF. No sign-up, no watermark.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 

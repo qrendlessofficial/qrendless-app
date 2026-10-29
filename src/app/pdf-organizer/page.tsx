@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free PDF Organizer — Reorder, Rotate, Delete PDF Pages | QREndless',
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     title: 'Free PDF Organizer Online — Reorder, Rotate, Delete PDF Pages | QREndless',
     description:
       'Free online PDF organizer. Drag to reorder, rotate, delete pages. 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -182,8 +182,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free PDF Organizer — Reorder, Rotate, Delete PDF Pages',
   description:
     'Free online PDF organizer. Drag to reorder, rotate, and delete pages with visual thumbnails. 100% browser-based — no server upload, no signup, no watermark.',

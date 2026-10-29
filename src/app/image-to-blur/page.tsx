@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/og-image.png',
+        url: '/og-image.jpg',
         width: 1200,
         height: 630,
         alt: 'Free Image Blur Online — Gaussian, Box, Motion, Radial | QREndless',
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     title: 'Free Image Blur Online — Gaussian, Box, Motion, Radial | QREndless',
     description:
       'Blur image online free. 4 blur types: Gaussian, box, motion, radial (zoom). Adjustable radius 1-50px. JPG, PNG, WebP. No upload, 100% browser-based.',
-    images: ['/og-image.png'],
+    images: ['/og-image.jpg'],
   },
 };
 
@@ -184,8 +184,8 @@ const breadcrumbSchema = {
 const imageSchema = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',
-  contentUrl: 'https://qrendless.pro/og-image.png',
-  url: 'https://qrendless.pro/og-image.png',
+  contentUrl: 'https://qrendless.pro/og-image.jpg',
+  url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Image Blur Online — Gaussian, Box, Motion, Radial',
   description:
     'Free online image blur tool. 4 blur types: Gaussian, box, motion, radial (zoom). Adjustable blur radius 1px to 50px. 100% browser-based — no server upload, no signup, no watermark.',
