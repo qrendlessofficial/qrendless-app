@@ -122,6 +122,12 @@
 /og-image.png
   Cache-Control: public, max-age=86400, immutable
 
+# P3.5 (2026-10): og-image recompressed PNG → JPEG (205,445 → 46,050 bytes).
+# The .png file stays deployed for already-crawled social tags; all metadata
+# now points at .jpg.
+/og-image.jpg
+  Cache-Control: public, max-age=86400, immutable
+
 # ─── Manifest & PWA Files ────────────────────────────────────────────────
 /manifest.json
   Content-Type: application/manifest+json
@@ -338,6 +344,16 @@
   # the Cache Rule is set to "Respect origin" — revert this commit and change
   # the Cache Rule to "Override origin" first.
   Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://*.adtrafficquality.google; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro https://images.openfoodfacts.org https://covers.openlibrary.org https://*.adtrafficquality.google; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com https://world.openfoodfacts.org https://openlibrary.org https://*.adtrafficquality.google; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
+  # ─── P1.2: Trusted Types REPORT-ONLY (separate header — NEVER merged) ────
+  # Owner-approved 7-day discovery run. Report-Only can NEVER block anything:
+  # non-Chromium browsers ignore the header entirely; Chromium only logs.
+  # Violations POST to the same-origin collector /api/csp-report (append-only,
+  # rate-limited, query strings stripped before logging).
+  # The ENFORCING CSP above must NEVER carry report-uri (the gate scripts
+  # enforce this). trusted-types 'none' maximizes discovery surface; if
+  # enforcement is ever decided, 'none' must be replaced by a real allowlist
+  # first. Enforcement is optional and requires its own approved tier.
+  Content-Security-Policy-Report-Only: require-trusted-types-for 'script'; trusted-types 'none'; report-uri /api/csp-report
 
 # ─── version.json (always revalidated — instant PWA update detection) ───
 # This file is fetched by SWUpdateNotifier with cache: 'no-store' (in the

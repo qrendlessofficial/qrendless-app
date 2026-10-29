@@ -21,16 +21,31 @@ echo "════════════════════════�
 echo " CSP SMOKE TEST — $BASE_URL"
 echo "════════════════════════════════════════════"
 
-# ── 1. Exactly one enforcing CSP header on HTML, no Report-Only ──────────────
-n=$(hdr "$BASE_URL/" | grep -ci '^content-security-policy')
-[ "$n" = "1" ] && ok "exactly 1 CSP header on /" || bad "CSP header count on / = $n (must be 1)"
-n=$(hdr "$BASE_URL/" | grep -ci 'report-only')
-[ "$n" = "0" ] && ok "no CSP Report-Only header" || bad "Report-Only header present ($n)"
+# ── 1. Exactly one ENFORCING CSP header + exactly one Report-Only (P1.2) ─────
+n=$(hdr "$BASE_URL/" | grep -ci '^content-security-policy:')
+[ "$n" = "1" ] && ok "exactly 1 enforcing CSP header on /" || bad "enforcing CSP header count on / = $n (must be 1)"
+n=$(hdr "$BASE_URL/" | grep -ci '^content-security-policy-report-only:')
+[ "$n" = "1" ] && ok "exactly 1 CSP Report-Only header on / (P1.2)" || bad "Report-Only header count on / = $n (must be 1)"
 
 # ── 2. Fetch full policy ─────────────────────────────────────────────────────
 CSP=$(hdr "$BASE_URL/" | tr -d '\r' | grep -i '^content-security-policy:' | head -1 | cut -d' ' -f2-)
 if [ -n "$CSP" ]; then ok "CSP header readable ($(echo "$CSP" | wc -c) bytes)"; else bad "CSP unreadable"; fi
 has() { echo "$CSP" | grep -qF "$1"; }
+
+# ── 2b. Report-Only (P1.2) shape — logs only, never enforces ────────────────
+RO=$(hdr "$BASE_URL/" | tr -d '\r' | grep -i '^content-security-policy-report-only:' | head -1 | cut -d' ' -f2-)
+if [ -n "$RO" ]; then
+  ok "Report-Only header readable ($(echo "$RO" | wc -c) bytes)"
+  echo "$RO" | grep -qF "require-trusted-types-for 'script'" && ok "RO: require-trusted-types-for 'script'" || bad "RO missing require-trusted-types-for 'script'"
+  echo "$RO" | grep -qF "trusted-types 'none'" && ok "RO: trusted-types 'none'" || bad "RO missing trusted-types 'none'"
+  echo "$RO" | grep -qF "report-uri /api/csp-report" && ok "RO: report-uri wired to collector" || info "RO has no report-uri (console-only collection)"
+  echo "$RO" | grep -qE 'default-src|script-src |style-src ' && bad "RO must stay TT-only (found src directive)" || ok "RO: TT-only shape"
+else
+  bad "Report-Only header unreadable at /"
+fi
+# Collector liveness: POST must answer 204 (append-only, silent)
+c=$(curl -s -o /dev/null -w '%{http_code}' -X POST --max-time 25 "$BASE_URL/api/csp-report" -H 'Content-Type: application/csp-report' --data '{}')
+[ "$c" = "204" ] && ok "csp-report collector live (204)" || bad "POST /api/csp-report => $c (expected 204)"
 
 # ── 3. Invariants that must hold in EVERY state ──────────────────────────────
 has "'unsafe-inline'" && ok "'unsafe-inline' present (25 inline scripts safe)" || bad "'unsafe-inline' MISSING — all tools would die"
@@ -80,9 +95,11 @@ c=$(curl -s --max-time 25 "$BASE_URL/qr-generator/" | grep -cF "ca-pub-223861837
 c=$(code "$BASE_URL/nonexistent-abc123.map")
 [ "$c" = "403" ] && ok ".map still blocked (403)" || bad ".map => $c (must stay 403 — WAF rule disabled?)"
 
-# ── 9. SW carries exactly one CSP (/* block also covers non-HTML) ───────────
-n=$(hdr "$BASE_URL/sw.js" | grep -ci '^content-security-policy')
-[ "$n" = "1" ] && ok "sw.js carries exactly 1 CSP header" || bad "sw.js CSP count = $n"
+# ── 9. SW carries exactly 1 enforcing + 1 Report-Only (/* block covers all) ──
+n=$(hdr "$BASE_URL/sw.js" | grep -ci '^content-security-policy:')
+[ "$n" = "1" ] && ok "sw.js carries exactly 1 enforcing CSP header" || bad "sw.js enforcing CSP count = $n"
+n=$(hdr "$BASE_URL/sw.js" | grep -ci '^content-security-policy-report-only:')
+[ "$n" = "1" ] && ok "sw.js carries exactly 1 Report-Only header" || bad "sw.js Report-Only count = $n"
 
 echo "────────────────────────────────────────────"
 if [ "$FAIL" = "0" ]; then
