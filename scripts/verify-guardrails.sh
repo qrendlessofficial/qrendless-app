@@ -41,6 +41,16 @@ done
 if echo "$REPO_CSP" | grep -qF "style-src-attr 'none'"; then bad "style-src-attr 'none' present (184 React attrs would break)"; else ok "style-src-attr is not 'none'"; fi
 if echo "$REPO_CSP" | grep -qF "'unsafe-inline'"; then ok "'unsafe-inline' still present in script-src (required)"; else bad "'unsafe-inline' MISSING from _headers CSP"; fi
 
+# P1.1 JSONP bypass closure — check is scoped to the script-src directive ONLY
+# (frame-src / img-src / connect-src legitimately keep www.google.com).
+REPO_SCRIPT_SRC=$(echo "$REPO_CSP" | grep -o "script-src '[^;]*" | head -1)
+if echo "$REPO_SCRIPT_SRC" | grep -qF "www.google.com"; then
+  bad "www.google.com in script-src — JSONP callback bypass OPEN (P1.1 regression)"
+else
+  ok "repo script-src: no www.google.com (JSONP bypass closed, P1.1)"
+fi
+if echo "$REPO_SCRIPT_SRC" | grep -qF "pagead2.googlesyndication.com"; then ok "repo script-src: AdSense runtime host intact"; else bad "repo script-src: pagead2.googlesyndication.com MISSING — ads would die"; fi
+
 # Report-Only (P1.2) shape — TT-only, logs via collector, can never enforce
 if [ -n "$REPO_RO" ]; then
   echo "$REPO_RO" | grep -qF "require-trusted-types-for 'script'" && ok "RO: require-trusted-types-for 'script'" || bad "RO missing require-trusted-types-for 'script'"
@@ -97,6 +107,18 @@ if [ -n "$LIVE_RO" ] && [ "$LIVE_RO" = "$REPO_RO" ]; then ok "live Report-Only =
 else bad "live Report-Only DIFFERS from/missing vs _headers"; fi
 c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 "$BASE_URL/nonexistent-abc123.map")
 [ "$c" = "403" ] && ok "live: .map still 403 (WAF rule intact)" || bad "live: .map => $c (must stay 403)"
+
+# P1.1 live regression check — scoped to live script-src only
+LIVE_SCRIPT_SRC=$(echo "$LIVE_CSP" | grep -o "script-src '[^;]*" | head -1)
+if [ -n "$LIVE_SCRIPT_SRC" ]; then
+  if echo "$LIVE_SCRIPT_SRC" | grep -qF "www.google.com"; then
+    bad "live script-src: www.google.com present — P1.1 not deployed or regressed"
+  else
+    ok "live script-src: no www.google.com (JSONP bypass closed at edge, P1.1)"
+  fi
+else
+  bad "live script-src directive unreadable"
+fi
 
 echo "────────────────────────────────────────────"
 if [ "$FAIL" = "0" ]; then

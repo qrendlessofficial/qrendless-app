@@ -39,3 +39,64 @@ Gate scripts: `scripts/csp-smoke-test.sh`, `scripts/verify-guardrails.sh`.
 git revert <this-commit> && git push   # Cloudflare Pages redeploys old policy automatically
 ```
 Rollback point before this change: commit `cb704e8d`.
+
+---
+
+# P1.1 — JSONP Callback Bypass Closure (script-src host removal)
+
+**Applied:** one precise token deletion in `public/_headers` (block `/*`):
+`script-src` no longer lists `https://www.google.com`. No other directive,
+host, line, comment, or file touched. Canonical mirror updated byte-for-byte
+in `docs/csp-policy.txt` (verified by guardrails byte-identity check).
+
+## Threat
+
+`GET https://www.google.com/complete/search?client=chrome&q=test&callback=alert`
+reflects the attacker-controlled `callback` parameter as executable JS — a
+JSONP endpoint whitelisted in `script-src` = script-injection primitive that
+defeats the entire allowlist.
+
+## Empirical pre-deploy proof (2026-10-29, live production, read-only)
+
+Script hosts ACTUALLY loaded by the live AdSense/GA runtime (via
+`performance.getEntriesByType('resource')` on real pages):
+
+| Page | Script hosts observed |
+| --- | --- |
+| `/qr-generator/` | self, pagead2.googlesyndication.com, static.cloudflareinsights.com, ep2.adtrafficquality.google |
+| `/` | self, pagead2.googlesyndication.com, static.cloudflareinsights.com, ep2.adtrafficquality.google |
+
+- **Zero script loads from www.google.com** on either page with the ad runtime active.
+- The ad fill **iframe** IS served from `www.google.com` — a frame-src document,
+  NOT a script → `frame-src` keeps `www.google.com` (untouched, by design).
+- GA4 `g/collect` fires; console shows **zero CSP violations** (clean baseline).
+- Codebase grep: 4 occurrences of `www.google.com` in `src/` are all plain
+  `<a href>` links — no script loads. reCAPTCHA/Maps: not used.
+- `img-src` / `connect-src` keep `www.google.com` (ad pixels / beacons) — untouched.
+
+## Gate behavior
+
+- `verify-guardrails.sh` now asserts, at repo AND live level, scoped to the
+  `script-src` directive only: no `www.google.com`, `pagead2.googlesyndication.com`
+  present.
+- `csp-smoke-test.sh` section 3b: same closure check live + AdSense/GTM/Turnstile
+  host presence.
+- Pre-deploy run (this commit): file-level 24/24 PASS; live shows exactly the
+  expected deploy-lag signature (live==repo flips to PASS when Pages builds).
+- Post-deploy: run both scripts ×3, then 4-page browser verification
+  (/, /qr-generator/, +2 tool pages): ads code present, consent flip →
+  analytics_storage granted, GA4 g/collect → 204, Turnstile completes,
+  zero console CSP violations.
+
+## Decision tree (pre-agreed)
+
+- Ads render post-deploy → keep (promote to apex = this deploy).
+- Ads break → `git revert` + push; record
+  "www.google.com retained because the ad runtime requires it; compensating
+  control = Trusted Types (P1.2)".
+
+## Rollback
+
+```bash
+git revert <this-commit> && git push
+```

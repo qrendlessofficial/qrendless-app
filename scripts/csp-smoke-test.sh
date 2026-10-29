@@ -58,6 +58,25 @@ if echo "$CSP" | grep -qE 'nonce-|sha256-|sha384-|sha512-'; then bad "nonce/hash
 if has "'unsafe-eval'"; then bad "'unsafe-eval' present — should stay absent"; else ok "no unsafe-eval"; fi
 if has "sandbox"; then bad "sandbox present — FORBIDDEN (breaks canvas/blob/storage)"; else ok "no sandbox directive"; fi
 
+# ── 3b. P1.1 JSONP bypass closure (script-src-scoped) ───────────────────────
+# www.google.com/complete/search?...&callback=X reflects attacker callbacks.
+# Removed from script-src ONLY — frame-src/img-src/connect-src keep it (ad fill
+# iframe + pixels + beacons). Gate: script-src must NOT list www.google.com,
+# AdSense runtime host must stay present.
+S2S=$(echo "$CSP" | grep -o "script-src '[^;]*" | head -1)
+if [ -n "$S2S" ]; then
+  if echo "$S2S" | grep -qF "www.google.com"; then
+    bad "www.google.com in script-src — JSONP bypass OPEN (P1.1 not deployed/regressed)"
+  else
+    ok "script-src: no www.google.com (JSONP bypass closed, P1.1)"
+  fi
+  echo "$S2S" | grep -qF "pagead2.googlesyndication.com" && ok "script-src: AdSense runtime host intact" || bad "script-src: pagead2.googlesyndication.com MISSING — ads would die"
+  echo "$S2S" | grep -qF "www.googletagmanager.com" && ok "script-src: GTM host intact" || bad "script-src: www.googletagmanager.com MISSING — GA4 would die"
+  echo "$S2S" | grep -qF "challenges.cloudflare.com" && ok "script-src: Turnstile host intact" || bad "script-src: challenges.cloudflare.com MISSING — Turnstile would die"
+else
+  info "no script-src directive found (pre-Stage-1 baseline state)"
+fi
+
 # ── 4. Stage-1 tokens (enforced once present) ────────────────────────────────
 if has "script-src-attr"; then
   has "script-src-attr 'none'" && ok "script-src-attr 'none' (Stage 1 live)" || bad "script-src-attr present but not 'none'"
