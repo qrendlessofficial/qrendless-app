@@ -33,7 +33,7 @@
  */
 
 import { useCallback, useRef, useState } from 'react';
-import { Upload } from 'lucide-react';
+import { Upload } from '@/components/shared/sprite-icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {

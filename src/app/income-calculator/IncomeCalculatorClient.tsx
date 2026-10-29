@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import {
   DollarSign, Receipt, TrendingUp, Shield, Users,
   Briefcase, Building2, FileText, PiggyBank, Calculator,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

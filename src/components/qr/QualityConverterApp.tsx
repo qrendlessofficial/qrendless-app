@@ -86,7 +86,7 @@ import {
   ChevronLeft, ChevronRight, X, Wrench, ArrowUpRight, Layers,
   History as HistoryIcon, Ruler, ScanLine, FileOutput, AlertTriangle,
   Square, Info, ImageOff, Eraser,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';

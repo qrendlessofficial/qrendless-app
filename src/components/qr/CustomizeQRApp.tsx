@@ -10,7 +10,7 @@ import {
   Sparkles,
   ArrowLeft,
   RotateCcw,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { useCustomizeStore } from '@/lib/customize-store';
 import { TOTAL_TYPES, getTypeById } from '@/lib/qr-types';
 import { generateCustomQR, isSvgTemplateFrame } from '@/lib/qr-custom-renderer';

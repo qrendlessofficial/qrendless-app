@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Copy, Check, ArrowLeftRight, Type, Shield, Zap, Star,
   Code2, Link2, FileText, Braces, Users, Palette,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

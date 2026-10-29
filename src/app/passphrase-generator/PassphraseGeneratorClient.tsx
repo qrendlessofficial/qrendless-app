@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, RefreshCw, Check, Shield, Zap, Star, Globe, KeyRound,
   Users, Smartphone, Wifi, BookOpen, Briefcase, Lock,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

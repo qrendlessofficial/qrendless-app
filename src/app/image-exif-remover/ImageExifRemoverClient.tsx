@@ -4,7 +4,7 @@ import ImageToolShell from '@/components/shared/ImageToolShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import {
   Download, Zap, Star, ShieldCheck, Lock, ArrowRight, MapPin, Camera, Calendar,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { jsPDF } from 'jspdf';
 import { toast } from 'sonner';

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import {
   Download, Zap, Shield, Star, Globe, FileImage,
   X, Images, Plus, Loader2,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 interface ImageItem {

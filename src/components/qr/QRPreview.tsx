@@ -7,7 +7,7 @@ import { validateQRContent } from '@/lib/qr-validation';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { QrCode, CheckCircle2, Info, Zap, Shield, Ruler, Grip, ScanLine, FileOutput, AlertTriangle, ImageIcon } from 'lucide-react';
+import { QrCode, CheckCircle2, Info, Zap, Shield, Ruler, Grip, ScanLine, FileOutput, AlertTriangle, ImageIcon } from '@/components/shared/sprite-icons';
 import {
   Tooltip,
   TooltipContent,

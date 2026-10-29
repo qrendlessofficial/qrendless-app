@@ -44,7 +44,7 @@ import {
   GitCompareArrows, Braces, FileInput, Type,
   Shield, Zap, Globe, Star, ArrowRight, Sparkles,
   Layers, MousePointerClick, Search, Grid3x3,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 

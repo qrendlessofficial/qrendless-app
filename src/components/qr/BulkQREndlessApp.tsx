@@ -8,7 +8,7 @@ import {
   Download,
   Copy,
   Layers,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { useBulkStore, type BulkRow, type BulkStep } from '@/lib/bulk-store';
 import { getTypeById } from '@/lib/qr-types';
 import { Button } from '@/components/ui/button';

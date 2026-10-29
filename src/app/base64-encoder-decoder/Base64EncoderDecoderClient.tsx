@@ -12,7 +12,7 @@ import {
   Copy, Check, Download, ArrowLeftRight, Upload,
   Shield, Zap, Star, Binary, FileBox, Loader2,
   Braces, Lock, Mail, Image, Code2, Database,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

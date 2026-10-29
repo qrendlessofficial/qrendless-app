@@ -14,7 +14,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Ruler, Weight, Thermometer, Beaker, Square, Gauge, HardDrive, ArrowRightLeft, Shield, Zap, Copy, Check,
   Globe, Utensils, Database, Briefcase, GraduationCap, Dumbbell,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

@@ -16,7 +16,7 @@ import {
   ArrowUpRight,
   Wrench,
   Sparkles,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import type { ErrorCorrection, EnhancementLevel, EnhancementType } from '@/lib/converter-store';
 
 // ─── Size Presets (same as QR Generator) ──────────────────────────────────────

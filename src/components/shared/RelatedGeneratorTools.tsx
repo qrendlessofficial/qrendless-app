@@ -28,7 +28,7 @@ import {
   Sparkles,
   Type,
   Wand2,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import type { LucideIcon } from 'lucide-react';
 

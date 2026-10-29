@@ -42,7 +42,7 @@ import {
   ArrowLeft, ChevronDown, Download,
   Crop, RotateCw, FlipHorizontal, Boxes, Aperture, Grid3x3,
   Contrast, ZoomIn, Brush, FileText, Layers, Eye, Lock, Shield, Camera,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 

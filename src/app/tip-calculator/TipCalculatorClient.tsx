@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import {
   Receipt, DollarSign, Users, Calculator,
   Utensils, Briefcase,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

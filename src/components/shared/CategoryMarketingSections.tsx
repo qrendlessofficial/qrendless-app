@@ -9,7 +9,7 @@
  * in PremiumHomePage. The QR hero section is NOT touched.
  */
 
-import { ArrowRight, Check, Barcode, Calculator, Maximize, FileText, KeyRound } from 'lucide-react';
+import { ArrowRight, Check, Barcode, Calculator, Maximize, FileText, KeyRound } from '@/components/shared/sprite-icons';
 
 interface CategorySection {
   badge: string;

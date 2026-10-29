@@ -2,7 +2,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
-import { Download, Zap, Shield, Star, Globe, Palette, Square, AlertTriangle } from 'lucide-react';
+import { Download, Zap, Shield, Star, Globe, Palette, Square, AlertTriangle } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { jsPDF } from 'jspdf';

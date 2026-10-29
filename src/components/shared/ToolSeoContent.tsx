@@ -17,7 +17,7 @@
  */
 
 import Link from 'next/link';
-import { ChevronRight, Home } from 'lucide-react';
+import { ChevronRight, Home } from '@/components/shared/sprite-icons';
 import { BASE_URL } from '@/lib/route-config';
 
 interface ToolSeoProps {

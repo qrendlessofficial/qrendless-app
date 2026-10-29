@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
-import { Share2 } from 'lucide-react';
+import { Share2 } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,

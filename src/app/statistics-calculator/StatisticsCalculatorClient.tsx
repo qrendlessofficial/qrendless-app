@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   BarChart3, Sigma, Shield, Copy, Check, Trash2, TrendingUp, Activity,
   Hash, Calculator, GraduationCap, FlaskConical, Briefcase, Users,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

@@ -8,7 +8,7 @@ import {
   Shield,
   Download,
   Copy,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { useQRStore } from '@/lib/qr-store';
 import { getTypeById } from '@/lib/qr-types';
 import { generateQR } from '@/lib/qr-generator';

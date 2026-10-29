@@ -9,7 +9,7 @@
  */
 
 import { Component, type ReactNode, type ErrorInfo } from 'react';
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { AlertTriangle, RotateCcw } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { logger } from '@/lib/logger';
 

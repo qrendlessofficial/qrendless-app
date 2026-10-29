@@ -2,7 +2,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
-import { Download, Zap, Shield, Star, Globe, Brush, Droplets, Layers } from 'lucide-react';
+import { Download, Zap, Shield, Star, Globe, Brush, Droplets, Layers } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { type OutputFormat, FORMAT_LABELS, ALL_FORMATS, downloadCanvasAsFormat, formatNeedsBg } from '@/lib/image-formats';

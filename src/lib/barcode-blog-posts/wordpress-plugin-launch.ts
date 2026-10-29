@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Boxes } from 'lucide-react';
+import { Boxes } from '@/components/shared/sprite-icons';
 import type { BlogPost } from '../blog-data';
 
 /**

@@ -14,7 +14,7 @@
  *  - High-value SEO keywords woven in naturally
  */
 
-import { Search, Layers, Printer } from 'lucide-react';
+import { Search, Layers, Printer } from '@/components/shared/sprite-icons';
 import type { BlogPost } from '../blog-data';
 
 export const PART_2_POSTS: BlogPost[] = [

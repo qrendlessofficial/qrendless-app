@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState, useEffect, useCallback } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
-import { Download, Shield, Zap, CheckCircle2, QrCode, Boxes, Palette, ScanLine, Sparkles, Code2, X, Clock, Copy, Check, ExternalLink, ArrowRight, Monitor, Upload, Play } from 'lucide-react';
+import { Download, Shield, Zap, CheckCircle2, QrCode, Boxes, Palette, ScanLine, Sparkles, Code2, X, Clock, Copy, Check, ExternalLink, ArrowRight, Monitor, Upload, Play } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';

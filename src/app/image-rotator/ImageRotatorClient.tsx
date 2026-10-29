@@ -32,7 +32,7 @@ import {
   ArrowLeft,
   FileImage,
   ChevronDown,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { jsPDF } from 'jspdf';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));

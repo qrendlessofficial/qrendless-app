@@ -47,7 +47,7 @@ import {
   ZoomIn,
   Brush,
   FileText,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { toast } from 'sonner';
 import { jsPDF } from 'jspdf';
 import JSZip from 'jszip';

@@ -7,7 +7,7 @@ import {
   Mail,
   Cookie,
   ChevronDown,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import {
   Accordion,
   AccordionItem,

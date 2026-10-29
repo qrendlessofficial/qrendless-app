@@ -12,7 +12,7 @@
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/shared/sprite-icons';
 import { BLOG_POSTS } from '@/lib/blog-data';
 import { TOOL_ROUTES, UTILITY_ROUTES, BASE_URL } from '@/lib/route-config';
 import {

@@ -24,7 +24,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, Check, Download, Shield, Zap, Tag, Code,
   FileText, Globe, Rocket, ShoppingCart, Briefcase, Code2, Share2,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /** HTML-escape attribute/text values so quotes & ampersands can't break the tag. */

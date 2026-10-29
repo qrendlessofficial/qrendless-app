@@ -38,7 +38,7 @@ import {
   ImagePlus,
   X,
   Loader2,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import {
   getFontsByCategory,
   getFontById,

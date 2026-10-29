@@ -91,7 +91,7 @@ import {
   EyeOff,
   GitCompareArrows,
   FileInput,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import {
   DropdownMenu,
   DropdownMenuContent,

@@ -42,7 +42,7 @@
  */
 
 import { useCallback, useRef, useState } from 'react';
-import { Save, FolderOpen } from 'lucide-react';
+import { Save, FolderOpen } from '@/components/shared/sprite-icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {

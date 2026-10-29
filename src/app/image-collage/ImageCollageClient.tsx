@@ -6,7 +6,7 @@ import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import {
   LayoutGrid, Download, Zap, Shield, Star, X, AlertTriangle,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { jsPDF } from 'jspdf';
 
 /**

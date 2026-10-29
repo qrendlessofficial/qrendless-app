@@ -66,7 +66,7 @@ import {
   Share2, AlertTriangle, RotateCcw, QrCode, XCircle,
   Layers, Flashlight, FlashlightOff, ZoomIn, ZoomOut,
   FileSpreadsheet, Braces, ArrowLeft,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 

@@ -20,7 +20,7 @@
  */
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { CheckCircle, AlertCircle, Loader2, Send, ShieldCheck } from 'lucide-react';
+import { CheckCircle, AlertCircle, Loader2, Send, ShieldCheck } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';

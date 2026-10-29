@@ -32,7 +32,7 @@ import {
   Grid3x3,
   Archive,
   Barcode,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { BARCODE_CATEGORIES, findBarcodeType, TOTAL_BARCODE_TYPES } from '@/lib/barcode-catalog';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));

@@ -8,7 +8,7 @@ import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Copy, RefreshCw, Check, Shield, Zap, Star, Globe, KeyRound, Eye, EyeOff, Briefcase, Database, Wifi, Lock, Users } from 'lucide-react';
+import { Copy, RefreshCw, Check, Shield, Zap, Star, Globe, KeyRound, Eye, EyeOff, Briefcase, Database, Wifi, Lock, Users } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

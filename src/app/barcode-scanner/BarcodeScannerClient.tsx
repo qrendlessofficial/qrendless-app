@@ -39,7 +39,7 @@ import {
   Repeat,
   Search,
   Lock,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';

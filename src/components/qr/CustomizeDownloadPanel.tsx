@@ -19,7 +19,7 @@ import {
   ScanLine, Eye, Grid3X3,
   Undo2, Redo2, Clipboard, Check, AlertTriangle,
   Spline, LayoutGrid,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { QR_FRAME_TEMPLATES, FRAME_FONTS, resolveFontFamily, framePreviewHtml } from '@/lib/qr-frame-templates';
 import { sanitizeSVG } from '@/lib/secure-utils';
 import { LOGO_PRESETS, LOGO_PRESET_CATEGORIES, svgToDataUrl, textToLogoDataUrl, LOGO_TEXT_FONTS, LOGO_TEXT_FONT_CATEGORIES, getLogoTextFont, preloadLogoFont, GRADIENT_PRESETS, loadCustomFont, parseCustomFontInput, sanitizeFontFamilyName, validateCssColor, colorToHex } from '@/lib/logo-presets';

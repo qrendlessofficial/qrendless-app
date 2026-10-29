@@ -32,7 +32,7 @@ import {
   Trash2,
   Upload,
   Save,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {

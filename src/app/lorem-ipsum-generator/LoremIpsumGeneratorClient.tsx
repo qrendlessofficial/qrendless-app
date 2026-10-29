@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, RefreshCw, Check, Download, Shield, Zap, Star, Globe,
   AlignLeft, AlignJustify, Type, Layers, FileText, Wrench, Palette, Users,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

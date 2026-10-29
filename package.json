@@ -16,7 +16,9 @@
     "index:ping": "bun run scripts/google-indexing.ts --ping-only",
     "index:push": "bun run scripts/google-indexing.ts",
     "index:sitemap": "bun run scripts/google-indexing.ts --from-sitemap",
-    "index:urls": "bun run scripts/google-indexing.ts --urls"
+    "index:urls": "bun run scripts/google-indexing.ts --urls",
+    "icons:generate": "node scripts/generate-icon-sprite.mjs",
+    "icons:codemod": "node scripts/codemod-lucide-sprite.mjs"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",

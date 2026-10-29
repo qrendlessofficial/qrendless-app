@@ -7,7 +7,7 @@ import { NumberInput } from '@/components/ui/number-input';
 import {
   PiggyBank, TrendingUp, Calendar, Wallet,
   GraduationCap, Briefcase, Landmark, Banknote, Users, Calculator, Rocket,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

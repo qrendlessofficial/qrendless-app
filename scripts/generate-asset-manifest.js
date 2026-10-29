@@ -47,6 +47,7 @@ if (!fs.existsSync(OUT)) {
 const ROOT_FILES = [
   '/pdf-worker.min.mjs',
   '/manifest.json',
+  '/icons.svg', // P3.1 sprite — all tool icons; offline pages would render bare without it
   '/favicon.ico',
   '/favicon.svg',
   '/icon-192.png',

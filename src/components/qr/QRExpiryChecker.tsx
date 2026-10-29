@@ -40,7 +40,7 @@ import {
   FileImage,
   Clock,
   Info,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { useExpiryStore, type ExpiryResult } from '@/lib/expiry-store';
 import { renderPdfFirstPage, isPdfFile, isEpsFile } from '@/lib/pdf-render';

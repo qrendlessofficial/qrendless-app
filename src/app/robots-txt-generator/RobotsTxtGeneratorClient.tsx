@@ -25,7 +25,7 @@ import {
   Gauge,
   FileText,
   ShoppingCart,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

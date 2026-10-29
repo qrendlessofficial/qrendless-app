@@ -40,7 +40,7 @@ import {
   BarChart3,
   Clock,
   Utensils,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import type { LucideIcon } from 'lucide-react';
 

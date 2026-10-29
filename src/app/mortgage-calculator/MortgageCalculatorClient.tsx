@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Landmark, DollarSign, Home, TrendingUp, Percent,
   Building2, Banknote, Users, PiggyBank, KeyRound, Briefcase,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

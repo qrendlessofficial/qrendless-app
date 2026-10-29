@@ -1,4 +1,4 @@
-import { Calculator, Globe, ShieldCheck } from 'lucide-react';
+import { Calculator, Globe, ShieldCheck } from '@/components/shared/sprite-icons';
 import type { BlogPost } from '../blog-data';
 
 /**

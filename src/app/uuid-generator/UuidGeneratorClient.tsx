@@ -9,7 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, RefreshCw, Check, Shield, Zap, Star, Fingerprint,
   Database, Clock, KeyRound, Layers, Braces, Sparkles,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

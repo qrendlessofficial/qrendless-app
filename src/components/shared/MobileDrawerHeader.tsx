@@ -1,7 +1,7 @@
 'use client';
 
 import type { MouseEvent } from 'react';
-import { QrCode, Home as HomeIcon } from 'lucide-react';
+import { QrCode, Home as HomeIcon } from '@/components/shared/sprite-icons';
 
 /**
  * Single shared brand header + Home link for BOTH mobile navigation drawers

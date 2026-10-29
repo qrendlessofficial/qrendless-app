@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Package, Link2, Code2, Gauge } from 'lucide-react';
+import { Package, Link2, Code2, Gauge } from '@/components/shared/sprite-icons';
 import type { BlogPost } from '../blog-data';
 
 export const PART_4_POSTS: BlogPost[] = [

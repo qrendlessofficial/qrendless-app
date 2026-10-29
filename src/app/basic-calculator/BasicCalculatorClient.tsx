@@ -3,7 +3,7 @@
 import { useReducer, useEffect, useCallback, useMemo, memo } from 'react';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import dynamic from 'next/dynamic';
-import { Delete, Globe, Zap, Heart, ShieldCheck, Calculator, Percent, Keyboard, Eye, ArrowRight } from 'lucide-react';
+import { Delete, Globe, Zap, Heart, ShieldCheck, Calculator, Percent, Keyboard, Eye, ArrowRight } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';

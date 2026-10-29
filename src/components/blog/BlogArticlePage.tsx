@@ -36,7 +36,7 @@ import {
   Linkedin,
   Link2,
   Check,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { notFound } from 'next/navigation';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';

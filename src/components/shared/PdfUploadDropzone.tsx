@@ -21,7 +21,7 @@
  */
 
 import { useRef, type ChangeEvent, type DragEvent, type RefObject } from 'react';
-import { Loader2, FileText } from 'lucide-react';
+import { Loader2, FileText } from '@/components/shared/sprite-icons';
 
 type PdfUploadDropzoneProps = {
   fileInputRef: RefObject<HTMLInputElement>;

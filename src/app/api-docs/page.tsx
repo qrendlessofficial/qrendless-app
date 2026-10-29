@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Code2, ArrowRight, Sparkles } from 'lucide-react';
+import { Code2, ArrowRight, Sparkles } from '@/components/shared/sprite-icons';
 
 export const metadata: Metadata = {
   title: 'Developer API — Coming Soon | QREndless',

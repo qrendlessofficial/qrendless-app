@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, Check, ArrowLeftRight, Shield, Zap, Globe, Link, AlertTriangle,
   Braces, Search, Code2, Mail, Share2,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

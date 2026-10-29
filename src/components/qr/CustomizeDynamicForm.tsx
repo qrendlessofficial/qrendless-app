@@ -38,7 +38,7 @@ import {
   Code2,
   RotateCcw,
   AlertTriangle,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import {
   AlertDialog,
   AlertDialogAction,

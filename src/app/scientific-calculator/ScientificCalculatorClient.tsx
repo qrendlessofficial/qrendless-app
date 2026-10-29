@@ -6,7 +6,7 @@ import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { FunctionSquare, Shield, Keyboard, MemoryStick, Delete, type LucideIcon,
   Calculator, Check, GraduationCap, FlaskConical, Ruler, Users, BookOpen,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { cn } from '@/lib/utils';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 

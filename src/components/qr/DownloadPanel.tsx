@@ -58,7 +58,7 @@ import {
   AlertTriangle,
   Braces,
   Link,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { calculateScanDistance, recommendECC, mmToPx } from '@/lib/qr-visual-utils';
 import {
   Tooltip,

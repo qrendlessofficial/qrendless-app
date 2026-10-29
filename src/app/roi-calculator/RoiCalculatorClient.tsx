@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import {
   TrendingUp, TrendingDown, DollarSign, Calendar,
   Calculator, Briefcase, Home, ShoppingCart, Building2, Users,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

@@ -27,7 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Copy, RefreshCw, Check, Shield, Zap, Star, Database, Download,
   Braces, Layers, FlaskConical, Gauge, Wrench, Users,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /* ------------------------------------------------------------------ */

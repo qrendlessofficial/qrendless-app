@@ -8,7 +8,7 @@ import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Copy, Check, Shuffle, Shield, Zap, Star, Square, Layers, Sparkles, Image, Palette, Gauge, Globe } from 'lucide-react';
+import { Copy, Check, Shuffle, Shield, Zap, Star, Square, Layers, Sparkles, Image, Palette, Gauge, Globe } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

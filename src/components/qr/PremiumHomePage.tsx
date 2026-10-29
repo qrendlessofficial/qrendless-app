@@ -61,7 +61,7 @@ import {
   Wrench,
   BadgeCheck,
   Package,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { trackQRGenerate } from '@/lib/analytics';
 

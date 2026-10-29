@@ -9,7 +9,7 @@
 
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { RefreshCw, AlertTriangle } from 'lucide-react';
+import { RefreshCw, AlertTriangle } from '@/components/shared/sprite-icons';
 
 export default function Error({
   error,

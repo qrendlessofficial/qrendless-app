@@ -32,7 +32,7 @@ import {
   Circle,
   Square,
   RectangleHorizontal,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { BARCODE_CATEGORIES, findBarcodeType, TOTAL_BARCODE_TYPES } from '@/lib/barcode-catalog';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));

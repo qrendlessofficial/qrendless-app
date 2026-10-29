@@ -29,7 +29,7 @@ import {
   Boxes,
   Truck,
   AlertCircle,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 
 // ─── GS1 prefix data (real, public-domain, embedded in the bundle) ──────
 import { lookupGs1Prefix, getGs1Region, type GS1PrefixEntry } from '@/lib/gs1-prefixes';

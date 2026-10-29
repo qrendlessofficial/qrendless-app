@@ -13,7 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, Check, Link, Shield, Star, Slash, Type,
   FileText, ShoppingCart, Languages, Code2, Globe, Rocket,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

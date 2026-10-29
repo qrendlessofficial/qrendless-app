@@ -1,0 +1,53 @@
+{
+  "generatedAt": "2026-10-29T10:58:47.176Z",
+  "iconImportNames": 314,
+  "uniqueSymbols": 303,
+  "spriteBytes": 98114,
+  "filesUsingSprite": 190,
+  "multiNameSymbols": [
+    [
+      "AlertTriangle",
+      "TriangleAlert"
+    ],
+    [
+      "Check",
+      "CheckIcon"
+    ],
+    [
+      "ChevronDown",
+      "ChevronDownIcon"
+    ],
+    [
+      "ChevronRight",
+      "ChevronRightIcon"
+    ],
+    [
+      "ChevronUp",
+      "ChevronUpIcon"
+    ],
+    [
+      "Circle",
+      "CircleIcon"
+    ],
+    [
+      "Code2",
+      "CodeXml"
+    ],
+    [
+      "Grid3X3",
+      "Grid3x3"
+    ],
+    [
+      "Home",
+      "House"
+    ],
+    [
+      "Image",
+      "ImageIcon"
+    ],
+    [
+      "X",
+      "XIcon"
+    ]
+  ]
+}

@@ -8,7 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Layers, Download, Zap, Shield, Star, AlertTriangle,
   X, Plus,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { jsPDF } from 'jspdf';
 
 /**

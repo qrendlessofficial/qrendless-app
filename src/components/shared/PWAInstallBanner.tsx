@@ -43,7 +43,7 @@
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { Download, X, QrCode, Share } from 'lucide-react';
+import { Download, X, QrCode, Share } from '@/components/shared/sprite-icons';
 import { trackPWAInstall, trackPWAInstallPromptShown, trackPWAInstallChoice } from '@/lib/pwa-analytics';
 
 const DISMISS_KEY = 'qrendless-pwa-install-dismissed';

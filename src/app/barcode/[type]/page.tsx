@@ -28,7 +28,7 @@ import {
   getBarcodeSlug,
   type BarcodeType,
 } from '@/lib/barcode-catalog';
-import { Barcode, ArrowRight, Shield, Zap, Download, Globe, Check } from 'lucide-react';
+import { Barcode, ArrowRight, Shield, Zap, Download, Globe, Check } from '@/components/shared/sprite-icons';
 
 const BASE_URL = 'https://qrendless.pro';
 

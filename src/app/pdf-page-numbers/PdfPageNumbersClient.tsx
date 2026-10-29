@@ -32,7 +32,7 @@ import {
   Briefcase,
   CheckCircle2,
   RotateCw,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 

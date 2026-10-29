@@ -44,7 +44,7 @@ import {
   Brush,
   FileText,
   ChevronDown,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';

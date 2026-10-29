@@ -26,7 +26,7 @@
  */
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { WifiOff, X, AlertTriangle } from 'lucide-react';
+import { WifiOff, X, AlertTriangle } from '@/components/shared/sprite-icons';
 import { toast } from 'sonner';
 
 // ─── OfflineBanner ───────────────────────────────────────────────────────────

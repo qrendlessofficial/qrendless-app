@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@/components/shared/sprite-icons';
 import Link from 'next/link';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 import PremiumFooter from '@/components/shared/PremiumFooter';

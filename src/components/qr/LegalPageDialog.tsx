@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, QrCode } from 'lucide-react';
+import { ArrowLeft, QrCode } from '@/components/shared/sprite-icons';
 import { ContactForm } from '@/components/shared/ContactForm';
 import { useScrollLock } from '@/lib/scroll';
 import {

@@ -6,7 +6,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import {
   SIZE_MIN,
   SIZE_MAX,

@@ -5,7 +5,7 @@ import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Percent, Shield, Zap, TrendingUp, ShoppingCart, GraduationCap, Briefcase, Tag, Calculator, BarChart3, TrendingDown } from 'lucide-react';
+import { Percent, Shield, Zap, TrendingUp, ShoppingCart, GraduationCap, Briefcase, Tag, Calculator, BarChart3, TrendingDown } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

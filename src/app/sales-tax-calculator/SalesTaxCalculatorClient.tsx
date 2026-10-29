@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   DollarSign, BadgePercent, Percent, TrendingUp, Tag, Receipt,
   Calculator, ShoppingCart, Store, Building2, Users,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

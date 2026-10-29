@@ -67,7 +67,7 @@ import {
   Loader2,
   AlertTriangle,
   type LucideIcon,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { motion, AnimatePresence } from 'framer-motion';

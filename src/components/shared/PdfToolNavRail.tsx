@@ -18,14 +18,14 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, X } from '@/components/shared/sprite-icons';
 import { useScrollLockOn } from '@/lib/scroll';
 import { setPdfDashboard } from '@/lib/pdf-dashboard';
 import {
   Minimize2, Combine, Scissors, Image as ImageIcon, FileText, RotateCw,
   Code2, Crop, Trash2, ArrowUpDown, Stamp, Hash, Lock, Unlock, Info,
   Grid3x3, EyeOff, GitCompare, Type,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 
 const ALL_TOOLS = [
   { href: '/pdf-compressor/', label: 'Compress', icon: Minimize2 },

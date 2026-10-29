@@ -31,7 +31,7 @@ import {
   Wand2,
   CheckCircle2,
   LayoutGrid,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 

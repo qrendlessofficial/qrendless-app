@@ -13,7 +13,7 @@ import {
   ArrowLeft, ArrowRight,
   ArrowDownLeft, ArrowDown, ArrowDownRight,
   Circle, type LucideIcon,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { jsPDF } from 'jspdf';
 
 /**

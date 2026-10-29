@@ -72,7 +72,7 @@ import {
   Grid3x3,
   List as ListIcon,
   Rows3,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { safeCopyToClipboard } from '@/lib/clipboard';

@@ -61,7 +61,7 @@ import {
   Check,
   ChevronDown,
   FileText,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { toast } from 'sonner';
 import { jsPDF } from 'jspdf';
 

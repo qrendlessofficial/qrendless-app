@@ -22,7 +22,7 @@
 
 import type { ReactNode, ComponentType } from 'react';
 import dynamic from 'next/dynamic';
-import { ArrowRight, ChevronDown } from 'lucide-react';
+import { ArrowRight, ChevronDown } from '@/components/shared/sprite-icons';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 

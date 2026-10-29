@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Inbox, RefreshCw, ChevronDown, ChevronUp, User, Mail, Clock, Trash2, Loader2, Reply, Send, X } from 'lucide-react';
+import { Inbox, RefreshCw, ChevronDown, ChevronUp, User, Mail, Clock, Trash2, Loader2, Reply, Send, X } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 
 interface Submission {

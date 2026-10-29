@@ -23,7 +23,7 @@ import Link from 'next/link';
 // article HTML, so it must not ship ~233 KB gz of content to the browser.
 import { BLOG_POSTS_META as BLOG_POSTS, QR_CATEGORIES, BARCODE_CATEGORIES } from '@/lib/blog-data-meta';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Clock, Calendar, Tag } from 'lucide-react';
+import { ArrowLeft, Clock, Calendar, Tag } from '@/components/shared/sprite-icons';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import dynamic from 'next/dynamic';
 const AdSenseFooter = dynamic(() => import('@/components/qr/AdSenseFooter'));

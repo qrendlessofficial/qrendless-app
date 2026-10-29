@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2 } from '@/components/shared/sprite-icons';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
 import { fadeUp } from '@/lib/animation-variants';
 import Image from 'next/image';

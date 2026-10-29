@@ -93,7 +93,7 @@ import {
   Clock,
   Fuel,
   Sigma,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { MobileDrawerHeader } from '@/components/shared/MobileDrawerHeader';
 import {

@@ -23,7 +23,7 @@ import {
   CheckCircle2, XCircle, Clock, Repeat, Link2, ListOrdered, Merge,
   Keyboard, Undo2, Redo2, Type, ExternalLink, Globe, Zap, HelpCircle,
   LayoutGrid
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { toast } from 'sonner';
 
 // ─── Field Validation ────────────────────────────────────────────────────────

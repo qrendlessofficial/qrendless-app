@@ -63,7 +63,7 @@ import {
   Code,
   Package,
   Film,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import {
   Tooltip,
   TooltipContent,

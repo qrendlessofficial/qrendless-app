@@ -46,7 +46,7 @@ import {
   Link2,
   Gauge,
   Boxes,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 
 export interface BlogPostMeta {
   slug: string;

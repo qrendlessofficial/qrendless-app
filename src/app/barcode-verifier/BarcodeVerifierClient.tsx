@@ -29,7 +29,7 @@ import {
   Hospital,
   Printer,
   Info,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 

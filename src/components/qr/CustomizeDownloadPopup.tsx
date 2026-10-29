@@ -19,7 +19,7 @@ import {
   Palette, Bookmark, X, CheckCircle2, AlertTriangle,
   Pencil, Globe, Eye, MessageCircle, ChevronDown,
   Shield, Zap, ArrowLeft,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { calculateScanDistance } from '@/lib/qr-visual-utils';
 import {
   Tooltip,

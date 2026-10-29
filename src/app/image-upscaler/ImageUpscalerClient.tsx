@@ -2,7 +2,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
-import { Download, Zap, Shield, Star, Maximize, Sparkles, Wand2 } from 'lucide-react';
+import { Download, Zap, Shield, Star, Maximize, Sparkles, Wand2 } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { jsPDF } from 'jspdf';

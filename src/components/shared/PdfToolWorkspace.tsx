@@ -37,7 +37,7 @@
 
 import { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Info, Loader2, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Info, Loader2, ArrowRight, ArrowLeft } from '@/components/shared/sprite-icons';
 
 export interface PdfToolWorkspaceProps {
   /** Tool title shown in the sidebar header (e.g. "Compress PDF") */

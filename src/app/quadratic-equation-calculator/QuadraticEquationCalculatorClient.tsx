@@ -7,7 +7,7 @@ import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
 import { NumberInput } from '@/components/ui/number-input';
-import { FunctionSquare, Shield, Sigma, Copy, Check, Equal, Divide, GraduationCap, BookOpen, Atom, FlaskConical, LineChart, Calculator } from 'lucide-react';
+import { FunctionSquare, Shield, Sigma, Copy, Check, Equal, Divide, GraduationCap, BookOpen, Atom, FlaskConical, LineChart, Calculator } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

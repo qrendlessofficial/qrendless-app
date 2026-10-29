@@ -9,7 +9,7 @@ import { safeCopyToClipboard } from '@/lib/clipboard';
 import {
   Copy, RefreshCw, Check, Download, Lock, Unlock,
   Shield, Globe, Palette, Sparkles, Layers, BarChart3, Users, Wand2,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

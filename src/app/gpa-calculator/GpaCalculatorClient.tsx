@@ -29,7 +29,7 @@ import {
   BookOpen,
   Users,
   ClipboardList,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));

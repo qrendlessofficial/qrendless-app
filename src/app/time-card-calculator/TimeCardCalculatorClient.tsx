@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Clock, Shield, Calendar, Briefcase, Copy, Check, Trash2, DollarSign, Moon,
   Wallet, Building2, Users, Calculator, FileText,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

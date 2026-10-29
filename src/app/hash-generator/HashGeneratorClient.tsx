@@ -11,7 +11,7 @@ import {
   Copy, Check, Upload, FileText, Shield, Zap, Hash,
   AlertTriangle, X, Loader2,
   Download, Braces, Database, Lock, Globe, FileSearch,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

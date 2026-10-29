@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Cookie, Settings, ChevronDown, ChevronUp, X } from 'lucide-react';
+import { Cookie, Settings, ChevronDown, ChevronUp, X } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useCookieConsent } from '@/components/shared/CookieConsentProvider';

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState, useEffect, useCallback } from 'react';
-import { Download, Shield, Zap, CheckCircle2, QrCode, ScanLine, Wifi, User, Layers, X, Clock, Copy, Check, ExternalLink } from 'lucide-react';
+import { Download, Shield, Zap, CheckCircle2, QrCode, ScanLine, Wifi, User, Layers, X, Clock, Copy, Check, ExternalLink } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';

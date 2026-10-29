@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
   Camera, Copy, Check, Shield, Zap, Star, Globe, MapPin, AlertCircle, Aperture, Clock,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 // All of Camera / Copy / Check / Shield / Zap / Star / Globe / MapPin are used
 // (per task spec) plus AlertCircle / Aperture / Clock for extra UI affordances.
 

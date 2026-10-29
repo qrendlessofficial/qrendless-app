@@ -47,7 +47,7 @@ import {
   Network,
   Briefcase,
   List,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';

@@ -14,7 +14,7 @@ import {
   Code2,
   ShieldCheck,
   ArrowRight,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { staggerContainer, staggerChild } from '@/lib/animation-variants';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
 

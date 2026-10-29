@@ -114,7 +114,7 @@ import {
   Clock,
   Fuel,
   Sigma,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { Separator } from '@/components/ui/separator';
 import { useLegalDialog } from '@/components/qr/LegalPageDialog';
 import LegalPageOverlay from '@/components/qr/LegalPageDialog';

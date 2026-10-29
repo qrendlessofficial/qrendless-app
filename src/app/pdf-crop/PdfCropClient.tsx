@@ -29,7 +29,7 @@ import {
   FileText,
   CheckCircle2,
   ArrowLeft,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 

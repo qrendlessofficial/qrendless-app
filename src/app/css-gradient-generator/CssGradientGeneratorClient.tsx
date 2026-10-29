@@ -8,7 +8,7 @@ import { Slider } from '@/components/ui/slider';
 import {
   Copy, Check, Plus, Trash2, Shuffle, Shield, Zap, Star, Palette,
   Globe, Sparkles, Image, Layers, Wand2, Shapes,
-} from 'lucide-react';
+} from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**

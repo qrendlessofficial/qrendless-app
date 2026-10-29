@@ -1,4 +1,4 @@
-import { QrCode, ScanLine, Code2 } from 'lucide-react';
+import { QrCode, ScanLine, Code2 } from '@/components/shared/sprite-icons';
 import type { BlogPost } from '../blog-data';
 
 /**

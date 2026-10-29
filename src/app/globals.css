@@ -103,6 +103,18 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* ─── P3.1 sprite icons: lucide-react visual defaults, one shared rule ────
+     Both codemodded (sprite-backed <use>) and remaining lucide-react icons
+     carry class "lucide"; this rule reproduces lucide's SVG attribute
+     defaults identically, so both render pixel-for-pixel the same.
+     Per-icon overrides must use style={{…}} (inline style beats this rule). */
+  svg.lucide {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   body {
     @apply bg-background text-foreground;
   }
