@@ -64,7 +64,8 @@ function isStaticAsset(url) {
          p === '/pdf-worker.min.mjs' ||
          p === '/manifest.json' ||
          p === '/apple-touch-icon.png' ||
-         p === '/og-image.png';
+         p === '/og-image.png' ||
+         p === '/og-image.jpg';
 }
 
 /* RSC flight payload (trailingSlash:true + output:'export' layout):
@@ -101,7 +102,17 @@ function trimCache(name, limit) {
 function readBuild() {
   return fetch(VERSION_URL, { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (j) { return (j && j.buildId) ? String(j.buildId) : null; })
+    .then(function (j) {
+      /* P2 (2026-10): version.json is sanitised to {"v":1} — no buildId.
+         Fall back to a FIXED cache namespace so activate() still adopts +
+         purges exactly once (removes every legacy qre-static-<buildId> /
+         qre-pages-<buildId> / -tmp cache), then rotation simply stops:
+         static assets are content-hashed + immutable, HTML is network-first,
+         so per-build rotation is no longer needed. A FAILED fetch still
+         returns null (transient offline) → callers skip adoption entirely
+         and never purge blindly. */
+      return (j && j.buildId) ? String(j.buildId) : 'stable';
+    })
     .catch(function () { return null; });
 }
 

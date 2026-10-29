@@ -1,37 +1,33 @@
 #!/usr/bin/env node
 /**
- * Generates /public/version.json with a build timestamp + major version.
+ * Generates /public/version.json — P2 sanitised build artifact.
  *
- * MAJOR VERSION SYSTEM (like Twitter/X, Instagram):
- *   - majorVersion: Increment manually for BIG updates (new features, UI changes)
- *   - buildId: Auto-generated per build (changes every deploy)
+ * HISTORY / WHY {"v":1} ONLY (master prompt P2):
+ *   This file previously leaked a per-build `buildId` + wall-clock
+ *   `timestamp` + ISO `version` string. That is a deploy fingerprint:
+ *   every visitor could be correlated against a specific build, and the
+ *   values added zero security value.
  *
- * PWA Update Behavior:
- *   - majorVersion SAME → SILENT background update (no popup, no annoyance)
- *   - majorVersion CHANGED → Show update notification banner
+ *   The PWA update consumers degrade gracefully without them:
+ *     - public/update-guard.js  → `if (!sig) return;` → toast retires
+ *       (it was toast-only and never auto-reloaded; HTML is no-cache
+ *       revalidated and the SW is NetworkFirst, so freshness is unaffected).
+ *     - public/sw.js            → readBuild() now falls back to the fixed
+ *       namespace 'stable'; old build-scoped caches are purged exactly once
+ *       on the first activation after this change, then the SW stops
+ *       rotating (static assets are content-hashed + immutable, HTML is
+ *       network-first — rotation is no longer needed).
  *
- * Usage:
- *   - Daily pushes (bug fixes, content): Don't change majorVersion → silent update
- *   - Big rollout (new features): Change MAJOR_VERSION below → show notification
+ * DETERMINISTIC: the output is byte-identical on every build, so the
+ * committed file and the deployed file never differ and no build metadata
+ * is exposed.
  */
 const fs = require('fs');
 const path = require('path');
 
-// ═══ MAJOR VERSION ═════════════════════════════════════════════════════════
-// Increment this number ONLY for major updates (new features, big UI changes).
-// Daily pushes (bug fixes, blog posts, content) = DON'T change this number.
-// PWA users will get silent background updates for same majorVersion.
-// ═══════════════════════════════════════════════════════════════════════════
-const MAJOR_VERSION = 1;
-
-const version = {
-  buildId: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-  timestamp: Date.now(),
-  version: new Date().toISOString(),
-  majorVersion: MAJOR_VERSION,
-};
+const version = { v: 1 };
 
 const outputPath = path.join(process.cwd(), 'public', 'version.json');
-fs.writeFileSync(outputPath, JSON.stringify(version, null, 2));
+fs.writeFileSync(outputPath, JSON.stringify(version) + '\n');
 
-console.log('[version] Generated version.json:', version.version, '| majorVersion:', MAJOR_VERSION);
+console.log('[version] version.json = {"v":1} (sanitised, no buildId/timestamp)');
