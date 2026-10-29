@@ -1,4 +1,4 @@
-Contact: mailto:support@qrendless.pro
-Expires: 2027-12-31T23:59:59.000Z
+Contact: mailto:security@qrendless.pro
+Expires: 2027-12-31T23:59:00.000Z
 Preferred-Languages: en
 Canonical: https://qrendless.pro/.well-known/security.txt

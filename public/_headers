@@ -320,10 +320,10 @@
   X-Frame-Options: SAMEORIGIN
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(self), microphone=(), geolocation=(), interest-cohort=(), clipboard-write=(self), web-share=(self)
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), clipboard-write=(self), web-share=(self), payment=(), usb=(), browsing-topics=()
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
-  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Permitted-Cross-Domain-Policies: none
   # HTML page edge-caching is handled SOLELY by the Cloudflare Cache Rule in the
   # Dashboard (Edge TTL = 60s, Stale-While-Revalidate = 300s). The Cache-Control
