@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# ═══════════════════════════════════════════════════════════════════════════
+# QREndless — CSP smoke test (master prompt Section 2.3 Gate 2 / Section 1 Gate 1)
+# ═══════════════════════════════════════════════════════════════════════════
+# Usage:  bash scripts/csp-smoke-test.sh
+#         BASE_URL=https://csp.qrendless.pro bash scripts/csp-smoke-test.sh   (canary)
+#
+# Exit 0 = "RESULT: CSP change is safe"   |   Exit 1 = FAIL → REVERT.
+# The script is state-aware: on a pre-Stage-1 policy it enforces baseline
+# invariants only (Gate 1); once Stage-1 tokens appear it enforces them (Gate 2).
+set -u
+BASE_URL="${BASE_URL:-https://qrendless.pro}"
+PASS=0; FAIL=0
+ok()  { PASS=$((PASS+1)); echo "PASS: $1"; }
+bad() { FAIL=$((FAIL+1)); echo "FAIL: $1"; }
+info() { echo "INFO: $1"; }
+hdr()  { curl -sI --max-time 25 "$1"; }
+code() { curl -s -o /dev/null -w '%{http_code}' --max-time 25 "$1"; }
+
+echo "════════════════════════════════════════════"
+echo " CSP SMOKE TEST — $BASE_URL"
+echo "════════════════════════════════════════════"
+
+# ── 1. Exactly one enforcing CSP header on HTML, no Report-Only ──────────────
+n=$(hdr "$BASE_URL/" | grep -ci '^content-security-policy')
+[ "$n" = "1" ] && ok "exactly 1 CSP header on /" || bad "CSP header count on / = $n (must be 1)"
+n=$(hdr "$BASE_URL/" | grep -ci 'report-only')
+[ "$n" = "0" ] && ok "no CSP Report-Only header" || bad "Report-Only header present ($n)"
+
+# ── 2. Fetch full policy ─────────────────────────────────────────────────────
+CSP=$(hdr "$BASE_URL/" | tr -d '\r' | grep -i '^content-security-policy:' | head -1 | cut -d' ' -f2-)
+if [ -n "$CSP" ]; then ok "CSP header readable ($(echo "$CSP" | wc -c) bytes)"; else bad "CSP unreadable"; fi
+has() { echo "$CSP" | grep -qF "$1"; }
+
+# ── 3. Invariants that must hold in EVERY state ──────────────────────────────
+has "'unsafe-inline'" && ok "'unsafe-inline' present (25 inline scripts safe)" || bad "'unsafe-inline' MISSING — all tools would die"
+has "default-src 'none'" && ok "default-src 'none'" || bad "default-src 'none' missing"
+if has "style-src-attr 'none'"; then bad "style-src-attr 'none' — 184 React style attrs would break"
+elif has "style-src-attr 'unsafe-inline'"; then ok "style-src-attr 'unsafe-inline' (React attrs safe)"
+else info "no style-src-attr directive (pre-Stage-1 policy)"; fi
+if echo "$CSP" | grep -qF 'strict-dynamic'; then bad "'strict-dynamic' present — FORBIDDEN (voids 'unsafe-inline')"; else ok "no strict-dynamic"; fi
+if echo "$CSP" | grep -qE 'nonce-|sha256-|sha384-|sha512-'; then bad "nonce/hash source present — FORBIDDEN (static export)"; else ok "no nonce-/sha256- sources"; fi
+if has "'unsafe-eval'"; then bad "'unsafe-eval' present — should stay absent"; else ok "no unsafe-eval"; fi
+if has "sandbox"; then bad "sandbox present — FORBIDDEN (breaks canvas/blob/storage)"; else ok "no sandbox directive"; fi
+
+# ── 4. Stage-1 tokens (enforced once present) ────────────────────────────────
+if has "script-src-attr"; then
+  has "script-src-attr 'none'" && ok "script-src-attr 'none' (Stage 1 live)" || bad "script-src-attr present but not 'none'"
+else
+  info "pre-Stage-1 policy (no script-src-attr) — Gate 1 baseline mode"
+fi
+if has "base-uri 'none'"; then ok "base-uri 'none' (Stage 1 live)"
+elif has "base-uri 'self'"; then info "base-uri 'self' (pre-Stage-1)"
+else bad "base-uri directive missing"; fi
+if has "frame-ancestors 'self'"; then
+  if echo "$CSP" | grep -qF "frame-ancestors 'self' https://"; then info "frame-ancestors still allows external framer (pre-Stage-1)"; else ok "frame-ancestors 'self' only (Stage 1 live)"; fi
+else bad "frame-ancestors directive missing"; fi
+if has "report-uri"; then bad "report-uri present (must be absent until a collector exists)"; else ok "no report-uri"; fi
+
+# ── 5. Required hosts — ads / analytics / Turnstile / insights / fonts ──────
+for h in pagead2.googlesyndication.com tpc.googlesyndication.com googleads.g.doubleclick.net www.googletagmanager.com google-analytics.com static.cloudflareinsights.com challenges.cloudflare.com fonts.googleapis.com fonts.gstatic.com; do
+  has "$h" && ok "required host allowed: $h" || bad "REQUIRED HOST MISSING: $h"
+done
+if has "script-src-attr"; then
+  has "analytics.google.com" && ok "required host allowed: analytics.google.com (Stage 1)" || bad "REQUIRED HOST MISSING: analytics.google.com"
+fi
+
+# ── 6. No-harm invariants — 10 URLs must stay 200 ────────────────────────────
+for p in / /qr-generator/ /pdf/ /blog/is-your-qr-code-secure/ /offline/ /robots.txt /sitemap.xml /ads.txt /manifest.json /sw.js; do
+  c=$(code "$BASE_URL$p")
+  [ "$c" = "200" ] && ok "200 $p" || bad "$p => $c (must be 200)"
+done
+
+# ── 7. Monetization intact ───────────────────────────────────────────────────
+curl -s --max-time 25 "$BASE_URL/ads.txt" | grep -qF "pub-2238618379690676" && ok "ads.txt publisher id intact" || bad "ads.txt publisher id missing"
+c=$(curl -s --max-time 25 "$BASE_URL/qr-generator/" | grep -cF "ca-pub-2238618379690676")
+[ "${c:-0}" -ge 1 ] && ok "AdSense loader present on /qr-generator/ ($c hit)" || bad "AdSense loader missing on /qr-generator/"
+
+# ── 8. WAF source-map rule must stay enabled ────────────────────────────────
+c=$(code "$BASE_URL/nonexistent-abc123.map")
+[ "$c" = "403" ] && ok ".map still blocked (403)" || bad ".map => $c (must stay 403 — WAF rule disabled?)"
+
+# ── 9. SW carries exactly one CSP (/* block also covers non-HTML) ───────────
+n=$(hdr "$BASE_URL/sw.js" | grep -ci '^content-security-policy')
+[ "$n" = "1" ] && ok "sw.js carries exactly 1 CSP header" || bad "sw.js CSP count = $n"
+
+echo "────────────────────────────────────────────"
+if [ "$FAIL" = "0" ]; then
+  echo "RESULT: CSP change is safe — $PASS checks passed, 0 failed"
+  exit 0
+else
+  echo "RESULT: GATE FAILED — $FAIL failing check(s) of $((PASS+FAIL)). REVERT NOW."
+  exit 1
+fi

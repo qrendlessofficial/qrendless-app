@@ -1,0 +1,20 @@
+# QREndless — canonical Content-Security-Policy (Tier 0, Stage 1)
+# Single source of truth. The Content-Security-Policy line in public/_headers
+# must match the policy line below BYTE-FOR-BYTE. Exactly one emitter exists:
+# public/_headers, block /*. No Transform Rule, no Worker.
+#
+# Deltas vs previous policy (all verified no-op or additive):
+#   + script-src-attr 'none'            (0 inline handlers in codebase — no-op)
+#   + style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com  (parity; 0 inline <style>)
+#   + style-src-attr 'unsafe-inline'    (184 SSR React style attributes)
+#   + connect-src https://*.google-analytics.com https://*.analytics.google.com
+#                                      (fixes live GA4 regional-beacon drops: region1.google-analytics.com)
+#   base-uri 'self' -> 'none'           (no <base> anywhere in src/ or public/)
+#   frame-ancestors 'self' https://www.google.com -> 'self'
+#                                      (X-Frame-Options: SAMEORIGIN already declares this intent;
+#                                       nothing legit frames the site; Googlebot is never framed)
+#   NO report-uri                       (no collector exists; a dead endpoint is worse than none)
+#
+# Hard stops (Section 0.2 of master prompt) — never present:
+#   'strict-dynamic', nonce-, sha256-, 'unsafe-eval', sandbox, style-src-attr 'none'
+default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://*.adtrafficquality.google; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro https://images.openfoodfacts.org https://covers.openlibrary.org https://*.adtrafficquality.google; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com https://world.openfoodfacts.org https://openlibrary.org https://*.adtrafficquality.google; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
