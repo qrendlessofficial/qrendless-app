@@ -67,8 +67,28 @@ export async function generateMetadata({
   // Strip trailing "QR" from name to avoid "QR QR Code" duplication
   // (e.g., "Real Estate QR" → "Real Estate", "Food & Restaurant QR" → "Food & Restaurant")
   const cleanName = seo.name.replace(/\s+QR$/i, '').trim();
-  const fullTitle = `Custom ${cleanName} QR Code Designer — Add Logo, Colors & Frames | QREndless`;
-  const customizeDescription = `Design custom ${cleanName.toLowerCase()} QR codes with your logo, brand colors, gradients, frames & 35+ fonts. ${seo.description}`;
+  // TASK B (template-level metadata): "&" renders as "&amp;" in HTML (+4 chars
+  // each) — titles use "and" so raw length stays inside Google's ~60-char window.
+  const andName = cleanName.replace(/&/g, 'and');
+  const titleBase = `Custom ${andName} QR Designer`;
+  // Brand appended only when it fits: base + " | QREndless" (12) ≤ 60 raw.
+  const fullTitle = titleBase.length <= 48 ? `${titleBase} | QREndless` : titleBase;
+  // Description cap: greedy sentence join ≤155 raw chars (HTML-escaped measure).
+  // Sentence-boundary safe — no mid-word truncation; first sentence always kept
+  // with a word-boundary+period fallback for pathological single-sentence data.
+  const descSentences = seo.description
+    .split('. ')
+    .map((s, i, arr) => (i < arr.length - 1 ? `${s}.` : s))
+    .filter(Boolean);
+  let customizeDescription = '';
+  for (const sentence of descSentences) {
+    const candidate = customizeDescription ? `${customizeDescription} ${sentence}` : sentence;
+    if (candidate.replace(/&/g, '&amp;').length > 155) break;
+    customizeDescription = candidate;
+  }
+  if (!customizeDescription) {
+    customizeDescription = `${seo.description.slice(0, 152).replace(/\s+\S*$/, '')}.`;
+  }
   const lowerName = cleanName.toLowerCase();
   const customizeKeywords = [
     `custom ${lowerName} QR code`,

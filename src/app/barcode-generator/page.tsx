@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import BarcodeGeneratorClient from './BarcodeGeneratorClient';
 
 export const metadata: Metadata = {
-  title: 'Free Barcode Generator — 100+ Barcode Types Online | QREndless',
-  description: 'Free online barcode generator. Create Code128, EAN-13, UPC-A, Data Matrix, PDF417, Aztec and 100+ barcode types. No signup, no watermark. Download as PNG or SVG. 100% browser-based.',
+  title: 'Free Barcode Generator — 100+ Types Online | QREndless', // TASK B: 56 raw (≤60)
+  description: 'Free online barcode generator. Create Code 128, EAN-13, UPC-A, Data Matrix, PDF417 and 100+ barcode types. No signup, no watermark. 100% browser-based.', // TASK B: 151 raw (≤155)
   keywords: [
     'barcode generator',
     'free barcode generator',
@@ -42,8 +42,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Barcode Generator — 100+ Barcode Types Online | QREndless',
-    description: 'Free online barcode generator. Create Code128, EAN-13, UPC-A, Data Matrix, PDF417 and 100+ barcode types. No signup. Download PNG or SVG. 100% browser-based.',
+    title: 'Free Barcode Generator — 100+ Types Online | QREndless', // TASK B: 56 raw (≤60)
+    description: 'Free online barcode generator. Create Code 128, EAN-13, UPC-A, Data Matrix, PDF417 and 100+ barcode types. No signup, no watermark. 100% browser-based.',
     url: 'https://qrendless.pro/barcode-generator/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Barcode Generator — 100+ Barcode Types Online | QREndless',
+    title: 'Free Barcode Generator — 100+ Types Online | QREndless', // TASK B: 56 raw (≤60)
     description: 'Free online barcode generator. 100+ types. No signup. Download PNG or SVG.',
     images: ['/og-image.jpg'],
   },

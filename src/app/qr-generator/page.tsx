@@ -16,7 +16,7 @@ import ToolSeoContent from '@/components/shared/ToolSeoContent';
 export const metadata: Metadata = {
   title: 'Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types',
   description:
-    'Free QR code generator online — create URLs, WiFi, vCard, UPI & 1,421+ QR types. 7 export formats, no sign-up, no watermarks. 100% browser-based & private.',
+    'Free QR code generator online — create URL, WiFi, vCard and UPI codes. 7 export formats, no sign-up, no watermarks. 100% browser-based and private.', // TASK B: 149 raw (≤155)
   keywords: [
     'QR code generator',
     'free QR code maker',
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types',
     description:
-      'Free QR code generator online — create URLs, WiFi, vCard, UPI & 1,421+ QR types. 7 export formats, no sign-up, no watermarks. 100% browser-based & private.',
+      'Free QR code generator online — create URL, WiFi, vCard and UPI codes. 7 export formats, no sign-up, no watermarks. 100% browser-based and private.', // TASK B: 149 raw (≤155)
     url: 'https://qrendless.pro/qr-generator/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -82,7 +82,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types',
     description:
-      'Free QR code generator online — create URLs, WiFi, vCard, UPI & 1,421+ QR types. 7 export formats, no sign-up, no watermarks. 100% browser-based & private.',
+      'Free QR code generator online — create URL, WiFi, vCard and UPI codes. 7 export formats, no sign-up, no watermarks. 100% browser-based and private.', // TASK B: 149 raw (≤155)
     images: ['/og-image.jpg'],
   },
 };

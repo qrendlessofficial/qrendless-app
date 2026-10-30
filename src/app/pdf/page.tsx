@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import PdfHomePageClient from './PdfHomePageClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Tools Online — 22 Browser-Based PDF Tools | QREndless',
+  title: 'Free PDF Tools — 22 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
   // P4: description trimmed 160 → 139 chars (≤155 limit).
   description:
     '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Tools Online — 22 Browser-Based PDF Tools | QREndless',
+    title: 'Free PDF Tools — 22 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
     description:
       '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
     url: 'https://qrendless.pro/pdf/',
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Tools Online — 22 Browser-Based PDF Tools | QREndless',
+    title: 'Free PDF Tools — 22 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
     description:
       '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
   },

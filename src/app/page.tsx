@@ -19,7 +19,7 @@ import ToolSeoContent from '@/components/shared/ToolSeoContent';
 // specifically for the homepage route.
 
 export const metadata: Metadata = {
-  title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndless',
+  title: 'Free QR, Barcode, Calculator, Image, PDF Tools | QREndless', // TASK B: 58 raw chars (≤60)
   // P4: description trimmed 173 → 116 chars (≤155 limit) — owner-approved copy.
   description:
     '70+ free browser tools — QR, barcode, 28 calculators, 18 image & 22 PDF tools. No sign-up, no upload, works offline.',
@@ -31,14 +31,14 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndless',
+    title: 'Free QR, Barcode, Calculator, Image, PDF Tools | QREndless', // TASK B: 58 raw chars (≤60)
     description:
       '70+ free browser tools — QR, barcode, 28 calculators, 18 image & 22 PDF tools. No sign-up, no upload, works offline.',
     url: 'https://qrendless.pro/',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndless',
+    title: 'Free QR, Barcode, Calculator, Image, PDF Tools | QREndless', // TASK B: 58 raw chars (≤60)
     description:
       '70+ free browser tools — QR, barcode, 28 calculators, 18 image & 22 PDF tools. No sign-up, no upload, works offline.',
   },
