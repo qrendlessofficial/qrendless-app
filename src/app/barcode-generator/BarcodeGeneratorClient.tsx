@@ -152,6 +152,9 @@ export default function BarcodeGeneratorClient({
       setBwipReady(true);
     }).catch((err) => {
       console.error('[BarcodeGenerator] bwip-js failed to load:', err);
+      // PR-2/D3: surface the failure — the old catch was console-only, leaving
+      // the user with a blank preview and no explanation (reproduced in Phase 1).
+      setError('Barcode library failed to load. Check your connection and refresh.');
     });
   }, []);
 
@@ -203,7 +206,11 @@ export default function BarcodeGeneratorClient({
   // URL. This guarantees "url doesn't change" for every single barcode type.
 
   const generateBarcode = useCallback(async () => {
-    if (!bwipjsRef.current) return;
+    if (!bwipjsRef.current) {
+      // PR-2/D3: was a silent return — the user saw nothing happen.
+      setError('Barcode library failed to load. Check your connection and refresh.');
+      return;
+    }
     if (!deferredData.trim()) { setError('Enter data to encode'); return; }
     setIsLoading(true);
     setError(null);
@@ -267,7 +274,11 @@ export default function BarcodeGeneratorClient({
   // single "Download" button (TEC-IT style): user inputs data → clicks Download →
   // gets the best-quality barcode in the default format.
   const handleDownload = useCallback(async () => {
-    if (!bwipjsRef.current) return;
+    if (!bwipjsRef.current) {
+      // PR-2/D3: Download with a dead library now explains why instead of no-op.
+      setError('Barcode library failed to load. Check your connection and refresh.');
+      return;
+    }
     const bwipjs = bwipjsRef.current as { toCanvas: (c: HTMLCanvasElement, o: Record<string, unknown>) => void; toSVG: (o: Record<string, unknown>) => string };
     const hiResScale = Math.max(6, scale * 2); // best quality (high resolution)
     const baseOpts: Record<string, unknown> = {
