@@ -278,18 +278,27 @@ export default function BarcodeGeneratorClient({
     if (!transparent) baseOpts.backgroundcolor = bgColor;
     if (textSize > 0) baseOpts.textsize = textSize;
     const fname = `barcode-${selectedType}-${Date.now()}`;
+    // PR-1/D2: anchor must be in the DOM before click() — detached anchors are
+    // unreliable on Safari/iOS (WebKit). Append → click → remove immediately.
     const triggerDownload = (href: string, ext: string) => {
-      const link = document.createElement('a');
-      link.download = `${fname}.${ext}`;
-      link.href = href;
-      link.click();
+      const a = document.createElement('a');
+      a.download = `${fname}.${ext}`;
+      a.href = href;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
     };
     try {
       if (downloadFormat === 'svg') {
         const svg = bwipjs.toSVG(baseOpts);
         const blob = new Blob([svg], { type: 'image/svg+xml' });
-        triggerDownload(URL.createObjectURL(blob), 'svg');
-        URL.revokeObjectURL(URL.createObjectURL(blob));
+        // PR-1/D1: create the object URL ONCE and revoke the SAME URL after the
+        // download starts. The old code created two URLs and revoked the second,
+        // leaking the first on every SVG download.
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, 'svg');
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       } else {
         // Render high-res on a temp canvas
         const tmp = document.createElement('canvas');
@@ -328,8 +337,10 @@ export default function BarcodeGeneratorClient({
           gif.writeFrame(indexed, tmp.width, tmp.height, { palette, delay: 0 });
           gif.finish();
           const blob = new Blob([new Uint8Array(gif.bytes())], { type: 'image/gif' });
-          triggerDownload(URL.createObjectURL(blob), 'gif');
-          URL.revokeObjectURL(URL.createObjectURL(blob));
+          // PR-1/D1: same single-create + deferred-revoke fix as the SVG branch.
+          const url = URL.createObjectURL(blob);
+          triggerDownload(url, 'gif');
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
       }
     } catch (e) {
@@ -927,14 +938,20 @@ export default function BarcodeGeneratorClient({
                   {/* Download (default GIF, best quality) + Link button — Customize moved to data input section */}
                   <div className="flex flex-wrap gap-2 mt-3 justify-center items-center">
                     <button
+                      type="button"
                       onClick={handleDownload}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-5 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"
+                      disabled={isLoading}
+                      aria-busy={isLoading}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-5 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 disabled:opacity-60 disabled:pointer-events-none"
                     >
                       <Download className="h-4 w-4" /> Download {downloadFormat.toUpperCase()}
                     </button>
                     <button
+                      type="button"
                       onClick={copyEmbedLink}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95"
+                      disabled={isLoading}
+                      aria-busy={isLoading}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
                     >
                       {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
                       {copied ? 'Copied' : 'Link'}
@@ -1176,14 +1193,20 @@ export default function BarcodeGeneratorClient({
                 )}
                 <div className="flex flex-wrap gap-2 mt-2 justify-center items-center">
                   <button
+                    type="button"
                     onClick={handleDownload}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-white text-primary hover:bg-white/90 text-xs font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"
+                    disabled={isLoading}
+                    aria-busy={isLoading}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-white text-primary hover:bg-white/90 text-xs font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 disabled:opacity-60 disabled:pointer-events-none"
                   >
                     <Download className="h-4 w-4" /> {downloadFormat.toUpperCase()}
                   </button>
                   <button
+                    type="button"
                     onClick={copyEmbedLink}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95"
+                    disabled={isLoading}
+                    aria-busy={isLoading}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
                   >
                     {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
                     {copied ? 'Copied' : 'Link'}
