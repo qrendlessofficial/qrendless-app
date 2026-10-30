@@ -948,7 +948,11 @@ export default function BarcodeGeneratorClient({
                   <div className="px-3 sm:px-5 md:px-5 xl:px-6 pt-4 sm:pt-5 md:pt-6 pb-4 sm:pb-8">
                     {/* heading — compact on mobile, prominent on desktop */}
                     <div className="mb-3 sm:mb-5">
+                      {view === 'tool' ? (
+                      <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Create Your Barcode</h1>
+                    ) : (
                       <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Create Your Barcode</h2>
+                    )}
                       <p className="text-xs sm:text-sm text-muted-foreground mt-1 sm:mt-1.5">Enter data, then download.</p>
                     </div>
 

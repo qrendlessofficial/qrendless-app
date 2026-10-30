@@ -18,6 +18,13 @@
 # Blog
 /blog          /blog/          301
 
+
+# FIX3 — duplicate barcode tree resolution: parent /barcode/ was a 404 hub.
+# Children /barcode/<type>/ remain live (200) but canonicalize to the
+# /barcode-generator/<type>/ tool pages (see src/app/barcode/[type]/page.tsx).
+/barcode  /barcode-generator/  301
+/barcode/ /barcode-generator/  301
+
 # Utility pages
 /about         /about/         301
 /contact       /contact/       301

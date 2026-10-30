@@ -55,7 +55,9 @@ export async function generateMetadata({
   const nameLower = t.name.toLowerCase();
   const fullTitle = `Free ${t.name} Barcode Generator Online — No Signup | QREndless`;
   const description = `Generate ${t.name} barcodes online for free. ${t.desc}. No signup, no watermark. Download as PNG or SVG. 100% browser-based. ${TOTAL_BARCODE_TYPES}+ barcode types supported.`;
-  const canonicalUrl = `${BASE_URL}/barcode/${getBarcodeSlug(t.id)}/`;
+  // FIX3: duplicate-tree resolution — this content landing canonicalizes to the
+  // working tool page (only /barcode-generator/<type>/ is indexable now)
+  const canonicalUrl = `${BASE_URL}/barcode-generator/${getBarcodeSlug(t.id)}/`;
 
   return {
     title: fullTitle,
@@ -120,7 +122,9 @@ export async function generateMetadata({
 // ─── JSON-LD structured data per type ───────────────────────────────────────────
 
 function buildJsonLd(t: BarcodeType) {
-  const canonicalUrl = `${BASE_URL}/barcode/${getBarcodeSlug(t.id)}/`;
+  // FIX3: duplicate-tree resolution — this content landing canonicalizes to the
+  // working tool page (only /barcode-generator/<type>/ is indexable now)
+  const canonicalUrl = `${BASE_URL}/barcode-generator/${getBarcodeSlug(t.id)}/`;
 
   const softwareApp = {
     '@context': 'https://schema.org',

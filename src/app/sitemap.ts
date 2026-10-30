@@ -122,13 +122,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // clean URLs (no ? no #): the SEO landing page + the tool page.
   for (const bt of ALL_BARCODE_TYPES) {
     const slug = getBarcodeSlug(bt.id);
-    // SEO landing page (content-rich): /barcode/<slug>/
-    entries.push({
-      url: `${BASE_URL}/barcode/${slug}/`,
-      lastModified: sectionLastmod('barcode'),
-      changeFrequency: 'weekly' as const,
-      priority: 0.8 as const,
-    });
+    // FIX3: /barcode/<slug>/ landing pages canonicalize to the tool pages
+    // (duplicate-tree resolution) — only /barcode-generator/<slug>/ is listed.
     // Tool page (the generator, type pre-selected): /barcode-generator/<slug>/
     // Priority 0.8 (boosted from 0.6) — these 104 type-specific tool pages
     // target high-value "{type} generator" keywords (e.g., "ean-13 generator",
@@ -177,5 +172,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
   }
 
-  return entries;
+
+  // FIX6 — sitemap honesty: never list URLs that don't serve 200 indexable
+  // content. /sitemap-page/ is robots-noindex; pdf-contract-qr 301s to
+  // /pdf-documents/ (redirect exists in public/_redirects).
+  const SITEMAP_EXCLUDE = new Set([
+    `${BASE_URL}/sitemap-page/`,
+    `${BASE_URL}/qr-generator/pdf-documents/pdf-contract-qr/`,
+  ]);
+  return entries.filter((e) => !SITEMAP_EXCLUDE.has(e.url));
+
 }
