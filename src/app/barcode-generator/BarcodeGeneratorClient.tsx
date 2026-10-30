@@ -45,6 +45,20 @@ import {
   getBarcodeSlug,
 } from '@/lib/barcode-catalog';
 
+// ─── PR-3/D5: friendly validation errors ────────────────────────────────────
+// bwip-js throws internal strings like "bwipp.ean13badLength#6878: EAN-13 must
+// be 12 or 13 digits". For the strict symbologies we map to plain-English text;
+// for every other type the technical "bwipp.xxx#NNNN:" prefix is stripped and
+// the underlying message is kept.
+const friendlyBarcodeError = (bcid: string, e: unknown): string => {
+  const raw = e instanceof Error ? e.message : String(e);
+  if (bcid === 'ean13' && /ean13/i.test(raw)) return 'EAN-13 needs 12 or 13 digits (numbers only).';
+  if (bcid === 'upca' && /upca/i.test(raw)) return 'UPC-A needs 11 or 12 digits (numbers only).';
+  if (bcid === 'code39' && /code39/i.test(raw)) return 'Code 39 supports A-Z, 0-9 and the symbols - . $ / + % (and space).';
+  if (bcid === 'itf14' && /itf14/i.test(raw)) return 'ITF-14 needs 13 or 14 digits (numbers only).';
+  return raw.replace(/^bwipp\.[a-z0-9]+#\d+:\s*/i, '') || 'Failed to generate. Check your data format.';
+};
+
 // ─── Marketing data ──────────────────────────────────────────────────────────
 // MARKETING_STATS removed — hero + stats bar sections removed per user request.
 
@@ -228,7 +242,7 @@ export default function BarcodeGeneratorClient({
       if (canvasRef.current) bwipjs.toCanvas(canvasRef.current, opts);
       if (mobileCanvasRef.current) bwipjs.toCanvas(mobileCanvasRef.current, opts);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to generate. Check your data format.');
+      setError(friendlyBarcodeError(deferredSelectedType, e));
     } finally {
       setIsLoading(false);
     }
@@ -355,7 +369,7 @@ export default function BarcodeGeneratorClient({
         }
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Download failed');
+      setError(friendlyBarcodeError(selectedType, e));
     }
   }, [downloadFormat, selectedType, data, scale, height, includetext, barColor, bgColor, textXalign, textGap, textSize, rotate, padding, transparent]);
 
