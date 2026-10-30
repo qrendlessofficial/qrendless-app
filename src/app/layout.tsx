@@ -364,14 +364,14 @@ export default async function RootLayout({
             Publisher ID: ca-pub-2238618379690676 (QREndless AdSense account).
             This loader tag is what AdSense's site verifier crawls for — it must
             exist in the raw HTML of every page (static, NOT consent-gated),
-            which is why it lives in the layout <head> as a plain async script.
-            GDPR is still fully respected: the loader itself renders nothing and
-            sets no ad cookies until an actual ad request happens — ad requests
-            only fire from AdSenseFooter AFTER the cookie-consent decision
-            (personalized for consent, data-npa="1" for EU rejections).
+            which is why it lives in the layout <head> as a plain async script
+            (id="adsense-loader" — the ONLY ad loader on any page; FIX2 removed
+            the dormant second-loader component). GDPR is respected via Consent
+            Mode v2 + the Google CMP (fundingchoicesmessages) for EEA/UK.
             CSP: pagead2.googlesyndication.com is already allow-listed in
             script-src/img-src/connect-src/frame-src of the Cloudflare _headers. */}
         <script
+          id="adsense-loader"
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2238618379690676"
           crossOrigin="anonymous"

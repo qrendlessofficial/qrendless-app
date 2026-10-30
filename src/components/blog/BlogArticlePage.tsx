@@ -39,8 +39,6 @@ import {
 } from '@/components/shared/sprite-icons';
 import { notFound } from 'next/navigation';
 import { useState } from 'react';
-import dynamic from 'next/dynamic';
-const AdSenseFooter = dynamic(() => import('@/components/qr/AdSenseFooter'));
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 
@@ -316,7 +314,6 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
           </section>
         )}
       </div>
-      <AdSenseFooter />
       <PremiumFooter />
     </div>
   );

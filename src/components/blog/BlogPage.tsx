@@ -25,8 +25,6 @@ import { BLOG_POSTS_META as BLOG_POSTS, QR_CATEGORIES, BARCODE_CATEGORIES } from
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Clock, Calendar, Tag } from '@/components/shared/sprite-icons';
 import PremiumFooter from '@/components/shared/PremiumFooter';
-import dynamic from 'next/dynamic';
-const AdSenseFooter = dynamic(() => import('@/components/qr/AdSenseFooter'));
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 
 type BlogType = 'all' | 'qr' | 'barcode';
@@ -201,7 +199,6 @@ export default function BlogPage() {
           </div>
         )}
       </div>
-      <AdSenseFooter />
       <PremiumFooter />
     </div>
   );

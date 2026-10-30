@@ -116,7 +116,6 @@ import { useScrollLock, ScrollContainerProvider, useScrollRestoration, saveScrol
 // that the user hasn't navigated to yet. Home page loads instantly.
 
 const PremiumHomePage = dynamic(() => import('@/components/qr/PremiumHomePage'));
-const AdSenseFooter = dynamic(() => import('@/components/qr/AdSenseFooter'));
 const QRGeneratorLandingPage = dynamic(() => import('@/components/qr/QRGeneratorLandingPage'));
 const BulkQRLandingPage = dynamic(() => import('@/components/qr/BulkQRLandingPage'));
 const CustomizeLandingPage = dynamic(() => import('@/components/qr/CustomizeLandingPage'));
@@ -1638,8 +1637,7 @@ export default function AppPageShell({ initialMode, initialCategory, initialType
           {/* Global persistence drawers (My Designs / History) — always mounted
               so any page can open them via window CustomEvents. */}
           <GlobalPersistenceUI />
-          {/* AdSense ad unit — consent-gated (personalized for non-EU, NPA for EU reject) */}
-          <AdSenseFooter />
+          {/* AdSense: Auto Ads (dashboard-driven) via the single head loader in layout.tsx — no manual footer unit. FIX2 P0 */}
         </div>
       </TooltipProvider>
   );
