@@ -139,7 +139,9 @@
 
 /sitemap.xml
   Content-Type: application/xml
-  Cache-Control: public, max-age=86400
+  # TASK A (sitemap freshness): 86400 → 3600 + stale-while-revalidate so search
+  # engines see sitemap corrections within 1h instead of up to 24h after deploy.
+  Cache-Control: public, max-age=3600, stale-while-revalidate=600
 
 /ads.txt
   Content-Type: text/plain
