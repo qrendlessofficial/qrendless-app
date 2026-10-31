@@ -86,6 +86,7 @@ export default function QRCustomizePage() {
     <>
       <AppPageShell initialMode="customize" />
       <ToolSeoContent
+        headingTag="h2"
         toolPath="/qr-customize/"
         h1="QR Code Customizer with Logo — Free Online Designer"
         description="Customize QR codes with your brand colors, logo, gradients, frames & 35+ fonts. Choose dot styles, corner shapes, and eye patterns. Export PNG, SVG, PDF. Free, no sign-up, no watermarks — professional QR codes in seconds."

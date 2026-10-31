@@ -31,9 +31,13 @@ interface ToolSeoProps {
    *  BreadcrumbList position-2 item and the SoftwareApplication url. When
    *  omitted, both fall back to the site root (previous behavior). */
   toolPath?: string;
+  /** Heading level for the SEO heading. Defaults to "h1" (previous behavior —
+   *  pages whose landing component already renders its own <h1> pass "h2" to
+   *  avoid duplicate H1s; identical classes, zero visual change). */
+  headingTag?: 'h1' | 'h2';
 }
 
-export default function ToolSeoContent({ h1, description, features, useCases, breadcrumbLabel, toolPath }: ToolSeoProps) {
+export default function ToolSeoContent({ h1, description, features, useCases, breadcrumbLabel, toolPath, headingTag: Heading = 'h1' }: ToolSeoProps) {
   const crumbLabel = breadcrumbLabel || h1.split('—')[0].split(':')[0].trim();
   const pageUrl = toolPath ? `${BASE_URL}${toolPath}` : `${BASE_URL}/`;
   return (
@@ -60,11 +64,12 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
         </ol>
       </nav>
 
-      {/* SEO FIX: Changed from <h2> to <h1> — this is now the ONLY H1 on tool pages
-          (PremiumHomePage hero H1 was changed to H2 to avoid duplicate H1 conflict). */}
-      <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+      {/* SEO heading — h1 by default (sole H1 on pages without their own hero
+          heading); pages that render their own tool-title <h1> pass "h2" so the
+          page keeps exactly one <h1>. Same classes → identical rendering. */}
+      <Heading className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
         {h1}
-      </h1>
+      </Heading>
 
       {/* Description */}
       <p className="mt-3 text-sm sm:text-base leading-relaxed text-muted-foreground max-w-3xl">

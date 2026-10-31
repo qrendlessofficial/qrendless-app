@@ -84,6 +84,7 @@ export default function QREnhancerPage() {
     <>
       <AppPageShell initialMode="converter" />
       <ToolSeoContent
+        headingTag="h2"
         toolPath="/qr-enhancer/"
         h1="QR Code Enhancer — Fix Blurry & Upscale to 4K Free Online"
         description="Fix blurry, damaged or low-quality QR codes. Upscale to 4K resolution, boost error correction level (L→M→Q→H), add quiet zones for print reliability. Print-ready PNG, SVG, PDF export — free & browser-based."

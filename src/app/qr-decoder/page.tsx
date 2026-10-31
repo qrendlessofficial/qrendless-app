@@ -90,6 +90,7 @@ export default function QRDecoderPage() {
     <>
       <AppPageShell initialMode="decoder" />
       <ToolSeoContent
+        headingTag="h2"
         toolPath="/qr-decoder/"
         h1="Free QR Code Decoder Online — Read QR & Export 9 Formats"
         description="Decode any QR code or barcode from images and export to 9 developer formats — JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64 & raw text. Parse vCards, WiFi configs, UPI payments & URLs automatically. Free, unlimited, no sign-up."

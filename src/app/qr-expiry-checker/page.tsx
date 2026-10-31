@@ -114,6 +114,7 @@ export default function QRExpiryCheckerPage() {
       ))}
       <AppPageShell initialMode="expiry" />
       <ToolSeoContent
+        headingTag="h2"
         toolPath="/qr-expiry-checker/"
         h1="QR Code Expiry Checker — Is My QR Code Static or Dynamic?"
         description="Upload any QR code image and instantly find out if it is static (never expires) or dynamic (may expire). The tool detects 10+ QR types — WiFi, vCard, URL, SMS, geo, crypto, event — and checks URL reachability so you know if the QR code has already expired. Sensitive data like phone numbers, emails, and WiFi passwords is automatically masked. 100% browser-based — your image never leaves your device. No sign-up, no upload, no tracking."
