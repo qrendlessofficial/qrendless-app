@@ -4,7 +4,7 @@ import CheckDigitCalculatorClient from './CheckDigitCalculatorClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Barcode Check Digit Calculator — GTIN, EAN, UPC, ISBN, ISSN, SSCC | QREndless'),
+  title: buildSeoTitle('Free Barcode Check Digit Calculator — GTIN, EAN, UPC, ISBN, ISSN, SSCC'),
   description: buildSeoDescription('Free online barcode check digit calculator. Enter the first N-1 digits and get the check digit instantly. Supports GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13, ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, and ISSN-8. Pure JavaScript mod-10 and mod-11 algorithms. Auto-detect, copy buttons, no signup, no rate limit.'),
   keywords: [
     'barcode check digit calculator',
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Barcode Check Digit Calculator — GTIN, EAN, UPC, ISBN, ISSN, SSCC | QREndless'),
+    title: buildSeoTitle('Free Barcode Check Digit Calculator — GTIN, EAN, UPC, ISBN, ISSN, SSCC'),
     description: buildSeoDescription('Compute the check digit (last digit) of any barcode instantly. Supports GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13, ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, and ISSN-8. Pure JS mod-10 + mod-11.'),
     url: 'https://qrendless.pro/check-digit-calculator/',
     siteName: 'QREndless — Free Online Tools',
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Barcode Check Digit Calculator — GTIN, EAN, UPC, ISBN, ISSN, SSCC | QREndless'),
+    title: buildSeoTitle('Free Barcode Check Digit Calculator — GTIN, EAN, UPC, ISBN, ISSN, SSCC'),
     description: buildSeoDescription('Enter the first N-1 digits, get the check digit instantly. 8 barcode formats, mod-10 + mod-11, auto-detect. Free, no signup.'),
     images: ['/og-image.jpg'],
   },

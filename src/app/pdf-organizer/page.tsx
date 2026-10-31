@@ -4,7 +4,7 @@ import PdfOrganizerClient from './PdfOrganizerClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free PDF Organizer Online — Reorder, Rotate, Delete PDF Pages | QREndless'),
+  title: buildSeoTitle('Free PDF Organizer Online — Reorder, Rotate, Delete PDF Pages'),
   description: buildSeoDescription('Free online PDF organizer. Drag to reorder pages, rotate individual pages, and delete pages you do not need. Visual page thumbnails. 100% browser-based with pdf-lib + pdfjs-dist — no signup, no watermark.'),
   keywords: [
     'pdf organizer',
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free PDF Organizer Online — Reorder, Rotate, Delete PDF Pages | QREndless'),
+    title: buildSeoTitle('Free PDF Organizer Online — Reorder, Rotate, Delete PDF Pages'),
     description: buildSeoDescription('Free online PDF organizer. Drag to reorder, rotate, and delete pages with visual thumbnails. 100% browser-based using pdf-lib + pdfjs-dist — no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-organizer/',
     siteName: 'QREndless — Free Online Tools',
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free PDF Organizer Online — Reorder, Rotate, Delete PDF Pages | QREndless'),
+    title: buildSeoTitle('Free PDF Organizer Online — Reorder, Rotate, Delete PDF Pages'),
     description: buildSeoDescription('Free online PDF organizer. Drag to reorder, rotate, delete pages. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

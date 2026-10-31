@@ -4,7 +4,7 @@ import BarcodeLookupClient from './BarcodeLookupClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Barcode Lookup — UPC, EAN, ISBN Product Search | QREndless'),
+  title: buildSeoTitle('Free Barcode Lookup — UPC, EAN, ISBN Product Search'),
   description: buildSeoDescription('Free barcode lookup tool. Enter any UPC, EAN, or ISBN barcode number to instantly fetch product details from OpenFoodFacts (food & grocery) and Open Library (books). Name, brand, category, image, ingredients, authors. 100% browser-based, no signup.'),
   keywords: [
     'barcode lookup',
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Barcode Lookup — UPC, EAN, ISBN Product Search | QREndless'),
+    title: buildSeoTitle('Free Barcode Lookup — UPC, EAN, ISBN Product Search'),
     description: buildSeoDescription('Enter any UPC, EAN, or ISBN barcode to instantly fetch product details — name, brand, category, image, ingredients. 100% browser-based, free.'),
     url: 'https://qrendless.pro/barcode-lookup/',
     siteName: 'QREndless — Free Online Tools',
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Barcode Lookup — UPC, EAN, ISBN Product Search | QREndless'),
+    title: buildSeoTitle('Free Barcode Lookup — UPC, EAN, ISBN Product Search'),
     description: buildSeoDescription('Look up any UPC, EAN, or ISBN barcode. Fetch product details from OpenFoodFacts. Free, browser-based.'),
     images: ['/og-image.jpg'],
   },

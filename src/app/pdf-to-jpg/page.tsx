@@ -4,7 +4,7 @@ import PdfToJpgClient from './PdfToJpgClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free PDF to JPG Converter Online — PDF to Images | QREndless'),
+  title: buildSeoTitle('Free PDF to JPG Converter Online — PDF to Images'),
   description: buildSeoDescription('Free online PDF to JPG converter. Turn each PDF page into a JPG or PNG image, then download all as a ZIP. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.'),
   keywords: [
     'pdf to jpg',
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free PDF to JPG Converter Online — PDF to Images | QREndless'),
+    title: buildSeoTitle('Free PDF to JPG Converter Online — PDF to Images'),
     description: buildSeoDescription('Free online PDF to JPG converter. Render each PDF page as a JPG or PNG image, then download all as a ZIP. 100% browser-based, no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-to-jpg/',
     siteName: 'QREndless — Free Online Tools',
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free PDF to JPG Converter Online — PDF to Images | QREndless'),
+    title: buildSeoTitle('Free PDF to JPG Converter Online — PDF to Images'),
     description: buildSeoDescription('Free online PDF to JPG converter. Render each page as JPG or PNG, download all as ZIP. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

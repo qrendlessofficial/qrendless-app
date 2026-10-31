@@ -4,7 +4,7 @@ import PdfUnlockClient from './PdfUnlockClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free PDF Unlock Online — Remove PDF Password | QREndless'),
+  title: buildSeoTitle('Free PDF Unlock Online — Remove PDF Password'),
   description: buildSeoDescription('Free online PDF unlock tool. Remove a password from a PDF in your browser. Type the password once and download an unlocked PDF. No signup, no watermark, no upload — 100% browser-based with pdf-lib.'),
   keywords: [
     'pdf unlock',
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free PDF Unlock Online — Remove PDF Password | QREndless'),
+    title: buildSeoTitle('Free PDF Unlock Online — Remove PDF Password'),
     description: buildSeoDescription('Free online PDF unlock tool. Remove a password from a PDF in your browser. Type the password once, download the unlocked PDF. 100% browser-based with pdf-lib — no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-unlock/',
     siteName: 'QREndless — Free Online Tools',
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free PDF Unlock Online — Remove PDF Password | QREndless'),
+    title: buildSeoTitle('Free PDF Unlock Online — Remove PDF Password'),
     description: buildSeoDescription('Free online PDF unlock tool. Remove a password in your browser. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

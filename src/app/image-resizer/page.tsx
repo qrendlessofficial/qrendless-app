@@ -4,7 +4,7 @@ import ImageResizerClient from './ImageResizerClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Image Resizer Online — Resize Photo by Pixels or % | QREndless'),
+  title: buildSeoTitle('Free Image Resizer Online — Resize Photo by Pixels or %'),
   description: buildSeoDescription('Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.'),
   keywords: [
     'image resizer',
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Image Resizer Online — Resize Photo by Pixels or % | QREndless'),
+    title: buildSeoTitle('Free Image Resizer Online — Resize Photo by Pixels or %'),
     description: buildSeoDescription('Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

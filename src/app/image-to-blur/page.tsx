@@ -4,7 +4,7 @@ import ImageToBlurClient from './ImageToBlurClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Image Blur Online — Gaussian, Box, Motion, Radial | QREndless'),
+  title: buildSeoTitle('Free Image Blur Online — Gaussian, Box, Motion, Radial'),
   description: buildSeoDescription('Blur image online free. 4 blur types: Gaussian, box, motion, radial (zoom). Adjustable radius 1-50px. JPG, PNG, WebP. No upload, 100% browser-based.'),
   keywords: [
     'image blur',
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Image Blur Online — Gaussian, Box, Motion, Radial | QREndless'),
+    title: buildSeoTitle('Free Image Blur Online — Gaussian, Box, Motion, Radial'),
     description: buildSeoDescription('Blur image online free. 4 blur types: Gaussian, box, motion, radial (zoom). Adjustable radius 1-50px. JPG, PNG, WebP. No upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-to-blur/',
     siteName: 'QREndless — Free Online Tools',
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Image Blur Online — Gaussian, Box, Motion, Radial | QREndless'),
+    title: buildSeoTitle('Free Image Blur Online — Gaussian, Box, Motion, Radial'),
     description: buildSeoDescription('Blur image online free. 4 blur types: Gaussian, box, motion, radial (zoom). Adjustable radius 1-50px. JPG, PNG, WebP. No upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

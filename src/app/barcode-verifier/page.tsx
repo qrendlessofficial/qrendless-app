@@ -4,7 +4,7 @@ import BarcodeVerifierClient from './BarcodeVerifierClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Barcode Verifier — Soft ISO Quality Grade Online | QREndless'),
+  title: buildSeoTitle('Free Barcode Verifier — Soft ISO Quality Grade Online'),
   description: buildSeoDescription('Free online soft barcode verifier. Upload any barcode image and get a soft A-F ISO-style quality grade with 6-parameter breakdown (Decode, Contrast, Quiet Zone, Modulation, Defects, Edge Acuity). Decoded via ZXing, analyzed via Canvas pixel analysis. Soft verification — not ISO 15415/15416 certified. 100% browser-based, no signup.'),
   keywords: [
     'barcode verifier',
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Barcode Verifier — Soft ISO Quality Grade Online | QREndless'),
+    title: buildSeoTitle('Free Barcode Verifier — Soft ISO Quality Grade Online'),
     description: buildSeoDescription('Upload any barcode image and get a soft A-F ISO-style quality grade with 6-parameter breakdown. Decoded via ZXing, analyzed via Canvas pixel analysis. Soft verification — not ISO 15415/15416 certified. Free, no signup.'),
     url: 'https://qrendless.pro/barcode-verifier/',
     siteName: 'QREndless — Free Online Tools',
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Barcode Verifier — Soft ISO Quality Grade Online | QREndless'),
+    title: buildSeoTitle('Free Barcode Verifier — Soft ISO Quality Grade Online'),
     description: buildSeoDescription('Soft A-F grade with 6-parameter breakdown. ZXing decode + Canvas pixel analysis. 100% browser-based, no signup.'),
     images: ['/og-image.jpg'],
   },

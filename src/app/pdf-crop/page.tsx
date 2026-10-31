@@ -4,7 +4,7 @@ import PdfCropClient from './PdfCropClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free PDF Crop Online — Crop PDF Pages | QREndless'),
+  title: buildSeoTitle('Free PDF Crop Online — Crop PDF Pages'),
   description: buildSeoDescription('Free online PDF crop tool. Trim margins from every page or specific pages. Crop in points or percent. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.'),
   keywords: [
     'pdf crop',
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free PDF Crop Online — Crop PDF Pages | QREndless'),
+    title: buildSeoTitle('Free PDF Crop Online — Crop PDF Pages'),
     description: buildSeoDescription('Free online PDF crop tool. Trim margins from every page or specific pages in points or percent. 100% browser-based, no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-crop/',
     siteName: 'QREndless — Free Online Tools',
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free PDF Crop Online — Crop PDF Pages | QREndless'),
+    title: buildSeoTitle('Free PDF Crop Online — Crop PDF Pages'),
     description: buildSeoDescription('Free online PDF crop tool. Trim margins from every page or specific pages in points or percent. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

@@ -4,7 +4,7 @@ import ImageCombinerClient from './ImageCombinerClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Image Combiner — Stitch Photos Side by Side Online | QREndless'),
+  title: buildSeoTitle('Free Image Combiner — Stitch Photos Side by Side Online'),
   description: buildSeoDescription('Combine images online free. Stitch photos side by side or stacked, gap, alignment, normalize. No upload, 100% browser-based, no signup.'),
   keywords: [
     'image combiner',
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Image Combiner — Stitch Photos Side by Side Online | QREndless'),
+    title: buildSeoTitle('Free Image Combiner — Stitch Photos Side by Side Online'),
     description: buildSeoDescription('Combine images online free. Stitch photos side by side or stacked, gap, alignment, normalize. No upload, 100% browser-based, no signup.'),
     url: 'https://qrendless.pro/image-combiner/',
     siteName: 'QREndless — Free Online Tools',
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Image Combiner — Stitch Photos Side by Side Online | QREndless'),
+    title: buildSeoTitle('Free Image Combiner — Stitch Photos Side by Side Online'),
     description: buildSeoDescription('Combine images online free. Stitch photos side by side or stacked, gap, alignment, normalize. No upload, 100% browser-based, no signup.'),
     images: ['/og-image.jpg'],
   },

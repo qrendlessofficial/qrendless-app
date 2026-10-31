@@ -4,7 +4,7 @@ import ImageToPdfClient from './ImageToPdfClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Image to PDF Converter — JPG, PNG, WebP to PDF | QREndless'),
+  title: buildSeoTitle('Free Image to PDF Converter — JPG, PNG, WebP to PDF'),
   description: buildSeoDescription('Convert images to PDF online free. Multi-image, A4/Letter/Fit page size, margins, quality. JPG, PNG, WebP, GIF, BMP. No upload, 100% browser-based.'),
   keywords: [
     'image to pdf',
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Image to PDF Converter — JPG, PNG, WebP to PDF | QREndless'),
+    title: buildSeoTitle('Free Image to PDF Converter — JPG, PNG, WebP to PDF'),
     description: buildSeoDescription('Convert images to PDF online free. Multi-image, A4/Letter/Fit page size, margins, quality. JPG, PNG, WebP, GIF, BMP. No upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-to-pdf/',
     siteName: 'QREndless — Free Online Tools',
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Image to PDF Converter — JPG, PNG, WebP to PDF | QREndless'),
+    title: buildSeoTitle('Free Image to PDF Converter — JPG, PNG, WebP to PDF'),
     description: buildSeoDescription('Convert images to PDF online free. Multi-image, A4/Letter/Fit page size, margins, quality. JPG, PNG, WebP, GIF, BMP. No upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

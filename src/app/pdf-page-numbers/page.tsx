@@ -4,7 +4,7 @@ import PdfPageNumbersClient from './PdfPageNumbersClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free PDF Page Numbers Online — Add Numbers to PDF | QREndless'),
+  title: buildSeoTitle('Free PDF Page Numbers Online — Add Numbers to PDF'),
   description: buildSeoDescription('Free online PDF page numberer. Add page numbers to any PDF in your browser. Pick position, font size, and format. No signup, no watermark, no upload — 100% browser-based with pdf-lib.'),
   keywords: [
     'pdf page numbers',
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free PDF Page Numbers Online — Add Numbers to PDF | QREndless'),
+    title: buildSeoTitle('Free PDF Page Numbers Online — Add Numbers to PDF'),
     description: buildSeoDescription('Free online PDF page numberer. Add page numbers to any PDF in your browser. Pick position, font size, and format. 100% browser-based with pdf-lib — no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-page-numbers/',
     siteName: 'QREndless — Free Online Tools',
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free PDF Page Numbers Online — Add Numbers to PDF | QREndless'),
+    title: buildSeoTitle('Free PDF Page Numbers Online — Add Numbers to PDF'),
     description: buildSeoDescription('Free online PDF page numberer. Add page numbers in your browser. Six positions, three formats. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

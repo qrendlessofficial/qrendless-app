@@ -4,7 +4,7 @@ import ImageCollageClient from './ImageCollageClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Photo Collage Maker — Combine Photos into Grid Online | QREndless'),
+  title: buildSeoTitle('Free Photo Collage Maker — Combine Photos into Grid Online'),
   description: buildSeoDescription('Make photo collage online free. 2×2, 3×3, 2×3, 3×2 grids, Instagram sizes (1080×1080), contain/cover fit. No upload, 100% browser-based.'),
   keywords: [
     'photo collage maker',
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Photo Collage Maker — Combine Photos into Grid Online | QREndless'),
+    title: buildSeoTitle('Free Photo Collage Maker — Combine Photos into Grid Online'),
     description: buildSeoDescription('Make photo collage online free. 2×2, 3×3, 2×3, 3×2 grids, Instagram sizes (1080×1080), contain/cover fit. No upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-collage/',
     siteName: 'QREndless — Free Online Tools',
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Photo Collage Maker — Combine Photos into Grid Online | QREndless'),
+    title: buildSeoTitle('Free Photo Collage Maker — Combine Photos into Grid Online'),
     description: buildSeoDescription('Make photo collage online free. 2×2, 3×3, 2×3, 3×2 grids, Instagram sizes (1080×1080), contain/cover fit. No upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

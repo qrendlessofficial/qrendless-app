@@ -4,7 +4,7 @@ import ImageExifRemoverClient from './ImageExifRemoverClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Image EXIF Remover — Strip Photo Metadata for Privacy | QREndless'),
+  title: buildSeoTitle('Free Image EXIF Remover — Strip Photo Metadata for Privacy'),
   description: buildSeoDescription('Remove EXIF metadata from photos online free. Strip GPS, camera data, timestamps for privacy. JPG, PNG, WebP. No upload, 100% browser-based.'),
   keywords: [
     'remove exif data',
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Image EXIF Remover — Strip Photo Metadata for Privacy | QREndless'),
+    title: buildSeoTitle('Free Image EXIF Remover — Strip Photo Metadata for Privacy'),
     description: buildSeoDescription('Remove EXIF metadata from photos online free. Strip GPS, camera data, timestamps for privacy. JPG, PNG, WebP. No upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-exif-remover/',
     siteName: 'QREndless — Free Online Tools',
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Image EXIF Remover — Strip Photo Metadata for Privacy | QREndless'),
+    title: buildSeoTitle('Free Image EXIF Remover — Strip Photo Metadata for Privacy'),
     description: buildSeoDescription('Remove EXIF metadata from photos online free. Strip GPS, camera data, timestamps for privacy. JPG, PNG, WebP. No upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

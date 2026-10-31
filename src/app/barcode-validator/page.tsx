@@ -4,7 +4,7 @@ import BarcodeValidatorClient from './BarcodeValidatorClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Barcode Validator — Validate GTIN, EAN, UPC, ISBN, SSCC | QREndless'),
+  title: buildSeoTitle('Free Barcode Validator — Validate GTIN, EAN, UPC, ISBN, SSCC'),
   description: buildSeoDescription('Free online barcode validator. Validate any GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13 / ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, or ISSN-8 barcode. Real mod-10 and mod-11 check-digit verification, format + character-set checks. 100% browser-based, no signup, unlimited.'),
   keywords: [
     'barcode validator',
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Barcode Validator — Validate GTIN, EAN, UPC, ISBN, SSCC | QREndless'),
+    title: buildSeoTitle('Free Barcode Validator — Validate GTIN, EAN, UPC, ISBN, SSCC'),
     description: buildSeoDescription('Validate any GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13 / ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, or ISSN-8 barcode. Real mod-10 + mod-11 check-digit math, 100% browser-based, no signup.'),
     url: 'https://qrendless.pro/barcode-validator/',
     siteName: 'QREndless — Free Online Tools',
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Barcode Validator — Validate GTIN, EAN, UPC, ISBN, SSCC | QREndless'),
+    title: buildSeoTitle('Free Barcode Validator — Validate GTIN, EAN, UPC, ISBN, SSCC'),
     description: buildSeoDescription('Validate any barcode instantly. 8 formats (GTIN, EAN, UPC, ISBN, ISSN, SSCC). Real mod-10 + mod-11 math. 100% browser-based, free, no signup.'),
     images: ['/og-image.jpg'],
   },

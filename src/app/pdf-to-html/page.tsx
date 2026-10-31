@@ -4,7 +4,7 @@ import PdfToHtmlClient from './PdfToHtmlClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free PDF to HTML Converter Online — Extract Text from PDF | QREndless'),
+  title: buildSeoTitle('Free PDF to HTML Converter Online — Extract Text from PDF'),
   description: buildSeoDescription('Free online PDF to HTML converter. Extract text content from each PDF page and download a clean HTML file. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.'),
   keywords: [
     'pdf to html',
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free PDF to HTML Converter Online — Extract Text from PDF | QREndless'),
+    title: buildSeoTitle('Free PDF to HTML Converter Online — Extract Text from PDF'),
     description: buildSeoDescription('Free online PDF to HTML converter. Extract text content from each PDF page into clean HTML. 100% browser-based, no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-to-html/',
     siteName: 'QREndless — Free Online Tools',
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free PDF to HTML Converter Online — Extract Text from PDF | QREndless'),
+    title: buildSeoTitle('Free PDF to HTML Converter Online — Extract Text from PDF'),
     description: buildSeoDescription('Free online PDF to HTML converter. Extract text content from each PDF page into clean HTML. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

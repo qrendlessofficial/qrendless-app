@@ -4,7 +4,7 @@ import ImageToBwClient from './ImageToBwClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Image to Black & White — Grayscale, Threshold, Sepia | QREndless'),
+  title: buildSeoTitle('Free Image to Black & White — Grayscale, Threshold, Sepia'),
   description: buildSeoDescription('Convert image to black and white online free. 4 modes: Grayscale, 1-bit threshold, high-contrast, sepia. Adjustable intensity + contrast. No upload, 100% browser-based.'),
   keywords: [
     'image to black and white',
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Image to Black & White — Grayscale, Threshold, Sepia | QREndless'),
+    title: buildSeoTitle('Free Image to Black & White — Grayscale, Threshold, Sepia'),
     description: buildSeoDescription('Convert image to black and white online free. 4 modes: Grayscale, 1-bit threshold, high-contrast, sepia. Adjustable intensity + contrast. No upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-to-bw/',
     siteName: 'QREndless — Free Online Tools',
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Image to Black & White — Grayscale, Threshold, Sepia | QREndless'),
+    title: buildSeoTitle('Free Image to Black & White — Grayscale, Threshold, Sepia'),
     description: buildSeoDescription('Convert image to black and white online free. 4 modes: Grayscale, 1-bit threshold, high-contrast, sepia. Adjustable intensity + contrast. No upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

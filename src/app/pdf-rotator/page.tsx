@@ -4,7 +4,7 @@ import PdfRotatorClient from './PdfRotatorClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free PDF Rotator Online — Rotate PDF Pages | QREndless'),
+  title: buildSeoTitle('Free PDF Rotator Online — Rotate PDF Pages'),
   description: buildSeoDescription('Free online PDF rotator. Rotate all pages or specific pages by 90°, 180°, or 270°. See page thumbnails, pick which pages to rotate. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.'),
   keywords: [
     'pdf rotator',
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free PDF Rotator Online — Rotate PDF Pages | QREndless'),
+    title: buildSeoTitle('Free PDF Rotator Online — Rotate PDF Pages'),
     description: buildSeoDescription('Free online PDF rotator. Rotate all pages or specific pages by 90°, 180°, or 270°. See thumbnails first. 100% browser-based, no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-rotator/',
     siteName: 'QREndless — Free Online Tools',
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free PDF Rotator Online — Rotate PDF Pages | QREndless'),
+    title: buildSeoTitle('Free PDF Rotator Online — Rotate PDF Pages'),
     description: buildSeoDescription('Free online PDF rotator. Rotate all or specific pages by 90°, 180°, 270°. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

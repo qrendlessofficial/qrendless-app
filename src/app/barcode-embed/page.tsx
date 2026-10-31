@@ -4,7 +4,7 @@ import BarcodeEmbedClient from './BarcodeEmbedClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Barcode Embed Widget — HTML Code for Any Website | QREndless'),
+  title: buildSeoTitle('Free Barcode Embed Widget — HTML Code for Any Website'),
   description: buildSeoDescription('Free barcode embed widget. Generate clean HTML code to embed barcodes on your website. 100+ types (Code128, EAN-13, UPC-A, Data Matrix, PDF417, QR Code). Live preview via bwip-js. Two modes: data URI or hosted URL. No signup.'),
   keywords: [
     'barcode embed widget',
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Barcode Embed Widget — HTML Code for Any Website | QREndless'),
+    title: buildSeoTitle('Free Barcode Embed Widget — HTML Code for Any Website'),
     description: buildSeoDescription('Generate clean, copy-ready HTML to embed barcodes on any website. 100+ types, real-time preview via bwip-js, two embed modes (data URI or hosted URL). Free, no signup.'),
     url: 'https://qrendless.pro/barcode-embed/',
     siteName: 'QREndless — Free Online Tools',
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Barcode Embed Widget — HTML Code for Any Website | QREndless'),
+    title: buildSeoTitle('Free Barcode Embed Widget — HTML Code for Any Website'),
     description: buildSeoDescription('Embed barcodes on any website with a copy-ready <img> tag. 100+ types, live preview, free.'),
     images: ['/og-image.jpg'],
   },

@@ -4,11 +4,11 @@ import AutoLoanCalculatorClient from './AutoLoanCalculatorClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Auto Loan Calculator Online — Car Loan Payment, Interest | QREndless'),
+  title: buildSeoTitle('Free Auto Loan Calculator Online — Car Loan Payment, Interest'),
   description: buildSeoDescription('Free auto loan calculator. Enter vehicle price, down payment, trade-in value, loan term (24-84 months), interest rate, and sales tax. See loan amount, monthly payment, total interest, and total cost.'),
   alternates: { canonical: 'https://qrendless.pro/auto-loan-calculator/' },
   openGraph: {
-    title: buildSeoTitle('Free Auto Loan Calculator Online — Car Loan Payment, Interest | QREndless'),
+    title: buildSeoTitle('Free Auto Loan Calculator Online — Car Loan Payment, Interest'),
     description: buildSeoDescription('Calculate your monthly car payment and total loan cost. Vehicle price, down payment, trade-in, term, APR, sales tax.'),
     url: 'https://qrendless.pro/auto-loan-calculator/',
   },

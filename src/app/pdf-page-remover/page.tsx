@@ -4,7 +4,7 @@ import PdfPageRemoverClient from './PdfPageRemoverClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free PDF Page Remover Online — Delete Pages from PDF | QREndless'),
+  title: buildSeoTitle('Free PDF Page Remover Online — Delete Pages from PDF'),
   description: buildSeoDescription('Free online PDF page remover. Delete one or many pages from a PDF in your browser. See page thumbnails, click the pages to remove, download the trimmed PDF. No signup, no watermark, no server upload — 100% browser-based with pdf-lib.'),
   keywords: [
     'pdf page remover',
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free PDF Page Remover Online — Delete Pages from PDF | QREndless'),
+    title: buildSeoTitle('Free PDF Page Remover Online — Delete Pages from PDF'),
     description: buildSeoDescription('Free online PDF page remover. Delete pages from a PDF in your browser. See thumbnails, click the pages to remove. 100% browser-based with pdf-lib — no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-page-remover/',
     siteName: 'QREndless — Free Online Tools',
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free PDF Page Remover Online — Delete Pages from PDF | QREndless'),
+    title: buildSeoTitle('Free PDF Page Remover Online — Delete Pages from PDF'),
     description: buildSeoDescription('Free online PDF page remover. Delete pages from a PDF in your browser. See thumbnails first. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

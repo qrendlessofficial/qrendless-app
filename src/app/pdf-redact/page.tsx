@@ -4,7 +4,7 @@ import PdfRedactClient from './PdfRedactClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free PDF Redaction Online — Black Out Text in PDF | QREndless'),
+  title: buildSeoTitle('Free PDF Redaction Online — Black Out Text in PDF'),
   description: buildSeoDescription('Free online PDF redaction tool. Search any word or phrase in your PDF and black out every match with a solid black rectangle. 100% browser-based using pdf.js and pdf-lib — no signup, no watermark, no server upload. Your PDF never leaves your device.'),
   keywords: [
     'pdf redaction',
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free PDF Redaction Online — Black Out Text in PDF | QREndless'),
+    title: buildSeoTitle('Free PDF Redaction Online — Black Out Text in PDF'),
     description: buildSeoDescription('Free online PDF redaction tool. Search a word or phrase and black out every match in your PDF. 100% browser-based — no signup, no server upload.'),
     url: 'https://qrendless.pro/pdf-redact/',
     siteName: 'QREndless — Free Online Tools',
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free PDF Redaction Online — Black Out Text in PDF | QREndless'),
+    title: buildSeoTitle('Free PDF Redaction Online — Black Out Text in PDF'),
     description: buildSeoDescription('Free online PDF redaction tool. Search a word or phrase and black out every match in your PDF. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

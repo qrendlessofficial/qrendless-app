@@ -22,7 +22,7 @@ import ImageFlipperClient from './ImageFlipperClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Image Flipper Online — Mirror Photo Horizontal or Vertical | QREndless'),
+  title: buildSeoTitle('Free Image Flipper Online — Mirror Photo Horizontal or Vertical'),
   description: buildSeoDescription('Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.'),
   keywords: [
     'image flipper',
@@ -87,7 +87,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Image Flipper Online — Mirror Photo Horizontal or Vertical | QREndless'),
+    title: buildSeoTitle('Free Image Flipper Online — Mirror Photo Horizontal or Vertical'),
     description: buildSeoDescription('Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.'),
     images: ['/og-image.jpg'],
   },

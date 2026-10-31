@@ -4,7 +4,7 @@ import PdfPageReorderClient from './PdfPageReorderClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free PDF Page Reorder Online — Rearrange PDF Pages | QREndless'),
+  title: buildSeoTitle('Free PDF Page Reorder Online — Rearrange PDF Pages'),
   description: buildSeoDescription('Free online PDF page reorder. Drag and drop thumbnails to rearrange PDF pages in any order. Save a new PDF with the new page order. No signup, no watermark, no server upload — 100% browser-based with pdf-lib.'),
   keywords: [
     'pdf page reorder',
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free PDF Page Reorder Online — Rearrange PDF Pages | QREndless'),
+    title: buildSeoTitle('Free PDF Page Reorder Online — Rearrange PDF Pages'),
     description: buildSeoDescription('Free online PDF page reorder. Drag and drop thumbnails to rearrange pages. Save a new PDF with the new page order. 100% browser-based with pdf-lib — no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-page-reorder/',
     siteName: 'QREndless — Free Online Tools',
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free PDF Page Reorder Online — Rearrange PDF Pages | QREndless'),
+    title: buildSeoTitle('Free PDF Page Reorder Online — Rearrange PDF Pages'),
     description: buildSeoDescription('Free online PDF page reorder. Drag and drop thumbnails to rearrange pages. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

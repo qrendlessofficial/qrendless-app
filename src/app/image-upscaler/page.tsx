@@ -4,7 +4,7 @@ import ImageUpscalerClient from './ImageUpscalerClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless'),
+  title: buildSeoTitle('Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online'),
   description: buildSeoDescription('Upscale images online free. Enlarge photos 2x, 3x, or 4x with smooth, sharp, or Lanczos resampling + edge enhance. No upload, 100% browser-based.'),
   keywords: [
     'image upscaler',
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless'),
+    title: buildSeoTitle('Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online'),
     description: buildSeoDescription('Upscale images online free. Enlarge photos 2x, 3x, or 4x with smooth, sharp, or Lanczos resampling + edge enhance. No upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-upscaler/',
     siteName: 'QREndless — Free Online Tools',
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless'),
+    title: buildSeoTitle('Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online'),
     description: buildSeoDescription('Upscale images online free. Enlarge photos 2x, 3x, or 4x with smooth, sharp, or Lanczos resampling + edge enhance. No upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

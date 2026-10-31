@@ -4,7 +4,7 @@ import ImageRotatorClient from './ImageRotatorClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Image Rotator Online — Rotate Photo 90, 180, 270° | QREndless'),
+  title: buildSeoTitle('Free Image Rotator Online — Rotate Photo 90, 180, 270°'),
   description: buildSeoDescription('Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.'),
   keywords: [
     'image rotator',
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Image Rotator Online — Rotate Photo 90, 180, 270° | QREndless'),
+    title: buildSeoTitle('Free Image Rotator Online — Rotate Photo 90, 180, 270°'),
     description: buildSeoDescription('Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.'),
     images: ['/og-image.jpg'],
   },

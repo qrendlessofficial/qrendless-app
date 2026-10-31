@@ -4,7 +4,7 @@ import WordPressPluginClient from './WordPressPluginClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free WordPress QR Code Plugin — 6 Tools, 100% Browser-Based | QREndless'),
+  title: buildSeoTitle('Free WordPress QR Code Plugin — 6 Tools, 100% Browser-Based'),
   description: buildSeoDescription('Free WordPress QR code plugin with 6 tools — Generator, Bulk QR, Customizer, Scanner, Enhancer, Decoder. 100% browser-based, Gutenberg blocks, shortcodes, setup screen, GPL v2. No server processing, no tracking, unlimited use.'),
   keywords: [
     'WordPress QR code plugin',
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free WordPress QR Code Plugin — 6 Tools, 100% Browser-Based | QREndless'),
+    title: buildSeoTitle('Free WordPress QR Code Plugin — 6 Tools, 100% Browser-Based'),
     description: buildSeoDescription('Free WordPress plugin with 6 QR code tools — Generator, Bulk QR, Customizer, Scanner, Enhancer, Decoder. 100% browser-based, Gutenberg blocks, shortcodes, GPL v2. No server processing, unlimited use.'),
     url: 'https://qrendless.pro/wordpress-plugin/',
     siteName: 'QREndless — Free Online Tools',
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free WordPress QR Code Plugin — 6 Tools, 100% Browser-Based | QREndless'),
+    title: buildSeoTitle('Free WordPress QR Code Plugin — 6 Tools, 100% Browser-Based'),
     description: buildSeoDescription('Free WordPress plugin with 6 QR code tools — Generator, Bulk QR, Customizer, Scanner, Enhancer, Decoder. 100% browser-based, Gutenberg blocks, shortcodes, GPL v2.'),
     images: ['/og-image.jpg'],
   },

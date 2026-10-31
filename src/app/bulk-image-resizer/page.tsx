@@ -4,7 +4,7 @@ import BulkImageResizerClient from './BulkImageResizerClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Bulk Image Resizer — Resize Multiple Photos at Once | QREndless'),
+  title: buildSeoTitle('Free Bulk Image Resizer — Resize Multiple Photos at Once'),
   description: buildSeoDescription('Resize multiple images at once. Batch resize photos by pixels or percentage, download all as ZIP. No upload, 100% browser-based, no signup, unlimited.'),
   keywords: [
     'bulk image resizer',
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Bulk Image Resizer — Resize Multiple Photos at Once | QREndless'),
+    title: buildSeoTitle('Free Bulk Image Resizer — Resize Multiple Photos at Once'),
     description: buildSeoDescription('Resize many images at once by pixels or percentage. Download all as a ZIP. 100% browser-based, free, no signup, unlimited.'),
     images: ['/images/barcode-tools/bulk-image-resizer.png'],
   },

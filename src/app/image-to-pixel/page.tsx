@@ -4,7 +4,7 @@ import ImageToPixelClient from './ImageToPixelClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Image to Pixel Art — 8 Styles (Game Boy, NES, Dither) | QREndless'),
+  title: buildSeoTitle('Free Image to Pixel Art — 8 Styles (Game Boy, NES, Dither)'),
   description: buildSeoDescription('Convert image to pixel art online free. 8 styles: Classic, Game Boy, NES, 1-bit, Floyd-Steinberg dither, Bayer, CGA, palette. No upload, 100% browser-based.'),
   keywords: [
     'image to pixel art',
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Image to Pixel Art — 8 Styles (Game Boy, NES, Dither) | QREndless'),
+    title: buildSeoTitle('Free Image to Pixel Art — 8 Styles (Game Boy, NES, Dither)'),
     description: buildSeoDescription('Convert image to pixel art online free. 8 styles: Classic, Game Boy, NES, 1-bit, Floyd-Steinberg dither, Bayer, CGA, palette. No upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-to-pixel/',
     siteName: 'QREndless — Free Online Tools',
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Image to Pixel Art — 8 Styles (Game Boy, NES, Dither) | QREndless'),
+    title: buildSeoTitle('Free Image to Pixel Art — 8 Styles (Game Boy, NES, Dither)'),
     description: buildSeoDescription('Convert image to pixel art online free. 8 styles: Classic, Game Boy, NES, 1-bit, Floyd-Steinberg dither, Bayer, CGA, palette. No upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

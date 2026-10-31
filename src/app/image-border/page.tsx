@@ -4,7 +4,7 @@ import ImageBorderClient from './ImageBorderClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Image Border Adder — Add Frame to Photo Online | QREndless'),
+  title: buildSeoTitle('Free Image Border Adder — Add Frame to Photo Online'),
   description: buildSeoDescription('Add border to image online free. Solid, double, rounded styles, custom width, color, inner padding. JPG, PNG, WebP. No upload, 100% browser-based.'),
   keywords: [
     'image border',
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Image Border Adder — Add Frame to Photo Online | QREndless'),
+    title: buildSeoTitle('Free Image Border Adder — Add Frame to Photo Online'),
     description: buildSeoDescription('Add border to image online free. Solid, double, rounded styles, custom width, color, inner padding. JPG, PNG, WebP. No upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-border/',
     siteName: 'QREndless — Free Online Tools',
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Image Border Adder — Add Frame to Photo Online | QREndless'),
+    title: buildSeoTitle('Free Image Border Adder — Add Frame to Photo Online'),
     description: buildSeoDescription('Add border to image online free. Solid, double, rounded styles, custom width, color, inner padding. JPG, PNG, WebP. No upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },

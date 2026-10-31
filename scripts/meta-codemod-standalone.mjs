@@ -47,8 +47,12 @@ for (const slug of slugs) {
     /\b(title|description):(\s+)(['"])((?:[^\\]|\\.)*?)\3/g,
     (_m, key, _ws, q, content) => {
       wraps++;
+      // PR-A.4: strip a trailing brand from title inputs — the helper
+      // re-appends it when it fits, so keeping it double-counts and drops
+      // the benefit clause. Descriptions never end with the brand.
+      const clean = key === 'title' ? content.replace(/ *\| *QREndless *$/, '') : content;
       const fn = key === 'title' ? 'buildSeoTitle' : 'buildSeoDescription';
-      return `${key}: ${fn}(${q}${content}${q})`;
+      return `${key}: ${fn}(${q}${clean}${q})`;
     }
   );
 

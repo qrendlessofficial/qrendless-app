@@ -4,7 +4,7 @@ import PdfSplitterClient from './PdfSplitterClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free PDF Splitter Online — Extract Pages from PDF | QREndless'),
+  title: buildSeoTitle('Free PDF Splitter Online — Extract Pages from PDF'),
   description: buildSeoDescription('Free online PDF splitter. Split a PDF by page ranges, into individual pages, or every N pages. Download as ZIP. No signup, no watermark, no upload — 100% browser-based with pdf-lib and JSZip.'),
   keywords: [
     'pdf splitter',
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free PDF Splitter Online — Extract Pages from PDF | QREndless'),
+    title: buildSeoTitle('Free PDF Splitter Online — Extract Pages from PDF'),
     description: buildSeoDescription('Free online PDF splitter. Split by page ranges, individual pages, or every N pages. Download as ZIP. 100% browser-based — no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-splitter/',
     siteName: 'QREndless — Free Online Tools',
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free PDF Splitter Online — Extract Pages from PDF | QREndless'),
+    title: buildSeoTitle('Free PDF Splitter Online — Extract Pages from PDF'),
     description: buildSeoDescription('Free online PDF splitter. Split by ranges or individual pages. ZIP download. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
