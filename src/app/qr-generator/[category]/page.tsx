@@ -22,6 +22,7 @@ import {
   SEO_CATEGORY_SLUGS,
   getCategorySeoBySlug,
 } from '@/lib/category-seo-config';
+import { buildSeoDescription, buildSeoTitle } from '@/lib/meta-length';
 
 const BASE_URL = 'https://qrendless.pro';
 
@@ -47,12 +48,16 @@ export async function generateMetadata({
     return { title: 'Category Not Found | QREndless' };
   }
 
-  const fullTitle = `${seo.title} | QREndless`;
+  // TASK B: seo.title doubles as the on-page H1 and stays untouched; the
+  // metadata title/description go through the shared length helpers so the
+  // brand suffix drops when it no longer fits ≤60 / ≤155 chars.
+  const fullTitle = buildSeoTitle(seo.title);
+  const metaDescription = buildSeoDescription(seo.description);
   const canonicalUrl = `${BASE_URL}/qr-generator/${category}/`;
 
   return {
     title: fullTitle,
-    description: seo.description,
+    description: metaDescription,
     keywords: seo.keywords,
     creator: 'QREndless',
     publisher: 'QREndless',
@@ -76,7 +81,7 @@ export async function generateMetadata({
     },
     openGraph: {
       title: fullTitle,
-      description: seo.description,
+      description: metaDescription,
       url: canonicalUrl,
       siteName: 'QREndless — Free Online Tools',
       type: 'website',
@@ -93,7 +98,7 @@ export async function generateMetadata({
     twitter: {
       card: 'summary_large_image',
       title: fullTitle,
-      description: seo.description,
+      description: metaDescription,
       images: ['/og-image.jpg'],
     },
   };

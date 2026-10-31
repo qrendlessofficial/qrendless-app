@@ -11,6 +11,7 @@ import { join } from 'path';
 import Link from 'next/link';
 import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
+import { buildSeoDescription, buildSeoTitle } from '@/lib/meta-length';
 
 const BASE_URL = 'https://qrendless.pro';
 
@@ -35,8 +36,12 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
 
   const n = td.cleanName || td.typeName.replace(/\s+QR$/i, '').trim();
   const a = /^[AEIOUaeiou]/.test(n) ? 'an' : 'a';
-  const t = `${n} QR Code Generator — Free, No Sign-up | QREndless`;
-  const d = `Create ${a} ${n} QR code for free. ${td.typeDescription} No sign-up, no watermark, 100% browser-based. Part of ${td.categoryName} QR codes.`;
+  // TASK B: suffixes are droppable — brand/benefit only stay when the result
+  // fits ≤60 raw chars; description is sentence-greedy truncated to ≤155.
+  const t = buildSeoTitle(`${n} QR Code Generator`, 'Free, No Sign-up');
+  const d = buildSeoDescription(
+    `Create ${a} ${n} QR code for free. ${td.typeDescription} No sign-up, no watermark, 100% browser-based. Part of ${td.categoryName} QR codes.`
+  );
   const u = `${BASE_URL}/qr-generator/${category}/${type}/`;
 
   return {

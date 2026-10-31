@@ -16,6 +16,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import BarcodeGeneratorClient from '../BarcodeGeneratorClient';
 import BarcodeTypeGuide from '@/components/shared/BarcodeTypeGuide';
+import { buildSeoDescription, buildSeoTitle } from '@/lib/meta-length';
 import {
   ALL_BARCODE_SLUGS,
   BARCODE_CATEGORIES,
@@ -49,8 +50,12 @@ export async function generateMetadata({
   }
 
   const nameLower = t.name.toLowerCase();
-  const fullTitle = `Generate ${t.name} Barcodes — Free Online Tool | QREndless`;
-  const description = `Generate ${t.name} barcodes online for free. ${t.desc} No signup, no watermark. Download PNG or SVG. 100% browser-based. ${TOTAL_BARCODE_TYPES}+ barcode types.`;
+  // TASK B: suffixes are droppable — brand/benefit only stay when the result
+  // fits ≤60 raw chars; description is sentence-greedy truncated to ≤155.
+  const fullTitle = buildSeoTitle(`Generate ${t.name} Barcodes`, 'Free Online Tool');
+  const description = buildSeoDescription(
+    `Generate ${t.name} barcodes online for free. ${t.desc} No signup, no watermark. Download PNG or SVG. 100% browser-based. ${TOTAL_BARCODE_TYPES}+ barcode types.`
+  );
   const canonicalUrl = `${BASE_URL}/barcode-generator/${getBarcodeSlug(t.id)}/`;
 
   return {
