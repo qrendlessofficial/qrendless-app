@@ -179,6 +179,20 @@ export default function BarcodeGeneratorClient({
     });
   }, []);
 
+  // PR-2b: timeout guard for the stalled-chunk mode. A chunk fetch that hangs
+  // (flaky network, aborted transfer) neither resolves nor rejects, so the
+  // catch above never fires and the user is left with a silent blank preview.
+  // After 15s, if bwip-js still has not loaded, show the same visible message.
+  // No-op when the library loaded (ref is set) or when unmounting.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (!bwipjsRef.current) {
+        setError('Barcode library failed to load. Check your connection and refresh.');
+      }
+    }, 15000);
+    return () => clearTimeout(t);
+  }, []);
+
   const currentType = findBarcodeType(selectedType);
 
   // FIX: Deferred values for non-blocking barcode rendering.
