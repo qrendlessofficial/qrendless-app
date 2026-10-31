@@ -23,7 +23,7 @@ for u in "${URLS[@]}"; do
     over=$((over+1))
     echo "OVER  t=$tl d=$dl  $u"
     [ "$tl" -gt 60 ] && echo "      title: $t"
-    [ "$dl" -gt 155 ] && echo "      desc:  ${d:0:180]}…"
+    [ "$dl" -gt 155 ] && echo "      desc:  ${d:0:180}…"
   fi
 done
 echo "──"
