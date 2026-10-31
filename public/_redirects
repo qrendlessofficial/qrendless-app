@@ -69,3 +69,28 @@
 
 
 # ═══════════════════════════════════════════════════════════════════════════
+
+# ═══════════════════════════════════════════════════════════════════════════
+# OPTIONAL (final closure) — 404 leaks to nearest real tool (301)
+# Old tool names / bare type paths that never existed as pages, 404ing in
+# production. Redirect to the nearest live tool so indexed/inbound links
+# keep working instead of dead-ending.
+# ═══════════════════════════════════════════════════════════════════════════
+
+# Bare QR type paths -> category/tool pages (targets verified 200)
+/qr-generator/url     /qr-generator/url-website/                        301
+/qr-generator/url/    /qr-generator/url-website/                        301
+/qr-generator/wifi    /qr-generator/security-verification/wifi-network/ 301
+/qr-generator/wifi/   /qr-generator/security-verification/wifi-network/ 301
+/qr-generator/vcard   /qr-generator/business-marketing/vcard-3-0/       301
+/qr-generator/vcard/  /qr-generator/business-marketing/vcard-3-0/       301
+
+# Retired tool names -> nearest live tool
+/word-counter         /text-case-converter/   301
+/word-counter/        /text-case-converter/   301
+/image-compressor     /image-resizer/         301
+/image-compressor/    /image-resizer/         301
+
+# /cookie-policy/ -> the live cookies page
+/cookie-policy        /cookies/               301
+/cookie-policy/       /cookies/               301
