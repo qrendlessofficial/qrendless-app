@@ -45,6 +45,20 @@ import {
   getBarcodeSlug,
 } from '@/lib/barcode-catalog';
 
+// ─── OPTIONAL (final closure): numeric soft keyboard for digits-only types ──
+// inputMode is presentation-only (mobile keyboard layout) — zero effect on
+// validation or the live-as-you-type path. Derived from the catalog `hint`
+// strings (digits-only), minus types that also need letters or parentheses
+// (royalmail: capital letters; onecode: 31-char form has letters; sscc18:
+// GS1 AI parentheses).
+const NUMERIC_ONLY_TYPES = new Set([
+  'code11', 'code32', 'msi', 'telepennumeric', 'channelcode', 'flattermarken',
+  'posicode', 'code2of5', 'interleaved2of5', 'itf14', 'iata2of5',
+  'industrial2of5', 'matrix2of5', 'coop2of5', 'datalogic2of5', 'ean13',
+  'ean8', 'upca', 'upce', 'ean2', 'ean5', 'pzn', 'postnet', 'planet',
+  'identcode', 'leitcode', 'mands', 'pharmacode2',
+]);
+
 // ─── PR-3/D5 + PR-B: friendly validation errors on the REAL error path ──────
 // bwip-js throws internal strings like "bwipp.ean13badLength#6878: EAN-13 must
 // be 12 or 13 digits". For the strict symbologies we map to plain-English text;
@@ -1024,7 +1038,7 @@ export default function BarcodeGeneratorClient({
                       <Label htmlFor="bc-data" className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-2">
                         <Settings2 className="h-4 w-4" /> Data
                       </Label>
-                      <Input id="bc-data" value={data} onChange={(e) => setData(e.target.value)} placeholder="Enter data..." className="text-sm h-11 sm:h-12 font-mono" />
+                      <Input id="bc-data" value={data} onChange={(e) => setData(e.target.value)} placeholder="Enter data..." inputMode={NUMERIC_ONLY_TYPES.has(selectedType) ? 'numeric' : 'text'} className="text-sm h-11 sm:h-12 font-mono" />
                       <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs text-muted-foreground/70">{currentType ? `Format: ${currentType.hint}` : 'Text or numbers to encode.'}</p>
                     </div>
 
@@ -1271,7 +1285,7 @@ export default function BarcodeGeneratorClient({
                     <Label htmlFor="bc-data-mobile" className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-2">
                       <Settings2 className="h-4 w-4" /> Data
                     </Label>
-                    <Input id="bc-data-mobile" value={data} onChange={(e) => setData(e.target.value)} placeholder="Enter data..." className="text-sm h-11 font-mono" />
+                    <Input id="bc-data-mobile" value={data} onChange={(e) => setData(e.target.value)} placeholder="Enter data..." inputMode={NUMERIC_ONLY_TYPES.has(selectedType) ? 'numeric' : 'text'} className="text-sm h-11 font-mono" />
                     <p className="mt-1.5 text-[11px] text-muted-foreground/70">{currentType ? `Format: ${currentType.hint}` : 'Text or numbers to encode.'}</p>
                   </div>
                 </div>
