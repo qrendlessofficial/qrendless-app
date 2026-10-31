@@ -9,6 +9,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BLOG_POSTS, getBlogPost } from '@/lib/blog-data';
+import { buildSeoDescription, buildSeoTitle } from '@/lib/meta-length';
 import BlogArticlePage from '@/components/blog/BlogArticlePage';
 
 /**
@@ -73,11 +74,15 @@ export async function generateMetadata({
 
   // P4: metaTitle is a verbatim ≤60-char SERP title override; the default
   // pattern appends the " | QREndless Blog" suffix to the (long) article title.
-  const serpTitle = post.metaTitle || `${post.title} | QREndless Blog`;
+  // TASK B: both paths go through the shared helper — the brand suffix drops
+  // when the result would exceed 60 bytes; description is sentence-greedy
+  // truncated to ≤155 bytes. The article H1 (post.title) is untouched.
+  const serpTitle = buildSeoTitle(post.metaTitle || post.title, undefined, ' | QREndless Blog');
+  const metaDescription = buildSeoDescription(post.description);
 
   return {
     title: serpTitle,
-    description: post.description,
+    description: metaDescription,
     robots: { index: true, follow: true },
     keywords: [
       post.category.toLowerCase(),
@@ -105,7 +110,7 @@ export async function generateMetadata({
     },
     openGraph: {
       title: serpTitle,
-      description: post.description,
+      description: metaDescription,
       url: `https://qrendless.pro/blog/${post.slug}/`,
       siteName: 'QREndless — Free Online Tools',
       type: 'article',
@@ -127,7 +132,7 @@ export async function generateMetadata({
       // Reviewer WARN fix: only overridden posts get serpTitle here — posts
       // WITHOUT metaTitle keep their previous suffix-free twitter:title.
       title: post.metaTitle ? serpTitle : post.title,
-      description: post.description,
+      description: metaDescription,
       images: [`https://qrendless.pro${post.coverImage}`],
     },
   };

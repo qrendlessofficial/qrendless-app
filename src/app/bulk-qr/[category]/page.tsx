@@ -33,6 +33,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
+import { buildSeoDescription, buildSeoTitle } from '@/lib/meta-length';
 import CategoryTypeLinks from '@/components/shared/CategoryTypeLinks';
 import {
   SEO_CATEGORY_SLUGS,
@@ -68,8 +69,12 @@ export async function generateMetadata({
   // (e.g., "Real Estate QR" → "Real Estate", "Food & Restaurant QR" → "Food & Restaurant")
   const cleanName = seo.name.replace(/\s+QR$/i, '').trim();
   const lowerName = cleanName.toLowerCase();
-  const fullTitle = `Bulk ${cleanName} QR Code Generator — Create 5,000+ Codes | QREndless`;
-  const bulkDescription = `Generate up to 5,000 ${lowerName} QR codes at once. CSV import, sequential numbering, print-ready Grid PDFs, ZIP download. ${seo.description}`;
+  // TASK B: suffixes are droppable — brand/benefit only stay when the result
+  // fits ≤60 bytes; description is sentence-greedy truncated to ≤155 bytes.
+  const fullTitle = buildSeoTitle(`Bulk ${cleanName} QR Code Generator`, 'Create 5,000+ Codes');
+  const bulkDescription = buildSeoDescription(
+    `Generate up to 5,000 ${lowerName} QR codes at once. CSV import, sequential numbering, print-ready Grid PDFs, ZIP download. ${seo.description}`
+  );
   const bulkKeywords = [
     `bulk ${lowerName} QR code`,
     `batch ${lowerName} QR code`,
