@@ -20,10 +20,11 @@ import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
 import { expirySchemas } from '@/components/qr/expiry-schemas';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'QR Code Expiry Checker — Is My QR Code Static or Dynamic?',
-  description:
-    'Free QR code expiry checker — upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire). Detects 10+ QR types, checks URL reachability, masks PII. 100% browser-based, no sign-up, instant results.',
+  title: buildSeoTitle('QR Code Expiry Checker — Is My QR Code Static or Dynamic?'),
+  description: buildSeoDescription('Free QR code expiry checker — upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire). Detects 10+ QR types, checks URL reachability, masks PII. 100% browser-based, no sign-up, instant results.'),
   keywords: [
     'QR code expiry checker',
     'check if QR code expires',
@@ -73,9 +74,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'QR Code Expiry Checker — Is My QR Code Static or Dynamic?',
-    description:
-      'Free QR code expiry checker — upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire). Detects 10+ QR types, checks URL reachability, masks PII. 100% browser-based, no sign-up, instant results.',
+    title: buildSeoTitle('QR Code Expiry Checker — Is My QR Code Static or Dynamic?'),
+    description: buildSeoDescription('Free QR code expiry checker — upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire). Detects 10+ QR types, checks URL reachability, masks PII. 100% browser-based, no sign-up, instant results.'),
     url: 'https://qrendless.pro/qr-expiry-checker/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -91,9 +91,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'QR Code Expiry Checker — Is My QR Code Static or Dynamic?',
-    description:
-      'Free QR code expiry checker — upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire). Detects 10+ QR types, checks URL reachability, masks PII. 100% browser-based, no sign-up, instant results.',
+    title: buildSeoTitle('QR Code Expiry Checker — Is My QR Code Static or Dynamic?'),
+    description: buildSeoDescription('Free QR code expiry checker — upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire). Detects 10+ QR types, checks URL reachability, masks PII. 100% browser-based, no sign-up, instant results.'),
     images: ['/og-image.jpg'],
   },
 };

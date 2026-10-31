@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import ImageCropperClient from './ImageCropperClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Image Cropper Online — Crop Photo to Any Size | QREndless',
-  description:
-    'Crop images online free. Rectangle or circle crop, aspect ratio presets (1:1, 16:9, 4:3), 8 drag handles, live preview. No upload, 100% browser-based.',
+  title: buildSeoTitle('Free Image Cropper Online — Crop Photo to Any Size | QREndless'),
+  description: buildSeoDescription('Crop images online free. Rectangle or circle crop, aspect ratio presets (1:1, 16:9, 4:3), 8 drag handles, live preview. No upload, 100% browser-based.'),
   keywords: [
     'image cropper',
     'online image cropper',
@@ -51,9 +52,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Cropper Online — Crop Photos to Any Size',
-    description:
-      'Crop images online free. Rectangle or circle crop, aspect ratio presets (1:1, 16:9, 4:3), 8 drag handles, live preview. No upload, 100% browser-based.',
+    title: buildSeoTitle('Free Image Cropper Online — Crop Photos to Any Size'),
+    description: buildSeoDescription('Crop images online free. Rectangle or circle crop, aspect ratio presets (1:1, 16:9, 4:3), 8 drag handles, live preview. No upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-cropper/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -64,8 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Cropper Online — Crop Photo to Any Size | QREndless',
-    description: 'Crop any image to any size or aspect ratio. Rectangle or circle crop, 8 drag handles, live preview. Download PNG, JPG, WebP. 100% browser-based, free.',
+    title: buildSeoTitle('Free Image Cropper Online — Crop Photo to Any Size | QREndless'),
+    description: buildSeoDescription('Crop any image to any size or aspect ratio. Rectangle or circle crop, 8 drag handles, live preview. Download PNG, JPG, WebP. 100% browser-based, free.'),
     images: ['/og-image.jpg'],
   },
 };

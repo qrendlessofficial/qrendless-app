@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import HtmlToPdfClient from './HtmlToPdfClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free HTML to PDF Converter Online — Convert Web Page to PDF | QREndless',
-  description:
-    'Free online HTML to PDF converter. Paste HTML code or enter a URL, click convert, download a PDF. No signup, no watermark, no server upload. 100% browser-based — your content never leaves your device.',
+  title: buildSeoTitle('Free HTML to PDF Converter Online — Convert Web Page to PDF | QREndless'),
+  description: buildSeoDescription('Free online HTML to PDF converter. Paste HTML code or enter a URL, click convert, download a PDF. No signup, no watermark, no server upload. 100% browser-based — your content never leaves your device.'),
   keywords: [
     'html to pdf',
     'html to pdf converter',
@@ -46,9 +47,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free HTML to PDF Converter Online — Convert Web Page to PDF | QREndless',
-    description:
-      'Free online HTML to PDF converter. Paste HTML code or enter a URL, click convert, download a PDF. 100% browser-based, no signup, no watermark.',
+    title: buildSeoTitle('Free HTML to PDF Converter Online — Convert Web Page to PDF | QREndless'),
+    description: buildSeoDescription('Free online HTML to PDF converter. Paste HTML code or enter a URL, click convert, download a PDF. 100% browser-based, no signup, no watermark.'),
     url: 'https://qrendless.pro/html-to-pdf/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -64,9 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free HTML to PDF Converter Online — Convert Web Page to PDF | QREndless',
-    description:
-      'Free online HTML to PDF converter. Paste HTML code or enter a URL. Convert and download a PDF. 100% browser-based.',
+    title: buildSeoTitle('Free HTML to PDF Converter Online — Convert Web Page to PDF | QREndless'),
+    description: buildSeoDescription('Free online HTML to PDF converter. Paste HTML code or enter a URL. Convert and download a PDF. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

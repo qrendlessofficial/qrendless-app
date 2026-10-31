@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import ImageCombinerClient from './ImageCombinerClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Image Combiner — Stitch Photos Side by Side Online | QREndless',
-  description:
-    'Combine images online free. Stitch photos side by side or stacked, gap, alignment, normalize. No upload, 100% browser-based, no signup.',
+  title: buildSeoTitle('Free Image Combiner — Stitch Photos Side by Side Online | QREndless'),
+  description: buildSeoDescription('Combine images online free. Stitch photos side by side or stacked, gap, alignment, normalize. No upload, 100% browser-based, no signup.'),
   keywords: [
     'image combiner',
     'combine images',
@@ -48,9 +49,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Combiner — Stitch Photos Side by Side Online | QREndless',
-    description:
-      'Combine images online free. Stitch photos side by side or stacked, gap, alignment, normalize. No upload, 100% browser-based, no signup.',
+    title: buildSeoTitle('Free Image Combiner — Stitch Photos Side by Side Online | QREndless'),
+    description: buildSeoDescription('Combine images online free. Stitch photos side by side or stacked, gap, alignment, normalize. No upload, 100% browser-based, no signup.'),
     url: 'https://qrendless.pro/image-combiner/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -66,9 +66,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Combiner — Stitch Photos Side by Side Online | QREndless',
-    description:
-      'Combine images online free. Stitch photos side by side or stacked, gap, alignment, normalize. No upload, 100% browser-based, no signup.',
+    title: buildSeoTitle('Free Image Combiner — Stitch Photos Side by Side Online | QREndless'),
+    description: buildSeoDescription('Combine images online free. Stitch photos side by side or stacked, gap, alignment, normalize. No upload, 100% browser-based, no signup.'),
     images: ['/og-image.jpg'],
   },
 };

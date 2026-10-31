@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import ZPLGeneratorClient from './ZPLGeneratorClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free ZPL Generator — Zebra Programming Language Labels | QREndless',
-  description:
-    'Free online ZPL (Zebra Programming Language) II generator. Generate ZPL labels for Zebra, Honeywell, and TSC industrial label printers. 10 barcode types (Code 128, EAN-13, UPC-A, ITF, Code 39, PDF417, Data Matrix, QR Code, GS1 DataBar, EAN-8). Live ZPL text + PNG preview via bwip-js. Copy ZPL or download .zpl file. 100% browser-based, no signup.',
+  title: buildSeoTitle('Free ZPL Generator — Zebra Programming Language Labels | QREndless'),
+  description: buildSeoDescription('Free online ZPL (Zebra Programming Language) II generator. Generate ZPL labels for Zebra, Honeywell, and TSC industrial label printers. 10 barcode types (Code 128, EAN-13, UPC-A, ITF, Code 39, PDF417, Data Matrix, QR Code, GS1 DataBar, EAN-8). Live ZPL text + PNG preview via bwip-js. Copy ZPL or download .zpl file. 100% browser-based, no signup.'),
   keywords: [
     'zpl generator',
     'zpl barcode generator',
@@ -58,9 +59,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free ZPL Generator — Zebra Programming Language Labels | QREndless',
-    description:
-      'Generate ZPL II labels for Zebra, Honeywell, and TSC industrial label printers. 10 barcode types, live ZPL text + PNG preview, copy or download .zpl file. Free, no signup.',
+    title: buildSeoTitle('Free ZPL Generator — Zebra Programming Language Labels | QREndless'),
+    description: buildSeoDescription('Generate ZPL II labels for Zebra, Honeywell, and TSC industrial label printers. 10 barcode types, live ZPL text + PNG preview, copy or download .zpl file. Free, no signup.'),
     url: 'https://qrendless.pro/zpl-generator/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -69,9 +69,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free ZPL Generator — Zebra Programming Language Labels | QREndless',
-    description:
-      'Generate ZPL II labels for Zebra / Honeywell / TSC printers. 10 barcode types, live preview, copy or download .zpl. Free, no signup.',
+    title: buildSeoTitle('Free ZPL Generator — Zebra Programming Language Labels | QREndless'),
+    description: buildSeoDescription('Generate ZPL II labels for Zebra / Honeywell / TSC printers. 10 barcode types, live preview, copy or download .zpl. Free, no signup.'),
     images: ['/og-image.jpg'],
   },
 };

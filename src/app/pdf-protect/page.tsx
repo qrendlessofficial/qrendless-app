@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import PdfProtectClient from './PdfProtectClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free PDF Password Protect Online — Encrypt PDF | QREndless',
-  description:
-    'Free online PDF password protect tool. Add a password to a PDF in your browser. Set user and owner password. No signup, no watermark, no upload — 100% browser-based with pdf-lib.',
+  title: buildSeoTitle('Free PDF Password Protect Online — Encrypt PDF | QREndless'),
+  description: buildSeoDescription('Free online PDF password protect tool. Add a password to a PDF in your browser. Set user and owner password. No signup, no watermark, no upload — 100% browser-based with pdf-lib.'),
   keywords: [
     'pdf password protect',
     'encrypt pdf online',
@@ -45,9 +46,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Password Protect Online — Encrypt PDF | QREndless',
-    description:
-      'Free online PDF password protect tool. Add a password to a PDF in your browser. Set user and owner password. 100% browser-based with pdf-lib — no signup, no watermark.',
+    title: buildSeoTitle('Free PDF Password Protect Online — Encrypt PDF | QREndless'),
+    description: buildSeoDescription('Free online PDF password protect tool. Add a password to a PDF in your browser. Set user and owner password. 100% browser-based with pdf-lib — no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-protect/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -63,9 +63,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Password Protect Online — Encrypt PDF | QREndless',
-    description:
-      'Free online PDF password protect tool. Add a password in your browser. 100% browser-based.',
+    title: buildSeoTitle('Free PDF Password Protect Online — Encrypt PDF | QREndless'),
+    description: buildSeoDescription('Free online PDF password protect tool. Add a password in your browser. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

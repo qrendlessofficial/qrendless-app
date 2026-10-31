@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import GS1PrefixLookupClient from './GS1PrefixLookupClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free GS1 Prefix Lookup — Identify Barcode Country & Company | QREndless',
-  description:
-    'Free online GS1 prefix lookup. Enter any EAN-13, EAN-8, UPC-A, GTIN-14, SSCC-18, or ISBN-13 barcode to instantly identify the country/region and GS1 Member Organization that issued its prefix. 250+ real GS1 prefix ranges. 100% browser-based, no signup, no API, no rate limit.',
+  title: buildSeoTitle('Free GS1 Prefix Lookup — Identify Barcode Country & Company | QREndless'),
+  description: buildSeoDescription('Free online GS1 prefix lookup. Enter any EAN-13, EAN-8, UPC-A, GTIN-14, SSCC-18, or ISBN-13 barcode to instantly identify the country/region and GS1 Member Organization that issued its prefix. 250+ real GS1 prefix ranges. 100% browser-based, no signup, no API, no rate limit.'),
   keywords: [
     'gs1 prefix lookup',
     'barcode country lookup',
@@ -58,9 +59,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free GS1 Prefix Lookup — Identify Barcode Country & Company | QREndless',
-    description:
-      'Enter any barcode (EAN-13, UPC-A, ISBN-13, GTIN-14, SSCC-18) to instantly identify the country/region and GS1 Member Organization that issued its prefix. 250+ real GS1 prefix ranges. 100% browser-based, free, no signup.',
+    title: buildSeoTitle('Free GS1 Prefix Lookup — Identify Barcode Country & Company | QREndless'),
+    description: buildSeoDescription('Enter any barcode (EAN-13, UPC-A, ISBN-13, GTIN-14, SSCC-18) to instantly identify the country/region and GS1 Member Organization that issued its prefix. 250+ real GS1 prefix ranges. 100% browser-based, free, no signup.'),
     url: 'https://qrendless.pro/gs1-prefix-lookup/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -69,8 +69,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free GS1 Prefix Lookup — Identify Barcode Country & Company | QREndless',
-    description: 'Enter any barcode to identify its country/region and GS1 Member Organization. 250+ real prefix ranges, 100% browser-based, free.',
+    title: buildSeoTitle('Free GS1 Prefix Lookup — Identify Barcode Country & Company | QREndless'),
+    description: buildSeoDescription('Enter any barcode to identify its country/region and GS1 Member Organization. 250+ real prefix ranges, 100% browser-based, free.'),
     images: ['/og-image.jpg'],
   },
 };

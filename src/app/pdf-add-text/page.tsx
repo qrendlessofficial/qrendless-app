@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import PdfAddTextClient from './PdfAddTextClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Add Text to PDF Online — Write Text on PDF Pages | QREndless',
-  description:
-    'Free online PDF text tool. Add text on any page at any position with custom font size, color, and opacity. Pick pages and click on a preview to place the text. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.',
+  title: buildSeoTitle('Free Add Text to PDF Online — Write Text on PDF Pages | QREndless'),
+  description: buildSeoDescription('Free online PDF text tool. Add text on any page at any position with custom font size, color, and opacity. Pick pages and click on a preview to place the text. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.'),
   keywords: [
     'add text to pdf',
     'write text on pdf',
@@ -46,9 +47,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Add Text to PDF Online — Write Text on PDF Pages | QREndless',
-    description:
-      'Free online PDF text tool. Add text on any page at any position with custom font size, color, and opacity. 100% browser-based, no signup, no watermark.',
+    title: buildSeoTitle('Free Add Text to PDF Online — Write Text on PDF Pages | QREndless'),
+    description: buildSeoDescription('Free online PDF text tool. Add text on any page at any position with custom font size, color, and opacity. 100% browser-based, no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-add-text/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -64,9 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Add Text to PDF Online — Write Text on PDF Pages | QREndless',
-    description:
-      'Free online PDF text tool. Add text on any page at any position with custom font size, color, and opacity. 100% browser-based.',
+    title: buildSeoTitle('Free Add Text to PDF Online — Write Text on PDF Pages | QREndless'),
+    description: buildSeoDescription('Free online PDF text tool. Add text on any page at any position with custom font size, color, and opacity. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

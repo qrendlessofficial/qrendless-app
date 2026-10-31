@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import PdfCompressorClient from './PdfCompressorClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free PDF Compressor Online — Reduce PDF File Size | QREndless',
-  description:
-    'Free online PDF compressor. Reduce PDF file size in your browser. Pick Extreme, Recommended, or Less compression. No signup, no watermark, no upload — 100% browser-based with pdf-lib.',
+  title: buildSeoTitle('Free PDF Compressor Online — Reduce PDF File Size | QREndless'),
+  description: buildSeoDescription('Free online PDF compressor. Reduce PDF file size in your browser. Pick Extreme, Recommended, or Less compression. No signup, no watermark, no upload — 100% browser-based with pdf-lib.'),
   keywords: [
     'pdf compressor',
     'compress pdf online',
@@ -46,9 +47,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Compressor Online — Reduce PDF File Size | QREndless',
-    description:
-      'Free online PDF compressor. Reduce PDF file size in your browser. Three compression levels. 100% browser-based with pdf-lib — no signup, no watermark.',
+    title: buildSeoTitle('Free PDF Compressor Online — Reduce PDF File Size | QREndless'),
+    description: buildSeoDescription('Free online PDF compressor. Reduce PDF file size in your browser. Three compression levels. 100% browser-based with pdf-lib — no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-compressor/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -64,9 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Compressor Online — Reduce PDF File Size | QREndless',
-    description:
-      'Free online PDF compressor. Reduce PDF size in your browser. Three levels. 100% browser-based.',
+    title: buildSeoTitle('Free PDF Compressor Online — Reduce PDF File Size | QREndless'),
+    description: buildSeoDescription('Free online PDF compressor. Reduce PDF size in your browser. Three levels. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

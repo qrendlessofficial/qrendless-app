@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import ChromeExtensionClient from './ChromeExtensionClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Chrome QR Code Extension — QREndless Toolkit | QREndless',
-  description: 'Free Chrome extension for QR codes — generate, scan, customize & share QR codes from your browser. WiFi, vCard, batch QR & more. 100% offline, no server. Download and install directly.',
+  title: buildSeoTitle('Free Chrome QR Code Extension — QREndless Toolkit | QREndless'),
+  description: buildSeoDescription('Free Chrome extension for QR codes — generate, scan, customize & share QR codes from your browser. WiFi, vCard, batch QR & more. 100% offline, no server. Download and install directly.'),
   keywords: [
     'Chrome QR code extension',
     'QR code generator Chrome',
@@ -23,8 +25,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Chrome QR Code Extension — QREndless Toolkit | QREndless',
-    description: 'Free Chrome extension for QR codes — generate, scan, customize & share from your browser. 100% offline, no server. Download and install directly.',
+    title: buildSeoTitle('Free Chrome QR Code Extension — QREndless Toolkit | QREndless'),
+    description: buildSeoDescription('Free Chrome extension for QR codes — generate, scan, customize & share from your browser. 100% offline, no server. Download and install directly.'),
     url: 'https://qrendless.pro/chrome-extension/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -33,8 +35,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Chrome QR Code Extension — QREndless Toolkit | QREndless',
-    description: 'Free Chrome extension for QR codes — generate, scan, customize & share. 100% offline, no server. Download and install directly.',
+    title: buildSeoTitle('Free Chrome QR Code Extension — QREndless Toolkit | QREndless'),
+    description: buildSeoDescription('Free Chrome extension for QR codes — generate, scan, customize & share. 100% offline, no server. Download and install directly.'),
     images: ['/og-image.jpg'],
   },
 };

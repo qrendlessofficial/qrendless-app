@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import BulkBarcodeClient from './BulkBarcodeClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Bulk Barcode Generator — 100+ Barcodes from CSV | QREndless',
-  description:
-    'Free bulk barcode generator. Paste 100+ barcodes or upload a CSV, pick a type (Code128, EAN-13, UPC-A, Data Matrix, PDF417…), and download them all at once as a ZIP of PNGs or a print-ready grid PDF. 100% browser-based, no signup.',
+  title: buildSeoTitle('Free Bulk Barcode Generator — 100+ Barcodes from CSV | QREndless'),
+  description: buildSeoDescription('Free bulk barcode generator. Paste 100+ barcodes or upload a CSV, pick a type (Code128, EAN-13, UPC-A, Data Matrix, PDF417…), and download them all at once as a ZIP of PNGs or a print-ready grid PDF. 100% browser-based, no signup.'),
   keywords: [
     'bulk barcode generator',
     'batch barcode generator',
@@ -52,9 +53,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Bulk Barcode Generator — 100+ Barcodes from CSV | QREndless',
-    description:
-      'Paste 100+ barcodes or upload a CSV. Generate Code128, EAN-13, UPC-A, Data Matrix, PDF417 in bulk. Download as ZIP or grid PDF. 100% browser-based, free.',
+    title: buildSeoTitle('Free Bulk Barcode Generator — 100+ Barcodes from CSV | QREndless'),
+    description: buildSeoDescription('Paste 100+ barcodes or upload a CSV. Generate Code128, EAN-13, UPC-A, Data Matrix, PDF417 in bulk. Download as ZIP or grid PDF. 100% browser-based, free.'),
     url: 'https://qrendless.pro/bulk-barcode/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -63,8 +63,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Bulk Barcode Generator — 100+ Barcodes from CSV | QREndless',
-    description: 'Generate 100+ barcodes from a CSV or list. Download as ZIP of PNGs or grid PDF. Free, browser-based.',
+    title: buildSeoTitle('Free Bulk Barcode Generator — 100+ Barcodes from CSV | QREndless'),
+    description: buildSeoDescription('Generate 100+ barcodes from a CSV or list. Download as ZIP of PNGs or grid PDF. Free, browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import BarcodeValidatorClient from './BarcodeValidatorClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Barcode Validator — Validate GTIN, EAN, UPC, ISBN, SSCC | QREndless',
-  description:
-    'Free online barcode validator. Validate any GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13 / ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, or ISSN-8 barcode. Real mod-10 and mod-11 check-digit verification, format + character-set checks. 100% browser-based, no signup, unlimited.',
+  title: buildSeoTitle('Free Barcode Validator — Validate GTIN, EAN, UPC, ISBN, SSCC | QREndless'),
+  description: buildSeoDescription('Free online barcode validator. Validate any GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13 / ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, or ISSN-8 barcode. Real mod-10 and mod-11 check-digit verification, format + character-set checks. 100% browser-based, no signup, unlimited.'),
   keywords: [
     'barcode validator',
     'validate barcode online',
@@ -58,9 +59,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Barcode Validator — Validate GTIN, EAN, UPC, ISBN, SSCC | QREndless',
-    description:
-      'Validate any GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13 / ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, or ISSN-8 barcode. Real mod-10 + mod-11 check-digit math, 100% browser-based, no signup.',
+    title: buildSeoTitle('Free Barcode Validator — Validate GTIN, EAN, UPC, ISBN, SSCC | QREndless'),
+    description: buildSeoDescription('Validate any GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13 / ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, or ISSN-8 barcode. Real mod-10 + mod-11 check-digit math, 100% browser-based, no signup.'),
     url: 'https://qrendless.pro/barcode-validator/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -69,8 +69,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Barcode Validator — Validate GTIN, EAN, UPC, ISBN, SSCC | QREndless',
-    description: 'Validate any barcode instantly. 8 formats (GTIN, EAN, UPC, ISBN, ISSN, SSCC). Real mod-10 + mod-11 math. 100% browser-based, free, no signup.',
+    title: buildSeoTitle('Free Barcode Validator — Validate GTIN, EAN, UPC, ISBN, SSCC | QREndless'),
+    description: buildSeoDescription('Validate any barcode instantly. 8 formats (GTIN, EAN, UPC, ISBN, ISSN, SSCC). Real mod-10 + mod-11 math. 100% browser-based, free, no signup.'),
     images: ['/og-image.jpg'],
   },
 };

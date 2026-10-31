@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import ImageColorPickerClient from './ImageColorPickerClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Image Color Picker — Eyedropper Online (HEX, RGB) | QREndless',
-  description:
-    'Pick colors from image online free. Eyedropper tool, get HEX, RGB, HSL codes. 12-color history. No upload, 100% browser-based, no signup.',
+  title: buildSeoTitle('Free Image Color Picker — Eyedropper Online (HEX, RGB) | QREndless'),
+  description: buildSeoDescription('Pick colors from image online free. Eyedropper tool, get HEX, RGB, HSL codes. 12-color history. No upload, 100% browser-based, no signup.'),
   keywords: [
     'image color picker',
     'pick color from image',
@@ -48,9 +49,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Color Picker — Eyedropper Online (HEX, RGB) | QREndless',
-    description:
-      'Pick colors from image online free. Eyedropper tool, get HEX, RGB, HSL codes. 12-color history. No upload, 100% browser-based, no signup.',
+    title: buildSeoTitle('Free Image Color Picker — Eyedropper Online (HEX, RGB) | QREndless'),
+    description: buildSeoDescription('Pick colors from image online free. Eyedropper tool, get HEX, RGB, HSL codes. 12-color history. No upload, 100% browser-based, no signup.'),
     url: 'https://qrendless.pro/image-color-picker/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -66,9 +66,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Color Picker — Eyedropper Online (HEX, RGB) | QREndless',
-    description:
-      'Pick colors from image online free. Eyedropper tool, get HEX, RGB, HSL codes. 12-color history. No upload, 100% browser-based, no signup.',
+    title: buildSeoTitle('Free Image Color Picker — Eyedropper Online (HEX, RGB) | QREndless'),
+    description: buildSeoDescription('Pick colors from image online free. Eyedropper tool, get HEX, RGB, HSL codes. 12-color history. No upload, 100% browser-based, no signup.'),
     images: ['/og-image.jpg'],
   },
 };

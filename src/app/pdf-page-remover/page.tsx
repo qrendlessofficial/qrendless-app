@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import PdfPageRemoverClient from './PdfPageRemoverClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free PDF Page Remover Online — Delete Pages from PDF | QREndless',
-  description:
-    'Free online PDF page remover. Delete one or many pages from a PDF in your browser. See page thumbnails, click the pages to remove, download the trimmed PDF. No signup, no watermark, no server upload — 100% browser-based with pdf-lib.',
+  title: buildSeoTitle('Free PDF Page Remover Online — Delete Pages from PDF | QREndless'),
+  description: buildSeoDescription('Free online PDF page remover. Delete one or many pages from a PDF in your browser. See page thumbnails, click the pages to remove, download the trimmed PDF. No signup, no watermark, no server upload — 100% browser-based with pdf-lib.'),
   keywords: [
     'pdf page remover',
     'remove pages from pdf',
@@ -46,9 +47,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Page Remover Online — Delete Pages from PDF | QREndless',
-    description:
-      'Free online PDF page remover. Delete pages from a PDF in your browser. See thumbnails, click the pages to remove. 100% browser-based with pdf-lib — no signup, no watermark.',
+    title: buildSeoTitle('Free PDF Page Remover Online — Delete Pages from PDF | QREndless'),
+    description: buildSeoDescription('Free online PDF page remover. Delete pages from a PDF in your browser. See thumbnails, click the pages to remove. 100% browser-based with pdf-lib — no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-page-remover/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -64,9 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Page Remover Online — Delete Pages from PDF | QREndless',
-    description:
-      'Free online PDF page remover. Delete pages from a PDF in your browser. See thumbnails first. 100% browser-based.',
+    title: buildSeoTitle('Free PDF Page Remover Online — Delete Pages from PDF | QREndless'),
+    description: buildSeoDescription('Free online PDF page remover. Delete pages from a PDF in your browser. See thumbnails first. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

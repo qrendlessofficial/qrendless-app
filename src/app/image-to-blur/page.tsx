@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import ImageToBlurClient from './ImageToBlurClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Image Blur Online — Gaussian, Box, Motion, Radial | QREndless',
-  description:
-    'Blur image online free. 4 blur types: Gaussian, box, motion, radial (zoom). Adjustable radius 1-50px. JPG, PNG, WebP. No upload, 100% browser-based.',
+  title: buildSeoTitle('Free Image Blur Online — Gaussian, Box, Motion, Radial | QREndless'),
+  description: buildSeoDescription('Blur image online free. 4 blur types: Gaussian, box, motion, radial (zoom). Adjustable radius 1-50px. JPG, PNG, WebP. No upload, 100% browser-based.'),
   keywords: [
     'image blur',
     'blur image online',
@@ -48,9 +49,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Blur Online — Gaussian, Box, Motion, Radial | QREndless',
-    description:
-      'Blur image online free. 4 blur types: Gaussian, box, motion, radial (zoom). Adjustable radius 1-50px. JPG, PNG, WebP. No upload, 100% browser-based.',
+    title: buildSeoTitle('Free Image Blur Online — Gaussian, Box, Motion, Radial | QREndless'),
+    description: buildSeoDescription('Blur image online free. 4 blur types: Gaussian, box, motion, radial (zoom). Adjustable radius 1-50px. JPG, PNG, WebP. No upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-to-blur/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -66,9 +66,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Blur Online — Gaussian, Box, Motion, Radial | QREndless',
-    description:
-      'Blur image online free. 4 blur types: Gaussian, box, motion, radial (zoom). Adjustable radius 1-50px. JPG, PNG, WebP. No upload, 100% browser-based.',
+    title: buildSeoTitle('Free Image Blur Online — Gaussian, Box, Motion, Radial | QREndless'),
+    description: buildSeoDescription('Blur image online free. 4 blur types: Gaussian, box, motion, radial (zoom). Adjustable radius 1-50px. JPG, PNG, WebP. No upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

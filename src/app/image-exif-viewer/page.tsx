@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import ExifViewerClient from './ExifViewerClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Image EXIF Viewer — View Photo Metadata & Camera Settings | QREndless',
-  description:
-    'View EXIF data from photos online free. Camera, lens, aperture, shutter speed, GPS, date taken. Copy as JSON. No upload, 100% browser-based.',
+  title: buildSeoTitle('Free Image EXIF Viewer — View Photo Metadata & Camera Settings | QREndless'),
+  description: buildSeoDescription('View EXIF data from photos online free. Camera, lens, aperture, shutter speed, GPS, date taken. Copy as JSON. No upload, 100% browser-based.'),
   keywords: [
     'exif viewer',
     'view exif data online',
@@ -48,10 +49,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title:
-      'Free Image EXIF Viewer — View Photo Metadata & Camera Settings | QREndless',
-    description:
-      'View EXIF data from photos online free. Camera, lens, aperture, shutter speed, GPS, date taken. Copy as JSON. No upload, 100% browser-based.',
+    title: buildSeoTitle('Free Image EXIF Viewer — View Photo Metadata & Camera Settings | QREndless'),
+    description: buildSeoDescription('View EXIF data from photos online free. Camera, lens, aperture, shutter speed, GPS, date taken. Copy as JSON. No upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-exif-viewer/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -67,9 +66,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image EXIF Viewer — View Photo Metadata & Camera Settings | QREndless',
-    description:
-      'View EXIF data from photos online free. Camera, lens, aperture, shutter speed, GPS, date taken. Copy as JSON. No upload, 100% browser-based.',
+    title: buildSeoTitle('Free Image EXIF Viewer — View Photo Metadata & Camera Settings | QREndless'),
+    description: buildSeoDescription('View EXIF data from photos online free. Camera, lens, aperture, shutter speed, GPS, date taken. Copy as JSON. No upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import PdfMergerClient from './PdfMergerClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free PDF Merger Online — Combine Multiple PDFs into One | QREndless',
-  description:
-    'Free online PDF merger. Combine multiple PDFs into one file in your browser. Reorder, add, or remove files. No signup, no watermark, no upload — 100% browser-based with pdf-lib.',
+  title: buildSeoTitle('Free PDF Merger Online — Combine Multiple PDFs into One | QREndless'),
+  description: buildSeoDescription('Free online PDF merger. Combine multiple PDFs into one file in your browser. Reorder, add, or remove files. No signup, no watermark, no upload — 100% browser-based with pdf-lib.'),
   keywords: [
     'pdf merger',
     'merge pdf online',
@@ -46,9 +47,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Merger Online — Combine Multiple PDFs into One | QREndless',
-    description:
-      'Free online PDF merger. Combine multiple PDFs into one file in your browser. Reorder, add, or remove files. 100% browser-based — no signup, no watermark.',
+    title: buildSeoTitle('Free PDF Merger Online — Combine Multiple PDFs into One | QREndless'),
+    description: buildSeoDescription('Free online PDF merger. Combine multiple PDFs into one file in your browser. Reorder, add, or remove files. 100% browser-based — no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-merger/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -64,9 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Merger Online — Combine Multiple PDFs into One | QREndless',
-    description:
-      'Free online PDF merger. Combine PDFs in your browser. Reorder files. 100% browser-based.',
+    title: buildSeoTitle('Free PDF Merger Online — Combine Multiple PDFs into One | QREndless'),
+    description: buildSeoDescription('Free online PDF merger. Combine PDFs in your browser. Reorder files. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

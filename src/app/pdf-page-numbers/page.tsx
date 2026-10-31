@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import PdfPageNumbersClient from './PdfPageNumbersClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free PDF Page Numbers Online — Add Numbers to PDF | QREndless',
-  description:
-    'Free online PDF page numberer. Add page numbers to any PDF in your browser. Pick position, font size, and format. No signup, no watermark, no upload — 100% browser-based with pdf-lib.',
+  title: buildSeoTitle('Free PDF Page Numbers Online — Add Numbers to PDF | QREndless'),
+  description: buildSeoDescription('Free online PDF page numberer. Add page numbers to any PDF in your browser. Pick position, font size, and format. No signup, no watermark, no upload — 100% browser-based with pdf-lib.'),
   keywords: [
     'pdf page numbers',
     'add page numbers to pdf',
@@ -45,9 +46,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Page Numbers Online — Add Numbers to PDF | QREndless',
-    description:
-      'Free online PDF page numberer. Add page numbers to any PDF in your browser. Pick position, font size, and format. 100% browser-based with pdf-lib — no signup, no watermark.',
+    title: buildSeoTitle('Free PDF Page Numbers Online — Add Numbers to PDF | QREndless'),
+    description: buildSeoDescription('Free online PDF page numberer. Add page numbers to any PDF in your browser. Pick position, font size, and format. 100% browser-based with pdf-lib — no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-page-numbers/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -63,9 +63,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Page Numbers Online — Add Numbers to PDF | QREndless',
-    description:
-      'Free online PDF page numberer. Add page numbers in your browser. Six positions, three formats. 100% browser-based.',
+    title: buildSeoTitle('Free PDF Page Numbers Online — Add Numbers to PDF | QREndless'),
+    description: buildSeoDescription('Free online PDF page numberer. Add page numbers in your browser. Six positions, three formats. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

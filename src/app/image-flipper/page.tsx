@@ -19,10 +19,11 @@
 import type { Metadata } from 'next';
 import ImageFlipperClient from './ImageFlipperClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Image Flipper Online — Mirror Photo Horizontal or Vertical | QREndless',
-  description:
-    'Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
+  title: buildSeoTitle('Free Image Flipper Online — Mirror Photo Horizontal or Vertical | QREndless'),
+  description: buildSeoDescription('Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.'),
   keywords: [
     'image flipper',
     'flip image online',
@@ -69,9 +70,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Flipper Online — Mirror Photos Horizontally or Vertically',
-    description:
-      'Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
+    title: buildSeoTitle('Free Image Flipper Online — Mirror Photos Horizontally or Vertically'),
+    description: buildSeoDescription('Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.'),
     url: 'https://qrendless.pro/image-flipper/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -87,9 +87,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Flipper Online — Mirror Photo Horizontal or Vertical | QREndless',
-    description:
-      'Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
+    title: buildSeoTitle('Free Image Flipper Online — Mirror Photo Horizontal or Vertical | QREndless'),
+    description: buildSeoDescription('Flip images online free. Mirror photos horizontally or vertically in one click. JPG, PNG, WebP. No upload, 100% browser-based, no signup.'),
     images: ['/og-image.jpg'],
   },
 };

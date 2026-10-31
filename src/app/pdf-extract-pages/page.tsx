@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import PdfExtractPagesClient from './PdfExtractPagesClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free PDF Extract Pages Online — Extract Specific Pages from PDF | QREndless',
-  description:
-    'Free online PDF page extractor. Pick the pages you want (1, 3, 5-7) and download a new PDF with only those pages. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.',
+  title: buildSeoTitle('Free PDF Extract Pages Online — Extract Specific Pages from PDF | QREndless'),
+  description: buildSeoDescription('Free online PDF page extractor. Pick the pages you want (1, 3, 5-7) and download a new PDF with only those pages. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.'),
   keywords: [
     'pdf extract pages',
     'extract pages from pdf',
@@ -46,9 +47,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Extract Pages Online — Extract Specific Pages from PDF | QREndless',
-    description:
-      'Free online PDF page extractor. Pick the pages you want and download a new PDF with only those pages. 100% browser-based, no signup, no watermark.',
+    title: buildSeoTitle('Free PDF Extract Pages Online — Extract Specific Pages from PDF | QREndless'),
+    description: buildSeoDescription('Free online PDF page extractor. Pick the pages you want and download a new PDF with only those pages. 100% browser-based, no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-extract-pages/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -64,9 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Extract Pages Online — Extract Specific Pages from PDF | QREndless',
-    description:
-      'Free online PDF page extractor. Pick the pages you want and download a new PDF with only those pages. 100% browser-based.',
+    title: buildSeoTitle('Free PDF Extract Pages Online — Extract Specific Pages from PDF | QREndless'),
+    description: buildSeoDescription('Free online PDF page extractor. Pick the pages you want and download a new PDF with only those pages. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

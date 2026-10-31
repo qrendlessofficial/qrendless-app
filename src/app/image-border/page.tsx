@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import ImageBorderClient from './ImageBorderClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Image Border Adder — Add Frame to Photo Online | QREndless',
-  description:
-    'Add border to image online free. Solid, double, rounded styles, custom width, color, inner padding. JPG, PNG, WebP. No upload, 100% browser-based.',
+  title: buildSeoTitle('Free Image Border Adder — Add Frame to Photo Online | QREndless'),
+  description: buildSeoDescription('Add border to image online free. Solid, double, rounded styles, custom width, color, inner padding. JPG, PNG, WebP. No upload, 100% browser-based.'),
   keywords: [
     'image border',
     'add border to image',
@@ -48,9 +49,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Border Adder — Add Frame to Photo Online | QREndless',
-    description:
-      'Add border to image online free. Solid, double, rounded styles, custom width, color, inner padding. JPG, PNG, WebP. No upload, 100% browser-based.',
+    title: buildSeoTitle('Free Image Border Adder — Add Frame to Photo Online | QREndless'),
+    description: buildSeoDescription('Add border to image online free. Solid, double, rounded styles, custom width, color, inner padding. JPG, PNG, WebP. No upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-border/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -66,9 +66,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Border Adder — Add Frame to Photo Online | QREndless',
-    description:
-      'Add border to image online free. Solid, double, rounded styles, custom width, color, inner padding. JPG, PNG, WebP. No upload, 100% browser-based.',
+    title: buildSeoTitle('Free Image Border Adder — Add Frame to Photo Online | QREndless'),
+    description: buildSeoDescription('Add border to image online free. Solid, double, rounded styles, custom width, color, inner padding. JPG, PNG, WebP. No upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

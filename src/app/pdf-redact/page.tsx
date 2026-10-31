@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import PdfRedactClient from './PdfRedactClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free PDF Redaction Online — Black Out Text in PDF | QREndless',
-  description:
-    'Free online PDF redaction tool. Search any word or phrase in your PDF and black out every match with a solid black rectangle. 100% browser-based using pdf.js and pdf-lib — no signup, no watermark, no server upload. Your PDF never leaves your device.',
+  title: buildSeoTitle('Free PDF Redaction Online — Black Out Text in PDF | QREndless'),
+  description: buildSeoDescription('Free online PDF redaction tool. Search any word or phrase in your PDF and black out every match with a solid black rectangle. 100% browser-based using pdf.js and pdf-lib — no signup, no watermark, no server upload. Your PDF never leaves your device.'),
   keywords: [
     'pdf redaction',
     'redact pdf online',
@@ -46,9 +47,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Redaction Online — Black Out Text in PDF | QREndless',
-    description:
-      'Free online PDF redaction tool. Search a word or phrase and black out every match in your PDF. 100% browser-based — no signup, no server upload.',
+    title: buildSeoTitle('Free PDF Redaction Online — Black Out Text in PDF | QREndless'),
+    description: buildSeoDescription('Free online PDF redaction tool. Search a word or phrase and black out every match in your PDF. 100% browser-based — no signup, no server upload.'),
     url: 'https://qrendless.pro/pdf-redact/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -64,9 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Redaction Online — Black Out Text in PDF | QREndless',
-    description:
-      'Free online PDF redaction tool. Search a word or phrase and black out every match in your PDF. 100% browser-based.',
+    title: buildSeoTitle('Free PDF Redaction Online — Black Out Text in PDF | QREndless'),
+    description: buildSeoDescription('Free online PDF redaction tool. Search a word or phrase and black out every match in your PDF. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

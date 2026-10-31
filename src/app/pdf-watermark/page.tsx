@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import PdfWatermarkClient from './PdfWatermarkClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free PDF Watermark Online — Add Watermark to PDF | QREndless',
-  description:
-    'Free online PDF watermark. Add a text watermark to every page of a PDF. Pick text, font size, color, opacity, position, and rotation. No signup, no watermark from us, no server upload — 100% browser-based with pdf-lib.',
+  title: buildSeoTitle('Free PDF Watermark Online — Add Watermark to PDF | QREndless'),
+  description: buildSeoDescription('Free online PDF watermark. Add a text watermark to every page of a PDF. Pick text, font size, color, opacity, position, and rotation. No signup, no watermark from us, no server upload — 100% browser-based with pdf-lib.'),
   keywords: [
     'pdf watermark',
     'add watermark to pdf',
@@ -46,9 +47,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Watermark Online — Add Watermark to PDF | QREndless',
-    description:
-      'Free online PDF watermark. Add text watermark with custom font size, color, opacity, position, and rotation to every page. 100% browser-based with pdf-lib — no signup, no watermark from us.',
+    title: buildSeoTitle('Free PDF Watermark Online — Add Watermark to PDF | QREndless'),
+    description: buildSeoDescription('Free online PDF watermark. Add text watermark with custom font size, color, opacity, position, and rotation to every page. 100% browser-based with pdf-lib — no signup, no watermark from us.'),
     url: 'https://qrendless.pro/pdf-watermark/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -64,9 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Watermark Online — Add Watermark to PDF | QREndless',
-    description:
-      'Free online PDF watermark. Add text watermark to every page. Pick font size, color, opacity, position, rotation. 100% browser-based.',
+    title: buildSeoTitle('Free PDF Watermark Online — Add Watermark to PDF | QREndless'),
+    description: buildSeoDescription('Free online PDF watermark. Add text watermark to every page. Pick font size, color, opacity, position, rotation. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

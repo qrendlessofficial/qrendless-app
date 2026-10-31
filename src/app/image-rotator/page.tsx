@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import ImageRotatorClient from './ImageRotatorClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Image Rotator Online — Rotate Photo 90, 180, 270° | QREndless',
-  description:
-    'Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
+  title: buildSeoTitle('Free Image Rotator Online — Rotate Photo 90, 180, 270° | QREndless'),
+  description: buildSeoDescription('Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.'),
   keywords: [
     'image rotator',
     'free image rotator',
@@ -37,9 +38,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Rotator Online — Rotate Photos 90, 180, 270 Degrees',
-    description:
-      'Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
+    title: buildSeoTitle('Free Image Rotator Online — Rotate Photos 90, 180, 270 Degrees'),
+    description: buildSeoDescription('Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.'),
     url: 'https://qrendless.pro/image-rotator/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -55,9 +55,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Rotator Online — Rotate Photo 90, 180, 270° | QREndless',
-    description:
-      'Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.',
+    title: buildSeoTitle('Free Image Rotator Online — Rotate Photo 90, 180, 270° | QREndless'),
+    description: buildSeoDescription('Rotate images online free. Turn photos 90°, 180°, or 270° clockwise or counterclockwise. JPG, PNG, WebP. No upload, 100% browser-based, no signup.'),
     images: ['/og-image.jpg'],
   },
   robots: {

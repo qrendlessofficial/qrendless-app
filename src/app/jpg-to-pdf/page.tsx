@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import JpgToPdfClient from './JpgToPdfClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free JPG to PDF Converter Online — Images to PDF | QREndless',
-  description:
-    'Free online JPG to PDF converter. Combine JPG, PNG, and WebP images into one PDF. Reorder, pick page size, set margins. No signup, no watermark, no server upload. 100% browser-based — your photos never leave your device.',
+  title: buildSeoTitle('Free JPG to PDF Converter Online — Images to PDF | QREndless'),
+  description: buildSeoDescription('Free online JPG to PDF converter. Combine JPG, PNG, and WebP images into one PDF. Reorder, pick page size, set margins. No signup, no watermark, no server upload. 100% browser-based — your photos never leave your device.'),
   keywords: [
     'jpg to pdf',
     'jpg to pdf converter',
@@ -46,9 +47,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free JPG to PDF Converter Online — Images to PDF | QREndless',
-    description:
-      'Free online JPG to PDF converter. Combine JPG, PNG, and WebP images into one PDF. Reorder pages, pick page size, set margins. 100% browser-based, no signup, no watermark.',
+    title: buildSeoTitle('Free JPG to PDF Converter Online — Images to PDF | QREndless'),
+    description: buildSeoDescription('Free online JPG to PDF converter. Combine JPG, PNG, and WebP images into one PDF. Reorder pages, pick page size, set margins. 100% browser-based, no signup, no watermark.'),
     url: 'https://qrendless.pro/jpg-to-pdf/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -64,9 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free JPG to PDF Converter Online — Images to PDF | QREndless',
-    description:
-      'Free online JPG to PDF converter. Combine JPG, PNG, and WebP images into one PDF. 100% browser-based.',
+    title: buildSeoTitle('Free JPG to PDF Converter Online — Images to PDF | QREndless'),
+    description: buildSeoDescription('Free online JPG to PDF converter. Combine JPG, PNG, and WebP images into one PDF. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

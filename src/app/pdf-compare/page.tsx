@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import PdfCompareClient from './PdfCompareClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free PDF Compare Online — Compare Two PDFs Side by Side | QREndless',
-  description:
-    'Free online PDF compare tool. Upload two PDFs and see the text differences side by side. Green = added, red = removed, gray = unchanged. Download a comparison report as HTML. 100% browser-based — your PDFs never leave your device.',
+  title: buildSeoTitle('Free PDF Compare Online — Compare Two PDFs Side by Side | QREndless'),
+  description: buildSeoDescription('Free online PDF compare tool. Upload two PDFs and see the text differences side by side. Green = added, red = removed, gray = unchanged. Download a comparison report as HTML. 100% browser-based — your PDFs never leave your device.'),
   keywords: [
     'pdf compare',
     'compare pdf online',
@@ -46,9 +47,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Compare Online — Compare Two PDFs Side by Side | QREndless',
-    description:
-      'Free online PDF compare tool. Upload two PDFs and see the text differences side by side. 100% browser-based — no signup, no server upload.',
+    title: buildSeoTitle('Free PDF Compare Online — Compare Two PDFs Side by Side | QREndless'),
+    description: buildSeoDescription('Free online PDF compare tool. Upload two PDFs and see the text differences side by side. 100% browser-based — no signup, no server upload.'),
     url: 'https://qrendless.pro/pdf-compare/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -64,9 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Compare Online — Compare Two PDFs Side by Side | QREndless',
-    description:
-      'Free online PDF compare tool. Upload two PDFs and see the text differences side by side. 100% browser-based.',
+    title: buildSeoTitle('Free PDF Compare Online — Compare Two PDFs Side by Side | QREndless'),
+    description: buildSeoDescription('Free online PDF compare tool. Upload two PDFs and see the text differences side by side. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

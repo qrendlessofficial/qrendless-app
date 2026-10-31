@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import ImageResizerClient from './ImageResizerClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Image Resizer Online — Resize Photo by Pixels or % | QREndless',
-  description:
-    'Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.',
+  title: buildSeoTitle('Free Image Resizer Online — Resize Photo by Pixels or % | QREndless'),
+  description: buildSeoDescription('Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.'),
   keywords: [
     'image resizer',
     'resize image online',
@@ -48,9 +49,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Resizer Online — Resize Photos by Pixels or Percentage',
-    description:
-      'Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.',
+    title: buildSeoTitle('Free Image Resizer Online — Resize Photos by Pixels or Percentage'),
+    description: buildSeoDescription('Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-resizer/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -66,9 +66,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Resizer Online — Resize Photo by Pixels or % | QREndless',
-    description:
-      'Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.',
+    title: buildSeoTitle('Free Image Resizer Online — Resize Photo by Pixels or % | QREndless'),
+    description: buildSeoDescription('Resize images online free. Change photo size by pixels or percentage, keep aspect ratio. JPG, PNG, WebP. No signup, no upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

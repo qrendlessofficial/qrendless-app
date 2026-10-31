@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import GS1DigitalLinkClient from './GS1DigitalLinkClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free GS1 Digital Link Generator — Sunrise 2027 QR Codes | QREndless',
-  description:
-    'Free GS1 Digital Link generator. Build GS1 Digital Link URLs that encode GTIN, batch, expiry, serial, and 30+ Application Identifiers as path components. Render as a QR code ready for retail checkout and supply-chain tracking. Sunrise 2027 compliant. 100% browser-based, no signup.',
+  title: buildSeoTitle('Free GS1 Digital Link Generator — Sunrise 2027 QR Codes | QREndless'),
+  description: buildSeoDescription('Free GS1 Digital Link generator. Build GS1 Digital Link URLs that encode GTIN, batch, expiry, serial, and 30+ Application Identifiers as path components. Render as a QR code ready for retail checkout and supply-chain tracking. Sunrise 2027 compliant. 100% browser-based, no signup.'),
   keywords: [
     'gs1 digital link',
     'gs1 digital link generator',
@@ -58,9 +59,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free GS1 Digital Link Generator — Sunrise 2027 QR Codes | QREndless',
-    description:
-      'Build GS1 Digital Link URLs that encode GTIN, batch, expiry, serial, and 30+ Application Identifiers. Render as a QR code ready for retail checkout. Sunrise 2027 compliant. Free, no signup.',
+    title: buildSeoTitle('Free GS1 Digital Link Generator — Sunrise 2027 QR Codes | QREndless'),
+    description: buildSeoDescription('Build GS1 Digital Link URLs that encode GTIN, batch, expiry, serial, and 30+ Application Identifiers. Render as a QR code ready for retail checkout. Sunrise 2027 compliant. Free, no signup.'),
     url: 'https://qrendless.pro/gs1-digital-link/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -69,8 +69,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free GS1 Digital Link Generator — Sunrise 2027 QR Codes | QREndless',
-    description: 'Encode GTIN + batch + expiry + serial in one GS1 Digital Link URL. Render as a QR code. Sunrise 2027 compliant. Free, no signup.',
+    title: buildSeoTitle('Free GS1 Digital Link Generator — Sunrise 2027 QR Codes | QREndless'),
+    description: buildSeoDescription('Encode GTIN + batch + expiry + serial in one GS1 Digital Link URL. Render as a QR code. Sunrise 2027 compliant. Free, no signup.'),
     images: ['/og-image.jpg'],
   },
 };

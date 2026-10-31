@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import PdfRotatorClient from './PdfRotatorClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free PDF Rotator Online — Rotate PDF Pages | QREndless',
-  description:
-    'Free online PDF rotator. Rotate all pages or specific pages by 90°, 180°, or 270°. See page thumbnails, pick which pages to rotate. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.',
+  title: buildSeoTitle('Free PDF Rotator Online — Rotate PDF Pages | QREndless'),
+  description: buildSeoDescription('Free online PDF rotator. Rotate all pages or specific pages by 90°, 180°, or 270°. See page thumbnails, pick which pages to rotate. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.'),
   keywords: [
     'pdf rotator',
     'rotate pdf',
@@ -46,9 +47,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Rotator Online — Rotate PDF Pages | QREndless',
-    description:
-      'Free online PDF rotator. Rotate all pages or specific pages by 90°, 180°, or 270°. See thumbnails first. 100% browser-based, no signup, no watermark.',
+    title: buildSeoTitle('Free PDF Rotator Online — Rotate PDF Pages | QREndless'),
+    description: buildSeoDescription('Free online PDF rotator. Rotate all pages or specific pages by 90°, 180°, or 270°. See thumbnails first. 100% browser-based, no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-rotator/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -64,9 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Rotator Online — Rotate PDF Pages | QREndless',
-    description:
-      'Free online PDF rotator. Rotate all or specific pages by 90°, 180°, 270°. 100% browser-based.',
+    title: buildSeoTitle('Free PDF Rotator Online — Rotate PDF Pages | QREndless'),
+    description: buildSeoDescription('Free online PDF rotator. Rotate all or specific pages by 90°, 180°, 270°. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

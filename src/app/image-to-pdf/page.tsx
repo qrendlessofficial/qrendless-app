@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import ImageToPdfClient from './ImageToPdfClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Image to PDF Converter — JPG, PNG, WebP to PDF | QREndless',
-  description:
-    'Convert images to PDF online free. Multi-image, A4/Letter/Fit page size, margins, quality. JPG, PNG, WebP, GIF, BMP. No upload, 100% browser-based.',
+  title: buildSeoTitle('Free Image to PDF Converter — JPG, PNG, WebP to PDF | QREndless'),
+  description: buildSeoDescription('Convert images to PDF online free. Multi-image, A4/Letter/Fit page size, margins, quality. JPG, PNG, WebP, GIF, BMP. No upload, 100% browser-based.'),
   keywords: [
     'image to pdf',
     'convert image to pdf',
@@ -48,9 +49,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image to PDF Converter — JPG, PNG, WebP to PDF | QREndless',
-    description:
-      'Convert images to PDF online free. Multi-image, A4/Letter/Fit page size, margins, quality. JPG, PNG, WebP, GIF, BMP. No upload, 100% browser-based.',
+    title: buildSeoTitle('Free Image to PDF Converter — JPG, PNG, WebP to PDF | QREndless'),
+    description: buildSeoDescription('Convert images to PDF online free. Multi-image, A4/Letter/Fit page size, margins, quality. JPG, PNG, WebP, GIF, BMP. No upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-to-pdf/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -66,9 +66,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image to PDF Converter — JPG, PNG, WebP to PDF | QREndless',
-    description:
-      'Convert images to PDF online free. Multi-image, A4/Letter/Fit page size, margins, quality. JPG, PNG, WebP, GIF, BMP. No upload, 100% browser-based.',
+    title: buildSeoTitle('Free Image to PDF Converter — JPG, PNG, WebP to PDF | QREndless'),
+    description: buildSeoDescription('Convert images to PDF online free. Multi-image, A4/Letter/Fit page size, margins, quality. JPG, PNG, WebP, GIF, BMP. No upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

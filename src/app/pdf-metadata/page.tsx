@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import PdfMetadataClient from './PdfMetadataClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free PDF Metadata Editor Online — Edit PDF Properties | QREndless',
-  description:
-    'Free online PDF metadata editor. Edit title, author, subject, keywords, creator, producer, and creation date in your browser. See page count, file size, PDF version, and encrypted status. 100% browser-based with pdf-lib.',
+  title: buildSeoTitle('Free PDF Metadata Editor Online — Edit PDF Properties | QREndless'),
+  description: buildSeoDescription('Free online PDF metadata editor. Edit title, author, subject, keywords, creator, producer, and creation date in your browser. See page count, file size, PDF version, and encrypted status. 100% browser-based with pdf-lib.'),
   keywords: [
     'pdf metadata editor',
     'edit pdf metadata online',
@@ -46,9 +47,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Metadata Editor Online — Edit PDF Properties | QREndless',
-    description:
-      'Free online PDF metadata editor. Edit title, author, subject, keywords, creator, producer, and creation date. 100% browser-based using pdf-lib — no signup, no watermark.',
+    title: buildSeoTitle('Free PDF Metadata Editor Online — Edit PDF Properties | QREndless'),
+    description: buildSeoDescription('Free online PDF metadata editor. Edit title, author, subject, keywords, creator, producer, and creation date. 100% browser-based using pdf-lib — no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-metadata/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -64,9 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Metadata Editor Online — Edit PDF Properties | QREndless',
-    description:
-      'Free online PDF metadata editor. Edit title, author, subject, keywords, dates. 100% browser-based.',
+    title: buildSeoTitle('Free PDF Metadata Editor Online — Edit PDF Properties | QREndless'),
+    description: buildSeoDescription('Free online PDF metadata editor. Edit title, author, subject, keywords, dates. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

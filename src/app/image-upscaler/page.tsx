@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import ImageUpscalerClient from './ImageUpscalerClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless',
-  description:
-    'Upscale images online free. Enlarge photos 2x, 3x, or 4x with smooth, sharp, or Lanczos resampling + edge enhance. No upload, 100% browser-based.',
+  title: buildSeoTitle('Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless'),
+  description: buildSeoDescription('Upscale images online free. Enlarge photos 2x, 3x, or 4x with smooth, sharp, or Lanczos resampling + edge enhance. No upload, 100% browser-based.'),
   keywords: [
     'image upscaler',
     'upscale image online',
@@ -48,9 +49,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless',
-    description:
-      'Upscale images online free. Enlarge photos 2x, 3x, or 4x with smooth, sharp, or Lanczos resampling + edge enhance. No upload, 100% browser-based.',
+    title: buildSeoTitle('Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless'),
+    description: buildSeoDescription('Upscale images online free. Enlarge photos 2x, 3x, or 4x with smooth, sharp, or Lanczos resampling + edge enhance. No upload, 100% browser-based.'),
     url: 'https://qrendless.pro/image-upscaler/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -66,9 +66,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless',
-    description:
-      'Upscale images online free. Enlarge photos 2x, 3x, or 4x with smooth, sharp, or Lanczos resampling + edge enhance. No upload, 100% browser-based.',
+    title: buildSeoTitle('Free Image Upscaler — Enlarge Photo 2x, 3x, 4x Online | QREndless'),
+    description: buildSeoDescription('Upscale images online free. Enlarge photos 2x, 3x, or 4x with smooth, sharp, or Lanczos resampling + edge enhance. No upload, 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

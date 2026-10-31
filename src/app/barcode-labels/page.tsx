@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import BarcodeLabelsClient from './BarcodeLabelsClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Barcode Label Generator — Avery Labels with Barcodes | QREndless',
-  description:
-    'Free barcode label generator. Pick an Avery label size (5160, 5163, 5164, 5167, 22806), enter your data + barcode type, and generate a print-ready PDF with barcodes positioned on the label grid. 100% browser-based, no signup.',
+  title: buildSeoTitle('Free Barcode Label Generator — Avery Labels with Barcodes | QREndless'),
+  description: buildSeoDescription('Free barcode label generator. Pick an Avery label size (5160, 5163, 5164, 5167, 22806), enter your data + barcode type, and generate a print-ready PDF with barcodes positioned on the label grid. 100% browser-based, no signup.'),
   keywords: [
     'barcode label generator',
     'barcode label maker',
@@ -52,9 +53,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Barcode Label Generator — Avery Labels with Barcodes | QREndless',
-    description:
-      'Generate print-ready barcode labels on Avery 5160, 5163, 5164, 5167, or 22806 templates. Enter data + barcode type, get a PDF. 100% browser-based, free.',
+    title: buildSeoTitle('Free Barcode Label Generator — Avery Labels with Barcodes | QREndless'),
+    description: buildSeoDescription('Generate print-ready barcode labels on Avery 5160, 5163, 5164, 5167, or 22806 templates. Enter data + barcode type, get a PDF. 100% browser-based, free.'),
     url: 'https://qrendless.pro/barcode-labels/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -63,8 +63,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Barcode Label Generator — Avery Labels with Barcodes | QREndless',
-    description: 'Generate print-ready Avery barcode labels (5160, 5163, 5164, 5167, 22806). 100% browser-based, free.',
+    title: buildSeoTitle('Free Barcode Label Generator — Avery Labels with Barcodes | QREndless'),
+    description: buildSeoDescription('Generate print-ready Avery barcode labels (5160, 5163, 5164, 5167, 22806). 100% browser-based, free.'),
     images: ['/og-image.jpg'],
   },
 };

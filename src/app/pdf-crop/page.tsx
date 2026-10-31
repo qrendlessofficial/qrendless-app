@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import PdfCropClient from './PdfCropClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free PDF Crop Online — Crop PDF Pages | QREndless',
-  description:
-    'Free online PDF crop tool. Trim margins from every page or specific pages. Crop in points or percent. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.',
+  title: buildSeoTitle('Free PDF Crop Online — Crop PDF Pages | QREndless'),
+  description: buildSeoDescription('Free online PDF crop tool. Trim margins from every page or specific pages. Crop in points or percent. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.'),
   keywords: [
     'pdf crop',
     'crop pdf',
@@ -46,9 +47,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Crop Online — Crop PDF Pages | QREndless',
-    description:
-      'Free online PDF crop tool. Trim margins from every page or specific pages in points or percent. 100% browser-based, no signup, no watermark.',
+    title: buildSeoTitle('Free PDF Crop Online — Crop PDF Pages | QREndless'),
+    description: buildSeoDescription('Free online PDF crop tool. Trim margins from every page or specific pages in points or percent. 100% browser-based, no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-crop/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -64,9 +64,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Crop Online — Crop PDF Pages | QREndless',
-    description:
-      'Free online PDF crop tool. Trim margins from every page or specific pages in points or percent. 100% browser-based.',
+    title: buildSeoTitle('Free PDF Crop Online — Crop PDF Pages | QREndless'),
+    description: buildSeoDescription('Free online PDF crop tool. Trim margins from every page or specific pages in points or percent. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };

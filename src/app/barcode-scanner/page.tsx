@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import BarcodeScannerClient from './BarcodeScannerClient';
 
+import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
+
 export const metadata: Metadata = {
-  title: 'Free Barcode Scanner Online — Camera, Upload, URL | QREndless',
-  description: 'Free online barcode scanner. Scan barcodes from camera, upload images, or paste URLs. Decode Code128, EAN-13, UPC-A, Data Matrix, PDF417, QR codes and 13+ formats. Batch scan 100+ images. Export to CSV. 100% browser-based, no signup.',
+  title: buildSeoTitle('Free Barcode Scanner Online — Camera, Upload, URL | QREndless'),
+  description: buildSeoDescription('Free online barcode scanner. Scan barcodes from camera, upload images, or paste URLs. Decode Code128, EAN-13, UPC-A, Data Matrix, PDF417, QR codes and 13+ formats. Batch scan 100+ images. Export to CSV. 100% browser-based, no signup.'),
   keywords: [
     'barcode scanner',
     'barcode reader',
@@ -59,8 +61,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free Barcode Scanner Online — Camera, Upload, URL | QREndless',
-    description: 'Scan barcodes from camera, upload images, or paste URLs. Decode Code128, EAN-13, UPC-A, Data Matrix, PDF417, QR + 13+ formats. Batch scan 100+ images. CSV export. 100% browser-based.',
+    title: buildSeoTitle('Free Barcode Scanner Online — Camera, Upload, URL | QREndless'),
+    description: buildSeoDescription('Scan barcodes from camera, upload images, or paste URLs. Decode Code128, EAN-13, UPC-A, Data Matrix, PDF417, QR + 13+ formats. Batch scan 100+ images. CSV export. 100% browser-based.'),
     url: 'https://qrendless.pro/barcode-scanner/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -69,8 +71,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free Barcode Scanner Online — Camera, Upload, URL | QREndless',
-    description: 'Scan barcodes from camera, upload, or URL. 13+ formats. Batch scan. CSV export. 100% browser-based, free.',
+    title: buildSeoTitle('Free Barcode Scanner Online — Camera, Upload, URL | QREndless'),
+    description: buildSeoDescription('Scan barcodes from camera, upload, or URL. 13+ formats. Batch scan. CSV export. 100% browser-based, free.'),
     images: ['/og-image.jpg'],
   },
 };
