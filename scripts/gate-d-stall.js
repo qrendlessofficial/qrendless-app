@@ -1,5 +1,7 @@
 /* Gate D (PR-2b): stall bwip-js chunks forever → visible error must appear
  * between ~15s and ~25s (15s timer + hydration offset). Exit 0 = PASS. */
+/* eslint-disable no-console -- console output IS the deliverable of this gate tool */
+/* eslint-disable @typescript-eslint/no-require-imports -- plain-node gate tool, not bundled */
 const { chromium } = require('playwright');
 
 (async () => {
