@@ -110,6 +110,27 @@
   Content-Disposition: inline
   X-Content-Type-Options: nosniff
 
+# ─── Icon Sprite (fixes the "spark" icon pop-in on every tool click) ───────
+# /icons.svg powers EVERY icon site-wide via <use href="/icons.svg#li-…">
+# (see SpriteIcon.tsx). It previously matched NO rule here, so Cloudflare
+# Pages served it with the platform default Cache-Control: public,
+# max-age=0, must-revalidate (verified live: cf-cache-status: REVALIDATED).
+# The browser therefore revalidated the 98KB sprite on EVERY hard
+# navigation; every page painted with ALL icons blank (logo box, nav,
+# hero, sections) and then popped them in at once when the sprite
+# arrived — perceived by users as a full-page "spark" animation where
+# "the logo and full sections change".
+# Fix: 1h freshness + stale-while-revalidate=86400. Returning visitors
+# get the sprite served INSTANTLY from the browser cache (stale copy on
+# expiry, refreshed in the background) — zero blank-icon window. Sprite
+# updates after a deploy propagate within ≤1h + one navigation. NOT
+# immutable (fixed URL, not content-hashed). Structure rule respected:
+# this path previously had NO Cache-Control source (the /* block no
+# longer sets one), so /icons.svg now matches exactly ONE Cache-Control
+# rule — no duplication. nosniff is inherited from /*.
+/icons.svg
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
 /icon-192.png
   Cache-Control: public, max-age=31536000, immutable
 
