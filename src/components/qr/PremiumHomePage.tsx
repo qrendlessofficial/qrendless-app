@@ -61,9 +61,21 @@ import {
   Wrench,
   BadgeCheck,
   Package,
+  Clock,
+  Calendar,
 } from '@/components/shared/sprite-icons';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { trackQRGenerate } from '@/lib/analytics';
+// Meta-only blog import (client-safe, audit H-3) — powers the homepage
+// "From the Blog" section. NEVER import blog-post-content.ts here (~1 MB).
+import { BLOG_POSTS_META } from '@/lib/blog-data-meta';
+
+// Newest 6 articles for the homepage blog section — sorted once at module
+// level (never re-sorted per render). Marketing + easy user access to the
+// full /blog/ library (51 guides) via the "View all" link.
+const LATEST_BLOG_POSTS = [...BLOG_POSTS_META]
+  .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+  .slice(0, 6);
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -3682,6 +3694,102 @@ export default function PremiumHomePage() {
               </a>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          FROM THE BLOG — newest 6 articles + "View all" link.
+          Marketing + user access: surfaces the full /blog/ library (51
+          guides) right on the homepage. Crawlable <a href> links (same
+          pattern as the SEO nav above — real links Googlebot can follow).
+          Card design mirrors the /blog/ listing (BlogPage) exactly.
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section data-scroll-section className="relative bg-background" aria-label="Latest blog articles and guides">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-16">
+          {/* Editorial header — magazine-style, same pattern as the Learn section */}
+          <div className="mb-5 sm:mb-8 flex items-end justify-between gap-4">
+            <div>
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Guides &amp; Tutorials</div>
+              <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+                From the Blog
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed max-w-xl">
+                Practical guides on QR codes, barcodes, and business use — written to help you get more from every scan.
+              </p>
+            </div>
+            <a
+              href="/blog/"
+              className="hidden sm:inline-flex items-center gap-1.5 shrink-0 text-sm font-medium text-primary hover:text-primary/80 transition-colors no-underline"
+            >
+              View all {BLOG_POSTS_META.length} articles
+              <ArrowRight className="h-4 w-4" />
+            </a>
+          </div>
+
+          {/* Article grid — mirrors the /blog/ listing card design */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            {LATEST_BLOG_POSTS.map((post) => {
+              const Icon = post.icon;
+              return (
+                <a
+                  key={post.slug}
+                  href={`/blog/${post.slug}/`}
+                  className="group block rounded-xl border border-border/50 bg-card hover:bg-accent/5 content-visibility-auto hover:border-primary/20 hover:shadow-md transition-all overflow-hidden no-underline"
+                >
+                  {/* Cover image — lazy, same aspect + sizing as /blog/ */}
+                  <div className="relative w-full aspect-[16/9] overflow-hidden bg-muted/30">
+                    <Image
+                      src={post.coverImage}
+                      alt={post.coverImageAlt}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover transition-transform duration-300 group-hover:opacity-90"
+                      loading="lazy"
+                    />
+                  </div>
+
+                  {/* Card content — same structure as the /blog/ listing */}
+                  <div className="p-4 sm:p-5">
+                    <div className="flex items-start gap-3 mb-2">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15 shrink-0">
+                        <Icon className="h-4 w-4 text-primary dark:text-foreground" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors leading-tight mb-1">
+                          {post.title}
+                        </h3>
+                        <div className="flex items-center gap-3 text-[10px] sm:text-[11px] text-muted-foreground">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {post.readTime}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Calendar className="h-3 w-3" />
+                            {new Date(post.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed line-clamp-2">
+                      {post.description}
+                    </p>
+                    <div className="mt-3">
+                      <Badge variant="secondary" className="text-[10px] font-medium">{post.category}</Badge>
+                    </div>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+
+          {/* Mobile "view all" — full-width 44px touch target */}
+          <a
+            href="/blog/"
+            className="sm:hidden mt-5 flex items-center justify-center gap-1.5 w-full min-h-[44px] rounded-xl border border-border/50 bg-card text-sm font-medium text-primary hover:bg-accent/5 transition-colors no-underline"
+          >
+            View all {BLOG_POSTS_META.length} articles
+            <ArrowRight className="h-4 w-4" />
+          </a>
         </div>
       </section>
 
