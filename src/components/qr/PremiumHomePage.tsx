@@ -2300,6 +2300,8 @@ export default function PremiumHomePage() {
 
   return (
     <div className="w-full flex flex-col">
+      {/* Premium hero motion keyframes — scoped name to avoid collisions. Purely decorative. */}
+      <style>{`@keyframes floaty{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-18px,0)}}`}</style>
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 1: HERO + QR GENERATOR — Unified
           Mobile: stacked (hero text → QR generator → CTA + stats)
@@ -2308,9 +2310,23 @@ export default function PremiumHomePage() {
       <ScrollFadeSection
         className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
       >
-        {/* Decorative glow — radial-gradient instead of blur-3xl to avoid GPU compositing layers during scroll */}
-        <div className="absolute top-0 right-0 w-64 h-64 sm:w-96 sm:h-96 rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
-        <div className="absolute bottom-0 left-0 w-48 h-48 sm:w-72 sm:h-72 rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
+        {/* ── Premium texture layers (purely decorative, zero functional impact).
+              Wrapped in a clipped container so the mesh orbs never bleed into
+              adjacent sections — and so the section itself stays overflow-visible,
+              preserving the lg:sticky QR card behavior. ── */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+          {/* Layer 1 — subtle grid, masked to fade at the edges (Linear/Vercel feel) */}
+          <div className="absolute inset-0 opacity-60 sm:opacity-80" style={{
+            backgroundImage: 'linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)',
+            backgroundSize: '44px 44px',
+            maskImage: 'radial-gradient(ellipse 75% 60% at 50% 38%, black 25%, transparent 80%)',
+            WebkitMaskImage: 'radial-gradient(ellipse 75% 60% at 50% 38%, black 25%, transparent 80%)',
+          }} />
+          {/* Layer 2 — gradient-mesh orbs: cyan top-right (focal glow behind the QR card),
+                warm bottom-left. Slow float on the cyan orb for life. */}
+          <div className="absolute -top-24 -right-16 w-[30rem] h-[30rem] rounded-full animate-[floaty_16s_ease-in-out_infinite]" style={{ background: 'radial-gradient(circle, oklch(0.66 0.16 200 / 0.22) 0%, transparent 62%)' }} />
+          <div className="absolute -bottom-28 -left-20 w-[26rem] h-[26rem] rounded-full" style={{ background: 'radial-gradient(circle, oklch(0.6 0.15 32 / 0.16) 0%, transparent 62%)' }} />
+        </div>
 
         <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-3 sm:py-6 md:py-8 lg:py-10">
           {/* ── Two-column layout on desktop ── */}
@@ -2324,8 +2340,13 @@ export default function PremiumHomePage() {
               <div
                 className="flex justify-center lg:justify-start mb-2 sm:mb-3"
               >
-                <div className="flex items-center gap-1.5 sm:gap-2 sm:backdrop-blur-sm rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/[0.08]" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-300/90 font-semibold">
+                <div className="flex items-center gap-1.5 sm:gap-2 sm:backdrop-blur-md rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/15 shadow-sm" style={{ backgroundColor: 'rgba(255,255,255,0.10)' }}>
+                  {/* Live pulse dot — a subtle “active / real” hook */}
+                  <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 animate-ping" />
+                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
+                  </span>
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-200 font-semibold">
                     <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     Free · No Signup
                   </span>
@@ -2340,14 +2361,14 @@ export default function PremiumHomePage() {
               <div
                 className="mb-1 sm:mb-2"
               >
-                <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-extrabold tracking-tight text-white leading-[1.1]">
-                  Free 70+ Tools{' '}<span className="bg-gradient-to-r from-white/90 to-white/60 bg-clip-text text-transparent">QR, Barcode, Calculator, Image & PDF</span>
+                <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-bold tracking-[-0.03em] text-white leading-[1.08]">
+                  Free 70+ Tools{' '}<span className="bg-gradient-to-r from-white to-white/70 bg-clip-text text-transparent">QR, Barcode, Calculator, Image & PDF</span>
                 </h2>
               </div>
 
               {/* ── Subtitle ── */}
               <p
-                className="text-xs sm:text-sm text-white/70 max-w-md mx-auto lg:mx-0 leading-snug"
+                className="text-xs sm:text-sm text-white/80 max-w-md mx-auto lg:mx-0 leading-relaxed tracking-tight"
               >
                 70+ free tools · QR & barcode, 28 calculators, 18 image tools, PDF & generators — 100% browser-based, no sign-up
               </p>
@@ -2359,7 +2380,7 @@ export default function PremiumHomePage() {
                 <Button
                   asChild
                   size="lg"
-                  className="h-11 px-6 text-sm font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform"
+                  className="h-11 px-6 text-sm font-semibold bg-white text-primary hover:bg-white/90 shadow-xl shadow-black/30 hover:shadow-2xl rounded-xl ring-1 ring-white/30 active:scale-95 transition-all"
                 >
                   <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
                     <QrCode className="h-4.5 w-4.5 mr-2" />
@@ -2370,7 +2391,7 @@ export default function PremiumHomePage() {
                 <Button
                   asChild
                   size="lg"
-                  className="h-11 px-6 text-sm font-semibold bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 hover:border-white/50 rounded-xl active:scale-95 transition-all sm:backdrop-blur-sm"
+                  className="h-11 px-6 text-sm font-semibold bg-white/10 border border-white/25 text-white hover:bg-white/15 hover:border-white/40 rounded-xl active:scale-95 transition-all sm:backdrop-blur-sm"
                 >
                   <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
                     <Palette className="h-4 w-4 mr-2" />
@@ -2381,19 +2402,19 @@ export default function PremiumHomePage() {
 
               {/* ── Stats Row (desktop only — on mobile, shown in separate section below) ── */}
               <div
-                className="hidden lg:grid mt-4 pt-4 border-t border-white/10 grid-cols-4 gap-4 w-full max-w-xs"
+                className="hidden lg:grid mt-5 pt-5 border-t border-white/15 grid-cols-4 gap-3 w-full max-w-sm"
               >
                 {[
                   { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types' },
                   { value: TOTAL_CATEGORIES.toString(), label: 'Categories' },
                   { value: '7', label: 'Power Tools' },
                   { value: '100%', label: 'Browser-Based' },
-                ].map((stat) => (
-                  <div key={stat.label} className="flex flex-col items-start gap-0.5">
-                    <span className="text-lg font-bold text-white tabular-nums">
+                ].map((stat, i) => (
+                  <div key={stat.label} className={`flex flex-col items-start gap-0.5 ${i > 0 ? 'pl-3 border-l border-white/10' : ''}`}>
+                    <span className="text-xl xl:text-2xl font-bold text-white tabular-nums tracking-tight">
                       {stat.value}
                     </span>
-                    <span className="text-[10px] text-white/60 font-medium leading-tight">{stat.label}</span>
+                    <span className="text-[11px] text-white/60 font-medium leading-tight uppercase tracking-wider">{stat.label}</span>
                   </div>
                 ))}
               </div>
@@ -2403,7 +2424,7 @@ export default function PremiumHomePage() {
             <div
               className="w-full lg:w-[500px] xl:w-[540px] shrink-0 lg:sticky lg:top-20"
             >
-              <div className="sm:bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-2xl p-3 sm:p-5 shadow-lg" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
+              <div className="sm:bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-[1.25rem] p-3 sm:p-5 shadow-2xl ring-1 ring-white/10 sm:backdrop-blur-xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)', boxShadow: '0 24px 70px -24px oklch(0.42 0.251 269 / 0.55), 0 10px 28px -10px rgba(0,0,0,0.35)' }}>
                 {/* Input area */}
                 <div className="relative">
                   {/* Type selector chips - scrollable, bigger for visibility */}
@@ -2642,7 +2663,7 @@ export default function PremiumHomePage() {
                       {/* QR Code Preview - 300×300 */}
                       <div className="flex justify-center mb-2">
                         <div className="relative shrink-0">
-                          <div className="w-[300px] h-[300px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-lg" style={{ aspectRatio: '1/1' }}>
+                          <div className="w-[300px] h-[300px] rounded-[1.25rem] bg-gradient-to-br from-white/15 to-white/5 border border-white/20 ring-1 ring-white/10 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1', boxShadow: '0 14px 44px -14px rgba(0,0,0,0.45), inset 0 1px 0 0 rgba(255,255,255,0.18)' }}>
                             {/* Lag fix: keep the existing QR visible during live regeneration. */}
                             {/* Show spinner ONLY on initial load (no QR yet). Subsequent regenerations */}
                             {/* just dim the existing image briefly — no flash/spinner flicker. */}
