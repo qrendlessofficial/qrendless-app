@@ -1711,7 +1711,7 @@ function TemplateThumbnail({ preset }: { preset: QRPreset }) {
     return (
       <div
         ref={hostRef}
-        className="w-[22px] h-[22px] rounded shrink-0 border border-white/20 animate-pulse"
+        className="w-[22px] h-[22px] rounded shrink-0 border border-white/20"
         style={{ background: preset.light }}
       />
     );
@@ -1791,7 +1791,7 @@ function TemplateThumbnailMobile({ preset }: { preset: QRPreset }) {
     return (
       <div
         ref={hostRef}
-        className="w-7 h-7 rounded shrink-0 border border-white/20 animate-pulse"
+        className="w-7 h-7 rounded shrink-0 border border-white/20"
         style={{ background: preset.light }}
       />
     );
