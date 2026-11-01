@@ -3040,7 +3040,7 @@ export default function PremiumHomePage() {
               <Sparkles className="h-3 w-3" aria-hidden="true" />
               What&apos;s New
             </div>
-            <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+            <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
               Extension, Web App, Plugin, API &amp; Tool Updates
             </h2>
             <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -3093,7 +3093,7 @@ export default function PremiumHomePage() {
                 return (
                   <div
                     key={card.title}
-                    className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card hover:border-border/80 hover:bg-accent/40 transition-all"
+                    className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card shadow-sm hover:border-primary/30 hover:bg-accent/30 hover:-translate-y-1 hover:shadow-lg transition-all"
                   >
                     {inner}
                   </div>
@@ -3107,7 +3107,7 @@ export default function PremiumHomePage() {
                     key={card.title}
                     href={card.href}
                     onClick={(e) => { e.preventDefault(); handleFeatureClick(card.mode); }}
-                    className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card hover:border-border/80 hover:bg-accent/40 transition-all no-underline active:scale-[0.99]"
+                    className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card shadow-sm hover:border-primary/30 hover:bg-accent/30 hover:-translate-y-1 hover:shadow-lg transition-all no-underline active:scale-[0.99]"
                     style={{ touchAction: 'manipulation' }}
                   >
                     {inner}
@@ -3122,7 +3122,7 @@ export default function PremiumHomePage() {
                 <a
                   key={card.title}
                   href={card.href}
-                  className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card hover:border-border/80 hover:bg-accent/40 transition-all no-underline active:scale-[0.99]"
+                  className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card shadow-sm hover:border-primary/30 hover:bg-accent/30 hover:-translate-y-1 hover:shadow-lg transition-all no-underline active:scale-[0.99]"
                   style={{ touchAction: 'manipulation' }}
                 >
                   {inner}
@@ -3169,7 +3169,7 @@ export default function PremiumHomePage() {
           {/* Editorial left-aligned header — varies from centered pattern on other sections */}
           <div className="max-w-2xl mb-5 sm:mb-8">
             <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">7 Free Tools</div>
-            <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+            <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
               Everything You Need to Create QR Codes
             </h2>
             <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -3188,7 +3188,7 @@ export default function PremiumHomePage() {
                   key={feature.title}
                   href={TOOL_HREF[feature.mode]}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
-                  className="group flex flex-col items-center sm:items-start gap-2 sm:gap-3 p-3 sm:p-5 rounded-xl border border-border/40 bg-card hover:bg-accent/50 hover:border-border/80 transition-all text-center sm:text-left active:scale-[0.98] no-underline"
+                  className="group flex flex-col items-center sm:items-start gap-2 sm:gap-3 p-3 sm:p-5 rounded-xl border border-border/40 bg-card shadow-sm hover:bg-accent/40 hover:border-primary/30 hover:-translate-y-1 hover:shadow-lg transition-all text-center sm:text-left active:scale-[0.98] no-underline"
                   style={{ touchAction: 'manipulation' }}
                 >
                   <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${feature.color} text-white shadow-sm`}>
@@ -3258,7 +3258,7 @@ export default function PremiumHomePage() {
                   className={`group flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl border transition-all text-left active:scale-[0.98] min-h-[52px] sm:min-h-[60px] ${
                     hoveredCategoryId === cat.id
                       ? 'border-primary/60 bg-primary/5 shadow-sm'
-                      : 'border-border/40 bg-card hover:bg-accent/40 hover:border-border/80'
+                      : 'border-border/40 bg-card shadow-sm hover:bg-accent/30 hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-md'
                   }`}
                   style={{ touchAction: 'manipulation' }}
                 >
@@ -3425,7 +3425,7 @@ export default function PremiumHomePage() {
               <Lock className="h-3.5 w-3.5" />
               Privacy First
             </div>
-            <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground text-left">
+            <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground text-left">
               Your Data Stays Yours
             </h2>
             <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed text-left">
@@ -3484,7 +3484,7 @@ export default function PremiumHomePage() {
             {/* Editorial header — magazine-style, not templated badge */}
             <div className="mb-5 sm:mb-8">
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Learn</div>
-              <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
                 What Is a QR Code?
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -3623,7 +3623,7 @@ export default function PremiumHomePage() {
                 Start Creating — It&apos;s Free
               </Badge>
 
-              <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight">
+              <h2 className="text-xl sm:text-3xl md:text-4xl font-bold text-white tracking-[-0.03em]">
                 Ready to Create Your QR Code?
               </h2>
               <p className="mt-2 sm:mt-3 text-sm sm:text-base text-white/80 max-w-lg mx-auto">
@@ -3731,7 +3731,7 @@ export default function PremiumHomePage() {
           <div className="mb-5 sm:mb-8 flex items-end justify-between gap-4">
             <div>
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Guides &amp; Tutorials</div>
-              <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
                 From the Blog
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed max-w-xl">
@@ -3839,7 +3839,7 @@ function SectionHeader({
       >
         {badge}
       </Badge>
-      <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+      <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
         {title}
       </h2>
       <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
