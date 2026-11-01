@@ -294,6 +294,29 @@ export default function PremiumFooter() {
                 Blog & Resources
               </h3>
               <ul className="space-y-2.5 sm:space-y-3" role="list">
+                {/* Blog home — opens the main /blog/ listing (not a single post).
+                    Placed first so clicking "Blog" under "Blog & Resources" lands on
+                    https://qrendless.pro/blog/ simply, instead of a direct article. */}
+                <li>
+                  <a
+                    href="/blog/"
+                    className="group block"
+                  >
+                    <div className="flex items-start gap-2">
+                      <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary shrink-0 mt-0.5">
+                        <BookOpen className="h-3 w-3 text-primary-foreground" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[11px] sm:text-xs font-bold text-primary group-hover:text-primary/80 transition-colors leading-tight">
+                          Blog
+                        </p>
+                        <p className="text-[10px] text-muted-foreground leading-snug mt-0.5 line-clamp-1">
+                          Browse all articles &amp; guides
+                        </p>
+                      </div>
+                    </div>
+                  </a>
+                </li>
                 {BLOG_POSTS.map((post) => (
                   <li key={post.slug}>
                     <a
