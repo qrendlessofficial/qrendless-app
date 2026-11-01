@@ -411,6 +411,47 @@ self.addEventListener('fetch', function (event) {
   var isNav = req.mode === 'navigate' || accept.indexOf('text/html') !== -1;
   if (isNav) { event.respondWith(networkFirstPage(req, event, false, isPack)); return; }
 
+  /* /icons.svg — the 98KB icon sprite powering EVERY icon site-wide via
+     <use href="/icons.svg#li-..."> (see SpriteIcon.tsx). Previously fell
+     through to pure network passthrough (not in isStaticAsset, not a
+     navigation), so the SW never cached it. On mobile that re-exposed the
+     blank-icon window the _headers fix closed for desktop: Safari ignores
+     the stale-while-revalidate directive, and mobile browsers evict the
+     HTTP cache aggressively — every navigation could block ALL icons
+     (logo box, nav, sections) on a full network roundtrip again.
+     SW-side stale-while-revalidate: instant serve from the durable SW
+     cache (survives HTTP-cache eviction, works fully offline) + a
+     background refresh so sprite changes still propagate — the refresh
+     fetch honors the 1h HTTP freshness from _headers, and expired
+     entries revalidate as cheap 304s. */
+  if (url.pathname === '/icons.svg') {
+    event.respondWith((async function () {
+      var cache = null;
+      try { cache = await caches.open(curStatic || 'qre-static-tmp'); }
+      catch (e) {}
+      var hit = null;
+      if (cache) {
+        try { hit = await cache.match(req); } catch (e) {}
+      }
+      var refresh = fetch(req).then(function (r) {
+        if (r && r.ok && cache) {
+          try { cache.put(req, r.clone()); } catch (e) {}
+        }
+        return r;
+      }).catch(function () { return null; });
+      if (hit) {
+        /* Instant icons; keep the entry fresh for the next navigation. */
+        if (event && event.waitUntil) { try { event.waitUntil(refresh); } catch (e) {} }
+        return hit;
+      }
+      /* First ever fetch (cold): network, cache, serve. */
+      var fresh = await refresh;
+      if (fresh) return fresh;
+      return new Response('', { status: 504, statusText: 'Offline' });
+    })());
+    return;
+  }
+
   /* isPack: pack asset fetches may target paths outside isStaticAsset
      (the asset-manifest listing) - pack intent overrides the gate. */
   if (isStaticAsset(url) || isPack) {
