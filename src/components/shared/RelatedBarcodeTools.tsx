@@ -26,6 +26,7 @@ import {
   Database,
   Package,
   Printer,
+  Sparkles,
 } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import type { LucideIcon } from 'lucide-react';
@@ -52,6 +53,7 @@ export const ALL_BARCODE_TOOLS: BarcodeTool[] = [
   { href: '/barcode-scanner/',      label: 'Barcode Scanner',        icon: ScanLine,    subtitle: 'Scan with camera or upload' },
   { href: '/barcode-validator/',    label: 'Barcode Validator',      icon: ShieldCheck, subtitle: 'Validate check digit & format' },
   { href: '/barcode-verifier/',     label: 'Barcode Verifier',       icon: Gauge,       subtitle: 'Soft-verify barcode quality' },
+  { href: '/barcode-enhancer/',     label: 'Barcode Enhancer',      icon: Sparkles,    subtitle: 'Fix blurry barcodes to 4K' },
   { href: '/bulk-barcode/',          label: 'Bulk Barcode',          icon: Boxes,       subtitle: 'Generate 100+ barcodes at once' },
   { href: '/check-digit-calculator/', label: 'Check Digit Calculator', icon: Hash,      subtitle: 'Compute GS1 mod-10/mod-11' },
   { href: '/gs1-digital-link/',     label: 'GS1 Digital Link',      icon: Link2,       subtitle: 'Build Sunrise 2027 URLs' },

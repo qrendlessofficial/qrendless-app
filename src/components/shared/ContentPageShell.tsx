@@ -238,6 +238,7 @@ const BARCODE_TOOLS_NAV: ToolItem[] = [
   { href: '/gs1-digital-link/', label: 'GS1 Digital Link', icon: Link2, title: 'Free GS1 Digital Link' },
   { href: '/zpl-generator/', label: 'ZPL Generator', icon: Code2, title: 'Free ZPL Generator' },
   { href: '/barcode-verifier/', label: 'Verifier', icon: Gauge, title: 'Free Barcode Verifier' },
+  { href: '/barcode-enhancer/', label: 'Barcode Enhancer', icon: Sparkles, title: 'Free Barcode Enhancer' },
 ];
 
 const CALCULATOR_TOOLS_NAV: ToolItem[] = [
