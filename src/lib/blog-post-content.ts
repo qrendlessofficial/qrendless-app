@@ -197,8 +197,22 @@ export const BLOG_POST_CONTENT: Record<string, string> = {
 <li><strong>Check the preview.</strong> The result shows a clean white border around the code. That border is the quiet zone the scanner needs.</li>
 <li><strong>Download the fixed QR.</strong> Export as PNG for screens, SVG for print artwork, or PDF for documents. The new file has a correct quiet zone and will scan on phones that failed before.</li>
 </ol>
-<img src="/blog/enhancer-tool-modes.webp" alt="QR Code Enhancer mode selection — Sharpen, Upscale, Repair, and All, used to rebuild a QR code with a correct quiet zone" style="width:100%;border-radius:8px;border:1px solid #e5e7eb;margin:1rem 0" loading="lazy" />
-<p>Because the enhancer runs in your browser, the data inside your QR code never leaves your device during the fix.</p>
+<img src="/blog/enhancer-tool-result.webp" alt="QR Code Enhancer before and after preview — a low resolution QR code rebuilt as a clean 4K enhanced QR with a correct quiet zone" style="width:100%;border-radius:8px;border:1px solid #e5e7eb;margin:1rem 0" loading="lazy" />
+<p>The preview shows your original code next to the enhanced version, so you can confirm the quiet zone is back and the code is clean before you download. Because the enhancer runs in your browser, the data inside your QR code never leaves your device during the fix.</p>
+
+<h2 id="a-to-z">Quick A-to-Z Guide</h2>
+<p>Here is the whole process in one short list, from A to Z, so you can act fast without re-reading the detail:</p>
+<ol>
+<li><strong>A — Open</strong> the <a href="/qr-enhancer/">QR Code Enhancer</a> in your browser.</li>
+<li><strong>B — Bring in</strong> your QR image: drag it, paste it, or load a saved file.</li>
+<li><strong>C — Choose</strong> All mode (or Sharpen for a quiet-zone-only fix).</li>
+<li><strong>D — Decode</strong> happens on your device — the tool reads the QR and rebuilds it.</li>
+<li><strong>E — Examine</strong> the before and after preview. Check the white border (the quiet zone) is back.</li>
+<li><strong>F — Format</strong>: pick PNG, SVG, PDF, or transparent PNG.</li>
+<li><strong>G — Get</strong> the file: it saves straight to your device.</li>
+<li><strong>H — Hand-test</strong>: scan the new QR with your phone to confirm it reads.</li>
+</ol>
+<p>That is the full A-to-Z. No sign-up, no upload, no cost. If the scan still fails after the fix, the original QR may be damaged beyond what error correction can recover — in that case, regenerate the QR from the source data at a higher error-correction level using a <a href="/qr-generator/">QR code generator</a>.</p>
 
 <h2 id="faq">FAQ</h2>
 <p><strong>What is the QR code quiet zone?</strong></p>

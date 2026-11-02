@@ -765,8 +765,8 @@ export const BLOG_POSTS_META: BlogPostMeta[] = [
     publishedAt: "2026-11-02",
     coverImage: "/blog/qr-code-quiet-zone-hero.webp",
     coverImageAlt: "QR code quiet zone — the blank white border around a QR code that scanners need to find the finder patterns",
-    contentImage: "/blog/enhancer-tool-modes.webp",
-    contentImageAlt: "QR Code Enhancer mode selection — Sharpen, Upscale, Repair, All for fixing quiet zones and quality",
+    contentImage: "/blog/enhancer-tool-result.webp",
+    contentImageAlt: "QR Code Enhancer before and after preview — low resolution QR rebuilt as a clean 4K enhanced QR with a correct quiet zone",
   },
 ];
 
