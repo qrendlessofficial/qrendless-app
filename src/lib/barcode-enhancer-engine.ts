@@ -567,6 +567,7 @@ async function decodeBarcode(img: HTMLImageElement): Promise<{ content: string; 
     if (paddedData) {
       const {
         MultiFormatReader,
+        LuminanceSource,
         InvertedLuminanceSource,
         HybridBinarizer,
         GlobalHistogramBinarizer,
