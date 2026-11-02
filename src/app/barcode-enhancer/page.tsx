@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
-import BarcodeEnhancerClient from './BarcodeEnhancerClient';
+import ContentPageShell from '@/components/shared/ContentPageShell';
+import BarcodeEnhancerLandingPage from '@/components/barcode/EnhancerLandingPage';
+import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
@@ -95,53 +97,6 @@ const softwareSchema = {
   ],
 };
 
-const faqSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: [
-    {
-      '@type': 'Question',
-      name: 'Is the barcode enhancer free?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Yes. 100% free, no signup, no watermark, no daily limit.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Is my barcode uploaded to a server?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'No. Decoding (ZXing) and regeneration (bwip-js) both run entirely inside your browser. Your barcode image and the data inside it never leave your device.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Which barcode types are supported?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Code 128, Code 39, EAN-13, EAN-8, UPC-A, UPC-E, ITF, ITF-14, Codabar, Data Matrix, QR Code, PDF417, and Aztec — the types that cover retail, logistics, healthcare, and packaging.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Will the enhanced barcode scan the same?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Yes — and usually better. The regenerated barcode carries the exact same data, rendered cleanly with correct quiet zones, so scanners that failed on the blurry original typically succeed on the enhanced copy.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Can I export a vector barcode?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Yes. The SVG export produces an infinitely scalable vector barcode — perfect for print artwork, packaging design, and large-format signage.',
-      },
-    },
-  ],
-};
-
 const breadcrumbSchema = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
@@ -160,13 +115,33 @@ export default function BarcodeEnhancerPage() {
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-      />
-      <script
-        type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
-      <BarcodeEnhancerClient />
+      <ContentPageShell>
+        <BarcodeEnhancerLandingPage />
+        <ToolSeoContent
+          headingTag="h1"
+          toolPath="/barcode-enhancer/"
+          h1="Barcode Enhancer — Fix Blurry Barcodes & Upscale to 4K Free Online"
+          description="Fix blurry, damaged or low-quality barcodes. Decodes 13 symbologies (Code 128, Code 39, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar, Data Matrix, QR, PDF417, Aztec) and regenerates a clean, high-resolution copy with correct quiet zones. Print-ready PNG, SVG, PDF export — free & browser-based."
+          features={[
+            'Blur fix & sharpen',
+            '4K upscale',
+            '13 symbologies auto-detected',
+            'Quiet zone addition',
+            'Print-ready export',
+            'PNG, SVG, PDF output',
+          ]}
+          useCases={[
+            'Retail product labels',
+            'Warehouse & logistics',
+            'Inventory management',
+            'Packaging print production',
+            'Healthcare wristbands',
+            'Ticketing & events',
+          ]}
+        />
+      </ContentPageShell>
     </>
   );
 }
