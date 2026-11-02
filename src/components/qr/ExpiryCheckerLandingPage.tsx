@@ -411,7 +411,7 @@ function SupportedFormatsSection() {
           <motion.div key={fmt.ext} variants={staggerChild}>
             <Card className={`h-full border-0 shadow-sm hover:shadow-md transition-shadow bg-card text-center ${fmt.supported ? '' : 'opacity-60'}`}>
               <CardContent className="p-5 flex flex-col items-center gap-2">
-                <div className={`flex h-12 w-12 items-center justify-center rounded-xl text-xs font-extrabold tracking-tight ${
+                <div className={`flex h-12 w-12 items-center justify-center rounded-xl text-xs font-bold tracking-[-0.03em] ${
                   fmt.supported
                     ? 'bg-gradient-to-br from-primary/10 to-primary/5 dark:from-primary/15 dark:to-primary/10 text-primary'
                     : 'bg-muted/50 text-muted-foreground'

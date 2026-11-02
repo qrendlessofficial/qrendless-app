@@ -151,11 +151,11 @@ const guideContent = (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Robots.txt Generator: The Complete A-to-Z Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Robots.txt Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">How robots.txt works, how crawlers parse user-agent groups and wildcards, what it can and cannot do, and how to write rules for SEO, staging, and AI bots.</p>
         </div>
 
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
           <h3>What Is robots.txt and Where Does It Go?</h3>
           <p><strong>robots.txt</strong> is a plain-text file at the very root of your domain — <code>https://example.com/robots.txt</code> — that tells well-behaved crawlers which parts of your site they may fetch. It is part of the Robots Exclusion Protocol, a convention every major search engine has honored since the 1990s. One file, one location: a robots.txt in a subfolder is ignored, and there can be only one per hostname (subdomains each get their own).</p>

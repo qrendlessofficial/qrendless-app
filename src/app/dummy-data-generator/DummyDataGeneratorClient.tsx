@@ -339,11 +339,11 @@ const guideContent = (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Dummy Data Generator: The Complete A-to-Z Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Dummy Data Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Why fake data beats real data for testing, what each field type generates, JSON vs CSV vs SQL output, and the pitfalls (uniqueness, realism, PII) to know.</p>
         </div>
 
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
           <h3>Why Dummy Data Beats Real Data in Testing</h3>
           <p>Copy production data into a dev environment and you inherit three liabilities: legal (GDPR/CCPA do not care that it is “just staging”), security (staging servers have weaker access controls by definition), and bias (real data is skewed, so tests pass on distributions that will never occur again). <strong>Generated dummy data</strong> is legally clean, infinitely reproducible, and shapeable — need 10,000 users with every combination of missing fields? Generate exactly that. This tool builds every value locally with <code>crypto.getRandomValues</code>, so nothing — not a name, not an email — ever touches a server.</p>

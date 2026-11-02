@@ -66,9 +66,9 @@ const guideContent = (
       <div className="max-w-3xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Square Footage Calculator: The Complete Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Square Footage Calculator: The Complete Guide</h2>
         </div>
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
           <p>A square footage calculator computes the area of a room or space from its length and width. Whether you are buying flooring, painting walls, or comparing property prices, knowing the square footage is essential.</p>
                 <h3>How to Calculate Square Footage</h3>
                 <p>For a rectangular room, multiply length by width to get square feet. A 12x15 room is 180 sq ft. For irregular shapes, break the area into rectangles and add them.</p>
@@ -303,7 +303,7 @@ export default function SquareFootageCalculatorClient() {
             <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
               Total Area {rooms.length > 0 ? `(${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'})` : '(single room)'}
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-foreground tabular-nums">{fmtNum(total.areaSqFt)} <span className="text-base sm:text-lg font-bold text-muted-foreground">sq ft</span></div>
+            <div className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">{fmtNum(total.areaSqFt)} <span className="text-base sm:text-lg font-bold text-muted-foreground">sq ft</span></div>
             <div className="mt-1 text-sm font-semibold text-muted-foreground tabular-nums">= {fmtNum(total.areaSqM)} sq m</div>
           </div>
 
@@ -338,7 +338,7 @@ export default function SquareFootageCalculatorClient() {
               </div>
               <div className="rounded-md border border-border/40 bg-background p-3">
                 <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Estimated Total Cost</div>
-                <div className="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">{fmtUSD(totalCost)}</div>
+                <div className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{fmtUSD(totalCost)}</div>
                 <div className="mt-1 text-[10px] text-muted-foreground">{fmtNum(total.areaSqFt)} sq ft × {fmtUSD(pricePerSqFt)}/sq ft</div>
               </div>
             </div>

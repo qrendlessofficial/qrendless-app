@@ -474,7 +474,7 @@ export default function BarcodeGeneratorClient({
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   The Best Free Barcode Generator
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -507,7 +507,7 @@ export default function BarcodeGeneratorClient({
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   Create a Barcode in 3 Steps
                 </h2>
               </div>
@@ -537,7 +537,7 @@ export default function BarcodeGeneratorClient({
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   Barcodes for Every Industry
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -574,7 +574,7 @@ export default function BarcodeGeneratorClient({
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Supported Types</div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   {TOTAL_BARCODE_TYPES}+ Barcode Types
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -623,7 +623,7 @@ export default function BarcodeGeneratorClient({
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   Complete Guide
                 </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   Barcode Generator: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -631,7 +631,7 @@ export default function BarcodeGeneratorClient({
                 </p>
               </div>
 
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
                 <h3>What Is a Barcode Generator?</h3>
                 <p>
@@ -892,7 +892,7 @@ export default function BarcodeGeneratorClient({
               <div className="max-w-3xl mx-auto">
                 <div className="text-center mb-5 sm:mb-8">
                   <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                  <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                     Frequently Asked Questions
                   </h2>
                 </div>
@@ -914,7 +914,7 @@ export default function BarcodeGeneratorClient({
               ═══════════════════════════════════════════════════════════════════ */}
           <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-              <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">
+              <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">
                 Ready to Generate Barcodes?
               </h2>
               <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
@@ -1026,9 +1026,9 @@ export default function BarcodeGeneratorClient({
                     {/* heading — compact on mobile, prominent on desktop */}
                     <div className="mb-3 sm:mb-5">
                       {view === 'tool' ? (
-                      <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Create Your Barcode</h1>
+                      <h1 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Create Your Barcode</h1>
                     ) : (
-                      <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Create Your Barcode</h2>
+                      <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Create Your Barcode</h2>
                     )}
                       <p className="text-xs sm:text-sm text-muted-foreground mt-1 sm:mt-1.5">Enter data, then download.</p>
                     </div>
@@ -1279,7 +1279,7 @@ export default function BarcodeGeneratorClient({
             <div className="flex-1 min-h-0 overflow-y-auto bg-background">
               {mobileTab === 'data' && (
                 <div className="p-3">
-                  <h2 className="text-lg font-extrabold tracking-tight text-foreground mb-1">Data Input</h2>
+                  <h2 className="text-lg font-bold tracking-[-0.03em] text-foreground mb-1">Data Input</h2>
                   <p className="text-xs text-muted-foreground mb-3">Enter data, then download.</p>
                   <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
                     <Label htmlFor="bc-data-mobile" className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-2">

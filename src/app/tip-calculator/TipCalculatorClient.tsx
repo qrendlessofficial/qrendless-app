@@ -50,9 +50,9 @@ const guideContent = (
       <div className="max-w-3xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Tip Calculator: The Complete Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Tip Calculator: The Complete Guide</h2>
         </div>
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
           <p>A tip calculator computes the tip amount and total bill for any percentage. By entering the bill amount, tip percentage, and number of people, you can split the cost fairly — no mental math at the table.</p>
                 <h3>How Much Should You Tip?</h3>
                 <p>In the United States, standard tipping is 15-20% for restaurant service. 15% is minimum for acceptable service. 18% for good service. 20%+ for excellent service. For bartenders, $1 per drink or 15-20% of the tab.</p>
@@ -184,7 +184,7 @@ export default function TipCalculatorClient() {
           {/* Big per-person result */}
           <div className="rounded-xl border border-border/60 bg-primary/5 p-4 sm:p-5">
             <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Per Person</div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-foreground tabular-nums">{fmtUSD(calc.perPerson)}</div>
+            <div className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">{fmtUSD(calc.perPerson)}</div>
             <div className="mt-2 text-[10px] text-muted-foreground">{fmtUSD(bill)} bill + {tipPct}% tip · split {calc.people} way{calc.people > 1 ? 's' : ''}</div>
           </div>
 

@@ -293,7 +293,7 @@ export default async function BarcodeTypePage({
           <section className="bg-background">
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="max-w-3xl mx-auto">
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground mb-3">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground mb-3">
                   About the {t.name} Barcode
                 </h2>
                 <div className="prose prose-sm sm:prose-base max-w-none text-muted-foreground leading-relaxed space-y-3">
@@ -323,7 +323,7 @@ export default async function BarcodeTypePage({
           <section className="bg-muted/20">
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="max-w-3xl mx-auto">
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground mb-5">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground mb-5">
                   How to Generate a {t.name} Barcode
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
@@ -356,7 +356,7 @@ export default async function BarcodeTypePage({
           <section className="bg-background">
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="max-w-4xl mx-auto">
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground mb-5 text-center">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground mb-5 text-center">
                   Why Generate {t.name} Barcodes with QREndless
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -386,7 +386,7 @@ export default async function BarcodeTypePage({
           <section className="bg-muted/20">
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="max-w-3xl mx-auto">
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground mb-5 text-center">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground mb-5 text-center">
                   {t.name} Barcode FAQ
                 </h2>
                 <div className="space-y-2">
@@ -409,7 +409,7 @@ export default async function BarcodeTypePage({
             <section className="bg-background">
               <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
                 <div className="max-w-4xl mx-auto">
-                  <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground mb-1">
+                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground mb-1">
                     Other {category?.label || 'Barcode'} Types
                   </h2>
                   <p className="text-xs sm:text-sm text-muted-foreground mb-4">
@@ -436,7 +436,7 @@ export default async function BarcodeTypePage({
           <section className="bg-muted/20">
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="max-w-4xl mx-auto">
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground mb-4">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground mb-4">
                   All Barcode Categories
                 </h2>
                 <div className="space-y-3">
@@ -469,7 +469,7 @@ export default async function BarcodeTypePage({
           {/* ── Final CTA ── */}
           <section className="relative bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-              <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">
+              <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">
                 Ready to Generate {t.name} Barcodes?
               </h2>
               <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">

@@ -524,7 +524,7 @@ function ContentPageHeaderImpl() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
             <QrCode className="h-4 w-4 text-primary-foreground" />
           </div>
-          <span className="text-xs sm:text-sm font-extrabold tracking-tight text-foreground leading-none">QREndless</span>
+          <span className="text-xs sm:text-sm font-bold tracking-[-0.03em] text-foreground leading-none">QREndless</span>
         </a>
 
         {/* ── Desktop navigation: category-based dropdowns ── */}

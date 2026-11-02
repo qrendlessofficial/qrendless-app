@@ -239,17 +239,17 @@ export default function AgeCalculatorClient() {
                       <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Your Age</div>
                       <div className="flex items-end justify-center gap-3 sm:gap-4 flex-wrap">
                         <div>
-                          <div className="text-3xl sm:text-4xl font-extrabold font-mono text-foreground leading-none">{result.years}</div>
+                          <div className="text-3xl sm:text-4xl font-bold font-mono text-foreground leading-none">{result.years}</div>
                           <div className="text-[10px] text-muted-foreground font-semibold mt-1">YEARS</div>
                         </div>
                         <span className="text-2xl text-muted-foreground/40 font-bold">·</span>
                         <div>
-                          <div className="text-3xl sm:text-4xl font-extrabold font-mono text-foreground leading-none">{result.months}</div>
+                          <div className="text-3xl sm:text-4xl font-bold font-mono text-foreground leading-none">{result.months}</div>
                           <div className="text-[10px] text-muted-foreground font-semibold mt-1">MONTHS</div>
                         </div>
                         <span className="text-2xl text-muted-foreground/40 font-bold">·</span>
                         <div>
-                          <div className="text-3xl sm:text-4xl font-extrabold font-mono text-foreground leading-none">{result.days}</div>
+                          <div className="text-3xl sm:text-4xl font-bold font-mono text-foreground leading-none">{result.days}</div>
                           <div className="text-[10px] text-muted-foreground font-semibold mt-1">DAYS</div>
                         </div>
                       </div>
@@ -315,7 +315,7 @@ export default function AgeCalculatorClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 Why Choose Us
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 The Best Age Calculator
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -347,7 +347,7 @@ export default function AgeCalculatorClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 How It Works
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 Calculate Your Age in 3 Steps
               </h2>
             </div>
@@ -376,7 +376,7 @@ export default function AgeCalculatorClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 Use Cases
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 Age Calculation for Every Situation
               </h2>
             </div>
@@ -412,7 +412,7 @@ export default function AgeCalculatorClient() {
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   Complete Guide
                 </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   Age Calculator: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -420,7 +420,7 @@ export default function AgeCalculatorClient() {
                 </p>
               </div>
 
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
                 <h3>What Is an Age Calculator?</h3>
                 <p>An <strong>age calculator</strong> works out the exact time between two dates — typically your birthdate and today. Instead of just dividing total days by 365.25 and rounding, a good calculator walks calendar months one at a time. That way the years, months, and days breakdown stays correct even when month lengths change (28, 29, 30, or 31 days) or when a leap day falls in between.</p>
 
@@ -500,7 +500,7 @@ export default function AgeCalculatorClient() {
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   FAQ
                 </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   Frequently Asked Questions
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -527,7 +527,7 @@ export default function AgeCalculatorClient() {
 
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Calculate Your Age?</h2>
+            <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to Calculate Your Age?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
               Exact years, months, and days. Totals, weekday born, next-birthday countdown. No signup, no tracking.
             </p>

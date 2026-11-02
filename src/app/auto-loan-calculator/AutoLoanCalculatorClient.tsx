@@ -298,7 +298,7 @@ export default function AutoLoanCalculatorClient() {
                 {/* Big result — monthly payment */}
                 <div className="rounded-xl border border-border/60 bg-primary/5 p-4 sm:p-5">
                   <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Monthly Payment</div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-foreground tabular-nums">{fmtUSD(calc.monthlyPayment)}</div>
+                  <div className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">{fmtUSD(calc.monthlyPayment)}</div>
                   <div className="mt-2 text-[10px] text-muted-foreground">
                     For a {fmtUSD(vehiclePrice)} car · {fmtUSD(downPayment)} down · {fmtUSD(tradeIn)} trade · {loanTerm} mo at {annualRate}% APR
                   </div>
@@ -380,7 +380,7 @@ export default function AutoLoanCalculatorClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 Why Choose Us
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 The Best Auto Loan Calculator
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -412,7 +412,7 @@ export default function AutoLoanCalculatorClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 How It Works
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 Calculate Your Car Payment in 3 Steps
               </h2>
             </div>
@@ -441,7 +441,7 @@ export default function AutoLoanCalculatorClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 Use Cases
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 Auto Loan Math for Every Buyer
               </h2>
             </div>
@@ -477,7 +477,7 @@ export default function AutoLoanCalculatorClient() {
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   Complete Guide
                 </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   Auto Loan Calculator: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -485,7 +485,7 @@ export default function AutoLoanCalculatorClient() {
                 </p>
               </div>
 
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
                 <h3>What Is an Auto Loan Calculator?</h3>
                 <p>An <strong>auto loan calculator</strong> works out your monthly car payment from the loan amount, interest rate (APR), and term. It uses the standard amortization formula: <code>M = L × [r(1+r)^n] / [(1+r)^n - 1]</code>, where L is the loan principal, r is the monthly interest rate (APR ÷ 12), and n is the number of monthly payments (term in months).</p>
 
@@ -571,7 +571,7 @@ export default function AutoLoanCalculatorClient() {
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   FAQ
                 </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   Frequently Asked Questions
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -598,7 +598,7 @@ export default function AutoLoanCalculatorClient() {
 
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Calculate Your Car Payment?</h2>
+            <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to Calculate Your Car Payment?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
               Real amortization math. Down payment, trade-in, sales tax, any term. No signup, no email capture.
             </p>

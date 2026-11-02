@@ -113,11 +113,11 @@ const guideContent = (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Box Shadow Generator: The Complete A-to-Z Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Box Shadow Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Every box-shadow value explained — offset, blur, spread, color, opacity, inset — plus elevation recipes, dark-mode tricks, and performance notes.</p>
         </div>
 
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
           <h3>What Is a CSS Box-Shadow?</h3>
           <p>The <code>box-shadow</code> property paints one or more shadows around an element&rsquo;s border box. It is the CSS workhorse for <strong>elevation</strong> — the visual cue that a card floats above the page, a modal sits above the app, or a button is pressable. Because it is pure CSS (no images, no gradients-on-edges hacks), it scales crisply on every display and animates cheaply with a transition.</p>

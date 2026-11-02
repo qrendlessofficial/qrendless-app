@@ -1984,7 +1984,7 @@ export default function PdfAddTextClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Features</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 Why Pick Our Add Text to PDF Tool
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -2017,7 +2017,7 @@ export default function PdfAddTextClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 Add Text to a PDF in 3 Steps
               </h2>
             </div>
@@ -2047,7 +2047,7 @@ export default function PdfAddTextClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 Add Text to Any PDF Page
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -2087,7 +2087,7 @@ export default function PdfAddTextClient() {
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   Complete Guide
                 </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   PDF Add Text: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -2095,7 +2095,7 @@ export default function PdfAddTextClient() {
                 </p>
               </div>
 
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
                 <h3>What Is a PDF Add Text Tool?</h3>
                 <p>
@@ -2400,7 +2400,7 @@ export default function PdfAddTextClient() {
             <div className="max-w-3xl mx-auto">
               <div className="text-center mb-5 sm:mb-8">
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   Common Questions
                 </h2>
               </div>
@@ -2424,7 +2424,7 @@ export default function PdfAddTextClient() {
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">
+            <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">
               Ready to Add Text to Your PDF?
             </h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">

@@ -123,9 +123,9 @@ const guideContent = (
       <div className="max-w-3xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Statistics Calculator: The Complete Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Statistics Calculator: The Complete Guide</h2>
         </div>
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
           <p>A statistics calculator computes descriptive statistics for any dataset. Enter your numbers and instantly see the mean, median, mode, range, variance, standard deviation, and more.</p>
                 <h3>What Are Descriptive Statistics?</h3>
                 <p>Descriptive statistics summarize a dataset with key numbers. The mean is the average. The median is the middle value when sorted. The mode is the most frequent value. Standard deviation measures spread.</p>

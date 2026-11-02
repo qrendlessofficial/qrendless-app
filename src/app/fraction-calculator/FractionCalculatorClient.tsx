@@ -362,7 +362,7 @@ export default function FractionCalculatorClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 Why Choose Us
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 The Best Fraction Calculator
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -394,7 +394,7 @@ export default function FractionCalculatorClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 How It Works
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 Calculate Fractions in 3 Steps
               </h2>
             </div>
@@ -423,7 +423,7 @@ export default function FractionCalculatorClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 Use Cases
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 Fraction Math for Every Student
               </h2>
             </div>
@@ -459,7 +459,7 @@ export default function FractionCalculatorClient() {
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   Complete Guide
                 </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   Fraction Calculator: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -467,7 +467,7 @@ export default function FractionCalculatorClient() {
                 </p>
               </div>
 
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
                 <h3>What Is a Fraction Calculator?</h3>
                 <p>A <strong>fraction calculator</strong> performs the four basic arithmetic operations — add, subtract, multiply, divide — on fractions, mixed numbers, and whole numbers. The result is shown as a reduced fraction, a mixed number, and a decimal approximation. Crucially, a good calculator shows the <strong>step-by-step work</strong> so you can learn how the answer was reached.</p>
 
@@ -546,7 +546,7 @@ export default function FractionCalculatorClient() {
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   FAQ
                 </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   Frequently Asked Questions
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -573,7 +573,7 @@ export default function FractionCalculatorClient() {
 
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Calculate Fractions?</h2>
+            <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to Calculate Fractions?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
               Add, subtract, multiply, divide. Mixed numbers and improper fractions. Step-by-step work. No signup.
             </p>

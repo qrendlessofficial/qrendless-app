@@ -281,7 +281,7 @@ function edgeAcuityGrade(intermediatePixels: number): Grade {
 function gradeBadgeClasses(g: Grade, size: 'sm' | 'lg' = 'sm'): string {
   const base =
     size === 'lg'
-      ? 'inline-flex items-center justify-center font-extrabold rounded-xl shadow-md '
+      ? 'inline-flex items-center justify-center font-bold rounded-xl shadow-md '
       : 'inline-flex items-center justify-center font-bold rounded-md ';
   const sizeCls = size === 'lg' ? 'h-14 w-14 sm:h-16 sm:w-16 text-2xl sm:text-3xl ' : 'h-6 w-6 text-xs ';
   const color: Record<Grade, string> = {
@@ -1278,7 +1278,7 @@ export default function BarcodeVerifierClient() {
                                 <p className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider">
                                   Overall Soft Grade
                                 </p>
-                                <h3 className="text-base sm:text-lg font-extrabold text-foreground leading-tight">
+                                <h3 className="text-base sm:text-lg font-bold text-foreground leading-tight">
                                   {verifyResult.overallGrade === 'A'
                                     ? 'Excellent quality'
                                     : verifyResult.overallGrade === 'B'
@@ -1432,7 +1432,7 @@ export default function BarcodeVerifierClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 Why Choose Us
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 The Best Free Soft Barcode Verifier
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -1469,7 +1469,7 @@ export default function BarcodeVerifierClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 How It Works
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 Three Steps to a Soft A–F Grade
               </h2>
             </div>
@@ -1507,7 +1507,7 @@ export default function BarcodeVerifierClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 Use Cases
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 Soft-Verify Before You Mass-Print
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -1550,7 +1550,7 @@ export default function BarcodeVerifierClient() {
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   Complete Guide
                 </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   Barcode Verifier: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -1558,7 +1558,7 @@ export default function BarcodeVerifierClient() {
                 </p>
               </div>
 
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
                 <p>
                   New to barcode verification? This guide explains everything in simple words — no jargon, no math. You will learn what an A-to-F grade means, how to read the six quality parameters, and how to fix a failing barcode before you print thousands of copies. Everything here lines up with our free online soft barcode verifier above.
@@ -1704,7 +1704,7 @@ export default function BarcodeVerifierClient() {
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   FAQ
                 </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   Frequently Asked Questions
                 </h2>
               </div>
@@ -1729,7 +1729,7 @@ export default function BarcodeVerifierClient() {
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Soft-Verify a Barcode?</h2>
+            <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to Soft-Verify a Barcode?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
               Upload an image and get an instant A–F soft grade. No watermark, no account needed.
             </p>

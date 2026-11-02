@@ -160,11 +160,11 @@ const guideContent = (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Passphrase Generator: The Complete A-to-Z Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Passphrase Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">What a passphrase is, where Diceware came from, how word-count entropy is computed, and when a passphrase beats a random password.</p>
         </div>
 
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
           <h3>What Is a Passphrase?</h3>
           <p>A <strong>passphrase</strong> is a password made of random words instead of random characters: <code>canyon-velvet-drift-8341</code> rather than <code>Xq7#mP2!</code>. Done right — with truly random word selection — it delivers comparable security to a random character password while being dramatically easier to remember, type, and say out loud. The words are not a sentence you invented (that would be predictable); they are an arbitrary draw from a wordlist, which is what gives them their strength.</p>

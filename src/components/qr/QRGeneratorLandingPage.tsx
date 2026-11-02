@@ -1545,7 +1545,7 @@ export default function QRGeneratorLandingPage() {
           {/* ─── SEO Hero H1 ─── Must be the first heading on the page for Google */}
           <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
             <div className="lg:px-8 xl:px-12 2xl:px-16 text-center">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground mb-3">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.03em] text-foreground mb-3">
                 QR Code Generator
               </h1>
               <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">

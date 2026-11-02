@@ -425,7 +425,7 @@ export default function QRExpiryChecker() {
               <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-md shadow-primary/20">
                 <Search className="h-3.5 w-3.5 text-white" />
               </div>
-              <h2 className="text-base sm:text-lg font-extrabold text-foreground tracking-tight">
+              <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight">
                 QR Code Expiry Checker
               </h2>
             </div>

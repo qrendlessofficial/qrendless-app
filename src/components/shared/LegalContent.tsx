@@ -303,7 +303,7 @@ export function AboutUsContent() {
       {/* ─── Branded Purple Hero ─── */}
       <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0">
         <div className="px-4 sm:px-8 py-4 sm:py-8 text-center">
-          <h1 className="text-white font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight">
+          <h1 className="text-white font-bold text-2xl sm:text-3xl lg:text-4xl tracking-tight">
             About QREndless
           </h1>
           <p className="text-white/90 text-sm sm:text-base mt-2 max-w-2xl mx-auto">
@@ -321,7 +321,7 @@ export function AboutUsContent() {
           { value: '100%', label: 'Free Forever' },
         ].map((stat) => (
           <div key={stat.label} className="rounded-xl bg-muted/50 border border-border/30 p-3 sm:p-4 text-center">
-            <p className="text-2xl sm:text-3xl font-extrabold text-primary">{stat.value}</p>
+            <p className="text-2xl sm:text-3xl font-bold text-primary">{stat.value}</p>
             <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">{stat.label}</p>
           </div>
         ))}
@@ -797,7 +797,7 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
         <div className="px-4 sm:px-8 py-4 sm:py-8 text-center">
           <div className="inline-flex items-center gap-2 mb-2">
             <Mail className="h-6 w-6 text-white" />
-            <h1 className="text-white font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight">
+            <h1 className="text-white font-bold text-2xl sm:text-3xl lg:text-4xl tracking-tight">
               Contact Us
             </h1>
           </div>

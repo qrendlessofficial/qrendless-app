@@ -180,11 +180,11 @@ const guideContent = (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Meta Tag Generator: The Complete A-to-Z Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Meta Tag Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Everything you need to know about title tags, meta descriptions, Open Graph, Twitter Cards, canonical links, and robots meta — and how to write tags that earn clicks.</p>
         </div>
 
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
           <h3>What Is a Meta Tag Generator?</h3>
           <p>A <strong>meta tag generator</strong> is a free tool that builds the HTML snippet for your page&rsquo;s <code>&lt;head&gt;</code> — the tags that tell Google what your page is about and tell Facebook, X/Twitter, LinkedIn, and Slack how to render a link preview. Instead of memorising property names like <code>og:image</code> or <code>twitter:card</code>, you fill in plain-language fields, toggle the groups you need, and copy a clean, correctly-escaped block of HTML. This generator runs entirely in your browser: your page data never leaves your device.</p>

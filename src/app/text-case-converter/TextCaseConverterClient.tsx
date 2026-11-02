@@ -227,11 +227,11 @@ const guideContent = (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Text Case Converter: The Complete A-to-Z Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Text Case Converter: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Every case format explained — UPPERCASE to camelCase — where each one is used, and how the converter splits words so your identifiers come out right.</p>
         </div>
 
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
           <h3>What Is a Text Case Converter?</h3>
           <p>A <strong>text case converter</strong> takes any text and rewrites it in a different capitalization style without changing the words. It sounds trivial — until you have pasted 200 rows of SHOUTING spreadsheet names into a system that expects snake_case, or had to hand-retype a headline because a CMS exported everything in caps. This tool converts between <strong>9 formats</strong> instantly, entirely in your browser, and lets you chain conversions with the Swap button so you can go camelCase → kebab-case in two clicks instead of retyping.</p>

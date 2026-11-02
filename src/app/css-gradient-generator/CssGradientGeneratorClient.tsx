@@ -104,11 +104,11 @@ const guideContent = (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">CSS Gradient Generator: The Complete A-to-Z Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">CSS Gradient Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Linear vs radial vs conic, how color stops and angles really work, keeping the middle from going muddy, and where gradients help or hurt your design.</p>
         </div>
 
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
           <h3>What Is a CSS Gradient?</h3>
           <p>A CSS gradient is a <strong>programmatically generated image</strong>: the browser computes a smooth transition between two or more colors and paints it wherever an image could go — <code>background-image</code>, borders (via border-image), even text (with background-clip). Because it is math instead of a file, a gradient costs a few dozen bytes, renders razor-sharp on any display, and adapts when you resize. Every declaration has the same anatomy: a type and angle, then a comma-separated list of color stops, each optionally positioned — <code>linear-gradient(135deg, #ff5e7a 0%, #7c3aed 50%, #06b6d4 100%)</code>.</p>

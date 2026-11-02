@@ -402,9 +402,9 @@ const guideContent = (
       <div className="max-w-3xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Scientific Calculator: The Complete Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Scientific Calculator: The Complete Guide</h2>
         </div>
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
           <p>A scientific calculator handles trigonometric, logarithmic, and exponential functions — plus powers, roots, factorials, and constants like pi and e. It is essential for science, engineering, and advanced mathematics.</p>
                 <h3>What Is a Scientific Calculator?</h3>
                 <p>A scientific calculator goes beyond basic arithmetic — it handles trig functions (sin, cos, tan), logarithmic functions (log, ln), exponential functions, powers and roots, factorials, and constants.</p>

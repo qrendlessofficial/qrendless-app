@@ -1653,7 +1653,7 @@ export default function BulkScanner() {
                   <div className="h-9 w-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center shadow-lg">
                     <Scan className="h-5 w-5 text-white" />
                   </div>
-                  <h2 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">Bulk Scanner</h2>
+                  <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">Bulk Scanner</h2>
                 </div>
                 <p className="text-white/80 text-xs sm:text-sm">
                   {bulkJobs.length} image{bulkJobs.length === 1 ? '' : 's'} uploaded
@@ -1839,7 +1839,7 @@ export default function BulkScanner() {
                     <div className="h-7 w-7 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center">
                       <Scan className="h-3.5 w-3.5 text-white" />
                     </div>
-                    <h2 className="text-sm font-extrabold text-white">Bulk Scanner</h2>
+                    <h2 className="text-sm font-bold text-white">Bulk Scanner</h2>
                   </div>
                   <p className="text-white/80 text-[10px]">
                     {bulkJobs.length} image{bulkJobs.length === 1 ? '' : 's'}

@@ -82,7 +82,7 @@ export default function BlogPage() {
         {/* Branded Purple Hero */}
         <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0 mb-6 sm:mb-8">
           <div className="px-4 sm:px-8 py-8 sm:py-12 text-center">
-            <h1 className="text-white font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight mb-2">
+            <h1 className="text-white font-bold text-2xl sm:text-3xl lg:text-4xl tracking-tight mb-2">
               Blog & Resources
             </h1>
             <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">

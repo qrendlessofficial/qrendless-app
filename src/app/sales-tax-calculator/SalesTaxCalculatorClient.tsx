@@ -57,9 +57,9 @@ const guideContent = (
       <div className="max-w-3xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Sales Tax Calculator: The Complete Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Sales Tax Calculator: The Complete Guide</h2>
         </div>
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
           <p>A sales tax calculator computes the tax amount and final price for any purchase. By entering the pre-tax price and the sales tax rate, you can see exactly what you will pay at the register.</p>
                 <h3>How Sales Tax Works</h3>
                 <p>Sales tax is a percentage added to the price of goods at the point of sale. The formula is Tax = Price x (Rate / 100). Final Price = Price + Tax.</p>
@@ -211,7 +211,7 @@ export default function SalesTaxCalculatorClient() {
             <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
               {mode === 'add' ? 'Total (With Tax)' : 'Pre-Tax Amount'}
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-foreground tabular-nums">
+            <div className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">
               {fmtUSD(mode === 'add' ? calc.tot : calc.pre)}
             </div>
             <div className="mt-2 text-[10px] text-muted-foreground">

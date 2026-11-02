@@ -164,11 +164,11 @@ const guideContent = (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">UUID Generator: The Complete A-to-Z Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">UUID Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">What a UUID actually is, how v4, v1, and v7 differ, why the randomness source matters, and how to pick the right version for databases, APIs, and tokens.</p>
         </div>
 
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
           <h3>What Is a UUID?</h3>
           <p>A <strong>UUID (Universally Unique Identifier)</strong> is a 128-bit label written as 32 hexadecimal digits in five groups — <code>550e8400-e29b-41d4-a716-446655440000</code>. The promise is in the name: two UUIDs generated anywhere, by anyone, at any time can be assumed to be different without a central authority checking. That is why UUIDs are the standard identifier for records created on distributed systems — mobile apps, microservices, offline-first databases — where a shared auto-increment counter is impossible.</p>

@@ -136,7 +136,7 @@ export function PdfToolWorkspace({
         <div className="flex-1 p-5 sm:p-6 lg:p-7 flex flex-col overflow-y-auto">
           {/* Header: title only (no icon — ilovepdf pattern) + optional badge */}
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight text-foreground">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.03em] leading-tight text-foreground">
               {title}
             </h2>
             {headerBadge ? (

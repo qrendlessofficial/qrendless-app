@@ -195,11 +195,11 @@ const guideContent = (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Hash Generator: The Complete A-to-Z Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Hash Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">What a hash function is, how MD5 and the SHA family differ, which ones are still safe, how to verify downloads, and why hashing a password is not password security.</p>
         </div>
 
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
           <h3>What Is a Hash Function?</h3>
           <p>A <strong>cryptographic hash function</strong> digests input of any size — a password, a sentence, a 4 GB ISO — into a fixed-length string of hex characters called the digest. Three properties make it useful: it is <strong>deterministic</strong> (same input, same hash, always), it is <strong>one-way</strong> (you cannot reconstruct the input from the digest), and it is <strong>collision-resistant</strong> (nobody can practically craft two different inputs with the same hash). Change a single byte anywhere in the input and the entire digest changes — which is exactly what makes hashes the universal tool for verifying that data is what it claims to be.</p>

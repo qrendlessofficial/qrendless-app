@@ -27,7 +27,7 @@ export default function ApiDocsPage() {
         </div>
 
         {/* Title */}
-        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-foreground">
           Developer API Documentation
         </h1>
 

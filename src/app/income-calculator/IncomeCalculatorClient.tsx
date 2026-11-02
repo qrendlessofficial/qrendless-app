@@ -147,11 +147,11 @@ const guideContent = (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Income Tax Calculator: The Complete A-to-Z Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Income Tax Calculator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Everything you need to know about US federal income tax, the 2024 brackets, marginal vs effective rates, and how to estimate your take-home pay.</p>
         </div>
 
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
           <h3>What Is an Income Tax Calculator?</h3>
           <p>An <strong>income tax calculator</strong> is a free online tool that estimates how much federal income tax you owe based on your gross annual income, filing status, and deductions. The US uses a <strong>progressive bracket system</strong>, meaning different chunks of your income are taxed at different rates — 10% on the first dollars you earn, climbing to 37% on the very top dollars. A good calculator walks through every bracket, computes the tax on each chunk, and adds them up for your total federal tax.</p>
@@ -381,7 +381,7 @@ export default function IncomeCalculatorClient() {
           {/* Big result: federal tax */}
           <div className="rounded-xl border border-border/60 bg-primary/5 p-4 sm:p-5">
             <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Estimated Federal Tax</div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-foreground tabular-nums">{fmtUSD(calc.tax)}</div>
+            <div className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">{fmtUSD(calc.tax)}</div>
             <div className="mt-2 text-[10px] text-muted-foreground">
               On {fmtUSD(calc.gross)} gross · {STATUS_LABELS[status]} · {fmtPct(calc.marginalRate)} marginal rate
             </div>

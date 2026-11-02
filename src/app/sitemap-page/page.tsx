@@ -112,7 +112,7 @@ export default function SitemapPage() {
               </svg>
             </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-foreground">
                 Sitemap
               </h1>
               <p className="text-sm text-muted-foreground">

@@ -92,11 +92,11 @@ const guideContent = (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Retirement Calculator: The Complete A-to-Z Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Retirement Calculator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Everything you need to know about retirement savings, the future-value formula, the 4% rule, and how to plan for a comfortable retirement.</p>
         </div>
 
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
           <h3>What Is a Retirement Calculator?</h3>
           <p>A <strong>retirement calculator</strong> is a free online tool that projects how much money you’ll have saved by the time you retire and how much monthly income that nest egg can support. You enter your current age, retirement age, current savings, annual contributions, expected investment return, years in retirement, and inflation rate — and the tool computes your <strong>future value (FV)</strong> at retirement, your <strong>nominal monthly withdrawal</strong>, and the <strong>inflation-adjusted monthly income</strong> in today’s dollars.</p>
@@ -381,7 +381,7 @@ export default function RetirementCalculatorClient() {
           {/* Big result — total at retirement */}
           <div className="rounded-xl border border-border/60 bg-primary/5 p-4 sm:p-5">
             <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Total at Retirement (age {retirementAge})</div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-foreground tabular-nums">{fmtUSD0(calc.fv)}</div>
+            <div className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">{fmtUSD0(calc.fv)}</div>
             <div className="mt-2 text-[10px] text-muted-foreground">
               Over {calc.t} years • starting from {fmtUSD0(currentSavings)} + {fmtUSD0(annualContribution)}/yr at {annualReturn}% return
             </div>

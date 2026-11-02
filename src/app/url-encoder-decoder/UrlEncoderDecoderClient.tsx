@@ -114,11 +114,11 @@ const guideContent = (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">URL Encoder/Decoder: The Complete A-to-Z Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">URL Encoder/Decoder: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">How percent-encoding works, reserved vs unreserved characters, encodeURIComponent vs encodeURI, %20 vs +, and the double-encoding bugs that break redirects.</p>
         </div>
 
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
           <h3>What Is URL Encoding (Percent-Encoding)?</h3>
           <p>URLs can only carry a limited alphabet reliably: letters, digits, and a handful of symbols (<code>- _ . ~</code>). Everything else — spaces, <code>&amp;</code>, <code>?</code>, <code>#</code>, <code>é</code>, emoji — must be written as <strong>percent-encoding</strong>: a <code>%</code> followed by the byte’s two-digit hexadecimal value. A space becomes <code>%20</code>, é becomes <code>%C3%A9</code> (two UTF-8 bytes), and 😊 becomes <code>%F0%9F%98%8A</code> (four). RFC 3986 defines the scheme, and every server, browser, and API on the web speaks it. Encoding converts your data into that safe form; decoding reverses it back into readable text.</p>

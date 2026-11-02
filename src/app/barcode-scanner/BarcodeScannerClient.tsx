@@ -267,7 +267,7 @@ function SectionHeader({
       <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
         {badge}
       </div>
-      <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+      <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
         {title}
       </h2>
       <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -298,7 +298,7 @@ function HowItWorksSection() {
                     <div className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm shrink-0">
                       <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                     </div>
-                    <span className="text-xs sm:text-sm font-extrabold text-primary/60">
+                    <span className="text-xs sm:text-sm font-bold text-primary/60">
                       {step.num}
                     </span>
                   </div>
@@ -735,7 +735,7 @@ function AToZGuideSection() {
             <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
               Complete Guide
             </div>
-            <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+            <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
               Barcode Scanner: The Complete A-to-Z Guide
             </h2>
             <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -743,7 +743,7 @@ function AToZGuideSection() {
             </p>
           </div>
 
-          <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+          <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
             <h3>What Is a Barcode Scanner?</h3>
             <p>
               A barcode scanner is a tool that reads a barcode from a picture or your camera. A barcode is a small pattern of black and white lines or squares printed on a product, a box, or a ticket. The scanner looks at the pattern and turns it into plain text. The text can be a number (like a product code), a website link, or any other data. Think of it as a translator between the stripes and your screen. You scan the code, and the scanner shows you the message hidden inside. People use a barcode scanner at the store, in a warehouse, or at home to read a QR Code on a poster.
@@ -911,7 +911,7 @@ function CTASection() {
         <Badge variant="outline" className="mb-3 px-3 py-1 text-[10px] sm:text-xs font-medium border-0 bg-white/15 text-white">
           Free Forever
         </Badge>
-        <h2 className="text-lg sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white mb-2 sm:mb-3">
+        <h2 className="text-lg sm:text-2xl lg:text-3xl font-bold tracking-[-0.03em] text-white mb-2 sm:mb-3">
           Ready to Decode Your Barcodes?
         </h2>
         <p className="text-[11px] sm:text-sm text-white/85 mb-4 sm:mb-5 max-w-xl mx-auto leading-relaxed">

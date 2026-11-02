@@ -2019,7 +2019,7 @@ export function QualityConverterApp() {
               <div className="text-center mb-4">
                 <div className="inline-flex items-center gap-1.5 mb-2">
                   <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-md shadow-primary/20"><Sparkles className="h-3.5 w-3.5 text-white" /></div>
-                  <h2 className="text-base sm:text-lg font-extrabold text-foreground tracking-tight">QR Code Enhancer</h2>
+                  <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight">QR Code Enhancer</h2>
                 </div>
                 <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">Transform blurry, low-res, or damaged QR codes into flawless, high-resolution prints.</p>
                 <div className="flex items-center justify-center gap-2 mt-2.5">

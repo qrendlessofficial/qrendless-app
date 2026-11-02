@@ -207,7 +207,7 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
               </Badge>
             </div>
           </div>
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground leading-tight mb-3">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-[-0.03em] text-foreground leading-tight mb-3">
             {meta.title}
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-4">

@@ -533,7 +533,7 @@ export default function CheckDigitCalculatorClient() {
                       <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">
                         Check digit
                       </div>
-                      <div className="text-4xl sm:text-5xl font-extrabold text-foreground tabular-nums tracking-wider font-mono">
+                      <div className="text-4xl sm:text-5xl font-bold text-foreground tabular-nums tracking-wider font-mono">
                         {checkDigit}
                       </div>
                       <div className="mt-2 flex items-center gap-1.5">
@@ -679,7 +679,7 @@ export default function CheckDigitCalculatorClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 Why Choose Us
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 The Best Check Digit Calculator
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -714,7 +714,7 @@ export default function CheckDigitCalculatorClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 How It Works
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 Calculate a Check Digit in 3 Steps
               </h2>
             </div>
@@ -746,7 +746,7 @@ export default function CheckDigitCalculatorClient() {
               <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 Use Cases
               </div>
-              <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 Check Digits for Every Industry
               </h2>
             </div>
@@ -785,7 +785,7 @@ export default function CheckDigitCalculatorClient() {
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   Complete Guide
                 </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   Check Digit Calculator: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -793,7 +793,7 @@ export default function CheckDigitCalculatorClient() {
                 </p>
               </div>
 
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
                 <h3>What Is a Check Digit?</h3>
                 <p>
                   A <strong>check digit</strong> is the final character of a barcode. It is not random — it is mathematically calculated from all the digits that came before it. The rule that produces it is called a <strong>checksum algorithm</strong>. Every GS1 barcode family (GTIN-8, GTIN-12 / UPC-A, GTIN-13 / EAN-13, GTIN-14 / ITF-14, SSCC-18, ISBN-13) uses the <strong>mod-10</strong> algorithm. ISBN-10 and ISSN-8 use the <strong>mod-11</strong> algorithm. When a barcode scanner reads a barcode, it redoes the math. If the result matches the last digit, the scan is accepted. If it does not, the scanner beeps and the cashier types the number by hand. A check digit calculator like this one computes that last digit for you so you can append it onto your payload before you print or ship anything.
@@ -924,7 +924,7 @@ export default function CheckDigitCalculatorClient() {
                 <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   FAQ
                 </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">
+                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   Frequently Asked Questions
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
@@ -952,7 +952,7 @@ export default function CheckDigitCalculatorClient() {
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-            <h2 className="text-lg sm:text-2xl font-extrabold text-white mb-2">Ready to Compute a Check Digit?</h2>
+            <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to Compute a Check Digit?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
               Real GS1 mod-10 and mod-11 algorithms. 8 barcode formats supported. No watermark, no account needed.
             </p>

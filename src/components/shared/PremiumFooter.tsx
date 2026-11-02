@@ -216,7 +216,7 @@ export default function PremiumFooter() {
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary shadow-sm shadow-primary/20">
                   <QrCode className="h-4 w-4 text-primary-foreground" />
                 </div>
-                <span className="text-base font-extrabold tracking-tight text-foreground">QREndless</span>
+                <span className="text-base font-bold tracking-[-0.03em] text-foreground">QREndless</span>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed max-w-xs sm:max-w-sm mb-4">
                 The most comprehensive free QR code toolkit on the web. Generate, customize, scan,

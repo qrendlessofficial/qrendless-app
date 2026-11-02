@@ -65,9 +65,9 @@ const guideContent = (
       <div className="max-w-3xl mx-auto">
         <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">ROI Calculator: The Complete Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">ROI Calculator: The Complete Guide</h2>
         </div>
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
           <p>An ROI calculator measures the profitability of an investment as a percentage. By comparing your gain to the initial cost, ROI helps you evaluate and compare investment opportunities.</p>
                 <h3>What Is ROI?</h3>
                 <p>ROI stands for Return on Investment. The formula is ROI = (Return - Investment) / Investment x 100. If you invest $1,000 and get $1,500 back, your ROI is 50%.</p>
@@ -215,7 +215,7 @@ export default function RoiCalculatorClient() {
                 {calc.isGain ? 'Gain' : calc.isLoss ? 'Loss' : 'Break-even'}
               </div>
             </div>
-            <div className={`text-2xl sm:text-3xl font-extrabold tabular-nums ${
+            <div className={`text-2xl sm:text-3xl font-bold tabular-nums ${
               calc.isGain
                 ? 'text-emerald-700 dark:text-emerald-400'
                 : calc.isLoss

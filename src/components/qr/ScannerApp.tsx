@@ -2063,7 +2063,7 @@ export function ScannerApp() {
                 <div className="h-6 w-6 rounded-md bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm shadow-primary/20">
                   <Scan className="h-3 w-3 text-primary-foreground" />
                 </div>
-                <h2 className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
+                <h2 className="text-sm sm:text-base font-bold text-foreground tracking-tight">
                   QR & Barcode Scanner
                 </h2>
               </div>

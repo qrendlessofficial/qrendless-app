@@ -65,11 +65,11 @@ const guideContent = (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Mortgage Calculator: The Complete A-to-Z Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Mortgage Calculator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Everything you need to know about PITI, down payments, amortization, and how to estimate the true monthly cost of owning a home.</p>
         </div>
 
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
           <h3>What Is a Mortgage Calculator?</h3>
           <p>A <strong>mortgage calculator</strong> is a free online tool that estimates your monthly house payment before you sign a loan. The simplest calculators show only principal and interest (P&I). A better one — like this — computes the full <strong>PITI</strong>: Principal + Interest + property Tax + home Insurance, plus HOA if applicable. PITI is what you actually write a check for every month, including the escrow payment the lender collects for taxes and insurance.</p>
@@ -339,7 +339,7 @@ export default function MortgageCalculatorClient() {
           {/* Big total result */}
           <div className="rounded-xl border border-border/60 bg-primary/5 p-4 sm:p-5">
             <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Total Monthly Payment (PITI)</div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-foreground tabular-nums">{fmtUSD(calc.totalMonthly)}</div>
+            <div className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">{fmtUSD(calc.totalMonthly)}</div>
             <div className="mt-2 text-[10px] text-muted-foreground">Loan: {fmtUSD(calc.loanAmount)} · {loanTerm} yrs · {interestRate}% APR</div>
           </div>
 

@@ -67,11 +67,11 @@ const guideContent = (
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
           <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-foreground">Loan Calculator: The Complete A-to-Z Guide</h2>
+          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Loan Calculator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Everything you need to know about loan amortization, monthly payments, total interest, and how to choose the right loan term.</p>
         </div>
 
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-extrabold prose-headings:tracking-tight prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
+        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
 
           <h3>What Is a Loan Calculator?</h3>
           <p>A <strong>loan calculator</strong> is a free online tool that tells you the monthly payment on a fixed-rate, fully-amortizing loan before you sign the paperwork. Enter three numbers — the loan amount, the annual interest rate, and the loan term — and the calculator returns the monthly payment, the total of all payments, the total interest you'll pay the lender, and a sample amortization schedule showing how each payment is split between principal and interest.</p>
@@ -282,7 +282,7 @@ export default function LoanCalculatorClient() {
           {/* Big result */}
           <div className="rounded-xl border border-border/60 bg-primary/5 p-4 sm:p-5">
             <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Monthly Payment</div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-foreground tabular-nums">{fmtUSD(calc.monthlyPayment)}</div>
+            <div className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">{fmtUSD(calc.monthlyPayment)}</div>
             <div className="mt-2 text-[10px] text-muted-foreground">For a {fmtUSD(loanAmount)} loan over {numPayments} months at {annualRate}% APR</div>
           </div>
 
