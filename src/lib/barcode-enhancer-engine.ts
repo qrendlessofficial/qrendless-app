@@ -6,10 +6,10 @@
  * upscale, bulk chunking, reEnhanceOriginal. Only two stages are
  * symbology-aware:
  *
- *   1. DECODE  — ZXing MultiFormatReader reads ALL 1D + 2D symbologies
- *                (Code 128, Code 39, EAN-13, EAN-8, UPC-A, UPC-E, ITF,
- *                Codabar, Data Matrix, QR, PDF417, Aztec), then jsQR and
- *                the robust QR pipeline as fallbacks.
+ *   1. DECODE  — 4-stage pipeline: native BarcodeDetector (Chrome/Edge/
+ *                Android, hardware-accelerated) → ZXing MultiFormatReader
+ *                (ALL 1D + 2D symbologies) → ZXing padded retry (synthetic
+ *                quiet zone for cropped EAN/UPC) → jsQR + robust QR fallback.
  *   2. REGEN   — repair mode regenerates via bwip-js using the detected
  *                symbology (instead of the qrcode library).
  *
@@ -43,8 +43,8 @@ const ZXING_TO_BWIP: Record<string, string> = {
   EAN_8: 'ean8',
   UPC_A: 'upca',
   UPC_E: 'upce',
-  ITF: 'itf',
-  CODABAR: 'codabar',
+  ITF: 'interleaved2of5',
+  CODABAR: 'rationalizedCodabar',
   DATA_MATRIX: 'datamatrix',
   QR_CODE: 'qrcode',
   PDF_417: 'pdf417',
@@ -76,9 +76,9 @@ const LABEL_TO_BWIP: Record<string, string> = {
   'EAN-8': 'ean8',
   'UPC-A': 'upca',
   'UPC-E': 'upce',
-  'ITF': 'itf',
+  'ITF': 'interleaved2of5',
   'ITF-14': 'itf14',
-  'Codabar': 'codabar',
+  'Codabar': 'rationalizedCodabar',
   'Data Matrix': 'datamatrix',
   'QR Code': 'qrcode',
   'PDF417': 'pdf417',
@@ -366,6 +366,82 @@ function downscaleForScan(img: HTMLImageElement, maxDim: number): ImageData | nu
   return imageData;
 }
 
+// ─── Native BarcodeDetector (Stage 0) ────────────────────────────────────────
+// Same proven engine as the site Scanner: hardware-accelerated, available in
+// Chrome / Edge / Opera / Android (80%+ of users). Catches symbologies the
+// ZXing port struggles with (Codabar, UPC-E).
+
+type NativeBarcodeDetector = {
+  detect(image: HTMLCanvasElement | HTMLImageElement | ImageBitmap | Blob): Promise<Array<{
+    rawValue: string;
+    format: string;
+  }>>;
+};
+
+let _nativeDetector: NativeBarcodeDetector | null = null;
+let _nativeDetectorChecked = false;
+
+function getNativeDetector(): NativeBarcodeDetector | null {
+  if (_nativeDetectorChecked) return _nativeDetector;
+  _nativeDetectorChecked = true;
+  if (typeof window === 'undefined' || !('BarcodeDetector' in window)) return null;
+  try {
+    const DetectorClass = (window as unknown as { BarcodeDetector: new (opts: { formats: string[] }) => NativeBarcodeDetector }).BarcodeDetector;
+    _nativeDetector = new DetectorClass({
+      formats: ['qr_code', 'aztec', 'data_matrix', 'pdf417',
+        'code_128', 'code_39', 'code_93',
+        'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'codabar'],
+    });
+  } catch (error) {
+    logger.warn('barcode-enhancer', 'BarcodeDetector init failed', error);
+    _nativeDetector = null;
+  }
+  return _nativeDetector;
+}
+
+/** Map BarcodeDetector format names → ZXing-style format names */
+const BD_TO_ZXING: Record<string, string> = {
+  qr_code: 'QR_CODE',
+  aztec: 'AZTEC',
+  data_matrix: 'DATA_MATRIX',
+  pdf417: 'PDF_417',
+  code_128: 'CODE_128',
+  code_39: 'CODE_39',
+  code_93: 'CODE_93',
+  ean_13: 'EAN_13',
+  ean_8: 'EAN_8',
+  upc_a: 'UPC_A',
+  upc_e: 'UPC_E',
+  itf: 'ITF',
+  codabar: 'CODABAR',
+};
+
+/** Build an ImageData with a white border — rescues EAN/UPC images whose
+ *  quiet zone was cropped away (ZXing requires leading/trailing whitespace). */
+function padForScan(img: HTMLImageElement, maxDim: number): ImageData | null {
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  if (!w || !h) return null;
+  const pad = Math.max(40, Math.round(Math.max(w, h) * 0.12));
+  const scale = Math.min(1, maxDim / Math.max(w + pad * 2, h + pad * 2));
+  const outW = Math.max(1, Math.round((w + pad * 2) * scale));
+  const outH = Math.max(1, Math.round((h + pad * 2) * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, outW, outH);
+  const drawW = Math.round(w * scale);
+  const drawH = Math.round(h * scale);
+  ctx.drawImage(img, Math.round((outW - drawW) / 2), Math.round((outH - drawH) / 2), drawW, drawH);
+  const data = ctx.getImageData(0, 0, outW, outH);
+  canvas.width = 0;
+  canvas.height = 0;
+  return data;
+}
+
 /**
  * Fast multi-symbology barcode decode with deadline.
  *
@@ -380,6 +456,21 @@ function downscaleForScan(img: HTMLImageElement, maxDim: number): ImageData | nu
  */
 async function decodeBarcode(img: HTMLImageElement): Promise<{ content: string; format: string } | null> {
   const startTime = performance.now();
+
+  // ── Stage 0: Native BarcodeDetector (hardware-accelerated, Chrome/Edge/Android) ──
+  try {
+    const detector = getNativeDetector();
+    if (detector) {
+      const results = await detector.detect(img);
+      const hit = results.find((r) => r.rawValue);
+      if (hit) {
+        logger.info('barcode-enhancer', `BarcodeDetector decode succeeded (${hit.format}) in ${Math.round(performance.now() - startTime)}ms`);
+        return { content: hit.rawValue, format: BD_TO_ZXING[hit.format] ?? 'UNKNOWN' };
+      }
+    }
+  } catch (err) {
+    logger.warn('barcode-enhancer', 'BarcodeDetector decode failed', err);
+  }
 
   // ── Stage 1: ZXing MultiFormatReader (all symbologies) ──
   try {
@@ -466,6 +557,88 @@ async function decodeBarcode(img: HTMLImageElement): Promise<{ content: string; 
     }
   } catch (err) {
     logger.warn('barcode-enhancer', 'ZXing MultiFormat decode failed', err);
+  }
+
+  // ── Stage 1b: ZXing retry with synthetic quiet zone ──
+  // EAN-8/13 and UPC-A/E guard detection requires leading/trailing whitespace.
+  // Cropped or tightly-rendered images fail Stage 1 — retry with a white border.
+  try {
+    const paddedData = padForScan(img, 2048);
+    if (paddedData) {
+      const {
+        MultiFormatReader,
+        InvertedLuminanceSource,
+        HybridBinarizer,
+        GlobalHistogramBinarizer,
+        BinaryBitmap,
+        DecodeHintType,
+        BarcodeFormat,
+      } = await import('@zxing/library');
+
+      class PaddedRGBALuminanceSource extends LuminanceSource {
+        private luminances: Uint8ClampedArray;
+        constructor(rgbaData: Uint8ClampedArray, width: number, height: number) {
+          super(width, height);
+          this.luminances = new Uint8ClampedArray(width * height);
+          const size = width * height;
+          for (let i = 0, j = 0; i < rgbaData.length && j < size; i += 4, j++) {
+            const a = rgbaData[i + 3];
+            if (a === 0) {
+              this.luminances[j] = 255;
+            } else {
+              this.luminances[j] = (rgbaData[i] * 0.299 + rgbaData[i + 1] * 0.587 + rgbaData[i + 2] * 0.114) | 0;
+            }
+          }
+        }
+        getRow(y: number, row?: Uint8ClampedArray): Uint8ClampedArray {
+          if (y < 0 || y >= this.getHeight()) throw new Error('Row outside image: ' + y);
+          const width = this.getWidth();
+          if (!row || row.length < width) row = new Uint8ClampedArray(width);
+          const start = y * width;
+          for (let i = 0; i < width; i++) row[i] = this.luminances[start + i];
+          return row;
+        }
+        getMatrix(): Uint8ClampedArray { return this.luminances; }
+        isCropSupported(): boolean { return true; }
+        crop(): LuminanceSource { return this; }
+        invert(): LuminanceSource { return new InvertedLuminanceSource(this); }
+      }
+
+      const paddedSource = new PaddedRGBALuminanceSource(paddedData.data, paddedData.width, paddedData.height);
+      const allFormatsPadded = Object.keys(BarcodeFormat)
+        .filter((k) => isNaN(Number(k)))
+        .map((k) => (BarcodeFormat as unknown as Record<string, number>)[k]);
+
+      for (const { inv, hybrid } of [
+        { inv: false, hybrid: true },
+        { inv: true, hybrid: true },
+        { inv: false, hybrid: false },
+        { inv: true, hybrid: false },
+      ]) {
+        try {
+          const lumSource = inv ? new InvertedLuminanceSource(paddedSource) : paddedSource;
+          const binarizer = hybrid
+            ? new HybridBinarizer(lumSource)
+            : new GlobalHistogramBinarizer(lumSource);
+          const bitmap = new BinaryBitmap(binarizer);
+          const reader = new MultiFormatReader();
+          const hints = new Map();
+          hints.set(DecodeHintType.POSSIBLE_FORMATS, allFormatsPadded);
+          hints.set(DecodeHintType.TRY_HARDER, true);
+          reader.setHints(hints);
+          const result = reader.decode(bitmap);
+          if (result?.getText()) {
+            const fmt = (BarcodeFormat as unknown as Record<number, string>)[result.getBarcodeFormat()] ?? 'UNKNOWN';
+            logger.info('barcode-enhancer', `ZXing padded retry succeeded (${fmt}) in ${Math.round(performance.now() - startTime)}ms`);
+            return { content: result.getText(), format: fmt };
+          }
+        } catch {
+          // Try next combination
+        }
+      }
+    }
+  } catch (err) {
+    logger.warn('barcode-enhancer', 'ZXing padded retry failed', err);
   }
 
   // ── Stage 2: jsQR (QR-symbology fast path) ──
