@@ -609,12 +609,18 @@ export default function PdfRotatorClient() {
                                   <div
                                     className={`relative aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border ${applied !== 0 ? 'border-primary/60 ring-1 ring-primary/20' : 'border-border/40'} flex items-center justify-center p-1`}
                                   >
+                                    {/* The thumbnail URL is already re-rendered by pdf.js at
+                                        t.rotation degrees. Apply CSS rotation ONLY for the
+                                        remaining difference between the desired rotation and
+                                        the rendered rotation — otherwise the image is rotated
+                                        twice (pdf.js render + CSS transform), showing e.g.
+                                        180° when the user asked for 90°. */}
                                     <img
                                       src={t.url}
                                       alt={`Page ${t.pageNum}`}
                                       className="max-w-full max-h-full object-contain pointer-events-none"
                                       draggable={false}
-                                      style={{ transform: `rotate(${applied}deg)` }}
+                                      style={{ transform: `rotate(${((((applied - t.rotation) % 360) + 360) % 360)}deg)` }}
                                     />
                                     {/* Top-right: per-page rotate button (RotateCw) */}
                                     <button
