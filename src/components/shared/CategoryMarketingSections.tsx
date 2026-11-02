@@ -129,7 +129,7 @@ export default function CategoryMarketingSections() {
                   </div>
 
                   {/* Title */}
-                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground leading-tight mb-3">
+                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-[-0.03em] text-foreground leading-tight mb-3">
                     {section.title}
                   </h2>
 

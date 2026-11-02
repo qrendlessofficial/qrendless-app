@@ -67,7 +67,7 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
       {/* SEO heading — h1 by default (sole H1 on pages without their own hero
           heading); pages that render their own tool-title <h1> pass "h2" so the
           page keeps exactly one <h1>. Same classes → identical rendering. */}
-      <Heading className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+      <Heading className="text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-foreground">
         {h1}
       </Heading>
 
