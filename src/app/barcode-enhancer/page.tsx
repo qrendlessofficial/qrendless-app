@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import BarcodeEnhancerLandingPage from '@/components/barcode/EnhancerLandingPage';
-import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
@@ -118,29 +117,10 @@ export default function BarcodeEnhancerPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
       <ContentPageShell>
+        {/* Screen-reader-only page heading: the visible SEO block was removed
+            by request; this keeps a valid h1 document outline with zero UI. */}
+        <h1 className="sr-only">Barcode Enhancer — Fix Blurry Barcodes &amp; Upscale to 4K Free Online</h1>
         <BarcodeEnhancerLandingPage />
-        <ToolSeoContent
-          headingTag="h1"
-          toolPath="/barcode-enhancer/"
-          h1="Barcode Enhancer — Fix Blurry Barcodes & Upscale to 4K Free Online"
-          description="Fix blurry, damaged or low-quality barcodes. Decodes 13 symbologies (Code 128, Code 39, EAN-13, EAN-8, UPC-A, UPC-E, ITF, Codabar, Data Matrix, QR, PDF417, Aztec) and regenerates a clean, high-resolution copy with correct quiet zones. Print-ready PNG, SVG, PDF export — free & browser-based."
-          features={[
-            'Blur fix & sharpen',
-            '4K upscale',
-            '13 symbologies auto-detected',
-            'Quiet zone addition',
-            'Print-ready export',
-            'PNG, SVG, PDF output',
-          ]}
-          useCases={[
-            'Retail product labels',
-            'Warehouse & logistics',
-            'Inventory management',
-            'Packaging print production',
-            'Healthcare wristbands',
-            'Ticketing & events',
-          ]}
-        />
       </ContentPageShell>
     </>
   );
