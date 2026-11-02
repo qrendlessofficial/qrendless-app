@@ -1630,6 +1630,24 @@ const SAFETY_BADGES = [
   { icon: BadgeCheck, label: 'No Ads in Tools', detail: 'Tools stay clean, ads only on content pages' },
 ] as const;
 
+// ─── Popular Tools — quick-access links to the most-used tools.
+//     Rendered as the 5th card in the "What's New" grid (top 6 shown).
+//     All hrefs are existing tool routes (zero URL changes). ──
+const POPULAR_TOOLS = [
+  { name: 'QR Generator', href: '/qr-generator/', icon: QrCode },
+  { name: 'PDF Merger', href: '/pdf-merger/', icon: FileText },
+  { name: 'Image Resizer', href: '/image-resizer/', icon: ImageIcon },
+  { name: 'Password Generator', href: '/password-generator/', icon: Lock },
+  { name: 'QR Scanner', href: '/qr-scanner/', icon: ScanLine },
+  { name: 'QR Customize', href: '/qr-customize/', icon: Palette },
+  { name: 'Bulk QR', href: '/bulk-qr/', icon: Layers },
+  { name: 'QR Enhancer', href: '/qr-enhancer/', icon: Sparkles },
+  { name: 'QR Decoder', href: '/qr-decoder/', icon: Code2 },
+  { name: 'PDF Compressor', href: '/pdf-compressor/', icon: FileText },
+  { name: 'Image Cropper', href: '/image-cropper/', icon: ImageIcon },
+  { name: 'Expiry Checker', href: '/qr-expiry-checker/', icon: ShieldCheck },
+];
+
 // ─── TemplateThumbnail (v40) ────────────────────────────────────────────────
 // Generates a small QR preview (256px canvas → 22px display) for each
 // template button. Shows what the template actually looks like — not just
@@ -3129,6 +3147,33 @@ export default function PremiumHomePage() {
                 </a>
               );
             })}
+            {/* Popular Tools card — 5th grid item; quick access to the most-used tools.
+                Zero URL changes — every href is an existing tool route. */}
+            <div className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card shadow-sm hover:border-primary/30 hover:bg-accent/30 hover:-translate-y-1 hover:shadow-lg transition-all">
+              <div className="flex items-start gap-2.5 sm:gap-3 mb-2 sm:mb-3">
+                <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-primary/70 text-white shadow-sm shrink-0">
+                  <Zap className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-0.5 sm:mb-1 flex-wrap">
+                    <h3 className="text-[12px] sm:text-sm font-bold text-foreground leading-tight">Popular Tools</h3>
+                    <span className="inline-flex items-center text-[8px] sm:text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/40">Quick Access</span>
+                  </div>
+                  <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">The tools users reach for most.</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-1 mt-auto">
+                {POPULAR_TOOLS.slice(0, 6).map((t) => {
+                  const Icon = t.icon;
+                  return (
+                    <a key={t.href} href={t.href} className="flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors no-underline min-h-[26px]" style={{ touchAction: 'manipulation' }}>
+                      <Icon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{t.name}</span>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {/* Safety strip — zero-harm guarantee */}
