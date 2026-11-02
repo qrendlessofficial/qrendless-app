@@ -742,6 +742,32 @@ export const BLOG_POSTS_META: BlogPostMeta[] = [
     contentImage: "/blog/wordpress-plugin-tool-screenshot.png",
     contentImageAlt: "QREndless QR Tools plugin page on qrendless.pro showing 6 tools, install button, and plugin details",
   },
+  {
+    slug: "is-it-safe-to-upload-qr-code",
+    icon: Shield,
+    title: "Is It Safe to Upload a QR Code to Online Enhancers? Privacy Risks & a No-Upload Fix",
+    description: "Is it safe to upload a QR code to an online enhancer? Learn what data you expose (WiFi, vCard, payment links), how to check with DevTools, and the no-upload browser-based alternative that keeps your QR on your device.",
+    category: "Fundamentals",
+    readTime: "8 min read",
+    publishedAt: "2026-11-02",
+    coverImage: "/blog/is-your-qr-code-secure-hero.png",
+    coverImageAlt: "Is it safe to upload a QR code online — a no-upload enhancer that keeps your QR code on your device",
+    contentImage: "/blog/qr-code-not-scanning-content.png",
+    contentImageAlt: "DevTools Network tab showing zero upload requests when enhancing a QR code in the browser",
+  },
+  {
+    slug: "qr-code-quiet-zone",
+    icon: Ruler,
+    title: "QR Code Quiet Zone: Size Rules & How to Fix a Missing One",
+    description: "QR code quiet zone explained — the 4-module rule (ISO 18004), why missing quiet zones break scanning, size by use case, and how to fix a cropped quiet zone without regenerating your QR code.",
+    category: "Technical",
+    readTime: "9 min read",
+    publishedAt: "2026-11-02",
+    coverImage: "/blog/qr-code-size-guide-hero.png",
+    coverImageAlt: "QR code quiet zone — the blank white border around a QR code that scanners need to find the finder patterns",
+    contentImage: "/blog/qr-code-error-correction-content.png",
+    contentImageAlt: "QR code quiet zone diagram showing the 4-module blank border on all four sides",
+  },
 ];
 
 export function getBlogPostMeta(slug: string): BlogPostMeta | undefined {
