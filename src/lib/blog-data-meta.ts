@@ -750,10 +750,10 @@ export const BLOG_POSTS_META: BlogPostMeta[] = [
     category: "Fundamentals",
     readTime: "8 min read",
     publishedAt: "2026-11-02",
-    coverImage: "/blog/is-your-qr-code-secure-hero.png",
+    coverImage: "/blog/is-it-safe-upload-qr-code-hero.webp",
     coverImageAlt: "Is it safe to upload a QR code online — a no-upload enhancer that keeps your QR code on your device",
-    contentImage: "/blog/qr-code-not-scanning-content.png",
-    contentImageAlt: "DevTools Network tab showing zero upload requests when enhancing a QR code in the browser",
+    contentImage: "/blog/enhancer-tool-upload-step.webp",
+    contentImageAlt: "QR Code Enhancer tool — upload box and four enhancement modes: Sharpen, Upscale, Repair, All",
   },
   {
     slug: "qr-code-quiet-zone",
@@ -763,10 +763,10 @@ export const BLOG_POSTS_META: BlogPostMeta[] = [
     category: "Technical",
     readTime: "9 min read",
     publishedAt: "2026-11-02",
-    coverImage: "/blog/qr-code-size-guide-hero.png",
+    coverImage: "/blog/qr-code-quiet-zone-hero.webp",
     coverImageAlt: "QR code quiet zone — the blank white border around a QR code that scanners need to find the finder patterns",
-    contentImage: "/blog/qr-code-error-correction-content.png",
-    contentImageAlt: "QR code quiet zone diagram showing the 4-module blank border on all four sides",
+    contentImage: "/blog/enhancer-tool-modes.webp",
+    contentImageAlt: "QR Code Enhancer mode selection — Sharpen, Upscale, Repair, All for fixing quiet zones and quality",
   },
 ];
 

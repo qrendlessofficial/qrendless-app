@@ -105,6 +105,19 @@ export const BLOG_POST_CONTENT: Record<string, string> = {
 <h2 id="verify">Verify Zero Uploads Yourself in 60 Seconds</h2>
 <p>The claim "no upload" is easy to prove. Open the <a href="/qr-enhancer/">enhancer tool</a>, open DevTools, and watch the Network tab while you process a QR code. You will see the image load locally, the enhance controls respond instantly, and the download appear — with zero outbound requests carrying your file. If you ever do see an upload request, that would be a bug worth reporting, because the architecture does not include one.</p>
 
+<h2 id="how-to-use">How to Use the No-Upload QR Code Enhancer — Step by Step</h2>
+<p>The enhancer is built to be simple and safe. You do not need to install anything or sign up. Here is the full process, from upload to download, with the privacy check at every step.</p>
+<img src="/blog/enhancer-tool-upload-step.webp" alt="QR Code Enhancer tool showing the upload box and the four modes: Sharpen, Upscale, Repair, and All — all processing happens in the browser" style="width:100%;border-radius:8px;border:1px solid #e5e7eb;margin:1rem 0" loading="lazy" />
+<ol>
+<li><strong>Open the tool.</strong> Go to the <a href="/qr-enhancer/">QR Code Enhancer</a>. You see a clean screen with an upload box and four mode buttons. No login, no pricing page.</li>
+<li><strong>Load your QR code.</strong> Drag your QR image into the box, paste it from your clipboard, or load a QR you made before. The file is read into your browser memory. At no point in this step does a request leave the page with your file.</li>
+<li><strong>Pick a mode.</strong> Choose Sharpen to fix a blurry QR code, Upscale to make a larger QR code for print, Repair to add strong error correction for damaged prints, or All to run every fix in one pass. All is the safe default.</li>
+<li><strong>Watch the live preview.</strong> The enhancer decodes your QR code on your device, rebuilds it as clean black and white, and shows the result next to the original so you can compare before you download.</li>
+<li><strong>Download the enhanced QR.</strong> Pick PNG for screens, SVG for print and design files, PDF for documents, or transparent PNG for overlays. The file is built in your browser and saved straight to your device.</li>
+</ol>
+<img src="/blog/enhancer-tool-modes.webp" alt="QR Code Enhancer mode buttons — Sharpen for maximum resolution, Upscale for size, Repair for high error correction, All for the full enhancement" style="width:100%;border-radius:8px;border:1px solid #e5e7eb;margin:1rem 0" loading="lazy" />
+<p>The whole job takes under a minute. Because your QR code never leaves the tab, it is safe to enhance codes that carry a WiFi password, payment link, or private contact card.</p>
+
 <h2 id="faq">FAQ</h2>
 <p><strong>Is it safe to upload a QR code to online enhancers?</strong></p>
 <p>It depends on the enhancer. Server-based tools receive a copy of your QR code and everything encoded inside it. If the code carries a WiFi password, payment link, or contact card, that data leaves your device. Browser-based tools that process files locally — like the one on this site — never send your QR code anywhere.</p>
@@ -173,6 +186,19 @@ export const BLOG_POST_CONTENT: Record<string, string> = {
 <li><strong>Padding</strong> — extra space added by a design tool or container, separate from the QR standard. Padding does not count as a quiet zone unless it is blank and at least 4 modules wide.</li>
 </ul>
 <p>If a scanner fails, check the quiet zone first — not the padding.</p>
+
+<h2 id="how-to-fix">How to Fix a Missing Quiet Zone — Step by Step</h2>
+<p>If your QR code was cropped or printed without a quiet zone, you can fix it in under a minute without regenerating it by hand. The <a href="/qr-enhancer/">QR Code Enhancer</a> reads your existing code and rebuilds it with a correct 4-module quiet zone.</p>
+<img src="/blog/enhancer-tool-upload-step.webp" alt="QR Code Enhancer tool — upload box and four enhancement modes for repairing a missing quiet zone" style="width:100%;border-radius:8px;border:1px solid #e5e7eb;margin:1rem 0" loading="lazy" />
+<ol>
+<li><strong>Open the enhancer.</strong> Go to the <a href="/qr-enhancer/">QR Code Enhancer</a>. You see an upload box and four mode buttons.</li>
+<li><strong>Load your cropped QR code.</strong> Drag the image into the box or paste it. The tool reads the code on your device, even if the quiet zone was trimmed off.</li>
+<li><strong>Pick All mode.</strong> All runs the full fix in one pass: it rebuilds the QR with clean black and white, adds a correct 4-module quiet zone on every side, and boosts error correction. For a quiet zone fix only, Sharpen also works.</li>
+<li><strong>Check the preview.</strong> The result shows a clean white border around the code. That border is the quiet zone the scanner needs.</li>
+<li><strong>Download the fixed QR.</strong> Export as PNG for screens, SVG for print artwork, or PDF for documents. The new file has a correct quiet zone and will scan on phones that failed before.</li>
+</ol>
+<img src="/blog/enhancer-tool-modes.webp" alt="QR Code Enhancer mode selection — Sharpen, Upscale, Repair, and All, used to rebuild a QR code with a correct quiet zone" style="width:100%;border-radius:8px;border:1px solid #e5e7eb;margin:1rem 0" loading="lazy" />
+<p>Because the enhancer runs in your browser, the data inside your QR code never leaves your device during the fix.</p>
 
 <h2 id="faq">FAQ</h2>
 <p><strong>What is the QR code quiet zone?</strong></p>
