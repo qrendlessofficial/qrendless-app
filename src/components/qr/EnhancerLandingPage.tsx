@@ -1328,12 +1328,15 @@ export default function EnhancerLandingPage() {
       {isInitialState && (
         <div className="flex-shrink-0">
           <JsonLdSchemas />
-          {/* ─── SEO Hero H1 ─── Must be the first heading on the page for Google */}
+          {/* ─── SEO Hero heading ─── Rendered as <h2> because the page's
+              primary <h1> is server-rendered by ToolSeoContent (in static HTML
+              for Googlebot). Keeping this as h2 avoids a double-h1 after the
+              client shell hydrates. */}
           <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
             <div className="lg:px-8 xl:px-12 2xl:px-16 text-center">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.03em] text-foreground mb-3">
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.03em] text-foreground mb-3">
                 QR Code Enhancer
-              </h1>
+              </h2>
               <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
                 Free online QR code enhancer. Fix blurry QR codes, upscale to 4K resolution, increase error correction. 100% browser-based, no sign-up.
               </p>
