@@ -31,7 +31,7 @@ import {
   MAX_FILE_SIZE,
   MAX_IMAGE_DIMENSION,
 } from '@/lib/scanner-store';
-import { forceContrast, forceBWContrast, injectQuietZone, upscaleImage } from '@/lib/enhance-utils';
+import { forceContrast, forceBWContrast, injectQuietZone, upscaleImage, sharpenImage } from '@/lib/enhance-utils';
 
 // ─── Symbology mapping (ZXing format → bwip-js bcid + display label) ─────────
 
@@ -48,7 +48,7 @@ const ZXING_TO_BWIP: Record<string, string> = {
   DATA_MATRIX: 'datamatrix',
   QR_CODE: 'qrcode',
   PDF_417: 'pdf417',
-  AZTEC: 'aztec',
+  AZTEC: 'azteccode',
 };
 
 const ZXING_TO_LABEL: Record<string, string> = {
@@ -82,12 +82,21 @@ const LABEL_TO_BWIP: Record<string, string> = {
   'Data Matrix': 'datamatrix',
   'QR Code': 'qrcode',
   'PDF417': 'pdf417',
-  'Aztec': 'aztec',
+  'Aztec': 'azteccode',
 };
+
+/** ITF-14 check digit validation (MOD 10, weights 3/1 from the left). */
+function isValidItf14CheckDigit(d14: string): boolean {
+  let sum = 0;
+  for (let i = 0; i < 13; i++) sum += Number(d14[i]) * (i % 2 === 0 ? 3 : 1);
+  return (10 - (sum % 10)) % 10 === Number(d14[13]);
+}
 
 /** Map a ZXing BarcodeFormat name + content to a display label. */
 export function getSymbologyLabel(format: string, content: string): string {
-  if (format === 'ITF' && /^\d{14}$/.test(content.trim())) return 'ITF-14';
+  // ITF-14 label only when the payload is 14 digits WITH a valid check digit —
+  // otherwise regeneration as itf14 would hard-fail; plain ITF regenerates fine.
+  if (format === 'ITF' && /^\d{14}$/.test(content.trim()) && isValidItf14CheckDigit(content.trim())) return 'ITF-14';
   return ZXING_TO_LABEL[format] ?? 'Barcode';
 }
 
@@ -112,7 +121,7 @@ function getBwip(): Promise<BwipModule> {
   return _bwipPromise;
 }
 
-const TWO_D_SYMBOLOGIES = new Set(['qrcode', 'datamatrix', 'pdf417', 'aztec']);
+const TWO_D_SYMBOLOGIES = new Set(['qrcode', 'datamatrix', 'pdf417', 'azteccode']);
 
 /** ECC → bwip-js eclevel mapping per symbology family */
 function applyEclevel(bcid: string, ecc: string, opts: Record<string, unknown>): void {
@@ -120,22 +129,28 @@ function applyEclevel(bcid: string, ecc: string, opts: Record<string, unknown>):
     opts.eclevel = ecc; // L | M | Q | H
   } else if (bcid === 'pdf417') {
     opts.eclevel = ecc === 'L' ? 1 : ecc === 'Q' ? 5 : ecc === 'H' ? 7 : 3;
-  } else if (bcid === 'aztec') {
+  } else if (bcid === 'azteccode') {
     opts.eclevel = ecc === 'L' ? 15 : ecc === 'Q' ? 33 : ecc === 'H' ? 45 : 23;
   }
   // datamatrix + 1D symbologies have fixed ECC — no option needed
 }
 
+/** 2D symbologies that render as square symbol grids (moduleCount is meaningful). */
+const SQUARE_2D_SYMBOLOGIES = new Set(['qrcode', 'datamatrix', 'azteccode']);
+
 /**
  * Render a barcode symbol to a canvas at approximately opts.targetWidth px
  * wide (content only, no padding). Uses a probe pass at scale 2 to measure
  * the natural symbol size, then re-renders at the computed scale.
+ *
+ * Returns the canvas plus the natural module count (probe width / scale) —
+ * the real grid size for square 2D symbols, 0 for 1D / rectangular ones.
  */
 async function renderBarcodeCanvas(
   bcid: string,
   content: string,
   opts: { targetWidth: number; foregroundColor: string; backgroundColor: string; eclevel?: string },
-): Promise<HTMLCanvasElement> {
+): Promise<{ canvas: HTMLCanvasElement; moduleCount: number }> {
   const bwip = await getBwip();
   const is2D = TWO_D_SYMBOLOGIES.has(bcid);
 
@@ -168,7 +183,8 @@ async function renderBarcodeCanvas(
 
   const out = document.createElement('canvas');
   bwip.toCanvas(out, baseOpts(scale));
-  return out;
+  const moduleCount = SQUARE_2D_SYMBOLOGIES.has(bcid) ? Math.round(naturalW / 2) : 0;
+  return { canvas: out, moduleCount };
 }
 
 /**
@@ -179,10 +195,12 @@ export async function generateBarcode(
   content: string,
   symbologyLabel: string,
   opts: { targetWidth: number; margin: number; foregroundColor: string; backgroundColor: string; eclevel?: string },
-): Promise<{ success: boolean; dataUrl?: string; svgString?: string; error?: string }> {
+): Promise<{ success: boolean; dataUrl?: string; svgString?: string; moduleCount?: number; error?: string }> {
   try {
     const bcid = symbologyToBwip(symbologyLabel);
-    const canvas = await renderBarcodeCanvas(bcid, content, opts);
+    const rendered = await renderBarcodeCanvas(bcid, content, opts);
+    const canvas = rendered.canvas;
+    const realModuleCount = rendered.moduleCount;
 
     // Quiet-zone padding (repair mode) — margin units → 2% of content width each
     let finalCanvas: HTMLCanvasElement = canvas;
@@ -228,7 +246,7 @@ export async function generateBarcode(
       // SVG optional — PNG dataUrl is the primary output
     }
 
-    return { success: true, dataUrl, svgString };
+    return { success: true, dataUrl, svgString, moduleCount: realModuleCount };
   } catch (err) {
     return {
       success: false,
@@ -1045,8 +1063,10 @@ async function decodeBarcode(img: HTMLImageElement): Promise<{ content: string; 
   }
 
   // ── Stage 1: ZXing MultiFormatReader (all symbologies) ──
+  // v22: the 2048px RGBA raster is computed ONCE and shared with Stage 1c.
+  let scanData: ImageData | null = null;
   try {
-    const scanData = downscaleForScan(img, 2048);
+    scanData = downscaleForScan(img, 2048);
     if (scanData) {
       const {
         MultiFormatReader,
@@ -1217,8 +1237,9 @@ async function decodeBarcode(img: HTMLImageElement): Promise<{ content: string; 
   // ── Stage 1c: Pure-JS 1D row decoders (UPC-E, Codabar, EAN insurance) ──
   // Decodes symbologies the ZXing port cannot (UPC-E, Codabar) and provides
   // an EAN/UPC-A insurance path for browsers where ZXing fails to load.
+  // v22: reuses the Stage 1 raster (no second 2048px downscale).
   try {
-    const fd = downscaleForScan(img, 2048);
+    const fd = scanData ?? downscaleForScan(img, 2048);
     if (fd) {
       const fallback = oneDDecode1DFallback(fd.data, fd.width, fd.height);
       if (fallback) {
@@ -1321,23 +1342,34 @@ function isMemoryTight(): boolean {
 
 /**
  * Estimate memory pressure on non-Chrome browsers.
+ * v22: cached for 60s — a 2048×2048 probe canvas on every item was wasteful
+ * during bulk processing on Firefox/Safari.
  */
+let _memPressureCache: { value: boolean; at: number } | null = null;
 function estimateMemoryPressure(): boolean {
+  if (_memPressureCache && (Date.now() - _memPressureCache.at) < 60_000) {
+    return _memPressureCache.value;
+  }
+  let value = false;
   try {
     const start = performance.now();
     const canvas = document.createElement('canvas');
     canvas.width = 2048;
     canvas.height = 2048;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return true;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, 2048, 2048);
+    if (!ctx) value = true;
+    else {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, 2048, 2048);
+      value = (performance.now() - start) > 100;
+    }
     canvas.width = 0;
     canvas.height = 0;
-    return (performance.now() - start) > 100;
   } catch {
-    return true;
+    value = true;
   }
+  _memPressureCache = { value, at: Date.now() };
+  return value;
 }
 
 /** Get safe max canvas dimension based on device capabilities */
@@ -1404,7 +1436,8 @@ async function processImageThroughWorker(
   targetWidth: number = 0,
   targetHeight: number = 0,
   foregroundColor: string = '#000000',
-  backgroundColor: string = '#FFFFFF'
+  backgroundColor: string = '#FFFFFF',
+  enableSharpen: boolean = false
 ): Promise<{ dataUrl: string; width: number; height: number; quietZoneAdded: boolean; upscaled: boolean }> {
   const worker = getEnhanceWorker();
   if (worker && typeof createImageBitmap === 'function') {
@@ -1449,6 +1482,7 @@ async function processImageThroughWorker(
           upscale: enableUpscale,
           targetWidth,
           targetHeight,
+          sharpen: enableSharpen,
           id,
         });
       });
@@ -1473,10 +1507,10 @@ async function processImageThroughWorker(
   }
 
   // Main-thread fallback
-  return await processImageMainThread(dataUrl, enableBW, enableQuietZone, enableUpscale, targetWidth, targetHeight, foregroundColor, backgroundColor);
+  return await processImageMainThread(dataUrl, enableBW, enableQuietZone, enableUpscale, targetWidth, targetHeight, foregroundColor, backgroundColor, enableSharpen);
 }
 
-/** Main-thread fallback for Upscale + Contrast forcing + Quiet Zone */
+/** Main-thread fallback for Upscale + Sharpen + Contrast forcing + Quiet Zone */
 async function processImageMainThread(
   dataUrl: string,
   enableBW: boolean,
@@ -1485,7 +1519,8 @@ async function processImageMainThread(
   targetWidth: number = 0,
   targetHeight: number = 0,
   foregroundColor: string = '#000000',
-  backgroundColor: string = '#FFFFFF'
+  backgroundColor: string = '#FFFFFF',
+  enableSharpen: boolean = false
 ): Promise<{ dataUrl: string; width: number; height: number; quietZoneAdded: boolean; upscaled: boolean }> {
   const img = new Image();
   await new Promise<void>((resolve, reject) => {
@@ -1525,6 +1560,13 @@ async function processImageMainThread(
   if (enableBW) {
     const imageData = ctx.getImageData(0, 0, w, h);
     forceContrast(imageData, foregroundColor, backgroundColor);
+    ctx.putImageData(imageData, 0, 0);
+  }
+
+  // v22: color-preserving sharpen (Sharpen / All modes) — after upscale, before quiet zone
+  if (enableSharpen) {
+    const imageData = ctx.getImageData(0, 0, w, h);
+    sharpenImage(imageData, 0.6);
     ctx.putImageData(imageData, 0, 0);
   }
 
@@ -1608,8 +1650,10 @@ async function convertItemToHQ(
       // ── REGENERATE PATH: Only for repair mode ──
       const size = store.downloadSize;
       const enhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
-      let effectiveECC = store.errorCorrection;
-      if (isRepairMode) effectiveECC = 'H';
+      // v22: Repair mode respects the user-selected ECC level. Selecting the
+      // Repair type in the UI auto-sets ECC to H (the documented default), but
+      // the ECC buttons keep real, immediate effect afterwards.
+      const effectiveECC = store.errorCorrection;
       const baseSize = Math.min(size, 4096);
       let effectiveSize = getSafeCanvasDimension(Math.round(baseSize * enhMultiplier));
 
@@ -1652,12 +1696,13 @@ async function convertItemToHQ(
     // User requirement: "nothing change colour logo anything only inhance"
     // Enhancement = PURE upscaling ONLY. Original colors, logos, gradients are PRESERVED.
     // forceContrast was destroying original colors by forcing all pixels to fg/bg.
-    // - sharpen: nearest-neighbor upscale ONLY (preserves original colors)
+    // - sharpen: nearest-neighbor upscale + color-preserving unsharp (v22 — real sharpening)
     // - upscale: nearest-neighbor upscale ONLY (preserves original colors)
-    // - all:     nearest-neighbor upscale + quiet zone (preserves original colors)
-    // - repair:  Regenerate from decoded content with high ECC
+    // - all:     nearest-neighbor upscale + sharpen + quiet zone (preserves original colors)
+    // - repair:  Regenerate from decoded content with the selected ECC
     const enhType = store.enhancementType;
     const shouldForceBW = false; // v20: NEVER force colors — preserve original exactly
+    const shouldSharpen = enhType === 'sharpen' || enhType === 'all'; // v22: real sharpening
     const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
     // Calculate upscaling target — v20: ALWAYS upscale by multiplier, output > input
@@ -1739,12 +1784,13 @@ async function convertItemToHQ(
     if (anyActualWork && finalDataUrl) {
       try {
         const workerId = `enhance-${id}`;
-        logger.info('qr-processing', `v20 Sending to worker: forceBW=${shouldForceBW}, quietZone=${shouldInjectQuietZone}, upscale=${shouldUpscale} target=${upscaleTargetW}×${upscaleTargetH}`);
+        logger.info('qr-processing', `v22 Sending to worker: forceBW=${shouldForceBW}, quietZone=${shouldInjectQuietZone}, upscale=${shouldUpscale} target=${upscaleTargetW}×${upscaleTargetH}, sharpen=${shouldSharpen}`);
         const processed = await processImageThroughWorker(
           finalDataUrl, workerId,
           shouldForceBW, shouldInjectQuietZone,
           shouldUpscale, upscaleTargetW, upscaleTargetH,
-          store.foregroundColor, store.backgroundColor
+          store.foregroundColor, store.backgroundColor,
+          shouldSharpen
         );
 
         if (signal?.aborted) {
@@ -2149,8 +2195,8 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
       // ── REGENERATE PATH: Only for repair mode ──
       const sSize = store.downloadSize;
       const sEnhMultiplier = ENHANCEMENT_LEVEL_INFO[store.enhancementLevel].multiplier;
-      let sEffectiveECC = store.errorCorrection;
-      if (isRepairMode) sEffectiveECC = 'H';
+      // v22: Repair mode respects the user-selected ECC level (UI auto-sets H on type click)
+      const sEffectiveECC = store.errorCorrection;
       const sBaseSize = Math.min(sSize, 4096);
       let sEffectiveSize = getSafeCanvasDimension(Math.round(sBaseSize * sEnhMultiplier));
 
@@ -2174,6 +2220,7 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
     // Enhancement = PURE upscaling ONLY. No color changes, no logo removal.
     const enhType = store.enhancementType;
     const shouldForceBW = false; // v20: NEVER force colors — preserve original exactly
+    const shouldSharpen = enhType === 'sharpen' || enhType === 'all'; // v22: real sharpening
     const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
     // Calculate upscale target — v20: ALWAYS upscale by multiplier, output > input
@@ -2246,12 +2293,13 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
     if (anyActualWork && finalDataUrl) {
       try {
         const workerId = `regen-${id}-${gen}`;
-        logger.info('qr-processing', `v20 Regen worker: forceBW=${shouldForceBW}, quietZone=${shouldInjectQuietZone}, upscale=${shouldUpscale} target=${upscaleTargetW}×${upscaleTargetH}`);
+        logger.info('qr-processing', `v22 Regen worker: forceBW=${shouldForceBW}, quietZone=${shouldInjectQuietZone}, upscale=${shouldUpscale} target=${upscaleTargetW}×${upscaleTargetH}, sharpen=${shouldSharpen}`);
         const processed = await processImageThroughWorker(
           finalDataUrl, workerId,
           shouldForceBW, shouldInjectQuietZone,
           shouldUpscale, upscaleTargetW, upscaleTargetH,
-          store.foregroundColor, store.backgroundColor
+          store.foregroundColor, store.backgroundColor,
+          shouldSharpen
         );
         if (gen !== _regenerationGeneration) return gen;
         if (processed.dataUrl && processed.width > 0) {
@@ -2359,6 +2407,7 @@ export async function reEnhanceOriginal(id: string): Promise<Blob | null> {
     const enhType = store.enhancementType;
     const isRepairMode = enhType === 'repair';
     const shouldForceBW = false; // v20: never force colors
+    const shouldSharpen = enhType === 'sharpen' || enhType === 'all'; // v22: real sharpening
     const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
 
     let shouldUpscale = false;
@@ -2393,12 +2442,13 @@ export async function reEnhanceOriginal(id: string): Promise<Blob | null> {
 
     // Send to worker for enhancement
     const workerId = `rehance-${id}-${Date.now()}`;
-    logger.info('qr-processing', `v21 reEnhanceOriginal: ${item.originalWidth}×${item.originalHeight} → ${upscaleTargetW}×${upscaleTargetH}`);
+    logger.info('qr-processing', `v22 reEnhanceOriginal: ${item.originalWidth}×${item.originalHeight} → ${upscaleTargetW}×${upscaleTargetH}, sharpen=${shouldSharpen}`);
     const processed = await processImageThroughWorker(
       finalDataUrl, workerId,
       shouldForceBW, shouldInjectQuietZone,
       shouldUpscale, upscaleTargetW, upscaleTargetH,
-      store.foregroundColor, store.backgroundColor
+      store.foregroundColor, store.backgroundColor,
+      shouldSharpen
     );
 
     if (processed.dataUrl && processed.width > 0) {

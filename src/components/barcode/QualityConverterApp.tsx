@@ -80,14 +80,14 @@ function getBwip(): Promise<BwipModule> {
   return _bwipPromise;
 }
 
-const TWO_D_SYMBOLOGIES = new Set(['qrcode', 'datamatrix', 'pdf417', 'aztec']);
+const TWO_D_SYMBOLOGIES = new Set(['qrcode', 'datamatrix', 'pdf417', 'azteccode']);
 
 function applyEclevelOpts(bcid: string, ecc: string, opts: Record<string, unknown>): void {
   if (bcid === 'qrcode') {
     opts.eclevel = ecc;
   } else if (bcid === 'pdf417') {
     opts.eclevel = ecc === 'L' ? 1 : ecc === 'Q' ? 5 : ecc === 'H' ? 7 : 3;
-  } else if (bcid === 'aztec') {
+  } else if (bcid === 'azteccode') {
     opts.eclevel = ecc === 'L' ? 15 : ecc === 'Q' ? 33 : ecc === 'H' ? 45 : 23;
   }
 }
@@ -2044,7 +2044,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             const isActive = enhancementType === type.value;
             const Icon = type.icon;
             return (
-              <button key={type.value} type="button" aria-pressed={isActive} onClick={() => setEnhancementType(type.value)} disabled={isBulkProcessing}
+              <button key={type.value} type="button" aria-pressed={isActive} onClick={() => { setEnhancementType(type.value); if (type.value === 'repair') setErrorCorrection('H'); }} disabled={isBulkProcessing}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
                 <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`} />
                 <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{type.label}</span>

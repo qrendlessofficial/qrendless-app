@@ -33,6 +33,8 @@ export interface EnhanceWorkerInput {
   upscale: boolean;       // upscale to target size
   targetWidth: number;    // target width for upscaling
   targetHeight: number;   // target height for upscaling
+  /** v22: color-preserving unsharp pass (Sharpen / All modes) — applied after upscale */
+  sharpen?: boolean;
   id: string;             // item id for progress tracking
 }
 
@@ -65,10 +67,10 @@ export type EnhanceWorkerMessage =
 
 // ─── Import pure helpers from shared module ────────────────────────────────────
 
-import { forceContrast, forceBWContrast, hasQuietZone, injectQuietZone, upscaleImage } from '@/lib/enhance-utils';
+import { forceContrast, forceBWContrast, hasQuietZone, injectQuietZone, upscaleImage, sharpenImage } from '@/lib/enhance-utils';
 
 // Re-export for convenience
-export { forceContrast, forceBWContrast, injectQuietZone };
+export { forceContrast, forceBWContrast, injectQuietZone, sharpenImage };
 
 // ─── Worker message handler ───────────────────────────────────────────────────
 
@@ -83,6 +85,7 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
     forceBW: enableBW, foregroundColor, backgroundColor,
     quietZone, quietZonePadding,
     upscale: enableUpscale, targetWidth, targetHeight,
+    sharpen: enableSharpen,
     id
   } = msg;
 
@@ -125,6 +128,16 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
       if (!offCtx) throw new Error('OffscreenCanvas 2D context unavailable after upscale');
     } else if (enableUpscale) {
       // Debug log removed for production cleanliness
+    }
+
+    // Stage 1.7: Color-preserving sharpen (v22 — Sharpen / All modes)
+    // Runs AFTER upscale so edges are enhanced at the final resolution.
+    if (enableSharpen) {
+      ctx.postMessage({ type: 'progress', id, percent: 45, stage: 'Sharpening...' } satisfies EnhanceWorkerProgress);
+
+      const imageData = offCtx.getImageData(0, 0, currentWidth, currentHeight);
+      sharpenImage(imageData, 0.6);
+      offCtx.putImageData(imageData, 0, 0);
     }
 
     // Stage 2: Contrast Forcing (v20: DISABLED by default — preserve original colors)
@@ -197,4 +210,5 @@ ctx.onmessage = async (e: MessageEvent<EnhanceWorkerInput>) => {
   }
 };
 
+// v22 build marker: sharpen stage active
 export {};
