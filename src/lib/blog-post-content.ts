@@ -226,6 +226,270 @@ export const BLOG_POST_CONTENT: Record<string, string> = {
 <p><strong>Can a QR code work without a quiet zone?</strong></p>
 <p>Sometimes, on a solid background with a close, high-end camera, a code with a missing quiet zone may still scan. But it is unreliable and fails on most phones. The 4-module quiet zone is the safe minimum defined by the QR standard.</p>
 `,
+  "barcode-enhancer-guide": `
+<h2>Table of Contents</h2>
+<ol>
+<li><a href="#problem">The Problem: A Barcode That Will Not Scan Costs Real Money</a></li>
+<li><a href="#causes">Why Barcodes Become Blurry, Broken, and Unscannable</a></li>
+<li><a href="#why-fixes-fail">Why Screenshots, AI Upscalers, and Photoshop Do Not Work</a></li>
+<li><a href="#solution">The Solution: Decode the Data, Regenerate the Barcode Clean</a></li>
+<li><a href="#formats">All 14 Symbologies the Enhancer Supports</a></li>
+<li><a href="#modes">The Four Enhancement Modes: Sharpen, Upscale, Repair, and All</a></li>
+<li><a href="#ecc">Error Correction L, M, Q, H — What 7%, 15%, 25%, and 30% Really Mean</a></li>
+<li><a href="#resolution">Resolution Presets: 256px to 4K and What They Print At</a></li>
+<li><a href="#quiet-zone">Quiet Zones and Black-and-White Contrast Forcing</a></li>
+<li><a href="#bulk">Bulk Enhancement: Fix Up to 500 Barcodes in One Batch</a></li>
+<li><a href="#exports">Export Formats: PNG, JPG, WebP, Transparent PNG, SVG, PDF, EPS</a></li>
+<li><a href="#steps">How to Fix a Blurry Barcode in Under a Minute</a></li>
+<li><a href="#examples">Real-World Examples</a></li>
+<li><a href="#who">Who Uses a Barcode Enhancer?</a></li>
+<li><a href="#compare">Barcode Enhancer vs. Reprinting, Re-Typing, and AI Upscalers</a></li>
+<li><a href="#tips">Tips for a 100% First-Scan Rate</a></li>
+<li><a href="#faq">FAQ</a></li>
+<li><a href="#start">Ready to Fix Your Barcodes?</a></li>
+</ol>
+
+<h2 id="problem">The Problem: A Barcode That Will Not Scan Costs Real Money</h2>
+<p>A barcode is a promise between you and every scanner that will ever read it. When the promise holds, a checkout beeps in half a second, a warehouse picker moves on, a pharmacy confirms the right medicine. When the promise breaks, everything behind that beep stalls — and the cost is always real.</p>
+<p>Here is what a broken barcode looks like in the wild:</p>
+<ul>
+<li><strong>At the retail counter</strong>: the cashier scans a product three times, gets nothing, and keys in a manual price check. The queue behind the customer grows. One failed scan costs seconds; a hundred failed scans cost an hour of every day.</li>
+<li><strong>In the warehouse</strong>: a shipping label printed last month has faded. The scanner beeps three times and gives up. A worker types the code by hand, mistypes one character, and the wrong pallet leaves the dock.</li>
+<li><strong>At the retailer's distribution center</strong>: a major retailer receives freight with a GS1-128 label that will not scan. Some chains charge a compliance fee per bad label or refuse the shipment outright. The barcode you printed for two cents just cost you hundreds.</li>
+<li><strong>At the event gate</strong>: attendees hold up PDF417 tickets and QR codes saved as screenshots. The gate scanner chokes on a scratched screen protector and a cropped white border. The line backs up exactly when it matters most.</li>
+<li><strong>On the production line</strong>: a Data Matrix code on a serialized medicine carton scans on some readers and fails on others. The compliance audit is in two weeks.</li>
+</ul>
+<p>Notice the common thread in every one of these situations. The barcode data itself is fine. The number, the URL, the serial — nothing is wrong with the information. What is broken is the <strong>image</strong>: a screenshot, a compressed PDF export, a phone photo taken at an angle, a marketplace listing image saved at 150 pixels wide. The data survived; the picture did not.</p>
+<p>That is the exact problem a barcode enhancer solves: you do not have the original artwork, but you do have the image — and the image still contains everything you need.</p>
+
+<h2 id="causes">Why Barcodes Become Blurry, Broken, and Unscannable</h2>
+<p>Before the fix, understand the failure. Barcodes stop scanning for eight predictable reasons:</p>
+<ul>
+<li><strong>Low-resolution source images</strong>: the barcode was saved at 150–300 pixels wide. Each bar is one or two pixels. A scanner that expects clean black and white edges sees mush.</li>
+<li><strong>JPEG compression</strong>: every JPEG save adds artifacts around the bar edges. Gray halo pixels appear where the symbol demands a hard black-to-white transition.</li>
+<li><strong>Blur from photos</strong>: motion blur, out-of-focus shots, and camera shake smear the bar edges. A photo of a label on a box is the most common source of all.</li>
+<li><strong>Cropped quiet zones</strong>: the empty white margin around a barcode is not decoration — it is part of the symbol. Screenshots and tight crops cut it away. Per ISO rules, a 1D barcode needs a quiet zone of at least 10 module widths on the left and right; a 2D code needs at least 4 module widths on every side.</li>
+<li><strong>Gray or colored bars</strong>: anti-aliasing, designer color choices, and faded ink all lower contrast. Barcode scanners read binary patterns — black or white. Anything between the two is noise they have to guess about.</li>
+<li><strong>Logos, frames, and text over the bars</strong>: someone placed a logo inside the symbol or boxed it in a frame. The scanner locks onto the decoration instead of the data.</li>
+<li><strong>Print degradation</strong>: worn thermal printheads, low toner, ink bleed on absorbent stock, and glossy surfaces that reflect scanner light all degrade a barcode that was perfect when it left the printer.</li>
+<li><strong>Wrong size for the scan distance</strong>: a symbol sized for a checkout scanner gets used on a warehouse rack two meters away. The bars are technically clean — and still unreadable.</li>
+</ul>
+<p>Every one of these failures is about the picture, not the data. That distinction is what makes the problem fixable.</p>
+
+<h2 id="why-fixes-fail">Why Screenshots, AI Upscalers, and Photoshop Do Not Work</h2>
+<p>When a barcode will not scan, most people reach for the wrong tool first. Here is why the obvious fixes fail:</p>
+<ul>
+<li><strong>Printing the screenshot bigger</strong> enlarges the blur along with the barcode. A blurry 200-pixel image printed at A4 size is just a large blurry barcode.</li>
+<li><strong>AI image upscalers</strong> are built for photographs — they invent plausible detail between pixels. On a barcode, "plausible" is poison. The upscaler redraws bar edges with soft gradients and rounded corners, and the result looks crisp to your eye while failing every scanner. A barcode is a binary symbol; it needs hard edges, not pretty ones.</li>
+<li><strong>Photoshop sharpening</strong> amplifies the JPEG noise around each bar and adds halos. You get crunchy pixels that scan even worse than the original blur.</li>
+<li><strong>Re-typing the number</strong> into a barcode generator works only when the digits are short and visible — and one mistyped digit silently produces a valid-looking barcode with the wrong data. Retail symbologies end in a MOD 10 check digit; a wrong digit either breaks the check or, worse, points at a different product. You can double-check any GTIN with our free <a href="/check-digit-calculator/">check digit calculator</a>, but hand-typing long GS1-128 strings with application identifiers is slow and risky at any scale.</li>
+<li><strong>Asking the supplier for original artwork</strong> is right when it is possible. Sometimes it takes days; sometimes the supplier is gone, the artwork is lost, and the image in your PDF is genuinely all that exists.</li>
+</ul>
+<p>Every failed fix shares one assumption: that the solution is to improve the pixels. The real solution is to stop treating the barcode as pixels at all.</p>
+
+<h2 id="solution">The Solution: Decode the Data, Regenerate the Barcode Clean</h2>
+<p>The free <a href="/barcode-enhancer/">Barcode Enhancer</a> at QREndless takes a different approach. It does not sharpen your blurry barcode. It <strong>reads the data out of the blurry barcode and rebuilds a brand-new symbol from that data</strong> — perfect geometry, hard edges, correct quiet zones, at any resolution you choose.</p>
+
+<figure style="margin:3rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
+<img src="/images/blog/barcode-enhancer-content.png" alt="Barcode repair workflow — a damaged barcode decoded and regenerated as a clean high-resolution barcode with correct quiet zones" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">The enhancer decodes the data from the damaged image, then regenerates a brand-new, clean barcode from that data</figcaption>
+</figure>
+
+<p>The pipeline runs in three steps:</p>
+<ol>
+<li><strong>Decode</strong>: the engine reads your image with multi-symbology detection and several rescue passes — a padded quiet-zone retry for images cropped too tight, and a sharpened retry for blurry photos. Even badly degraded images give up their data.</li>
+<li><strong>Regenerate</strong>: the decoded payload is passed to a professional barcode renderer that draws a brand-new symbol from scratch — exact bar widths, exact ratios, a fresh quiet zone, and human-readable text where the symbology defines it. Because the output is generated from the decoded data (not from the blurry pixels), it is clean by construction, and check digits are recomputed according to each symbology's rules.</li>
+<li><strong>Post-process</strong>: black-and-white contrast forcing strips every gray pixel, every JPEG artifact, and every trace of anti-aliasing. Quiet zone injection adds the white margin scanners require. What lands in your download folder is a barcode that looks like it came straight from professional labeling software.</li>
+</ol>
+<p>A useful side effect of regeneration: <strong>logos, frames, background graphics, and stray text disappear automatically</strong>. The output contains the symbol and nothing else, which is exactly what scanners want.</p>
+<p>And the whole pipeline runs <strong>100% in your browser</strong>. Your barcode images never touch a server — nothing is uploaded, stored, or logged. The tool keeps working even if you go offline after loading it. For anyone handling product codes, patient data, or ticket information, that privacy model is not a nice-to-have; it is the only acceptable design. If you want the same no-upload approach for QR codes, we built an identical tool for them — read the <a href="/blog/free-qr-code-enhancer/">free QR code enhancer guide</a>.</p>
+
+<h2 id="formats">All 14 Symbologies the Enhancer Supports</h2>
+<p>An enhancer that only reads one barcode type fixes one barcode type. The QREndless enhancer auto-detects and regenerates <strong>13 symbologies</strong>, and additionally recognizes <strong>ITF-14</strong> when a 14-digit ITF payload carries a valid check digit — 14 formats in total, spanning retail, logistics, pharma, and travel:</p>
+<table style="width:100%;border-collapse:collapse;font-size:0.95rem">
+<thead>
+<tr><th style="text-align:left;padding:8px;border-bottom:2px solid #e5e7eb">Symbology</th><th style="text-align:left;padding:8px;border-bottom:2px solid #e5e7eb">Where you meet it</th></tr>
+</thead>
+<tbody>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>EAN-13</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Retail products worldwide — the 13-digit number under almost every package</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>EAN-8</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Small retail packs where a full EAN-13 does not fit</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>UPC-A</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Retail products in North America</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>UPC-E</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Compact retail codes on small items</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>Code 128</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Shipping labels, GS1-128 logistics codes, asset tags</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>Code 39</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Warehouse labels, automotive and defense tagging, ID badges</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>Code 93</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Compact logistics supplement to Code 39</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>ITF</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Carton codes and interim packaging labels</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>ITF-14</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Shipping cartons — the 14-digit GTIN with a valid MOD 10 check digit is detected and labeled automatically</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>Codabar</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Libraries, blood banks, air bills</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>Data Matrix</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Pharmaceutical serialization, electronics part marking, small-parts traceability</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>QR Code</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Marketing, tickets, payments, GS1 Digital Link</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>PDF417</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Driver licenses, boarding passes, ID cards</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>Aztec</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Airline and transit tickets</td></tr>
+</tbody>
+</table>
+<p>You do not pick the type — upload the image and the enhancer identifies the symbology for you, shows the decoded data, and regenerates in the same format. Curious how 1D and 2D symbols differ under the hood? See our <a href="/blog/qr-code-vs-barcode/">QR code vs. barcode comparison</a>.</p>
+
+<h2 id="modes">The Four Enhancement Modes: Sharpen, Upscale, Repair, and All</h2>
+<p>One output size does not fit every job. The enhancer gives you four modes, each with a distinct job:</p>
+
+<h3>Sharpen — Maximum Resolution</h3>
+<p>Sharpen mode regenerates the barcode at maximum resolution. Use it when the barcode's final destination is a scanner with high demands — retail point-of-sale, compliance labeling, or any print run where a failed scan costs money. The output is the cleanest possible render of your decoded data, with contrast forcing and quiet zones applied.</p>
+
+<h3>Upscale — Size Boost</h3>
+<p>Upscale mode multiplies the output size. Pick the boost level yourself: <strong>Low = 2x, Medium = 3x, High = 4x, Ultra = 8x</strong>. A warehouse rack label that will be scanned from two meters away needs more physical size than a shelf tag. Upscale mode gives you that size without changing the error correction settings. It is the right choice for posters, signage, and packaging where the barcode has to read from a distance.</p>
+
+<h3>Repair — High Error Correction</h3>
+<p>Repair mode forces maximum error correction and rebuilds the symbol for harsh environments: outdoor exposure, crates that get scrubbed, labels under stretch film, freezer stock. For 2D symbologies it sets error correction to H — the strongest level. If your barcode took physical damage and needs to survive more of it, Repair is the mode.</p>
+
+<h3>All — Full Enhance</h3>
+<p>All mode combines the full pipeline: decode, regenerate, contrast forcing, quiet zone injection, and size boost. When you are not sure which mode you need, All is the safe default.</p>
+<p>One honest technical note: error correction levels are a real property of 2D symbologies (QR Code, PDF417, Aztec). Linear barcodes like EAN-13, UPC-A, and Code 128 do not carry error-correction data — their reliability comes from clean bar geometry, correct check digits, and proper quiet zones. Regeneration delivers exactly that, which is why a regenerated 1D barcode scans better even without an "ECC level" of its own.</p>
+
+<h2 id="ecc">Error Correction L, M, Q, H — What 7%, 15%, 25%, and 30% Really Mean</h2>
+<p>For 2D codes, error correction is spare capacity built into the symbol. Damage, dirt, or a sticker over part of the code can be reconstructed mathematically at scan time. The four levels:</p>
+<ul>
+<li><strong>L — ~7% recovery</strong>: smallest symbol, least durability. Fine for codes that live in clean, controlled conditions — a QR code on a website screenshot, for example.</li>
+<li><strong>M — ~15% recovery</strong>: the everyday default. Good balance of size and durability for packaging, flyers, and tickets that are handled gently.</li>
+<li><strong>Q — ~25% recovery</strong>: for environments with real wear — retail shelves, handling gloves, shipping sleeves. A common choice for product packaging.</li>
+<li><strong>H — ~30% recovery</strong>: maximum durability. Outdoor use, industrial environments, codes printed on rough stock, and any symbol that must survive the worst day of its life. This is what Repair mode sets automatically.</li>
+</ul>
+<p>The tradeoff is density: higher error correction packs the same data into more modules, so the symbol gets denser. That is why the enhancer lets you choose per job instead of forcing one level. If a code will be printed large or exported as vector, the density cost of H is usually irrelevant — and H is free insurance. If the code must stay physically small on a tiny part, M may be the smarter call. The same L/M/Q/H system is explained in depth for QR codes in our <a href="/blog/qr-code-error-correction/">QR code error correction guide</a>.</p>
+
+<h2 id="resolution">Resolution Presets: 256px to 4K and What They Print At</h2>
+<p>The enhancer offers six output presets, and each one states its physical print width at 300 DPI so you can match the symbol to its label:</p>
+<ul>
+<li><strong>Small — 256px</strong> (about 22 mm at 300 DPI): website embeds, app screens, email footers.</li>
+<li><strong>Medium — 512px</strong> (about 43 mm): standard product labels and shelf tags.</li>
+<li><strong>Large — 1024px</strong> (about 87 mm): shipping labels, hang tags, catalog pages.</li>
+<li><strong>Extra Large — 1536px</strong> (about 130 mm): carton labels and tote tags.</li>
+<li><strong>2K Full HD — 2048px</strong> (about 173 mm): pallet labels and signage.</li>
+<li><strong>4K Ultra — 3840px</strong> (about 325 mm at 300 DPI): posters, rack labels scanned from a distance, and print-shop master files.</li>
+</ul>
+<p>Combine a preset with the Upscale mode multipliers (2x, 3x, 4x, 8x) when you need the regenerated symbol to tower over the source image's original size. And remember the golden rule of barcode printing: resolution does the surviving, but the symbol still needs to be physically big enough for the scanner that reads it. Bigger scan distance means bigger symbol.</p>
+
+<h2 id="quiet-zone">Quiet Zones and Black-and-White Contrast Forcing</h2>
+<p>Two post-processing steps do a disproportionate share of the work, and both run automatically:</p>
+<p><strong>Quiet zone injection</strong>. The quiet zone is the empty white margin around the symbol — at least 10 module widths on the left and right of a 1D barcode, at least 4 module widths on every side of a 2D code. Scanners use it to find where the symbol begins. Screenshots destroy it constantly, which is why cropped barcodes are the single most common "why won't this scan" case we see. The enhancer measures the incoming margin and adds what is missing. (The concept is the same for QR codes — we cover it in the <a href="/blog/qr-code-quiet-zone/">QR code quiet zone guide</a>.)</p>
+<p><strong>Black-and-white contrast forcing</strong>. Every pixel in the regenerated symbol is forced to pure black or pure white. No gray, no color cast, no compression halo. Barcode scanners threshold the image into two colors before decoding, so every gray pixel is a coin flip the scanner has to make. Removing the gray removes the coin flips — and with them, most marginal-scan failures. Faded thermal prints, washed-out screenshots, and tinted product photos all come out of this step looking like fresh professional artwork.</p>
+
+<h2 id="bulk">Bulk Enhancement: Fix Up to 500 Barcodes in One Batch</h2>
+<p>Fixing one barcode is nice. Fixing five hundred is a workflow.</p>
+<p>The enhancer supports <strong>bulk processing of up to 500 images in a single batch</strong>. Select multiple files or drag and drop a whole folder of barcode images. Each barcode is processed one at a time, with yield points that keep the browser interface responsive — a progress overlay shows the current file and the completion percentage, so you always know where the batch stands.</p>
+<p>When the batch finishes, the <strong>Download All</strong> button exports everything in one click:</p>
+<ul>
+<li>Raster formats (<strong>PNG, JPG, WebP</strong>) are bundled into a single <strong>ZIP archive</strong>.</li>
+<li>Vector formats (<strong>SVG, EPS</strong>) are bundled into a <strong>ZIP</strong> as well.</li>
+<li><strong>PDF</strong> export produces a <strong>multi-page PDF with one barcode per page</strong> — send it straight to a label printer.</li>
+</ul>
+<p>Every file in the archive is named with a numbered suffix so you can match outputs to inputs. Typical bulk jobs: relabeling a product catalog before a marketplace migration, rebuilding a warehouse's label library, regenerating every ticket for an event, or cleaning up an archive of supplier barcodes before a design system update. If your job is creating new codes in bulk rather than repairing existing ones, pair this with our dedicated <a href="/bulk-barcode/">bulk barcode generator</a> — and see the <a href="/blog/bulk-barcode-generator-guide/">bulk barcode generator guide</a> for that workflow.</p>
+
+<h2 id="exports">Export Formats: PNG, JPG, WebP, Transparent PNG, SVG, PDF, EPS</h2>
+<p>Different destinations need different file types. The enhancer exports seven, and each has a clear best use:</p>
+<ul>
+<li><strong>PNG</strong> — the universal raster. Use it for websites, documents, and anywhere a dependable image is needed.</li>
+<li><strong>JPG</strong> — smaller files for email and social platforms, where a barcode just needs to be visible.</li>
+<li><strong>WebP</strong> — the modern web format: PNG-quality output at a fraction of the file size for fast-loading pages.</li>
+<li><strong>Transparent PNG</strong> — the barcode on a transparent background, ready to place on any packaging design, label template, or brand layout.</li>
+<li><strong>SVG</strong> — true vector. Scales to any size with zero pixelation, from a 12 mm shelf tag to a warehouse poster. The print shop's favorite.</li>
+<li><strong>PDF</strong> — print-ready documents, one barcode per page. Hand the file to any print vendor with no font or software surprises.</li>
+<li><strong>EPS</strong> — professional print workflows and legacy design software that still expect it.</li>
+</ul>
+<p>For anything headed to a professional printer, choose SVG or EPS — vector output never gets pixelated no matter how large it is printed. For label sheets and vendor drop-ins, choose PDF. For pixels on screens, PNG and WebP cover everything.</p>
+
+<h2 id="steps">How to Fix a Blurry Barcode in Under a Minute</h2>
+<ol>
+<li><strong>Open the tool</strong>: go to the <a href="/barcode-enhancer/">Barcode Enhancer</a>. It loads instantly and needs no account.</li>
+<li><strong>Upload the image</strong>: select a file or drag and drop it. PNG, JPG, and other standard image formats work. A phone photo is fine — flat and well-lit gives the best decode.</li>
+<li><strong>Check the decode</strong>: the enhancer identifies the symbology and shows the decoded data. Read it. This is your one chance to confirm the tool recovered the right payload before you regenerate.</li>
+<li><strong>Pick the mode</strong>: Sharpen for maximum resolution, Upscale for size (2x–8x), Repair for harsh environments (forces ECC H), or All for the full pipeline.</li>
+<li><strong>Set the error correction</strong> (for 2D codes): L, M, Q, or H. When in doubt, choose H.</li>
+<li><strong>Choose the resolution preset</strong>: match the physical print size you need — 512px for shelf labels, 4K for signage, or export SVG/PDF and let the printer scale it.</li>
+<li><strong>Enhance and download</strong>: click enhance, compare the before/after preview, then download in any of the seven formats. Working with many files? Use Download All to export the batch as a ZIP or multi-page PDF.</li>
+</ol>
+<p>Tip: if the first decode fails on a very blurry photo, retake it flat and evenly lit rather than at an angle — the multi-pass retries (padded quiet zone, sharpened retry) catch most of the rest.</p>
+
+<h2 id="examples">Real-World Examples</h2>
+<p><strong>Example 1: The blurry EAN-13 from a phone photo.</strong> A small food brand inherited product photos from an old distributor. The EAN-13 on the packaging shot is 180 pixels wide and soft from compression. Upload, decode (EAN-13 detected, payload shown), Repair mode at Medium 512px, download as PNG. The regenerated symbol has crisp bars, a correct check digit, human-readable digits underneath, and a fresh quiet zone. It scans at the retail counter on the first try.</p>
+<p><strong>Example 2: The cropped Code 128 shipping label.</strong> A logistics team screenshots GS1-128 codes from a legacy system. Every screenshot cuts the quiet zone to zero, so handheld scanners reject about one label in five. Bulk upload 120 screenshots, regenerate at Large 1024px with quiet zone injection, Download All as a multi-page PDF for the label printer. The 20% failure rate drops to effectively zero, because the quiet zone is now part of the symbol again.</p>
+<p><strong>Example 3: The scratched Data Matrix on a pharma carton.</strong> A serialized Data Matrix code survived a rough line but took a scuff across two quadrants. It still decodes — barely. Repair mode regenerates it with error correction H, and the output is exported as SVG for the reprint run. The new code has maximum built-in damage tolerance and clean geometry, so it reads on every scanner on the line, not just the forgiving ones.</p>
+<p><strong>Example 4: The 400-ticket event batch.</strong> An organizer receives QR ticket codes as individual low-res images from a ticketing platform. Bulk upload all 400, enhance at 2K with contrast forcing, Download All as a ZIP of PNGs for the digital tickets and a multi-page PDF as a physical backup for the gate. Total hands-on time: a few minutes.</p>
+
+<h2 id="who">Who Uses a Barcode Enhancer?</h2>
+<ul>
+<li><strong>Retail and e-commerce sellers</strong>: marketplace listings demand clean GTIN images. Enhance supplier photos into crisp EAN-13/UPC-A artwork that passes platform checks.</li>
+<li><strong>Warehouse and logistics teams</strong>: rebuild faded Code 128, ITF-14, and SSCC-family labels before they fail at the dock. Every rescued label is a refused-freight fee that never happens.</li>
+<li><strong>Pharma and healthcare</strong>: regenerate Data Matrix serialization codes when originals are damaged, keeping every pack machine-readable for compliance and track-and-trace.</li>
+<li><strong>Print shops and label converters</strong>: customers arrive with blurry artwork. Instead of rejecting the job, decode it and deliver print-ready SVG or EPS in minutes.</li>
+<li><strong>Event organizers</strong>: bulk-repair ticket barcodes and QR codes, then export gate-ready multi-page PDFs.</li>
+<li><strong>Libraries and blood banks</strong>: legacy Codabar labels get a second life as clean regenerated symbols.</li>
+<li><strong>Designers and packaging teams</strong>: extract a clean, transparent-background master of a product's barcode from the only image that exists, and place it into the label layout without redrawing anything.</li>
+<li><strong>Developers and QA</strong>: regenerate known-good test symbols from captured images when building or testing scanning systems.</li>
+</ul>
+
+<h2 id="compare">Barcode Enhancer vs. Reprinting, Re-Typing, and AI Upscalers</h2>
+<table style="width:100%;border-collapse:collapse;font-size:0.95rem">
+<thead>
+<tr><th style="text-align:left;padding:8px;border-bottom:2px solid #e5e7eb">Approach</th><th style="text-align:left;padding:8px;border-bottom:2px solid #e5e7eb">What actually happens</th></tr>
+</thead>
+<tbody>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>Reprint from original artwork</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">The gold standard — when the artwork exists. Often it does not, or it takes days to arrive.</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>Re-type the number</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">One mistyped digit creates a barcode that is wrong but looks right. Check digits catch some errors; long GS1 strings make hand-typing slow and risky.</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>AI image upscaler</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Invents photo-style detail between pixels. The output looks sharp and still fails scanners, because barcodes need hard binary edges, not pretty ones.</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>Print the screenshot bigger</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Scales the blur up along with the symbol. Bigger does not mean cleaner.</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb"><strong>Barcode Enhancer</strong></td><td style="padding:8px;border-bottom:1px solid #e5e7eb">Decodes the data, regenerates a new symbol with exact geometry, correct check digits, real quiet zones, and forced contrast — deterministically, free, in your browser, up to 500 at a time.</td></tr>
+</tbody>
+</table>
+<p>The pattern is simple: every other approach operates on pixels or risks the data. The enhancer operates on the data and rebuilds the pixels.</p>
+
+<h2 id="tips">Tips for a 100% First-Scan Rate</h2>
+<ul>
+<li><strong>Read the decoded payload before downloading</strong>: the enhancer shows what it recovered. Ten seconds of checking beats a whole mislabeled batch.</li>
+<li><strong>Use Repair (ECC H) for anything that leaves the building</strong>: outdoor labels, scrubbed crates, and frozen stock all benefit from maximum error correction on 2D codes.</li>
+<li><strong>Export SVG or PDF for print vendors</strong>: vectors scale to any size with zero pixelation.</li>
+<li><strong>Keep the quiet zone in your design</strong>: when placing an exported barcode into a label template, do not crop the white margin to "save space". That margin is functional.</li>
+<li><strong>Print black on white, matte</strong>: black bars on a light, non-glossy background give scanners maximum contrast. Avoid red and light-colored bars — red reads as white to red-laser scanners.</li>
+<li><strong>Match symbol size to scan distance</strong>: shelf tags and rack labels have very different size requirements. Bigger distance, bigger symbol.</li>
+<li><strong>Test before the print run</strong>: scan a printed proof with two or three different phones, and for a deeper check grade the print with our <a href="/barcode-verifier/">barcode verifier</a> — the <a href="/blog/barcode-verifier-guide/">barcode verifier guide</a> explains A–F grading.</li>
+<li><strong>Keep one master file</strong>: store the SVG export as the master copy. Any future size or format is a re-export away, and the source of truth is the data, not a photo.</li>
+</ul>
+
+<h2 id="faq">FAQ</h2>
+
+<h3>Is the barcode enhancer really free?</h3>
+<p>Yes — every feature is free: all 14 symbologies, all four modes, 4K output, all seven export formats, and bulk processing up to 500 barcodes per batch. No sign-up, no watermark, no usage caps, no premium tier.</p>
+
+<h3>Which barcode types can it fix?</h3>
+<p>EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, Code 93, ITF, ITF-14 (auto-detected from valid 14-digit payloads), Codabar, Data Matrix, QR Code, PDF417, and Aztec. Detection is automatic — upload the image and the tool identifies the type and shows the decoded data.</p>
+
+<h3>How many barcodes can I fix at once?</h3>
+<p>Up to 500 images in a single batch. Upload multiple files or drag and drop a group. Each barcode is processed one at a time with progress tracking, and the Download All button exports the whole batch as a ZIP (PNG, JPG, WebP, SVG, EPS) or a multi-page PDF with one barcode per page.</p>
+
+<h3>Do my barcode images get uploaded to a server?</h3>
+<p>No. Decoding, regeneration, contrast forcing, and export all run locally in your browser. Nothing is uploaded, stored, or logged anywhere. After the page loads, the tool even keeps working offline. Your product codes, patient data, and ticket information never leave your device.</p>
+
+<h3>What is the difference between Sharpen, Upscale, and Repair?</h3>
+<p>Sharpen regenerates at maximum resolution for the cleanest possible symbol. Upscale boosts the output size with a multiplier — Low 2x, Medium 3x, High 4x, Ultra 8x — for signage and long-distance scanning. Repair forces maximum error correction (level H, about 30% recovery) for barcodes heading into harsh environments. All mode runs the complete pipeline together.</p>
+
+<h3>Which error correction level should I choose?</h3>
+<p>For 2D codes: L (~7% recovery) for clean, controlled conditions; M (~15%) as the everyday default; Q (~25%) for real-world handling; H (~30%) for outdoor, industrial, or high-stakes labels. Higher levels make the symbol denser. If you are unsure, H is the safe choice — or just use Repair mode, which sets H automatically.</p>
+
+<h3>What size should I export for printing?</h3>
+<p>Match the preset to the physical label: 512px prints about 43 mm wide at 300 DPI, 1024px about 87 mm, 2048px about 173 mm, and 4K (3840px) about 325 mm. For print shops, skip the pixel math entirely and export SVG or EPS — vector files scale to any size without pixelation.</p>
+
+<h3>Will the enhanced barcode contain exactly the same data?</h3>
+<p>Yes. The output is regenerated from the decoded payload, not from the blurry pixels, so it carries exactly the data that was read from your image. Check digits are recomputed according to each symbology's rules during regeneration. Always read the decoded data shown after upload — that visible check is your confirmation before you download.</p>
+
+<h3>Can it fix any blurry photo?</h3>
+<p>Most, honestly, but not every extreme. The multi-pass engine retries with a padded quiet zone for tight crops and a sharpened pass for blur, which rescues the large majority of real-world photos. A symbol that is physically torn, or so out of focus that bars merge into gray, may not decode — in that case, retake the photo flat and evenly lit. If the data is printed as text under the symbol, you can always verify it and regenerate from the number with our <a href="/barcode-generator/">barcode generator</a>.</p>
+
+<h3>Does it remove logos and frames from barcodes?</h3>
+<p>Yes. Because the enhancer regenerates the symbol from data, logos, frames, background graphics, and decorative text are simply not part of the output. The result is the bare, standard-compliant symbol — exactly what scanners want, and exactly what your label design needs.</p>
+
+<h2 id="start">Ready to Fix Your Barcodes?</h2>
+<p>You now know why barcodes fail, why the obvious fixes make things worse, and how decode-and-regenerate turns any surviving image into a clean, print-ready symbol — one barcode or five hundred at a time. The fastest next step is to try it on the barcode that brought you here.</p>
+<p>Open the free <a href="/barcode-enhancer/">Barcode Enhancer</a>, drop in your image, and download a regenerated, high-resolution barcode in under a minute — no sign-up, no upload, no watermark. Need to read a barcode before you fix it? Use the <a href="/barcode-scanner/">barcode scanner</a> (see the <a href="/blog/free-barcode-scanner-guide/">free barcode scanner guide</a>). Want to grade a printed label before the big run? Open the <a href="/barcode-verifier/">barcode verifier</a>. Suspect the number itself is wrong? Check it with the <a href="/barcode-validator/">barcode validator</a>. Working with QR codes too? The <a href="/qr-enhancer/">QR Code Enhancer</a> applies the same no-upload repair pipeline to QR codes. And to send regenerated barcodes straight to a Zebra thermal printer, use the <a href="/zpl-generator/">ZPL generator</a>.</p>
+<p>Fix the picture, keep the data, and every scanner in the chain beeps on the first try.</p>
+`,
 };
 
 export function getBlogPostContent(slug: string): string {

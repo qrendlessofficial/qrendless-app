@@ -768,6 +768,20 @@ export const BLOG_POSTS_META: BlogPostMeta[] = [
     contentImage: "/blog/enhancer-tool-result.webp",
     contentImageAlt: "QR Code Enhancer before and after preview — low resolution QR rebuilt as a clean 4K enhanced QR with a correct quiet zone",
   },
+  {
+    slug: "barcode-enhancer-guide",
+    icon: Sparkles,
+    title: "Barcode Enhancer Guide — How to Fix Blurry Barcodes and Upscale Them to 4K",
+    description: "Fix blurry barcodes free in your browser. Decode 14 symbologies, regenerate at up to 4K, repair quiet zones, bulk-fix 500 at once, export PNG, SVG, PDF.",
+    category: "Barcode Tools",
+    readTime: "14 min read",
+    publishedAt: "2026-11-03",
+    coverImage: "/images/blog/barcode-enhancer-hero.png",
+    coverImageAlt: "Barcode enhancer before and after — a blurry unscannable barcode regenerated as a crisp high-resolution barcode with a scanner beam",
+    contentImage: "/images/blog/barcode-enhancer-content.png",
+    contentImageAlt: "Barcode repair workflow — a damaged barcode decoded and regenerated as a clean high-resolution barcode with correct quiet zones",
+    metaTitle: "Fix Blurry Barcodes Online Free — 14 Formats, 4K Output",
+  },
 ];
 
 export function getBlogPostMeta(slug: string): BlogPostMeta | undefined {
