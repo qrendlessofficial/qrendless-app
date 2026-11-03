@@ -771,7 +771,7 @@ export const BLOG_POSTS_META: BlogPostMeta[] = [
   {
     slug: "barcode-enhancer-guide",
     icon: Sparkles,
-    title: "Barcode Enhancer Guide — How to Fix Blurry Barcodes and Upscale Them to 4K",
+    title: "Barcode Doesn't Scan? Try Barcode Enhancer to Fix Broken & Blurry Barcodes and Upscale Them to 4K in Bulk",
     description: "Fix blurry barcodes free in your browser. Decode 14 symbologies, regenerate at up to 4K, repair quiet zones, bulk-fix 500 at once, export PNG, SVG, PDF.",
     category: "Barcode Tools",
     readTime: "14 min read",
@@ -780,7 +780,7 @@ export const BLOG_POSTS_META: BlogPostMeta[] = [
     coverImageAlt: "Barcode enhancer before and after — a blurry unscannable barcode regenerated as a crisp high-resolution barcode with a scanner beam",
     contentImage: "/images/blog/barcode-enhancer-content.png",
     contentImageAlt: "Barcode repair workflow — a damaged barcode decoded and regenerated as a clean high-resolution barcode with correct quiet zones",
-    metaTitle: "Fix Blurry Barcodes Online Free — 14 Formats, 4K Output",
+    metaTitle: "Barcode Doesn't Scan? Fix Blurry Barcodes, Upscale to 4K",
   },
 ];
 
