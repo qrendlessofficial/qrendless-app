@@ -48,6 +48,7 @@ import {
   cancelBulkProcessing,
   getTypeEmoji,
   symbologyToBwip,
+  oneDNormalizeCodabarContent,
 } from '@/lib/barcode-enhancer-engine';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
@@ -114,7 +115,7 @@ async function renderBarcodeToCanvas(
   const baseOpts = (scale: number): Record<string, unknown> => {
     const o: Record<string, unknown> = {
       bcid,
-      text: content,
+      text: bcid === 'rationalizedCodabar' ? oneDNormalizeCodabarContent(content) : content,
       scale,
       barcolor: options.foregroundColor || '#000000',
     };
@@ -191,7 +192,7 @@ async function barcodeSvgString(
   const is2D = TWO_D_SYMBOLOGIES.has(bcid);
   const opts: Record<string, unknown> = {
     bcid,
-    text: content,
+    text: bcid === 'rationalizedCodabar' ? oneDNormalizeCodabarContent(content) : content,
     barcolor: options.foregroundColor || '#000000',
   };
   if (!is2D) {

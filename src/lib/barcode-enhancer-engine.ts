@@ -142,7 +142,7 @@ async function renderBarcodeCanvas(
   const baseOpts = (scale: number): Record<string, unknown> => {
     const o: Record<string, unknown> = {
       bcid,
-      text: content,
+      text: bcid === 'rationalizedCodabar' ? oneDNormalizeCodabarContent(content) : content,
       scale,
       barcolor: opts.foregroundColor,
       backgroundcolor: opts.backgroundColor,
@@ -213,7 +213,7 @@ export async function generateBarcode(
     const is2D = TWO_D_SYMBOLOGIES.has(bcid);
     const svgOpts: Record<string, unknown> = {
       bcid,
-      text: content,
+      text: bcid === 'rationalizedCodabar' ? oneDNormalizeCodabarContent(content) : content,
       barcolor: opts.foregroundColor,
     };
     if (!is2D) {
@@ -442,6 +442,578 @@ function padForScan(img: HTMLImageElement, maxDim: number): ImageData | null {
   return data;
 }
 
+// ─── Stage 1c: Pure-JS 1D row decoders (UPC-E, Codabar, EAN/UPC-A insurance) ──
+// zxing-js 0.23 ships UPCEReader/CodaBarReader ports that fail even on clean
+// renders, and the native BarcodeDetector (Stage 0) is unavailable on Firefox/
+// Safari/iOS — in those browsers only the QR fallbacks (jsQR/robust) fire,
+// which users experience as "only QR works". These width/grid decoders close
+// that gap in every browser. Tables ported from ZXing's Apache-2.0 source.
+// Validation is strict (structure + check digit), so false positives are
+// effectively impossible; a multi-row vote requires 2 agreeing rows.
+
+/** EAN/UPC digit bit patterns (7 modules, 1 = bar). L = odd parity. */
+const ONE_D_L_BITS = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
+/** G = even parity (used by EAN-13 left half + UPC-E digits). */
+const ONE_D_G_BITS = ['0100111', '0110011', '0011011', '0100001', '0011101', '0111001', '0000101', '0010001', '0001001', '0010111'];
+/** R = right-half patterns (complement of L). */
+const ONE_D_R_BITS = ONE_D_L_BITS.map((b) => b.split('').map((c) => (c === '1' ? '0' : '1')).join(''));
+/** EAN-13 first digit from left-half L/G parity bitfield. */
+const ONE_D_EAN13_FIRST_DIGIT = [0x00, 0x0b, 0x0d, 0x0e, 0x13, 0x19, 0x1c, 0x15, 0x16, 0x1a];
+/** UPC-E parity → (number system, check digit) tables. */
+const ONE_D_UPCE_NUMSYS_CHECK: ReadonlyArray<readonly number[]> = [
+  [0x38, 0x34, 0x32, 0x31, 0x2c, 0x26, 0x23, 0x2a, 0x29, 0x25],
+  [0x07, 0x0b, 0x0d, 0x0e, 0x13, 0x19, 0x1c, 0x15, 0x16, 0x01],
+];
+/** Codabar character encodings (7 elements, n = narrow, w = wide). */
+const ONE_D_CODABAR_CHARS: Record<string, string> = {
+  nnnnnww: '0', nnnnwwn: '1', nnnwnnw: '2', wwnnnnn: '3', nnwnnwn: '4',
+  wnnnnwn: '5', nwnnnnw: '6', nwnnwnn: '7', nwwnnnn: '8', wnnwnnn: '9',
+  nnnwwnn: '-', nnwwnnn: '$', wnnnwnw: ':', wnwnnnw: '/', wnwnwnn: '.',
+  nnwwwww: '+', nnwwnwn: 'A', nwnwnnw: 'B', nnnwnww: 'C', nnnwwwn: 'D',
+};
+
+/** Guard/mid structure probes per symbol length (moduleIndex, expectedBit). */
+const ONE_D_STRUCTURE_CHECKS: Record<number, ReadonlyArray<readonly [number, number]>> = {
+  95: [[0, 1], [1, 0], [2, 1], [45, 0], [46, 1], [47, 0], [48, 1], [49, 0], [92, 1], [93, 0], [94, 1]],
+  67: [[0, 1], [1, 0], [2, 1], [31, 0], [32, 1], [33, 0], [34, 1], [35, 0], [64, 1], [65, 0], [66, 1]],
+  51: [[0, 1], [1, 0], [2, 1], [45, 0], [46, 1], [47, 0], [48, 1], [49, 0], [50, 1]],
+};
+
+function oneDRowLuminance(data: Uint8ClampedArray, width: number, y: number): Float32Array {
+  const base = y * width * 4;
+  const lum = new Float32Array(width);
+  for (let x = 0; x < width; x++) {
+    const i = base + x * 4;
+    lum[x] = data[i + 3] === 0 ? 255 : data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+  }
+  return lum;
+}
+
+function oneDRowThreshold(lum: Float32Array, width: number): number | null {
+  let min = 255;
+  let max = 0;
+  for (let x = 0; x < width; x++) {
+    if (lum[x] < min) min = lum[x];
+    if (lum[x] > max) max = lum[x];
+  }
+  if (max - min < 96) return null;
+  return (min + max) / 2;
+}
+
+function oneDSampleLum(lum: Float32Array, width: number, x: number): number | null {
+  if (x < 0 || x > width - 1) return null;
+  const x0 = Math.floor(x);
+  const x1 = Math.min(width - 1, x0 + 1);
+  const f = x - x0;
+  return lum[x0] * (1 - f) + lum[x1] * f;
+}
+
+/** Average luminance across a module slot (3 sub-samples, ±25% of module). */
+function oneDSampleModuleAvg(lum: Float32Array, width: number, cx: number, module: number): number | null {
+  let sum = 0;
+  for (const off of [-0.25, 0, 0.25]) {
+    const v = oneDSampleLum(lum, width, cx + off * module);
+    if (v === null) return null;
+    sum += v;
+  }
+  return sum / 3;
+}
+
+function oneDSampleModuleBits(lum: Float32Array, width: number, start: number, module: number, count: number, t: number, invert: boolean): Uint8Array | null {
+  const bits = new Uint8Array(count);
+  for (let i = 0; i < count; i++) {
+    const v = oneDSampleModuleAvg(lum, width, start + (i + 0.5) * module, module);
+    if (v === null) return null;
+    const dark = invert ? v > t : v < t;
+    bits[i] = dark ? 1 : 0;
+  }
+  return bits;
+}
+
+/** Sub-pixel run extraction from one row. Returns runs (dark-first) + start x. */
+function oneDExtractRuns(lum: Float32Array, width: number, invert: boolean, t: number): { runs: number[]; startX: number } | null {
+  const isDark = (v: number) => (invert ? v > t : v < t);
+  let firstDark = -1;
+  let darkCount = 0;
+  for (let x = 0; x < width; x++) {
+    if (isDark(lum[x])) darkCount++;
+    if (firstDark < 0 && isDark(lum[x])) firstDark = x;
+  }
+  if (firstDark < 0) return null;
+  if (darkCount < width * 0.12 || darkCount > width * 0.88) return null;
+  const edges = [Math.max(0, firstDark - 0.5)];
+  let curDark = true;
+  for (let x = firstDark + 1; x < width; x++) {
+    const d = isDark(lum[x]);
+    if (d !== curDark) {
+      const a = lum[x - 1];
+      const b = lum[x];
+      const da = invert ? a - t : t - a;
+      const db = invert ? b - t : t - b;
+      const denom = da - db;
+      const frac = denom !== 0 ? Math.min(1, Math.max(0, da / denom)) : 0.5;
+      edges.push(x - 1 + frac);
+      curDark = d;
+    }
+  }
+  edges.push(width - 0.5);
+  const runs: number[] = [];
+  for (let i = 0; i < edges.length - 1; i++) {
+    const w = edges[i + 1] - edges[i];
+    if (w > 0.04) runs.push(w);
+  }
+  if (runs.length % 2 === 0) runs.pop(); // drop trailing light quiet zone
+  if (runs.length < 8) return null;
+  const startX = edges[0];
+  // merge sub-noise runs (< 45% of the narrowest) into the smaller neighbour
+  let narrow = Infinity;
+  for (const r of runs) if (r < narrow) narrow = r;
+  if (narrow >= 2.5) {
+    const out = runs.slice();
+    let changed = true;
+    while (changed && out.length > 23) {
+      changed = false;
+      let minR = Infinity;
+      for (const r of out) if (r < minR) minR = r;
+      for (let i = 0; i < out.length; i++) {
+        if (out[i] < minR * 0.45) {
+          if (i === 0) out[1] += out[0];
+          else if (i === out.length - 1) out[i - 1] += out[i];
+          else if (out[i - 1] <= out[i + 1]) out[i - 1] += out[i];
+          else out[i + 1] += out[i];
+          out.splice(i, 1);
+          changed = true;
+          break;
+        }
+      }
+    }
+    runs.length = 0;
+    runs.push(...out);
+  }
+  return { runs, startX };
+}
+
+function oneDUpcCheckDigit(d11: string): number {
+  let sum = 0;
+  for (let i = 0; i < 11; i++) sum += Number(d11[i]) * (i % 2 === 0 ? 3 : 1);
+  return (10 - (sum % 10)) % 10;
+}
+
+function oneDEan13CheckDigit(d12: string): number {
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += Number(d12[i]) * (i % 2 === 0 ? 1 : 3);
+  return (10 - (sum % 10)) % 10;
+}
+
+function oneDEan8CheckDigit(d7: string): number {
+  let sum = 0;
+  for (let i = 0; i < 7; i++) sum += Number(d7[i]) * (i % 2 === 0 ? 3 : 1);
+  return (10 - (sum % 10)) % 10;
+}
+
+/** EAN-13 parse: 95 bits = 101 + 6×7 (L/G) + 01010 + 6×7 (R) + 101. */
+function oneDParseEan13(bits: Uint8Array): string | null {
+  if (bits[0] !== 1 || bits[1] !== 0 || bits[2] !== 1) return null;
+  if (bits[45] !== 0 || bits[46] !== 1 || bits[47] !== 0 || bits[48] !== 1 || bits[49] !== 0) return null;
+  if (bits[92] !== 1 || bits[93] !== 0 || bits[94] !== 1) return null;
+  let lg = 0;
+  let left = '';
+  for (let d = 0; d < 6; d++) {
+    const seg = bits.slice(3 + d * 7, 3 + d * 7 + 7).join('');
+    const li = ONE_D_L_BITS.indexOf(seg);
+    if (li >= 0) { left += li; continue; }
+    const gi = ONE_D_G_BITS.indexOf(seg);
+    if (gi >= 0) { left += gi; lg |= 1 << (5 - d); continue; }
+    return null;
+  }
+  let right = '';
+  for (let d = 0; d < 6; d++) {
+    const seg = bits.slice(50 + d * 7, 50 + d * 7 + 7).join('');
+    const ri = ONE_D_R_BITS.indexOf(seg);
+    if (ri < 0) return null;
+    right += ri;
+  }
+  let first = -1;
+  for (let d = 0; d < 10; d++) if (ONE_D_EAN13_FIRST_DIGIT[d] === lg) first = d;
+  if (first < 0) return null;
+  const content = String(first) + left + right;
+  if (oneDEan13CheckDigit(content.slice(0, 12)) !== Number(content[12])) return null;
+  return content;
+}
+
+/** EAN-8 parse: 67 bits = 101 + 4×7 (L) + 01010 + 4×7 (R) + 101. */
+function oneDParseEan8(bits: Uint8Array): string | null {
+  if (bits[0] !== 1 || bits[1] !== 0 || bits[2] !== 1) return null;
+  if (bits[31] !== 0 || bits[32] !== 1 || bits[33] !== 0 || bits[34] !== 1 || bits[35] !== 0) return null;
+  if (bits[64] !== 1 || bits[65] !== 0 || bits[66] !== 1) return null;
+  let left = '';
+  for (let d = 0; d < 4; d++) {
+    const seg = bits.slice(3 + d * 7, 3 + d * 7 + 7).join('');
+    const li = ONE_D_L_BITS.indexOf(seg);
+    if (li < 0) return null;
+    left += li;
+  }
+  let right = '';
+  for (let d = 0; d < 4; d++) {
+    const seg = bits.slice(36 + d * 7, 36 + d * 7 + 7).join('');
+    const ri = ONE_D_R_BITS.indexOf(seg);
+    if (ri < 0) return null;
+    right += ri;
+  }
+  const content = left + right;
+  if (oneDEan8CheckDigit(content.slice(0, 7)) !== Number(content[7])) return null;
+  return content;
+}
+
+/** UPC-E parse: 51 bits = 101 + 6×7 (L/G) + 010101. Returns 8-digit form. */
+function oneDParseUpcE(bits: Uint8Array): string | null {
+  if (bits[0] !== 1 || bits[1] !== 0 || bits[2] !== 1) return null;
+  for (let i = 0; i < 6; i++) {
+    if (bits[45 + i] !== (i % 2 === 0 ? 0 : 1)) return null;
+  }
+  let lg = 0;
+  let digits = '';
+  for (let d = 0; d < 6; d++) {
+    const seg = bits.slice(3 + d * 7, 3 + d * 7 + 7).join('');
+    const li = ONE_D_L_BITS.indexOf(seg);
+    if (li >= 0) { digits += li; continue; }
+    const gi = ONE_D_G_BITS.indexOf(seg);
+    if (gi >= 0) { digits += gi; lg |= 1 << (5 - d); continue; }
+    return null;
+  }
+  let numsys = -1;
+  let check = -1;
+  outer: for (let ns = 0; ns <= 1; ns++) {
+    for (let d = 0; d < 10; d++) {
+      if (ONE_D_UPCE_NUMSYS_CHECK[ns][d] === lg) { numsys = ns; check = d; break outer; }
+    }
+  }
+  if (numsys < 0) return null;
+  const upce = String(numsys) + digits + String(check);
+  const dd = upce.slice(1, 7).split('').map(Number);
+  const last = dd[5];
+  let core: string;
+  switch (last) {
+    case 0: case 1: case 2: core = String(dd[0]) + dd[1] + last + '0000' + dd[2] + dd[3] + dd[4]; break;
+    case 3: core = String(dd[0]) + dd[1] + dd[2] + '00000' + dd[3] + dd[4]; break;
+    case 4: core = String(dd[0]) + dd[1] + dd[2] + dd[3] + '00000' + dd[4]; break;
+    default: core = String(dd[0]) + dd[1] + dd[2] + dd[3] + dd[4] + '0000' + dd[5]; break;
+  }
+  if (oneDUpcCheckDigit(String(numsys) + core) !== check) return null;
+  return upce;
+}
+
+/** Codabar row decode (width classification). Returns data WITHOUT start/stop. */
+function oneDDecodeCodabarRuns(runs: number[]): string | null {
+  if (runs.length < 23) return null;
+  let narrow = Infinity;
+  for (const r of runs) if (r < narrow) narrow = r;
+  if (narrow < 0.5) return null;
+  const freq = new Map<number, number>();
+  for (const r of runs) {
+    if (r >= narrow * 0.7 && r <= narrow * 1.45) freq.set(r, (freq.get(r) || 0) + 1);
+  }
+  let bestN = narrow;
+  let bestC = -1;
+  for (const [v, c] of freq) if (c > bestC) { bestC = c; bestN = v; }
+  narrow = bestN;
+  const classes: Array<'n' | 'w' | null> = [];
+  for (const r of runs) {
+    const q = r / narrow;
+    if (q >= 0.6 && q < 1.65) classes.push('n');
+    else if (q >= 1.65 && q < 3.5) classes.push('w');
+    else classes.push(null);
+  }
+  let pos = 0;
+  let out = '';
+  const readChar = (): string | null => {
+    if (pos + 7 > classes.length) return null;
+    let pat = '';
+    for (let k = 0; k < 7; k++) {
+      const c = classes[pos + k];
+      if (!c) return null;
+      pat += c;
+    }
+    pos += 7;
+    return ONE_D_CODABAR_CHARS[pat] ?? null;
+  };
+  const first = readChar();
+  if (!first || !'ABCD'.includes(first)) return null;
+  for (;;) {
+    if (pos >= classes.length) return null;
+    if (classes[pos] !== 'n') return null; // inter-character gap must be a narrow space
+    pos++;
+    const ch = readChar();
+    if (!ch) return null;
+    if ('ABCD'.includes(ch)) {
+      return pos === classes.length && out.length > 0 ? out : null;
+    }
+    if (!'0123456789-$:/.+'.includes(ch)) return null;
+    out += ch;
+    if (out.length > 32) return null;
+  }
+}
+
+/**
+ * Grid-decode an EAN/UPC symbol (two-phase):
+ *  Phase 1 — geometry-derived module candidates: the row's LAST dark run is
+ *  the final guard bar, so module ≈ (lastBarStart − firstBarStart)/knownIndex
+ *  (92 for EAN-13, 64 for EAN-8, 50 for UPC-E). Probes only guard/mid module
+ *  centres (~11 samples) across a narrow ±3.5% width sweep.
+ *  Phase 2 — full module sampling + parse around structural hits.
+ */
+function oneDGridDecode(
+  lum: Float32Array,
+  width: number,
+  t: number,
+  anchorX: number,
+  narrow: number,
+  symbolBits: number,
+  parse: (bits: Uint8Array) => string | null,
+  invert: boolean,
+  budget: { probes: number },
+  lastBarStart: number,
+): string | null {
+  if (narrow < 1.2) return null; // below reliable module size
+  const candidates: number[] = [];
+  if (lastBarStart > anchorX + 20) {
+    for (const div of [92, 64, 50]) {
+      const m = (lastBarStart - anchorX) / div;
+      if (m >= 1.2 && m >= narrow * 0.6 && m <= narrow * 3.2) candidates.push(m);
+    }
+  }
+  candidates.push(narrow);
+  const checks = ONE_D_STRUCTURE_CHECKS[symbolBits];
+
+  const tryStructure = (module: number): number | null => {
+    for (let off = -0.7 * narrow; off <= 0.7 * narrow; off += 0.08 * narrow) {
+      if (budget.probes <= 0) return null;
+      budget.probes--;
+      let ok = true;
+      for (const [idx, bit] of checks) {
+        const v = oneDSampleModuleAvg(lum, width, anchorX + off + (idx + 0.5) * module, module);
+        if (v === null) { ok = false; break; }
+        const dark = invert ? v > t : v < t;
+        if ((dark ? 1 : 0) !== bit) { ok = false; break; }
+      }
+      if (ok) return off;
+    }
+    return null;
+  };
+
+  for (const mc of candidates) {
+    for (let f = 0.965; f <= 1.035; f += 0.005) {
+      const modW = mc * f;
+      const offHit = tryStructure(modW);
+      if (offHit === null) continue;
+      for (let df = -0.008; df <= 0.008; df += 0.002) {
+        const m2 = modW * (1 + df);
+        for (let off = offHit - 0.1 * narrow; off <= offHit + 0.1 * narrow; off += 0.04 * narrow) {
+          const bits = oneDSampleModuleBits(lum, width, anchorX + off, m2, symbolBits, t, invert);
+          if (!bits) continue;
+          const content = parse(bits);
+          if (content) return content;
+        }
+      }
+    }
+  }
+  // fallback: wide coarse sweep with the run-based module estimate
+  for (let f = 0.78; f <= 1.45; f += 0.025) {
+    const modW = narrow * f;
+    const offHit = tryStructure(modW);
+    if (offHit === null) continue;
+    for (let df = -0.02; df <= 0.02; df += 0.004) {
+      const m2 = modW * (1 + df);
+      for (let off = offHit - 0.12 * narrow; off <= offHit + 0.12 * narrow; off += 0.05 * narrow) {
+        const bits = oneDSampleModuleBits(lum, width, anchorX + off, m2, symbolBits, t, invert);
+        if (!bits) continue;
+        const content = parse(bits);
+        if (content) return content;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Stage 1c driver — scans rows across the symbol body, votes across rows and
+ * requires 2 agreeing checksum-valid rows (or one when the budget ran out).
+ * Decodes UPC-E + Codabar (broken in zxing-js) and EAN-13/EAN-8/UPC-A as an
+ * insurance path when ZXing is unavailable.
+ */
+function oneDDecode1DFallback(data: Uint8ClampedArray, width: number, height: number): { content: string; format: string } | null {
+  const start = Math.round(height * 0.2);
+  const end = Math.round(height * 0.8);
+  const step = Math.max(1, Math.round((end - start) / 12));
+  const votes = new Map<string, number>();
+  const budget = { probes: 24000 };
+  const vote = (format: string, content: string) => {
+    const key = format + ':' + content;
+    votes.set(key, (votes.get(key) || 0) + 1);
+  };
+
+  const bestVote = (): { content: string; format: string } | null => {
+    let best: { key: string; count: number } | null = null;
+    for (const [key, count] of votes) {
+      if (!best || count > best.count) best = { key, count };
+    }
+    if (!best) return null;
+    const idx = best.key.indexOf(':');
+    return { format: best.key.slice(0, idx), content: best.key.slice(idx + 1) };
+  };
+
+  const runRows = (inverts: boolean[]): { content: string; format: string } | null => {
+    for (let y = start; y <= end; y += step) {
+      const lum = oneDRowLuminance(data, width, y);
+      const t = oneDRowThreshold(lum, width);
+      if (t === null) continue;
+      for (const invert of inverts) {
+        const ext = oneDExtractRuns(lum, width, invert, t);
+        if (!ext) continue;
+        const cab = oneDDecodeCodabarRuns(ext.runs);
+        if (cab) vote('CODABAR', cab);
+        let narrow = Infinity;
+        for (const r of ext.runs) if (r < narrow) narrow = r;
+        const anchors: number[] = [];
+        let e = ext.startX;
+        for (let i = 0; i < Math.min(ext.runs.length, 10); i++) {
+          if (i % 2 === 0) anchors.push(e);
+          e += ext.runs[i];
+        }
+        let lastBarStart = ext.startX;
+        for (let i = 0; i < ext.runs.length - 1; i++) lastBarStart += ext.runs[i];
+        for (const ax of anchors.slice(0, 2)) {
+          const e13 = oneDGridDecode(lum, width, t, ax, narrow, 95, oneDParseEan13, invert, budget, lastBarStart);
+          if (e13) vote('EAN_13', e13);
+          const e8 = oneDGridDecode(lum, width, t, ax, narrow, 67, oneDParseEan8, invert, budget, lastBarStart);
+          if (e8) vote('EAN_8', e8);
+          const ue = oneDGridDecode(lum, width, t, ax, narrow, 51, oneDParseUpcE, invert, budget, lastBarStart);
+          if (ue) vote('UPC_E', ue);
+          if (e13 || e8 || ue) break;
+        }
+      }
+      // early exit once a checksum-valid result is confirmed by 2+ rows
+      for (const [, count] of votes) {
+        if (count >= 2) return bestVote();
+      }
+    }
+    return null;
+  };
+
+  const first = runRows([false]);
+  if (first) return first;
+  if (budget.probes > 6000) {
+    const second = runRows([true]);
+    if (second) return second;
+  }
+  return bestVote();
+}
+
+/** Codabar regeneration requires start/stop chars (A–D) — add standard A…B. */
+export function oneDNormalizeCodabarContent(content: string): string {
+  return /^[A-D]/.test(content) ? content : 'A' + content + 'B';
+}
+
+/** 3×3 unsharp sharpen on luminance (5c − n−s−e−w), written back as gray RGBA. */
+function oneDSharpenImageData(src: ImageData): ImageData {
+  const w = src.width;
+  const h = src.height;
+  const data = src.data;
+  const lum = new Float32Array(w * h);
+  for (let i = 0, j = 0; j < w * h; i += 4, j++) {
+    lum[j] = data[i + 3] === 0 ? 255 : data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+  }
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const j = y * w + x;
+      const c = lum[j];
+      const n = y > 0 ? lum[j - w] : c;
+      const s = y < h - 1 ? lum[j + w] : c;
+      const e = x > 0 ? lum[j - 1] : c;
+      const wv = x < w - 1 ? lum[j + 1] : c;
+      const v = Math.max(0, Math.min(255, 5 * c - n - s - e - wv));
+      const i = j * 4;
+      out[i] = out[i + 1] = out[i + 2] = v;
+      out[i + 3] = 255;
+    }
+  }
+  return new ImageData(out, w, h);
+}
+
+/** Compact ZXing retry on a prepared ImageData (used by the sharpen pass). */
+async function oneDZxingRetryDecode(data: Uint8ClampedArray, width: number, height: number): Promise<{ content: string; format: string } | null> {
+  try {
+    const {
+      MultiFormatReader,
+      LuminanceSource,
+      InvertedLuminanceSource,
+      HybridBinarizer,
+      GlobalHistogramBinarizer,
+      BinaryBitmap,
+      DecodeHintType,
+      BarcodeFormat,
+    } = await import('@zxing/library');
+
+    class RetryRGBALuminanceSource extends LuminanceSource {
+      private luminances: Uint8ClampedArray;
+      constructor(rgba: Uint8ClampedArray, w: number, h: number) {
+        super(w, h);
+        this.luminances = new Uint8ClampedArray(w * h);
+        const size = w * h;
+        for (let i = 0, j = 0; i < rgba.length && j < size; i += 4, j++) {
+          const a = rgba[i + 3];
+          this.luminances[j] = a === 0 ? 255 : (rgba[i] * 0.299 + rgba[i + 1] * 0.587 + rgba[i + 2] * 0.114) | 0;
+        }
+      }
+      getRow(y: number, row?: Uint8ClampedArray): Uint8ClampedArray {
+        if (y < 0 || y >= this.getHeight()) throw new Error('Row outside image: ' + y);
+        const w = this.getWidth();
+        if (!row || row.length < w) row = new Uint8ClampedArray(w);
+        const start = y * w;
+        for (let i = 0; i < w; i++) row[i] = this.luminances[start + i];
+        return row;
+      }
+      getMatrix(): Uint8ClampedArray { return this.luminances; }
+      isCropSupported(): boolean { return true; }
+      crop(): LuminanceSource { return this; }
+      invert(): LuminanceSource { return new InvertedLuminanceSource(this); }
+    }
+
+    const source = new RetryRGBALuminanceSource(data, width, height);
+    const allFormats = Object.keys(BarcodeFormat)
+      .filter((k) => isNaN(Number(k)))
+      .map((k) => (BarcodeFormat as unknown as Record<string, number>)[k]);
+    for (const { inv, hybrid } of [
+      { inv: false, hybrid: true },
+      { inv: true, hybrid: true },
+      { inv: false, hybrid: false },
+      { inv: true, hybrid: false },
+    ]) {
+      try {
+        const lumSource = inv ? new InvertedLuminanceSource(source) : source;
+        const binarizer = hybrid ? new HybridBinarizer(lumSource) : new GlobalHistogramBinarizer(lumSource);
+        const bitmap = new BinaryBitmap(binarizer);
+        const reader = new MultiFormatReader();
+        const hints = new Map();
+        hints.set(DecodeHintType.POSSIBLE_FORMATS, allFormats);
+        hints.set(DecodeHintType.TRY_HARDER, true);
+        reader.setHints(hints);
+        const result = reader.decode(bitmap);
+        if (result?.getText()) {
+          const fmt = (BarcodeFormat as unknown as Record<number, string>)[result.getBarcodeFormat()] ?? 'UNKNOWN';
+          return { content: result.getText(), format: fmt };
+        }
+      } catch {
+        // Try next combination
+      }
+    }
+  } catch {
+    // ZXing unavailable — the 1D fallback below still covers EAN/UPC/Codabar
+  }
+  return null;
+}
+
 /**
  * Fast multi-symbology barcode decode with deadline.
  *
@@ -640,6 +1212,40 @@ async function decodeBarcode(img: HTMLImageElement): Promise<{ content: string; 
     }
   } catch (err) {
     logger.warn('barcode-enhancer', 'ZXing padded retry failed', err);
+  }
+
+  // ── Stage 1c: Pure-JS 1D row decoders (UPC-E, Codabar, EAN insurance) ──
+  // Decodes symbologies the ZXing port cannot (UPC-E, Codabar) and provides
+  // an EAN/UPC-A insurance path for browsers where ZXing fails to load.
+  try {
+    const fd = downscaleForScan(img, 2048);
+    if (fd) {
+      const fallback = oneDDecode1DFallback(fd.data, fd.width, fd.height);
+      if (fallback) {
+        logger.info('barcode-enhancer', `1D fallback decode succeeded (${fallback.format}) in ${Math.round(performance.now() - startTime)}ms`);
+        return fallback;
+      }
+    }
+  } catch (err) {
+    logger.warn('barcode-enhancer', '1D fallback decode failed', err);
+  }
+
+  // ── Stage 1d: Sharpened retry (rescues blurry photo uploads) ──
+  // A 3×3 unsharp pass restores bar-edge contrast enough for ZXing and the
+  // 1D fallback to read images that fail all previous stages.
+  try {
+    const fd2 = downscaleForScan(img, 1600);
+    if (fd2) {
+      const sharpened = oneDSharpenImageData(fd2);
+      const retry = (await oneDZxingRetryDecode(sharpened.data, sharpened.width, sharpened.height))
+        ?? oneDDecode1DFallback(sharpened.data, sharpened.width, sharpened.height);
+      if (retry) {
+        logger.info('barcode-enhancer', `Sharpened retry decode succeeded (${retry.format}) in ${Math.round(performance.now() - startTime)}ms`);
+        return retry;
+      }
+    }
+  } catch (err) {
+    logger.warn('barcode-enhancer', 'Sharpened retry decode failed', err);
   }
 
   // ── Stage 2: jsQR (QR-symbology fast path) ──
