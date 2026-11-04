@@ -25,6 +25,8 @@ import {
   THUMBNAIL_JPEG_QUALITY,
   PREVIEW_MAX_PX,
   PREVIEW_JPEG_QUALITY,
+  MAX_ITEMS,
+  registerItemCleanupHook,
 } from '@/lib/barcode-converter-store';
 import {
   ALLOWED_IMAGE_TYPES,
@@ -288,6 +290,11 @@ function getOriginalBlobKey(id: string): string | undefined {
 /** Store original data URL (for repair mode regeneration fallback) */
 function cacheOriginalDataUrl(id: string, dataUrl: string): void {
   originalDataUrlCache.set(id, dataUrl);
+  // v23: bounded retention — evict the oldest entry when over the cap.
+  if (originalDataUrlCache.size > ORIGINAL_DATA_URL_CACHE_LIMIT) {
+    const oldest = originalDataUrlCache.keys().next().value;
+    if (oldest !== undefined) originalDataUrlCache.delete(oldest);
+  }
 }
 
 /** Retrieve original data URL (for repair mode regeneration) */
@@ -295,11 +302,30 @@ function getOriginalDataUrl(id: string): string | undefined {
   return originalDataUrlCache.get(id);
 }
 
+// v23 AUDIT FIX (crash/lag): the data-URL side table previously grew without
+// bound — every processed item retained its full-res PNG data URL (multi-MB
+// for large uploads) for the whole session. At the 500-item cap that is
+// multi-GB of retained strings → tab crash. Now FIFO-capped at MAX_ITEMS:
+// the items array can never hold more than MAX_ITEMS live items, so an entry
+// for an ACTIVE item is only ever evicted by an even older (already removed)
+// item. Eviction order = insertion order = oldest (most likely dead) first.
+const ORIGINAL_DATA_URL_CACHE_LIMIT = MAX_ITEMS;
+
 /** Remove original image from cache */
 function deleteOriginalImage(id: string): void {
   originalBlobKeyCache.delete(id);
   originalDataUrlCache.delete(id);
 }
+
+// v23 AUDIT FIX (crash/lag): the store now notifies the engine when an item
+// leaves state (removeItem / clearItems / resetAll / 500-cap trim). Without
+// this hook the ORIGINAL uploaded File stayed in BlobCache and both side
+// tables grew forever — the biggest memory leak in the bulk pipeline.
+registerItemCleanupHook((id) => {
+  const blobKey = originalBlobKeyCache.get(id);
+  if (blobKey) blobCache.delete(blobKey); // drop the uploaded File blob itself
+  deleteOriginalImage(id);
+});
 
 // ─── Utility Functions ────────────────────────────────────────────────────────
 
@@ -854,10 +880,161 @@ function oneDGridDecode(
 }
 
 /**
+ * Code 93 row decode (v23 — pure-JS fallback).
+ *
+ * zxing-js's Code93Reader fails on most clean Code 93 renders (verified against
+ * every scale of bwip-js output), so this run-based decoder fills the gap. The
+ * width table was derived mechanically from ZXing's CHARACTER_ENCODINGS and
+ * cross-verified element-for-element against bwip-js's own code93_encs — two
+ * independent battle-tested sources agree.
+ *
+ * Each character is 6 elements of 1-4 modules, always 9 modules total; the stop
+ * pattern appends one extra 1-module bar. C and K check digits (mod 47) are
+ * validated before any result is returned.
+ */
+const ONE_D_CODE93_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%abcd*';
+const ONE_D_CODE93_WIDTHS: Record<string, string> = {
+  '0': '131112', '1': '111213', '2': '111312', '3': '111411', '4': '121113',
+  '5': '121212', '6': '121311', '7': '111114', '8': '131211', '9': '141111',
+  A: '211113', B: '211212', C: '211311', D: '221112', E: '221211', F: '231111',
+  G: '112113', H: '112212', I: '112311', J: '122112', K: '132111', L: '111123',
+  M: '111222', N: '111321', O: '121122', P: '131121', Q: '212112', R: '212211',
+  S: '211122', T: '211221', U: '221121', V: '222111', W: '112122', X: '112221',
+  Y: '122121', Z: '123111', '-': '121131', '.': '311112', ' ': '311211',
+  $: '321111', '/': '112131', '+': '113121', '%': '211131',
+  a: '121221', b: '312111', c: '311121', d: '122211', '*': '111141',
+};
+
+/** Full-ASCII expansion — mirrors zxing-js Code93Reader.decodeExtended exactly. */
+function oneDCode93Expand(raw: string): string | null {
+  let out = '';
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
+    if (c >= 'a' && c <= 'd') {
+      if (i >= raw.length - 1) return null;
+      const n = raw[++i];
+      const code = n.charCodeAt(0);
+      if (c === 'a') {
+        // $A-$Z → 1..26
+        if (n < 'A' || n > 'Z') return null;
+        out += String.fromCharCode(code - 64);
+      } else if (c === 'b') {
+        // %A-%E → 27..31, %F-%J → ; <=> ?, %K-%O → [\]^_, %P-%T → {|}~DEL,
+        // %U → NUL, %V → @, %W → `, %X-%Z → DEL
+        if (n >= 'A' && n <= 'E') out += String.fromCharCode(code - 38);
+        else if (n >= 'F' && n <= 'J') out += String.fromCharCode(code - 11);
+        else if (n >= 'K' && n <= 'O') out += String.fromCharCode(code + 16);
+        else if (n >= 'P' && n <= 'T') out += String.fromCharCode(code + 43);
+        else if (n === 'U') out += '\0';
+        else if (n === 'V') out += '@';
+        else if (n === 'W') out += '`';
+        else if (n >= 'X' && n <= 'Z') out += '\x7F';
+        else return null;
+      } else if (c === 'c') {
+        // /A-/O → !..,  /Z → :
+        if (n >= 'A' && n <= 'O') out += String.fromCharCode(code - 32);
+        else if (n === 'Z') out += ':';
+        else return null;
+      } else {
+        // +A-+Z → a-z
+        if (n < 'A' || n > 'Z') return null;
+        out += String.fromCharCode(code + 32);
+      }
+    } else {
+      out += c;
+    }
+  }
+  return out;
+}
+
+/** Decode a run-length sequence as Code 93. Returns expanded content. */
+function oneDDecodeCode93Runs(runs: number[]): string | null {
+  // minimum: start(6) + 1 data char(6) + C(6) + K(6) + stop(6) + final bar(1)
+  if (runs.length < 13) return null;
+  let narrow = Infinity;
+  for (const r of runs) if (r < narrow) narrow = r;
+  if (narrow < 0.5) return null;
+  // frequency-refined module estimate (same technique as the Codabar decoder)
+  const freq = new Map<number, number>();
+  for (const r of runs) {
+    if (r >= narrow * 0.7 && r <= narrow * 1.45) freq.set(r, (freq.get(r) || 0) + 1);
+  }
+  let bestN = narrow;
+  let bestC = -1;
+  for (const [v, c] of freq) if (c > bestC) { bestC = c; bestN = v; }
+  narrow = bestN;
+
+  const quant = (r: number): number | null => {
+    const q = r / narrow;
+    const w = Math.round(q);
+    return w >= 1 && w <= 4 && Math.abs(q - w) <= 0.45 ? w : null;
+  };
+
+  const readChar = (pos: number): string | null => {
+    if (pos + 6 > runs.length) return null;
+    let key = '';
+    let sum = 0;
+    for (let k = 0; k < 6; k++) {
+      const w = quant(runs[pos + k]);
+      if (w === null) return null;
+      key += w;
+      sum += w;
+    }
+    if (Math.abs(sum - 9) > 1) return null; // every char encodes exactly 9 modules
+    return ONE_D_CODE93_WIDTHS[key] ?? null;
+  };
+
+  // try each plausible start boundary (bars sit at even run indices)
+  for (let s = 0; s <= 4; s += 2) {
+    if (readChar(s) !== '*') continue;
+    const chars: string[] = [];
+    let pos = s + 6;
+    let valid = false;
+    while (pos + 7 <= runs.length) {
+      const ch = readChar(pos);
+      if (ch === null) break;
+      if (ch === '*') {
+        // stop char: must be followed by exactly one 1-module bar ending the symbol
+        const finalBar = quant(runs[pos + 6]);
+        if (finalBar !== null && finalBar <= 2 && (pos + 7 === runs.length || pos + 8 === runs.length)) {
+          valid = true;
+        }
+        break;
+      }
+      chars.push(ch);
+      pos += 6;
+      if (chars.length > 48) break; // sane length guard
+    }
+    if (!valid || chars.length < 3) continue; // at least 1 data char + C + K
+
+    // validate C and K (mod 47) over the RAW alphabet values
+    const cChar = chars[chars.length - 2];
+    const kChar = chars[chars.length - 1];
+    const vals = chars.slice(0, chars.length - 2).map(d => ONE_D_CODE93_ALPHABET.indexOf(d));
+    if (vals.some(v => v < 0)) continue;
+    const cVal = ONE_D_CODE93_ALPHABET.indexOf(cChar);
+    const kVal = ONE_D_CODE93_ALPHABET.indexOf(kChar);
+    if (cVal < 0 || kVal < 0) continue;
+    let cSum = 0;
+    for (let i = 0; i < vals.length; i++) cSum += vals[vals.length - 1 - i] * (i + 1);
+    if (cSum % 47 !== cVal) continue;
+    const kSeq = [...vals, cVal];
+    let kSum = 0;
+    for (let i = 0; i < kSeq.length; i++) kSum += kSeq[kSeq.length - 1 - i] * (i + 1);
+    if (kSum % 47 !== kVal) continue;
+
+    const expanded = oneDCode93Expand(chars.slice(0, chars.length - 2).join(''));
+    if (expanded === null) continue;
+    return expanded;
+  }
+  return null;
+}
+
+/**
  * Stage 1c driver — scans rows across the symbol body, votes across rows and
  * requires 2 agreeing checksum-valid rows (or one when the budget ran out).
- * Decodes UPC-E + Codabar (broken in zxing-js) and EAN-13/EAN-8/UPC-A as an
- * insurance path when ZXing is unavailable.
+ * Decodes UPC-E + Codabar + Code 93 (broken in zxing-js) and EAN-13/EAN-8/UPC-A
+ * as an insurance path when ZXing is unavailable.
  */
 function oneDDecode1DFallback(data: Uint8ClampedArray, width: number, height: number): { content: string; format: string } | null {
   const start = Math.round(height * 0.2);
@@ -890,6 +1067,8 @@ function oneDDecode1DFallback(data: Uint8ClampedArray, width: number, height: nu
         if (!ext) continue;
         const cab = oneDDecodeCodabarRuns(ext.runs);
         if (cab) vote('CODABAR', cab);
+        const c93 = oneDDecodeCode93Runs(ext.runs);
+        if (c93) vote('CODE_93', c93);
         let narrow = Infinity;
         for (const r of ext.runs) if (r < narrow) narrow = r;
         const anchors: number[] = [];
@@ -1441,7 +1620,6 @@ async function processImageThroughWorker(
 ): Promise<{ dataUrl: string; width: number; height: number; quietZoneAdded: boolean; upscaled: boolean }> {
   const worker = getEnhanceWorker();
   if (worker && typeof createImageBitmap === 'function') {
-    let objectUrl: string | null = null;
     try {
       const img = new Image();
       const loaded = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -1454,7 +1632,13 @@ async function processImageThroughWorker(
       const quietZonePadding = enableQuietZone ? Math.max(4, Math.round(bitmap.width * 0.04)) : 0;
 
       const result = await new Promise<{ blob: Blob; width: number; height: number; quietZoneAdded: boolean; upscaled: boolean }>((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('Worker timeout (30s)')), 30000);
+        // v23 AUDIT FIX: the timeout path previously left the message handler
+        // attached — one leaked listener per timed-out item during long bulk
+        // runs. Every exit path now detaches it.
+        const timeout = setTimeout(() => {
+          worker.removeEventListener('message', handler);
+          reject(new Error('Worker timeout (30s)'));
+        }, 30000);
 
         const handler = (e: MessageEvent) => {
           const msg = e.data;
@@ -1501,7 +1685,6 @@ async function processImageThroughWorker(
       return { dataUrl: processedDataUrl, width: result.width, height: result.height, quietZoneAdded: result.quietZoneAdded, upscaled: result.upscaled };
     } catch (error) {
       console.warn('[QRProcessingEngine] worker enhance failed:', error);
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
       // Worker failed — fall back to main thread
     }
   }
@@ -1703,7 +1886,11 @@ async function convertItemToHQ(
     const enhType = store.enhancementType;
     const shouldForceBW = false; // v20: NEVER force colors — preserve original exactly
     const shouldSharpen = enhType === 'sharpen' || enhType === 'all'; // v22: real sharpening
-    const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
+    // v23 AUDIT FIX: 'png-transparent' removed from the quiet-zone list — the
+    // injector paints an opaque background, which destroyed the alpha channel
+    // the Transparent PNG format promises. Quiet zone applies to opaque
+    // raster outputs only; transparent output keeps its original alpha.
+    const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp'].includes(store.outputFormat);
 
     // Calculate upscaling target — v20: ALWAYS upscale by multiplier, output > input
     let shouldUpscale = false;
@@ -1940,6 +2127,11 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
   if (!isBulk) {
     const file = validFiles[0];
     let objectUrl: string | null = null;
+    // v23 AUDIT FIX: track the item created by THIS invocation. The old catch
+    // handler grabbed items[items.length - 1] — when an upload failed BEFORE
+    // addItem ran (corrupt/unsupported file), it wrongly flagged the previous
+    // unrelated item as errored.
+    let currentItemId: string | null = null;
 
     try {
       objectUrl = URL.createObjectURL(file);
@@ -1965,6 +2157,7 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
         decodedType: 'text',
         moduleCount: 0,
       });
+      currentItemId = id;
 
       // Yield so React can paint the "decoding" state
       await yieldToMainThread();
@@ -2012,12 +2205,17 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
         await convertItemToHQ(id, decodedContent, signal, originalBlobKey, originalFullDataUrl);
       }
     } catch (err) {
-      const itemId = useConverterStore.getState().items[useConverterStore.getState().items.length - 1]?.id;
+      const itemId = currentItemId;
       if (itemId) {
         useConverterStore.getState().updateItem(itemId, {
           status: 'error',
           error: err instanceof Error ? err.message : 'Processing failed.',
         });
+      } else {
+        // v23 AUDIT FIX: no item exists yet — the image itself failed to load
+        // (corrupt/unsupported bytes). Previously this failure was SILENT:
+        // no item, no toast — the file just vanished. Surface it.
+        toast.error(`Could not read ${file.name}`, { description: 'The file appears to be corrupted or is not a readable image.' });
       }
     } finally {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -2048,6 +2246,8 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
 
       const file = validFiles[i];
       let objectUrl: string | null = null;
+      // v23 AUDIT FIX: per-file item tracking — see single-file path comment.
+      let currentItemId: string | null = null;
 
       try {
         objectUrl = URL.createObjectURL(file);
@@ -2073,6 +2273,7 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
           decodedType: 'text',
           moduleCount: 0,
         });
+        currentItemId = id;
 
         await yieldToMainThread();
         if (signal.aborted) break;
@@ -2115,12 +2316,15 @@ export async function processFilesForConversion(files: File[]): Promise<void> {
           await convertItemToHQ(id, decodedContent, signal, originalBlobKey, originalFullDataUrl);
         }
       } catch (err) {
-        const itemId = useConverterStore.getState().items[useConverterStore.getState().items.length - 1]?.id;
+        const itemId = currentItemId;
         if (itemId) {
           useConverterStore.getState().updateItem(itemId, {
             status: 'error',
             error: err instanceof Error ? err.message : 'Processing failed.',
           });
+        } else {
+          // v23 AUDIT FIX: silent-failure guard — see single-file path comment.
+          toast.error(`Could not read ${file.name}`, { description: 'The file appears to be corrupted or is not a readable image.' });
         }
       } finally {
         if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -2221,7 +2425,8 @@ export async function regenerateItem(id: string, generation: number): Promise<nu
     const enhType = store.enhancementType;
     const shouldForceBW = false; // v20: NEVER force colors — preserve original exactly
     const shouldSharpen = enhType === 'sharpen' || enhType === 'all'; // v22: real sharpening
-    const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
+    // v23: 'png-transparent' excluded — see convertItemToHQ (alpha preservation)
+    const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp'].includes(store.outputFormat);
 
     // Calculate upscale target — v20: ALWAYS upscale by multiplier, output > input
     let shouldUpscale = false;
@@ -2376,19 +2581,24 @@ export async function reEnhanceOriginal(id: string): Promise<Blob | null> {
   }
 
   const originalBlob = blobCache.getBlob(originalBlobKey);
-  if (!originalBlob) {
+  // v23 AUDIT FIX (accuracy): when the original File blob has TTL-expired but
+  // the canvas-rendered data-URL side table still holds the image, use it —
+  // previously this returned null and the download silently fell through to
+  // content regeneration (a visually DIFFERENT barcode).
+  const fallbackDataUrl = originalBlob ? null : getOriginalDataUrl(id);
+  if (!originalBlob && !fallbackDataUrl) {
     logger.warn('qr-processing', `v21 reEnhanceOriginal: original blob GC'd for item ${id}`);
     return null;
   }
 
   // Load the original blob into an Image
-  const blobUrl = URL.createObjectURL(originalBlob);
+  const blobUrl = originalBlob ? URL.createObjectURL(originalBlob) : null;
   try {
     const img = new Image();
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve();
       img.onerror = () => reject(new Error('Failed to load original blob for re-enhancement'));
-      img.src = blobUrl;
+      img.src = blobUrl ?? (fallbackDataUrl as string);
     });
 
     // Create canvas and draw original
@@ -2408,7 +2618,8 @@ export async function reEnhanceOriginal(id: string): Promise<Blob | null> {
     const isRepairMode = enhType === 'repair';
     const shouldForceBW = false; // v20: never force colors
     const shouldSharpen = enhType === 'sharpen' || enhType === 'all'; // v22: real sharpening
-    const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp', 'png-transparent'].includes(store.outputFormat);
+    // v23: 'png-transparent' excluded — see convertItemToHQ (alpha preservation)
+    const shouldInjectQuietZone = (enhType === 'all' || isRepairMode) && ['png', 'jpg', 'webp'].includes(store.outputFormat);
 
     let shouldUpscale = false;
     let upscaleTargetW = 0;
@@ -2437,7 +2648,13 @@ export async function reEnhanceOriginal(id: string): Promise<Blob | null> {
     const anyActualWork = shouldForceBW || shouldInjectQuietZone || shouldUpscale;
     if (!anyActualWork) {
       // No enhancement needed — return original blob
-      return originalBlob;
+      if (originalBlob) return originalBlob;
+      // v23: blob expired but the rendered data URL exists — materialize it
+      try {
+        return await (await fetch(fallbackDataUrl as string)).blob();
+      } catch {
+        return null;
+      }
     }
 
     // Send to worker for enhancement
@@ -2478,6 +2695,6 @@ export async function reEnhanceOriginal(id: string): Promise<Blob | null> {
     logger.error('qr-processing', `v21 reEnhanceOriginal failed`, err);
     return null;
   } finally {
-    URL.revokeObjectURL(blobUrl);
+    if (blobUrl) URL.revokeObjectURL(blobUrl);
   }
 }
