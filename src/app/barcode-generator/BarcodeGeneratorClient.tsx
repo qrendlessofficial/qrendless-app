@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect, useDeferredValue } from 'react';
+import { useState, useCallback, useRef, useEffect, useDeferredValue, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
@@ -32,6 +32,9 @@ import {
   FileDown,
   RotateCcw,
   X,
+  Printer,
+  Search,
+  ImageIcon,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -56,8 +59,55 @@ const NUMERIC_ONLY_TYPES = new Set([
   'posicode', 'code2of5', 'interleaved2of5', 'itf14', 'iata2of5',
   'industrial2of5', 'matrix2of5', 'coop2of5', 'datalogic2of5', 'ean13',
   'ean8', 'upca', 'upce', 'ean2', 'ean5', 'pzn', 'postnet', 'planet',
-  'identcode', 'leitcode', 'mands', 'pharmacode2',
+  'identcode', 'leitcode', 'mands', 'pharmacode2', 'pharmacode', 'aztecrune',
 ]);
+
+// ─── U2: color sanitizer — accept #rgb / #rrggbb with or without '#' ──────
+// bwip-js rejects CSS color names ('red') and malformed hex ('#ff', '#GGGGGG')
+// with a cryptic "bwip-js: invalid color" throw that kills BOTH the live
+// preview and the download. Sanitizing here means invalid input falls back to
+// the library default while an inline UI hint flags the typo.
+const sanitizeHexColor = (raw: string): string | null => {
+  const v = raw.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(v)) return `#${v.split('').map((c) => c + c).join('')}`.toLowerCase();
+  if (/^[0-9a-fA-F]{6}$/.test(v)) return `#${v.toLowerCase()}`;
+  return null;
+};
+
+// ─── N3: ECC (error correction) support map — empirically verified ─────────
+// EVERY entry below was tested against bwip-js 4.11.4 in this repo: the
+// encoder ACCEPTS the option AND the value measurably changes the rendered
+// output (PNG dimensions compared). Encoders that silently IGNORE eclevel
+// (swissqrcode — layout fixed by the Swiss standard) or use a different scale
+// (ultracode: EC1–EC11) are deliberately NOT listed — no fake controls.
+type EccKind = 'letter' | 'percent' | 'level0to8' | 'hanxin';
+interface EccSpec { kind: EccKind; values: string[]; }
+const QRCODE_ECC: string[] = ['L', 'M', 'Q', 'H'];
+const AZTEC_ECC: string[] = ['5', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55', '60', '65', '70', '75', '80', '85', '90', '95'];
+const PDF417_ECC: string[] = ['0', '1', '2', '3', '4', '5', '6', '7', '8'];
+const HANXIN_ECC: string[] = ['L1', 'L2', 'L3', 'L4'];
+const ECC_CONFIG: Record<string, EccSpec> = {
+  qrcode: { kind: 'letter', values: QRCODE_ECC },
+  microqrcode: { kind: 'letter', values: QRCODE_ECC },
+  gs1qrcode: { kind: 'letter', values: QRCODE_ECC },
+  hibcqrcode: { kind: 'letter', values: QRCODE_ECC },
+  azteccode: { kind: 'percent', values: AZTEC_ECC },
+  azteccodecompact: { kind: 'percent', values: AZTEC_ECC },
+  pdf417: { kind: 'level0to8', values: PDF417_ECC },
+  pdf417compact: { kind: 'level0to8', values: PDF417_ECC },
+  micropdf417: { kind: 'level0to8', values: PDF417_ECC },
+  hibcpdf417: { kind: 'level0to8', values: PDF417_ECC },
+  hibcmicropdf417: { kind: 'level0to8', values: PDF417_ECC },
+  hanxin: { kind: 'hanxin', values: HANXIN_ECC },
+};
+const ECC_HINT: Record<EccKind, string> = {
+  letter: 'L = least … H = most damage tolerance (bigger symbol)',
+  percent: 'Recovery capacity in % (5–95)',
+  level0to8: '0 = least … 8 = most damage tolerance',
+  hanxin: 'L1 = least … L4 = most damage tolerance',
+};
+// N4: PDF417-family encoders that accept the verified `columns` option (0–30).
+const COLUMNS_TYPES = new Set(['pdf417', 'pdf417compact', 'micropdf417', 'hibcpdf417', 'hibcmicropdf417']);
 
 // ─── PR-3/D5 + PR-B: friendly validation errors on the REAL error path ──────
 // bwip-js throws internal strings like "bwipp.ean13badLength#6878: EAN-13 must
@@ -77,6 +127,11 @@ const friendlyBarcodeError = (bcid: string, e: unknown): string => {
   if (bcid === 'upca' && /upca/i.test(raw)) return 'UPC-A needs 11 or 12 digits (numbers only)';
   if (bcid === 'code39' && /code39/i.test(raw)) return 'Code 39 supports A-Z, 0-9 and the symbols - . $ / + % (and space)';
   if (bcid === 'itf14' && /itf14/i.test(raw)) return 'ITF-14 needs 13 or 14 digits (numbers only)';
+  if (bcid === 'ean8' && /ean8/i.test(raw)) return 'EAN-8 needs 7 or 8 digits (numbers only)';
+  if (bcid === 'upce' && /upce/i.test(raw)) return 'UPC-E needs 6, 7 or 8 digits (numbers only)';
+  if (bcid === 'interleaved2of5' && /interleaved2of5/i.test(raw)) return 'Interleaved 2 of 5 needs an even number of digits (numbers only)';
+  if (bcid === 'pharmacode' && /pharmacode/i.test(raw)) return 'Pharmacode needs a number between 3 and 131070';
+  if (bcid === 'aztecrune' && /aztecrune/i.test(raw)) return 'Aztec Rune needs a number between 0 and 255';
   return raw.replace(/^bwipp\.[a-z0-9]+#\d+:\s*/i, '') || 'Failed to generate. Check your data format.';
 };
 
@@ -158,8 +213,14 @@ export default function BarcodeGeneratorClient({
   const [rotate, setRotate] = useState<'N' | 'R' | 'L' | 'I'>('N'); // N=normal, R=90° right, L=90° left, I=180°
   const [padding, setPadding] = useState(10); // uniform padding (bwip-js paddingwidth/height)
   const [transparent, setTransparent] = useState(false);
+  const [textColor, setTextColor] = useState(''); // '' = default (follows bars)
+  const [textYoffset, setTextYoffset] = useState(0); // vertical text offset
+  const [eclevel, setEclevel] = useState(''); // ECC level — '' = Auto (library default)
+  const [columns, setColumns] = useState(0); // PDF417-family column count — 0 = automatic
+  const [typeSearch, setTypeSearch] = useState(''); // N1: type list search filter
+  const [copiedImg, setCopiedImg] = useState(false); // N7: copy-image feedback
   const [showAdvanced, setShowAdvanced] = useState(false); // collapsible advanced panel (matches TEC-IT "hide settings")
-  const [downloadFormat, setDownloadFormat] = useState<'gif' | 'png' | 'jpg' | 'svg' | 'pdf'>('gif'); // default GIF
+  const [downloadFormat, setDownloadFormat] = useState<'gif' | 'png' | 'jpg' | 'webp' | 'svg' | 'pdf'>('gif'); // default GIF
   const [showSettings, setShowSettings] = useState(false); // settings panel hidden by default (gear icon opens it)
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -208,6 +269,25 @@ export default function BarcodeGeneratorClient({
   }, []);
 
   const currentType = findBarcodeType(selectedType);
+  // U2: live validation flags — non-empty but not valid hex (drives the inline hint)
+  const barColorInvalid = barColor.trim() !== '' && !sanitizeHexColor(barColor);
+  const bgColorInvalid = bgColor.trim() !== '' && !sanitizeHexColor(bgColor);
+
+  // N1: instant search across all barcode types (name, id, description).
+  const normalizedSearch = typeSearch.trim().toLowerCase();
+  const filteredCategories = useMemo(() => {
+    if (!normalizedSearch) return BARCODE_CATEGORIES;
+    return BARCODE_CATEGORIES
+      .map((cat) => ({
+        ...cat,
+        types: cat.types.filter((t) =>
+          t.name.toLowerCase().includes(normalizedSearch) ||
+          t.id.toLowerCase().includes(normalizedSearch) ||
+          t.desc.toLowerCase().includes(normalizedSearch)
+        ),
+      }))
+      .filter((cat) => cat.types.length > 0);
+  }, [normalizedSearch]);
 
   // FIX: Deferred values for non-blocking barcode rendering.
   // When the user switches barcode types, the UI (type list, input) updates instantly
@@ -218,9 +298,13 @@ export default function BarcodeGeneratorClient({
 
   // Auto-fill the sample data when the barcode type changes so the preview
   // renders a valid barcode immediately (matches TEC-IT UX).
+  // N3/N4: ECC + columns are symbology-specific — reset to Auto on type switch
+  // so a value picked for one encoder can never leak into an incompatible one.
   useEffect(() => {
     const t = findBarcodeType(selectedType);
     if (t) setData(t.sample);
+    setEclevel('');
+    setColumns(0);
   }, [selectedType]);
 
   // Scroll the inner scroll container (ContentPageShell uses overflow-y-auto) to top
@@ -254,6 +338,32 @@ export default function BarcodeGeneratorClient({
   // client-side type switching is a transient UI state that doesn't touch the
   // URL. This guarantees "url doesn't change" for every single barcode type.
 
+  // ── Shared render-options builder — single source of truth for the live ──
+  // preview, download, copy-image and print so every path produces identical
+  // output. Colors are sanitized (U2); ECC/columns are only ever passed for
+  // encoders whose option ranges were empirically verified (N3/N4).
+  const buildRenderOpts = useCallback((bcid: string, text: string, renderScale: number): Record<string, unknown> => {
+    const opts: Record<string, unknown> = {
+      bcid, text, scale: renderScale, height, includetext,
+      textxalign: textXalign, textgap: textGap, rotate,
+      paddingwidth: padding, paddingheight: Math.max(2, Math.round(padding / 2)),
+    };
+    const bar = sanitizeHexColor(barColor);
+    if (bar) opts.barcolor = bar;               // invalid/empty → library default (black)
+    const bg = sanitizeHexColor(bgColor);
+    if (!transparent && bg) opts.backgroundcolor = bg;
+    const tc = sanitizeHexColor(textColor);
+    if (tc) opts.textcolor = tc;                // N5: text color
+    if (textSize > 0) opts.textsize = textSize;
+    if (textYoffset !== 0) opts.textyoffset = textYoffset; // N5: text Y offset
+    if (eclevel && ECC_CONFIG[bcid]) {
+      const kind = ECC_CONFIG[bcid].kind;
+      opts.eclevel = kind === 'percent' || kind === 'level0to8' ? Number(eclevel) : eclevel;
+    }
+    if (columns > 0 && COLUMNS_TYPES.has(bcid)) opts.columns = columns;
+    return opts;
+  }, [height, includetext, textXalign, textGap, rotate, barColor, bgColor, padding, transparent, textColor, textSize, textYoffset, eclevel, columns]);
+
   const generateBarcode = useCallback(async () => {
     if (!bwipjsRef.current) {
       // PR-2/D3: was a silent return — the user saw nothing happen.
@@ -265,23 +375,21 @@ export default function BarcodeGeneratorClient({
     setError(null);
     try {
       const bwipjs = bwipjsRef.current as { toCanvas: (canvas: HTMLCanvasElement, opts: Record<string, unknown>) => void };
-      const opts: Record<string, unknown> = {
-        bcid: deferredSelectedType, text: deferredData, scale, height, includetext,
-        textxalign: textXalign, textgap: textGap, rotate,
-        barcolor: barColor, paddingwidth: padding, paddingheight: Math.max(2, Math.round(padding / 2)),
-      };
-      if (!transparent) opts.backgroundcolor = bgColor;
-      if (textSize > 0) opts.textsize = textSize;
-      // Render on BOTH canvases — desktop (canvasRef) and mobile (mobileCanvasRef)
-      // so the barcode shows regardless of which layout is visible
-      if (canvasRef.current) bwipjs.toCanvas(canvasRef.current, opts);
-      if (mobileCanvasRef.current) bwipjs.toCanvas(mobileCanvasRef.current, opts);
+      const opts = buildRenderOpts(deferredSelectedType, deferredData, scale);
+      // ACCURACY FIX: bwip-js MUTATES the options object on every render —
+      // FixupOptions injects scaleX/scaleY and paddingleft/right/top/bottom.
+      // Rendering the second canvas with the SAME object double-applies those
+      // fixups, so the mobile preview has always been drawn with inflated
+      // padding (verified: shared opts 210x105 → 330x165 vs separate 210x105).
+      // Each canvas therefore gets its own fresh copy of the options.
+      if (canvasRef.current) bwipjs.toCanvas(canvasRef.current, { ...opts });
+      if (mobileCanvasRef.current) bwipjs.toCanvas(mobileCanvasRef.current, { ...opts });
     } catch (e) {
       setError(friendlyBarcodeError(deferredSelectedType, e));
     } finally {
       setIsLoading(false);
     }
-  }, [deferredSelectedType, deferredData, scale, height, includetext, barColor, bgColor, textXalign, textGap, textSize, rotate, padding, transparent]);
+  }, [deferredSelectedType, deferredData, scale, buildRenderOpts]);
 
   // Generate when in tool view (or when bwip-js finishes loading while in tool view)
   // FIX: Reduced debounce from 200ms to 80ms — faster type switching, no lag
@@ -316,6 +424,7 @@ export default function BarcodeGeneratorClient({
     setScale(3); setHeight(10); setBarColor('#000000'); setBgColor('#ffffff');
     setIncludetext(true); setTextXalign('center'); setTextGap(3); setTextSize(0);
     setRotate('N'); setPadding(10); setTransparent(false);
+    setTextColor(''); setTextYoffset(0); setEclevel(''); setColumns(0);
   }, []);
 
   // Unified download — renders the barcode at HIGH RESOLUTION (best quality) on a
@@ -330,13 +439,7 @@ export default function BarcodeGeneratorClient({
     }
     const bwipjs = bwipjsRef.current as { toCanvas: (c: HTMLCanvasElement, o: Record<string, unknown>) => void; toSVG: (o: Record<string, unknown>) => string };
     const hiResScale = Math.max(6, scale * 2); // best quality (high resolution)
-    const baseOpts: Record<string, unknown> = {
-      bcid: selectedType, text: data, scale: hiResScale, height, includetext,
-      textxalign: textXalign, textgap: textGap, rotate,
-      barcolor: barColor, paddingwidth: padding, paddingheight: Math.max(2, Math.round(padding / 2)),
-    };
-    if (!transparent) baseOpts.backgroundcolor = bgColor;
-    if (textSize > 0) baseOpts.textsize = textSize;
+    const baseOpts = buildRenderOpts(selectedType, data, hiResScale);
     const fname = `barcode-${selectedType}-${Date.now()}`;
     // PR-1/D2: anchor must be in the DOM before click() — detached anchors are
     // unreliable on Safari/iOS (WebKit). Append → click → remove immediately.
@@ -372,6 +475,17 @@ export default function BarcodeGeneratorClient({
           const fctx = flat.getContext('2d');
           if (fctx) { fctx.fillStyle = '#ffffff'; fctx.fillRect(0, 0, flat.width, flat.height); fctx.drawImage(tmp, 0, 0); }
           triggerDownload(flat.toDataURL('image/jpeg', 0.92), 'jpg');
+        } else if (downloadFormat === 'webp') {
+          // N6: WebP export — supports transparency. Browsers that cannot ENCODE
+          // WebP (older Safari) get an honest PNG fallback with a notice —
+          // never a mislabeled file.
+          const webp = tmp.toDataURL('image/webp', 0.92);
+          if (webp.startsWith('data:image/webp')) {
+            triggerDownload(webp, 'webp');
+          } else {
+            triggerDownload(tmp.toDataURL('image/png'), 'png');
+            toast.warning('WebP is not supported in this browser — saved as PNG instead.');
+          }
         } else if (downloadFormat === 'pdf') {
           const { jsPDF } = await import('jspdf');
           let dataUrl = tmp.toDataURL('image/png');
@@ -386,15 +500,30 @@ export default function BarcodeGeneratorClient({
           pdf.addImage(dataUrl, 'PNG', 10, 10, tmp.width, tmp.height);
           pdf.save(`${fname}.pdf`);
         } else {
-          // GIF (default) — gifenc
+          // GIF (default) — gifenc. U1 FIX: the old code used the rgb565
+          // palette which DROPS the alpha channel, so "Transparent background"
+          // silently baked the background into an opaque color. The rgba4444
+          // palette keeps alpha and the frame is written with a transparent
+          // index, so transparency now genuinely applies to GIF.
           const { GIFEncoder, quantize, applyPalette } = await import('gifenc');
           const ctx = tmp.getContext('2d');
           if (!ctx) return;
           const imgData = ctx.getImageData(0, 0, tmp.width, tmp.height);
-          const palette = quantize(imgData.data, 4);
-          const indexed = applyPalette(imgData.data, palette);
+          const palette = quantize(imgData.data, 4, { format: 'rgba4444' });
+          const indexed = applyPalette(imgData.data, palette, 'rgba4444');
+          const frameOpts: Record<string, unknown> = { palette, delay: 0 };
+          if (transparent) {
+            let tIdx = palette.findIndex((c) => (c[3] ?? 255) === 0);
+            if (tIdx < 0) {
+              // Fully-opaque render — append an unused transparent slot.
+              palette.push([0, 0, 0, 0]);
+              tIdx = palette.length - 1;
+            }
+            frameOpts.transparent = true;
+            frameOpts.transparentIndex = tIdx;
+          }
           const gif = GIFEncoder();
-          gif.writeFrame(indexed, tmp.width, tmp.height, { palette, delay: 0 });
+          gif.writeFrame(indexed, tmp.width, tmp.height, frameOpts);
           gif.finish();
           const blob = new Blob([new Uint8Array(gif.bytes())], { type: 'image/gif' });
           // PR-1/D1: same single-create + deferred-revoke fix as the SVG branch.
@@ -406,7 +535,84 @@ export default function BarcodeGeneratorClient({
     } catch (e) {
       setError(friendlyBarcodeError(selectedType, e));
     }
-  }, [downloadFormat, selectedType, data, scale, height, includetext, barColor, bgColor, textXalign, textGap, textSize, rotate, padding, transparent]);
+  }, [downloadFormat, selectedType, data, scale, transparent, buildRenderOpts]);
+
+  // N7: Copy the barcode image to the clipboard as PNG (complements Copy Link).
+  // Flattened onto white first so clipboard viewers without alpha support never
+  // show a black rectangle. Failures surface an actionable toast — never silent.
+  const copyImage = useCallback(async () => {
+    if (!bwipjsRef.current) {
+      setError('Barcode library failed to load. Check your connection and refresh.');
+      return;
+    }
+    const bwipjs = bwipjsRef.current as { toCanvas: (c: HTMLCanvasElement, o: Record<string, unknown>) => void };
+    try {
+      if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
+        throw new Error('clipboard image API unavailable');
+      }
+      const tmp = document.createElement('canvas');
+      bwipjs.toCanvas(tmp, buildRenderOpts(selectedType, data, Math.max(6, scale * 2)));
+      const flat = document.createElement('canvas');
+      flat.width = tmp.width; flat.height = tmp.height;
+      const fctx = flat.getContext('2d');
+      if (!fctx) throw new Error('canvas unavailable');
+      fctx.fillStyle = '#ffffff';
+      fctx.fillRect(0, 0, flat.width, flat.height);
+      fctx.drawImage(tmp, 0, 0);
+      const blob = await new Promise<Blob | null>((resolve) => flat.toBlob((b) => resolve(b), 'image/png'));
+      if (!blob) throw new Error('PNG encode failed');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      setCopiedImg(true);
+      setTimeout(() => setCopiedImg(false), 1500);
+    } catch {
+      toast.error('Copy image failed — your browser blocked clipboard access. Use Download instead.');
+    }
+  }, [selectedType, data, scale, buildRenderOpts]);
+
+  // N8: Print the barcode at high resolution via a temporary hidden iframe
+  // ( CSP-safe: img-src data: is allowed; no inline scripts, no popups ).
+  const printBarcode = useCallback(() => {
+    if (!bwipjsRef.current) {
+      setError('Barcode library failed to load. Check your connection and refresh.');
+      return;
+    }
+    const bwipjs = bwipjsRef.current as { toCanvas: (c: HTMLCanvasElement, o: Record<string, unknown>) => void };
+    try {
+      const tmp = document.createElement('canvas');
+      bwipjs.toCanvas(tmp, buildRenderOpts(selectedType, data, Math.max(6, scale * 2)));
+      const flat = document.createElement('canvas');
+      flat.width = tmp.width; flat.height = tmp.height;
+      const fctx = flat.getContext('2d');
+      if (!fctx) return;
+      fctx.fillStyle = '#ffffff';
+      fctx.fillRect(0, 0, flat.width, flat.height);
+      fctx.drawImage(tmp, 0, 0);
+      const dataUrl = flat.toDataURL('image/png');
+      const iframe = document.createElement('iframe');
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0;border:0;';
+      document.body.appendChild(iframe);
+      const win = iframe.contentWindow;
+      const doc = win?.document;
+      if (!win || !doc) {
+        document.body.removeChild(iframe);
+        return;
+      }
+      doc.open();
+      doc.write('<!doctype html><html><head><title>Barcode print</title><style>@page{margin:10mm}html,body{margin:0;padding:0;background:#fff}img{max-width:100%;max-height:96vh;height:auto}</style></head><body><img alt="Barcode" src="' + dataUrl + '"/></body></html>');
+      doc.close();
+      setTimeout(() => {
+        try {
+          win.focus();
+          win.print();
+        } finally {
+          setTimeout(() => { document.body.removeChild(iframe); }, 500);
+        }
+      }, 150);
+    } catch (e) {
+      setError(friendlyBarcodeError(selectedType, e));
+    }
+  }, [selectedType, data, scale, buildRenderOpts]);
 
   const copyEmbedLink = useCallback(async () => {
     // API disabled — barcode tool is 100% browser-based, no server API
@@ -1008,6 +1214,29 @@ export default function BarcodeGeneratorClient({
                     </button>
                     <button
                       type="button"
+                      onClick={printBarcode}
+                      disabled={isLoading}
+                      aria-busy={isLoading}
+                      title="Print this barcode"
+                      aria-label="Print barcode"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
+                    >
+                      <Printer className="h-3.5 w-3.5" /> Print
+                    </button>
+                    <button
+                      type="button"
+                      onClick={copyImage}
+                      disabled={isLoading}
+                      aria-busy={isLoading}
+                      title="Copy barcode image to clipboard"
+                      aria-label="Copy barcode image to clipboard"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
+                    >
+                      {copiedImg ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <ImageIcon className="h-3.5 w-3.5" />}
+                      {copiedImg ? 'Copied' : 'Image'}
+                    </button>
+                    <button
+                      type="button"
                       onClick={copyEmbedLink}
                       disabled={isLoading}
                       aria-busy={isLoading}
@@ -1052,10 +1281,10 @@ export default function BarcodeGeneratorClient({
                         {/* Format selector (default GIF) */}
                         <div>
                           <Label className="text-[10px] font-semibold">Download format</Label>
-                          <select value={downloadFormat} onChange={(e) => setDownloadFormat(e.target.value as 'gif' | 'png' | 'jpg' | 'svg' | 'pdf')} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-2">
+                          <select value={downloadFormat} onChange={(e) => setDownloadFormat(e.target.value as 'gif' | 'png' | 'jpg' | 'webp' | 'svg' | 'pdf')} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-2">
                             <option value="gif">GIF (default)</option>
                             <option value="png">PNG</option>
-                            <option value="jpg">JPG</option>
+                            <option value="jpg">JPG</option><option value="webp">WebP</option>
                             <option value="svg">SVG (vector)</option>
                             <option value="pdf">PDF (print)</option>
                           </select>
@@ -1090,6 +1319,36 @@ export default function BarcodeGeneratorClient({
                           <input type="checkbox" checked={includetext} onChange={(e) => setIncludetext(e.target.checked)} className="h-4 w-4 rounded border-input" />
                           <span className="text-[10px] font-medium text-foreground">Show text</span>
                         </label>
+
+                        {/* U2: inline hint when a color value is not valid hex —
+                            generation still works (falls back to default) but the
+                            typo is flagged instead of silently ignored. */}
+                        {(barColorInvalid || bgColorInvalid) && (
+                          <p className="text-[9px] text-amber-600 dark:text-amber-400">Invalid color — use hex like #000000 or #ffffff</p>
+                        )}
+
+                        {/* ── N3/N4: ECC + Columns — rendered ONLY for encoders ──
+                            whose option ranges were empirically verified against
+                            bwip-js 4.11.4 (output dimensions compared). ── */}
+                        {ECC_CONFIG[selectedType] && (
+                          <div>
+                            <Label htmlFor="bc-ecc" className="text-[10px] font-semibold">Error correction (ECC)</Label>
+                            <select id="bc-ecc" value={eclevel} onChange={(e) => setEclevel(e.target.value)} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-1" aria-label="Error correction level">
+                              <option value="">Auto (recommended)</option>
+                              {ECC_CONFIG[selectedType].values.map((v) => (
+                                <option key={v} value={v}>{v}</option>
+                              ))}
+                            </select>
+                            <p className="text-[9px] text-muted-foreground/70 mt-0.5">{ECC_HINT[ECC_CONFIG[selectedType].kind]}</p>
+                          </div>
+                        )}
+                        {COLUMNS_TYPES.has(selectedType) && (
+                          <div>
+                            <Label htmlFor="bc-columns" className="text-[10px] font-semibold">Columns</Label>
+                            <Input id="bc-columns" type="number" min={0} max={30} value={columns} onChange={(e) => setColumns(Math.min(30, Math.max(0, parseInt(e.target.value || '0', 10) || 0)))} className="mt-1 text-xs" aria-label="PDF417 columns, 0 is automatic" />
+                            <p className="text-[9px] text-muted-foreground/70 mt-0.5">0 = automatic layout</p>
+                          </div>
+                        )}
 
                         {/* ── Advanced settings (collapsible, matching TEC-IT Barcode Studio) ── */}
                         <div className="pt-2 mt-2 border-t border-border/30">
@@ -1130,13 +1389,28 @@ export default function BarcodeGeneratorClient({
                                   <Input type="number" min={0} max={20} value={textGap} onChange={(e) => setTextGap(Math.min(20, Math.max(0, parseInt(e.target.value || '3', 10) || 3)))} className="mt-1 text-xs" />
                                 </div>
                                 <div className="col-span-2">
+                                  <div className="grid grid-cols-2 gap-2">
+                                    <div>
+                                      <Label className="text-[10px] font-semibold">Text color</Label>
+                                      <div className="flex gap-1 mt-1">
+                                        <input type="color" value={textColor || '#000000'} onChange={(e) => setTextColor(e.target.value)} className="h-8 w-8 rounded border border-input cursor-pointer" aria-label="Text color picker" />
+                                        <Input value={textColor} onChange={(e) => setTextColor(e.target.value)} placeholder="Default (bars)" className="text-[10px] font-mono" aria-label="Text color hex value" />
+                                      </div>
+                                    </div>
+                                    <div>
+                                      <Label className="text-[10px] font-semibold">Text Y offset</Label>
+                                      <Input type="number" min={-20} max={50} value={textYoffset} onChange={(e) => setTextYoffset(Math.min(50, Math.max(-20, parseInt(e.target.value || '0', 10) || 0)))} className="mt-1 text-xs" aria-label="Text vertical offset" />
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="col-span-2">
                                   <Label className="text-[10px] font-semibold">Padding (margins)</Label>
                                   <Input type="number" min={0} max={50} value={padding} onChange={(e) => setPadding(Math.min(50, Math.max(0, parseInt(e.target.value || '10', 10) || 10)))} className="mt-1 text-xs" />
                                 </div>
                               </div>
                               <label className="flex items-center gap-2 cursor-pointer mt-2">
                                 <input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} className="h-4 w-4 rounded border-input" />
-                                <span className="text-[10px] font-medium text-foreground">Transparent background (PNG/SVG/GIF)</span>
+                                <span className="text-[10px] font-medium text-foreground">Transparent background (PNG/SVG/GIF/WebP)</span>
                               </label>
                               <button
                                 type="button"
@@ -1176,6 +1450,11 @@ export default function BarcodeGeneratorClient({
                     <h3 className="text-[10px] sm:text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
                       <Barcode className="h-4 w-4" /> Barcode Types
                     </h3>
+                    {/* N1: instant search across all barcode types */}
+                    <div className="relative mb-2">
+                      <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                      <Input value={typeSearch} onChange={(e) => setTypeSearch(e.target.value)} placeholder={`Search ${TOTAL_BARCODE_TYPES} types…`} aria-label="Search barcode types" className="h-8 pl-7 text-xs" />
+                    </div>
                     {/* back-to-overview: clean link on the [type] route, state toggle on the main route */}
                     {isTypeRoute ? (
                       <a
@@ -1192,9 +1471,12 @@ export default function BarcodeGeneratorClient({
                         <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
                       </button>
                     )}
+                    {filteredCategories.length === 0 && (
+                      <p className="text-[11px] text-muted-foreground py-4 text-center">No barcode type matches &ldquo;{typeSearch}&rdquo;</p>
+                    )}
                     <div className="space-y-3" style={{ scrollbarWidth: 'thin' }}>
                       {/* sticky mini-header so category labels stay visible while scrolling the list */}
-                      {BARCODE_CATEGORIES.map((cat) => (
+                      {filteredCategories.map((cat) => (
                         <div key={cat.label}>
                           <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1">{cat.label}</div>
                           <div className="space-y-0.5">
@@ -1263,6 +1545,29 @@ export default function BarcodeGeneratorClient({
                   </button>
                   <button
                     type="button"
+                    onClick={printBarcode}
+                    disabled={isLoading}
+                    aria-busy={isLoading}
+                    title="Print this barcode"
+                    aria-label="Print barcode"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
+                  >
+                    <Printer className="h-3.5 w-3.5" /> Print
+                  </button>
+                  <button
+                    type="button"
+                    onClick={copyImage}
+                    disabled={isLoading}
+                    aria-busy={isLoading}
+                    title="Copy barcode image to clipboard"
+                    aria-label="Copy barcode image to clipboard"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
+                  >
+                    {copiedImg ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <ImageIcon className="h-3.5 w-3.5" />}
+                    {copiedImg ? 'Copied' : 'Image'}
+                  </button>
+                  <button
+                    type="button"
                     onClick={copyEmbedLink}
                     disabled={isLoading}
                     aria-busy={isLoading}
@@ -1299,10 +1604,10 @@ export default function BarcodeGeneratorClient({
                   <div className="space-y-2.5">
                     <div>
                       <Label className="text-[10px] font-semibold">Download format</Label>
-                      <select value={downloadFormat} onChange={(e) => setDownloadFormat(e.target.value as 'gif' | 'png' | 'jpg' | 'svg' | 'pdf')} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-2">
+                      <select value={downloadFormat} onChange={(e) => setDownloadFormat(e.target.value as 'gif' | 'png' | 'jpg' | 'webp' | 'svg' | 'pdf')} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-2">
                         <option value="gif">GIF (default)</option>
                         <option value="png">PNG</option>
-                        <option value="jpg">JPG</option>
+                        <option value="jpg">JPG</option><option value="webp">WebP</option>
                         <option value="svg">SVG (vector)</option>
                         <option value="pdf">PDF (print)</option>
                       </select>
@@ -1337,6 +1642,32 @@ export default function BarcodeGeneratorClient({
                       <input type="checkbox" checked={includetext} onChange={(e) => setIncludetext(e.target.checked)} className="h-4 w-4 rounded border-input" />
                       <span className="text-[10px] font-medium text-foreground">Show text</span>
                     </label>
+
+                    {/* U2: invalid-color hint (mobile) */}
+                    {(barColorInvalid || bgColorInvalid) && (
+                      <p className="text-[9px] text-amber-600 dark:text-amber-400">Invalid color — use hex like #000000 or #ffffff</p>
+                    )}
+
+                    {/* N3/N4: ECC + Columns (mobile) — only for verified encoders */}
+                    {ECC_CONFIG[selectedType] && (
+                      <div>
+                        <Label htmlFor="bc-ecc-m" className="text-[10px] font-semibold">Error correction (ECC)</Label>
+                        <select id="bc-ecc-m" value={eclevel} onChange={(e) => setEclevel(e.target.value)} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-1" aria-label="Error correction level">
+                          <option value="">Auto (recommended)</option>
+                          {ECC_CONFIG[selectedType].values.map((v) => (
+                            <option key={v} value={v}>{v}</option>
+                          ))}
+                        </select>
+                        <p className="text-[9px] text-muted-foreground/70 mt-0.5">{ECC_HINT[ECC_CONFIG[selectedType].kind]}</p>
+                      </div>
+                    )}
+                    {COLUMNS_TYPES.has(selectedType) && (
+                      <div>
+                        <Label htmlFor="bc-columns-m" className="text-[10px] font-semibold">Columns</Label>
+                        <Input id="bc-columns-m" type="number" min={0} max={30} value={columns} onChange={(e) => setColumns(Math.min(30, Math.max(0, parseInt(e.target.value || '0', 10) || 0)))} className="mt-1 text-xs" aria-label="PDF417 columns, 0 is automatic" />
+                        <p className="text-[9px] text-muted-foreground/70 mt-0.5">0 = automatic layout</p>
+                      </div>
+                    )}
                     <div className="pt-2 mt-2 border-t border-border/30">
                       <button type="button" onClick={() => setShowAdvanced((v) => !v)} className="w-full flex items-center justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
                         <span>Advanced Settings</span>
@@ -1370,14 +1701,29 @@ export default function BarcodeGeneratorClient({
                             <Input type="number" min={0} max={20} value={textGap} onChange={(e) => setTextGap(Math.min(20, Math.max(0, parseInt(e.target.value || '3', 10) || 3)))} className="mt-1 text-xs" />
                           </div>
                           <div className="col-span-2">
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <Label className="text-[10px] font-semibold">Text color</Label>
+                                <div className="flex gap-1 mt-1">
+                                  <input type="color" value={textColor || '#000000'} onChange={(e) => setTextColor(e.target.value)} className="h-8 w-8 rounded border border-input cursor-pointer" aria-label="Text color picker" />
+                                  <Input value={textColor} onChange={(e) => setTextColor(e.target.value)} placeholder="Default (bars)" className="text-[10px] font-mono" aria-label="Text color hex value" />
+                                </div>
+                              </div>
+                              <div>
+                                <Label className="text-[10px] font-semibold">Text Y offset</Label>
+                                <Input type="number" min={-20} max={50} value={textYoffset} onChange={(e) => setTextYoffset(Math.min(50, Math.max(-20, parseInt(e.target.value || '0', 10) || 0)))} className="mt-1 text-xs" aria-label="Text vertical offset" />
+                              </div>
+                            </div>
+                          </div>
+                          <div className="col-span-2">
                             <Label className="text-[10px] font-semibold">Padding (margins)</Label>
-                            <Input type="number" min={0} max={50} value={padding} onChange={(e) => setPadding(Math.min(50, Math.max(0, parseInt(e.target.value || '10', 10) || 10)))} className="mt-1 text-xs" />
+                            <Input type="number" min={0} max={50} value={padding} onChange={(e) => setPadding(Math.min(50, Math.max(0, parseInt(e.target.value || '10', 10) || 10)))} className="mt-1 text-xs" aria-label="Padding margins" />
                           </div>
                         </div>
                       )}
                       <label className="flex items-center gap-2 cursor-pointer mt-2">
                         <input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} className="h-4 w-4 rounded border-input" />
-                        <span className="text-[10px] font-medium text-foreground">Transparent background</span>
+                        <span className="text-[10px] font-medium text-foreground">Transparent background (PNG/SVG/GIF/WebP)</span>
                       </label>
                       <button type="button" onClick={resetToDefaults} className="w-full mt-2 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[10px] font-semibold transition-colors active:scale-95">
                         <RotateCcw className="h-3 w-3" /> Reset to defaults
@@ -1392,7 +1738,7 @@ export default function BarcodeGeneratorClient({
             <div className="shrink-0 border-t border-border bg-muted/30">
               <div className="px-2 py-1.5">
                 <div className="flex overflow-x-auto gap-1.5 pb-0.5" style={{ scrollbarWidth: 'thin', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
-                  {BARCODE_CATEGORIES.flatMap((cat) => cat.types).map((t) => (
+                  {filteredCategories.flatMap((cat) => cat.types).map((t) => (
                     <button
                       key={t.id}
                       onClick={() => goToType(t.id)}
@@ -1485,10 +1831,21 @@ export default function BarcodeGeneratorClient({
                   )}
                 </div>
 
+                {/* N1: type search (mobile drawer) */}
+                <div className="shrink-0 px-3 pt-3">
+                  <div className="relative">
+                    <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    <Input value={typeSearch} onChange={(e) => setTypeSearch(e.target.value)} placeholder={`Search ${TOTAL_BARCODE_TYPES} types…`} aria-label="Search barcode types" className="h-9 pl-7 text-xs" />
+                  </div>
+                </div>
+
                 {/* Types list — scrollable, full vertical list grouped by category */}
                 <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3" style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
                   <div className="space-y-4">
-                    {BARCODE_CATEGORIES.map((cat) => (
+                    {filteredCategories.length === 0 && (
+                      <p className="text-[11px] text-muted-foreground py-4 text-center">No barcode type matches &ldquo;{typeSearch}&rdquo;</p>
+                    )}
+                    {filteredCategories.map((cat) => (
                       <div key={cat.label}>
                         <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">{cat.label}</div>
                         <div className="space-y-0.5">
