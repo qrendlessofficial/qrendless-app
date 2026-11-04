@@ -769,9 +769,9 @@ export const BLOG_POSTS_META: BlogPostMeta[] = [
     contentImageAlt: "QR Code Enhancer before and after preview — low resolution QR rebuilt as a clean 4K enhanced QR with a correct quiet zone",
   },
   {
-    slug: "barcode-enhancer-guide",
+    slug: "barcode-enhancer",
     icon: Sparkles,
-    title: "Barcode Won't Scan? Fix Broken & Blurry Barcodes to 4K in Bulk",
+    title: "Barcode Enhancer: Fix Broken & Blurry Barcodes, Upscale & Repair to 4K in Bulk",
     description: "Fix blurry barcodes free in your browser. Decode 14 symbologies, regenerate at up to 4K, repair quiet zones, bulk-fix 500 at once, export PNG, SVG, PDF.",
     category: "Barcode Tools",
     readTime: "14 min read",
@@ -780,7 +780,7 @@ export const BLOG_POSTS_META: BlogPostMeta[] = [
     coverImageAlt: "Barcode enhancer before and after — a blurry unscannable barcode regenerated as a crisp high-resolution barcode with a scanner beam",
     contentImage: "/images/blog/barcode-enhancer-content.png",
     contentImageAlt: "Barcode repair workflow — a damaged barcode decoded and regenerated as a clean high-resolution barcode with correct quiet zones",
-    metaTitle: "Barcode Won't Scan? Fix Blurry Barcodes to 4K in Bulk",
+    metaTitle: "Barcode Enhancer: Fix Broken, Blurry Barcodes to 4K in Bulk",
   },
 ];
 

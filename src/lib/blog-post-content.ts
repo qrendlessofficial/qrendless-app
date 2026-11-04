@@ -226,7 +226,7 @@ export const BLOG_POST_CONTENT: Record<string, string> = {
 <p><strong>Can a QR code work without a quiet zone?</strong></p>
 <p>Sometimes, on a solid background with a close, high-end camera, a code with a missing quiet zone may still scan. But it is unreliable and fails on most phones. The 4-module quiet zone is the safe minimum defined by the QR standard.</p>
 `,
-  "barcode-enhancer-guide": `
+  "barcode-enhancer": `
 <h2>Table of Contents</h2>
 <ol>
 <li><a href="#problem">The Problem: A Barcode That Will Not Scan Costs Real Money</a></li>
