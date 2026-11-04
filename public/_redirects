@@ -94,3 +94,12 @@
 # /cookie-policy/ -> the live cookies page
 /cookie-policy        /cookies/               301
 /cookie-policy/       /cookies/               301
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Barcode Enhancer guide — legacy URL alias (200 rewrite)
+# /blog/barcode-enhancer-guide/ keeps serving the full post: no 302, no 404.
+# Browser URL stays unchanged; the canonical tag inside the served page
+# consolidates SEO to /blog/barcode-enhancer/ (the only sitemap URL).
+# ═══════════════════════════════════════════════════════════════════════════
+/blog/barcode-enhancer-guide  /blog/barcode-enhancer/  200
+/blog/barcode-enhancer-guide/ /blog/barcode-enhancer/  200
