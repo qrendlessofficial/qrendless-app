@@ -94,11 +94,3 @@
 # /cookie-policy/ -> the live cookies page
 /cookie-policy        /cookies/               301
 /cookie-policy/       /cookies/               301
-
-# ═══════════════════════════════════════════════════════════════════════════
-# SEO slug migration — Barcode Enhancer guide (2026-11-04)
-# URL now matches the exact search term "barcode enhancer" and the new
-# tool-name-first title. Old indexed URL 301s to the new canonical URL.
-# ═══════════════════════════════════════════════════════════════════════════
-/blog/barcode-enhancer-guide  /blog/barcode-enhancer/  301
-/blog/barcode-enhancer-guide/ /blog/barcode-enhancer/  301
