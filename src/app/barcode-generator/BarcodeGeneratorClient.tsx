@@ -109,6 +109,44 @@ const ECC_HINT: Record<EccKind, string> = {
 // N4: PDF417-family encoders that accept the verified `columns` option (0–30).
 const COLUMNS_TYPES = new Set(['pdf417', 'pdf417compact', 'micropdf417', 'hibcpdf417', 'hibcmicropdf417']);
 
+// ─── REG-1: matrix symbologies — the physical `height` option MUST NOT apply ─
+// Every id below was empirically tested against bwip-js 4.11.4 (PNG dimensions
+// compared with/without height): matrix codes take their geometry from the DATA
+// (modules/rows × scale), and passing `height` (mm) stretches the modules into
+// rectangles — qrcode rendered 150×75 (2:1 squash!) vs 150×150 square without;
+// microqrcode 66×77, azteccode 114×76, hanxin 138×69, swissqrcode 391×222,
+// gs1dlqrcode 335×91 … every matrix encoder below distorts or mis-shapes.
+// Data Matrix/MaxiCode/DotCode/Ultracode ignore `height` (harmless, but skipped
+// for consistency). STACKED symbologies (pdf417 family, code49, code16k,
+// codablockf, databar-stacked family) are deliberately NOT listed — for those,
+// `height` legitimately controls row height and stays user-adjustable.
+const MATRIX_TYPES = new Set([
+  'qrcode', 'microqrcode', 'datamatrix', 'datamatrixrectangular',
+  'datamatrixrectangularextension', 'azteccode', 'azteccodecompact', 'aztecrune',
+  'maxicode', 'hanxin', 'dotcode', 'ultracode', 'swissqrcode', 'codeone',
+  'gs1datamatrix', 'gs1datamatrixrectangular', 'gs1qrcode', 'gs1dotcode',
+  'gs1dldatamatrix', 'gs1dlqrcode', 'hibcdatamatrix', 'hibcdatamatrixrectangular',
+  'hibcqrcode', 'hibcazteccode',
+]);
+
+// REG-2: relative luminance (Rec. 709) of a hex color — drives the
+// dark-ink-on-transparent guardrail. Invalid input → 0 (bwip-js renders bars
+// black by default, so "unknown" must be treated as dark, never light).
+const hexLuminance = (raw: string): number => {
+  const hex = sanitizeHexColor(raw);
+  if (!hex) return 0;
+  const n = parseInt(hex.slice(1), 16);
+  return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+};
+
+// Photoshop-style transparency checkerboard — painted as the canvas CSS
+// background so alpha pixels visibly read as "transparent" instead of
+// silently matching the page. Pure CSS, no asset, no layout change.
+const CHECKER_BG: Record<string, string> = {
+  backgroundImage: 'conic-gradient(#d4d4d4 25%, #ffffff 0 50%, #d4d4d4 0 75%, #ffffff 0)',
+  backgroundSize: '16px 16px',
+};
+
 // ─── PR-3/D5 + PR-B: friendly validation errors on the REAL error path ──────
 // bwip-js throws internal strings like "bwipp.ean13badLength#6878: EAN-13 must
 // be 12 or 13 digits". For the strict symbologies we map to plain-English text;
@@ -272,6 +310,14 @@ export default function BarcodeGeneratorClient({
   // U2: live validation flags — non-empty but not valid hex (drives the inline hint)
   const barColorInvalid = barColor.trim() !== '' && !sanitizeHexColor(barColor);
   const bgColorInvalid = bgColor.trim() !== '' && !sanitizeHexColor(bgColor);
+  // REG-2: effective ink colors — bwip-js paints bars black by default and text
+  // follows the bar color when textcolor is unset, so "empty" means black.
+  const effectiveBarColor = sanitizeHexColor(barColor) || '#000000';
+  const effectiveTextColor = sanitizeHexColor(textColor) || effectiveBarColor;
+  const transparentDarkInk = transparent &&
+    (hexLuminance(effectiveBarColor) < 0.35 || hexLuminance(effectiveTextColor) < 0.35);
+  // REG-1: 2D matrix types ignore/are distorted by the physical height option
+  const heightApplies = !MATRIX_TYPES.has(selectedType);
 
   // N1: instant search across all barcode types (name, id, description).
   const normalizedSearch = typeSearch.trim().toLowerCase();
@@ -344,10 +390,13 @@ export default function BarcodeGeneratorClient({
   // encoders whose option ranges were empirically verified (N3/N4).
   const buildRenderOpts = useCallback((bcid: string, text: string, renderScale: number): Record<string, unknown> => {
     const opts: Record<string, unknown> = {
-      bcid, text, scale: renderScale, height, includetext,
+      bcid, text, scale: renderScale, includetext,
       textxalign: textXalign, textgap: textGap, rotate,
       paddingwidth: padding, paddingheight: Math.max(2, Math.round(padding / 2)),
     };
+    // REG-1: height only for symbologies with physical bar/row geometry —
+    // passing it to matrix codes squashes them (qrcode → 2:1 rectangle).
+    if (!MATRIX_TYPES.has(bcid)) opts.height = height;
     const bar = sanitizeHexColor(barColor);
     if (bar) opts.barcolor = bar;               // invalid/empty → library default (black)
     const bg = sanitizeHexColor(bgColor);
@@ -1184,7 +1233,7 @@ export default function BarcodeGeneratorClient({
                     <canvas
                       ref={canvasRef}
                       className={`max-w-full rounded-md shadow-lg shadow-black/20 ${transparent ? '' : 'bg-white'}`}
-                      style={{ imageRendering: 'auto', display: error || isLoading ? 'none' : 'block' }}
+                      style={{ imageRendering: 'auto', display: error || isLoading ? 'none' : 'block', ...(transparent ? CHECKER_BG : {}) }}
                       aria-label={`${currentType?.name || 'Barcode'} preview`}
                     />
                     {isLoading && (
@@ -1295,8 +1344,17 @@ export default function BarcodeGeneratorClient({
                             <Input id="bc-scale" type="number" min={1} max={10} value={scale} onChange={(e) => setScale(Math.min(10, Math.max(1, parseInt(e.target.value || '3', 10) || 3)))} className="mt-1 text-xs" />
                           </div>
                           <div>
-                            <Label htmlFor="bc-height" className="text-[10px] font-semibold">Height</Label>
-                            <Input id="bc-height" type="number" min={1} max={50} value={height} onChange={(e) => setHeight(Math.min(50, Math.max(1, parseInt(e.target.value || '10', 10) || 10)))} className="mt-1 text-xs" />
+                            {heightApplies ? (
+                              <>
+                                <Label htmlFor="bc-height" className="text-[10px] font-semibold">Height</Label>
+                                <Input id="bc-height" type="number" min={1} max={50} value={height} onChange={(e) => setHeight(Math.min(50, Math.max(1, parseInt(e.target.value || '10', 10) || 10)))} className="mt-1 text-xs" />
+                              </>
+                            ) : (
+                              <>
+                                <Label className="text-[10px] font-semibold">Height</Label>
+                                <div className="mt-1 h-[38px] flex items-center px-2 rounded border border-input bg-muted/40 text-[10px] text-muted-foreground" aria-label="Height is automatic for 2D matrix codes">Auto — 2D size follows data</div>
+                              </>
+                            )}
                           </div>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
@@ -1412,6 +1470,12 @@ export default function BarcodeGeneratorClient({
                                 <input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} className="h-4 w-4 rounded border-input" />
                                 <span className="text-[10px] font-medium text-foreground">Transparent background (PNG/SVG/GIF/WebP)</span>
                               </label>
+                              {/* REG-2: dark ink + transparent = invisible on dark surfaces — say so, never silently */}
+                              {transparentDarkInk && (
+                                <p className="text-[9px] text-amber-600 dark:text-amber-400" role="note">
+                                  Heads-up: dark ink on a transparent background is invisible on dark surfaces — use lighter bars/text, or untick transparent.
+                                </p>
+                              )}
                               <button
                                 type="button"
                                 onClick={resetToDefaults}
@@ -1518,7 +1582,7 @@ export default function BarcodeGeneratorClient({
                   <canvas
                     ref={mobileCanvasRef}
                     className={`max-w-full rounded-md shadow-lg shadow-black/20 ${transparent ? '' : 'bg-white'}`}
-                    style={{ imageRendering: 'auto', display: error || isLoading ? 'none' : 'block' }}
+                    style={{ imageRendering: 'auto', display: error || isLoading ? 'none' : 'block', ...(transparent ? CHECKER_BG : {}) }}
                     aria-label={`${currentType?.name || 'Barcode'} preview`}
                   />
                   {isLoading && <Loader2 className="absolute h-6 w-6 animate-spin text-white/90" />}
@@ -1618,8 +1682,17 @@ export default function BarcodeGeneratorClient({
                         <Input type="number" min={1} max={10} value={scale} onChange={(e) => setScale(Math.min(10, Math.max(1, parseInt(e.target.value || '3', 10) || 3)))} className="mt-1 text-xs" />
                       </div>
                       <div>
-                        <Label className="text-[10px] font-semibold">Height</Label>
-                        <Input type="number" min={1} max={50} value={height} onChange={(e) => setHeight(Math.min(50, Math.max(1, parseInt(e.target.value || '10', 10) || 10)))} className="mt-1 text-xs" />
+                        {heightApplies ? (
+                          <>
+                            <Label className="text-[10px] font-semibold">Height</Label>
+                            <Input type="number" min={1} max={50} value={height} onChange={(e) => setHeight(Math.min(50, Math.max(1, parseInt(e.target.value || '10', 10) || 10)))} className="mt-1 text-xs" />
+                          </>
+                        ) : (
+                          <>
+                            <Label className="text-[10px] font-semibold">Height</Label>
+                            <div className="mt-1 h-[38px] flex items-center px-2 rounded border border-input bg-muted/40 text-[10px] text-muted-foreground" aria-label="Height is automatic for 2D matrix codes">Auto — 2D size follows data</div>
+                          </>
+                        )}
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -1725,6 +1798,12 @@ export default function BarcodeGeneratorClient({
                         <input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} className="h-4 w-4 rounded border-input" />
                         <span className="text-[10px] font-medium text-foreground">Transparent background (PNG/SVG/GIF/WebP)</span>
                       </label>
+                      {/* REG-2: dark ink + transparent = invisible on dark surfaces — say so, never silently (mobile) */}
+                      {transparentDarkInk && (
+                        <p className="text-[9px] text-amber-600 dark:text-amber-400" role="note">
+                          Heads-up: dark ink on a transparent background is invisible on dark surfaces — use lighter bars/text, or untick transparent.
+                        </p>
+                      )}
                       <button type="button" onClick={resetToDefaults} className="w-full mt-2 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[10px] font-semibold transition-colors active:scale-95">
                         <RotateCcw className="h-3 w-3" /> Reset to defaults
                       </button>
