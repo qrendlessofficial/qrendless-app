@@ -235,6 +235,10 @@ export default function PdfPageNumbersClient() {
             ? previewCanvasRef.current
             : document.querySelector<HTMLCanvasElement>(`canvas[data-file-idx="${i}"]`);
           if (!canvas) continue;
+          // The single-file preview renders at Crop-PDF grade (longest side
+          // ≤1600, scale ≤2.5) for the full-size preview box; bulk thumbnails
+          // stay light (360px) so large lists don't balloon memory.
+          const isBigPreview = i === 0 && files.length === 1;
           try {
             const buf = await f.arrayBuffer();
             const doc = await pdfjs.getDocument({ data: buf }).promise;
@@ -242,14 +246,24 @@ export default function PdfPageNumbersClient() {
             const page = await doc.getPage(1);
             const ctx = canvas.getContext('2d');
             if (!ctx || cancelled) continue;
-            const targetWidth = 120;
             const viewportBase = page.getViewport({ scale: 1 });
-            const scale = targetWidth / viewportBase.width;
+            const long = Math.max(viewportBase.width, viewportBase.height);
+            const scale = Math.min(2.5, (isBigPreview ? 1600 : 360) / long);
             const viewport = page.getViewport({ scale });
             canvas.width = viewport.width;
             canvas.height = viewport.height;
             canvas.style.maxWidth = '100%';
-            canvas.style.maxHeight = '100%';
+            // Big single preview: NO inline maxHeight — the Tailwind caps
+            // (58vh / lg:calc(100dvh-57px-6rem)) must govern, and an inline
+            // '100%' would override them. Bulk thumbs keep the inline cap
+            // for their square containers.
+            if (!isBigPreview) canvas.style.maxHeight = '100%';
+            if (isBigPreview) {
+              // Fit factor for the 90°/270° CSS preview rotation: scaling the
+              // rotated drawing by min(w/h, h/w) keeps it inside the layout
+              // box at any page aspect (the unrotated view stays full size).
+              canvas.style.setProperty('--pn-fit', Math.min(viewport.width / viewport.height, viewport.height / viewport.width).toFixed(6));
+            }
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             await page.render({ canvasContext: ctx, viewport }).promise;
@@ -651,13 +665,13 @@ export default function PdfPageNumbersClient() {
                         {files.length === 1 ? (
                           /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
                           <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
-                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
-                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
+                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-fit max-w-full border border-indigo-100 dark:border-slate-700">
+                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-2 sm:p-3 w-full">
                                 <canvas
                                   ref={previewCanvasRef}
                                   data-file-idx={0}
-                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600 block max-w-full max-h-[58vh] lg:max-h-[calc(100dvh-57px-6rem)] w-auto h-auto"
+                                  style={{ transform: `rotate(${previewRotation}deg)${previewRotation % 180 !== 0 ? ' scale(var(--pn-fit, 0.75))' : ''}`, transition: 'transform 0.3s ease' }}
                                 />
                                 {pageCount > 0 ? (
                                   <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
