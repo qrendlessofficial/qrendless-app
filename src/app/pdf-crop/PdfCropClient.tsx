@@ -4,12 +4,13 @@
  * PDF Crop Tool — visual drag-to-crop (same-to-same as Image Cropper) + per-page crops
  * ─────────────────────────────────────────────────────────────────────────────
  * After upload, the workspace mirrors the Image Cropper's split view:
- *   LEFT (~65%) on the brand gradient: a PAGE SLIDER (1-by-1 navigation with
- *     prev/next + range slider) above the current page rendered at full size
+ *   LEFT (~65%) on the brand gradient: the current page rendered at full size
  *     with an 8-handle crop overlay (4 corners + 4 edges), dark mask outside
  *     the box, and rule-of-thirds guides inside.
- *   RIGHT (~35%) on white: sticky header + file badge + crop Size W/H inputs
- *     (in points), Aspect Ratio dropdown, Apply-to (all / specific pages), and
+ *   RIGHT (~35%) on white: sticky header + file badge + Crop Size W/H inputs
+ *     (in points), the PAGE SLIDER (1-by-1 navigation with prev/next + range
+ *     slider) right under them, Aspect Ratio dropdown, Apply-to (all /
+ *     specific pages), and
  *     a sticky "Crop PDF" action button.
  *
  * Per-page crops: every page can hold its OWN crop box. "All pages" applies the
@@ -94,7 +95,7 @@ const HOW_IT_WORKS = [
 const FAQ_ITEMS = [
   { q: 'Is the PDF crop tool free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Crop one PDF or a hundred — same free price forever.' },
   { q: 'How does the PDF crop tool work?', a: 'The tool loads your PDF inside your browser using pdf-lib and renders the pages with pdf.js. You slide through the pages 1-by-1 and drag 8 handles to draw a crop box right on each page (or type exact width and height in points, or snap to an aspect ratio). When you click Crop PDF, the tool converts each page\'s crop box into a PDF CropBox and saves it permanently inside the PDF. Nothing is sent to a server.' },
-  { q: 'Can I give each page a different crop?', a: 'Yes. Use the slider under the preview to move from page to page. Whatever crop you draw is stored for THAT page — slide back and forth and each page remembers its own box. Pick "Specific pages" and leave the range empty to crop exactly the pages you drew on, or pick "All pages" to apply the crop you are viewing to every page.' },
+  { q: 'Can I give each page a different crop?', a: 'Yes. Use the slider in the sidebar to move from page to page. Whatever crop you draw is stored for THAT page — slide back and forth and each page remembers its own box. Pick "Specific pages" and leave the range empty to crop exactly the pages you drew on, or pick "All pages" to apply the crop you are viewing to every page.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All cropping happens inside your browser using pdf-lib. There is no upload, no server copy, no tracking. 100% private.' },
   { q: 'Can I type exact crop dimensions?', a: 'Yes. The Crop Size panel shows Width and Height in points (1 point = 1/72 inch). Type a value and the crop box updates instantly. You can also drag the 8 handles, or pick an aspect ratio preset (1:1, 4:3, 16:9, A4, Letter, and more) to snap the box to that ratio.' },
   { q: 'Can I crop only some pages?', a: 'Yes. Pick "Specific pages" and either slide to each page and draw its own crop, or type a list like "1, 3, 5-7". Page numbers start at 1. Commas list single pages and dashes give a range. Every page you list gets the crop applied. The rest keep their original size.' },
@@ -1093,47 +1094,8 @@ export default function PdfCropClient() {
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0">
-                        {/* ── PAGE SLIDER — compact 1-by-1 navigation; each page
-                            keeps its own crop box ── */}
-                        {pageCount != null && pageCount > 1 && (
-                          <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pt-2 pb-0.5">
-                            <div className="flex items-center gap-1.5 rounded-lg bg-white/10 border border-white/15 px-1.5 py-1 backdrop-blur-sm">
-                              <button
-                                type="button"
-                                onClick={() => goToPage(pageNum - 1)}
-                                disabled={pageNum <= 1}
-                                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/10 border border-white/20 text-white hover:bg-white/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                                aria-label="Previous page"
-                              >
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
-                              </button>
-                              <input
-                                type="range"
-                                min={1}
-                                max={pageCount}
-                                step={1}
-                                value={pageNum}
-                                onChange={(e) => goToPage(parseInt(e.target.value, 10))}
-                                className="flex-1 min-w-0 h-1 cursor-pointer accent-white"
-                                aria-label="Slide through PDF pages"
-                              />
-                              <span className="shrink-0 text-[10px] font-bold text-white tabular-nums whitespace-nowrap">
-                                Page {pageNum}/{pageCount}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => goToPage(pageNum + 1)}
-                                disabled={pageNum >= pageCount}
-                                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/10 border border-white/20 text-white hover:bg-white/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                                aria-label="Next page"
-                              >
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
-                              </button>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Source page image + crop overlay (same-to-same as Image Cropper) */}
+                        {/* Source page image + crop overlay (same-to-same as Image Cropper).
+                            Page slider lives in the sidebar, right under Crop Size W/H. */}
                         <div className="flex-1 min-h-0 flex items-center justify-center p-2 sm:p-4 lg:p-6 relative">
                           {hasPage && pageImageUrl ? (
                             <div className="relative inline-block max-w-full" style={{ lineHeight: 0 }}>
@@ -1286,6 +1248,51 @@ export default function PdfCropClient() {
                                 />
                               </div>
                             </div>
+                          </div>
+                        )}
+
+                        {/* ── PAGE SLIDER — compact 1-by-1 navigation, in the
+                            sidebar right under Crop Size W/H; each page keeps
+                            its own crop box ── */}
+                        {pageCount != null && pageCount > 1 && (
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Page Navigation</span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => goToPage(pageNum - 1)}
+                                disabled={pageNum <= 1}
+                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                                aria-label="Previous page"
+                              >
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+                              </button>
+                              <input
+                                type="range"
+                                min={1}
+                                max={pageCount}
+                                step={1}
+                                value={pageNum}
+                                onChange={(e) => goToPage(parseInt(e.target.value, 10))}
+                                className="flex-1 min-w-0 h-1.5 cursor-pointer accent-primary"
+                                aria-label="Slide through PDF pages"
+                              />
+                              <span className="shrink-0 text-xs font-bold text-foreground tabular-nums whitespace-nowrap">
+                                Page {pageNum}/{pageCount}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => goToPage(pageNum + 1)}
+                                disabled={pageNum >= pageCount}
+                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                                aria-label="Next page"
+                              >
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+                              </button>
+                            </div>
+                            <p className="mt-1.5 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
+                              Slide 1-by-1 — the crop you draw belongs to the page you are viewing.
+                            </p>
                           </div>
                         )}
 
@@ -1604,7 +1611,7 @@ export default function PdfCropClient() {
                 <p>Here are five reasons people pick our tool:</p>
                 <ul>
                   <li>
-                    <strong>Visual drag-to-crop with a page slider.</strong> Drag the 8 handles (4 corners + 4 edges) to draw the crop box right on the page. The dark mask shows exactly what gets cut. A slider under the preview moves you from page to page, and each page remembers its own crop.
+                    <strong>Visual drag-to-crop with a page slider.</strong> Drag the 8 handles (4 corners + 4 edges) to draw the crop box right on the page. The dark mask shows exactly what gets cut. A slider in the sidebar moves you from page to page, and each page remembers its own crop.
                   </li>
                   <li>
                     <strong>Exact width &amp; height in points.</strong> Need a precise size? Type the width and height in points (1 point = 1/72 inch) and the crop box snaps to it. Or pick an aspect ratio preset like 1:1, 16:9, A4, or Letter.
