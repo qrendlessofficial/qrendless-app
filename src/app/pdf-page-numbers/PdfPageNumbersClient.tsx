@@ -141,6 +141,10 @@ export default function PdfPageNumbersClient() {
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
   const [previewRotation, setPreviewRotation] = useState<number>(0);
+  // Real page-1 VIEW dimensions in points (pdf.js viewport already includes
+  // /Rotate) — drives the preview box aspect ratio for the watermark-grade
+  // sizing (same-to-same display size as the Add Watermark preview box).
+  const [previewDims, setPreviewDims] = useState<{ w: number; h: number } | null>(null);
   const [rotations, setRotations] = useState<Record<number, number>>({});
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
   // Instant drawer response: flip the drawer DOM synchronously in the tap frame.
@@ -224,6 +228,7 @@ export default function PdfPageNumbersClient() {
     let cancelled = false;
     async function renderAllPreviews() {
       if (files.length === 0) return;
+      setPreviewDims(null);
       try {
         const pdfjs = await import('pdfjs-dist');
         // @ts-expect-error – worker URL is fine at runtime
@@ -247,16 +252,19 @@ export default function PdfPageNumbersClient() {
             const ctx = canvas.getContext('2d');
             if (!ctx || cancelled) continue;
             const viewportBase = page.getViewport({ scale: 1 });
+            // Big single preview: publish the real page dims so the preview
+            // box can take the true page aspect (watermark-grade sizing).
+            if (isBigPreview) setPreviewDims({ w: viewportBase.width, h: viewportBase.height });
             const long = Math.max(viewportBase.width, viewportBase.height);
             const scale = Math.min(2.5, (isBigPreview ? 1600 : 360) / long);
             const viewport = page.getViewport({ scale });
             canvas.width = viewport.width;
             canvas.height = viewport.height;
             canvas.style.maxWidth = '100%';
-            // Big single preview: NO inline maxHeight — the Tailwind caps
-            // (58vh / lg:calc(100dvh-57px-6rem)) must govern, and an inline
-            // '100%' would override them. Bulk thumbs keep the inline cap
-            // for their square containers.
+            // Big single preview: display size is governed by the aspect-ratio
+            // preview box (watermark-grade width formula); the canvas centers
+            // inside it. Bulk thumbs keep the inline maxHeight cap for their
+            // square containers.
             if (!isBigPreview) canvas.style.maxHeight = '100%';
             if (isBigPreview) {
               // Fit factor for the 90°/270° CSS preview rotation: scaling the
@@ -664,46 +672,60 @@ export default function PdfPageNumbersClient() {
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {files.length === 1 ? (
                           /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
-                          <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
-                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-fit max-w-full border border-indigo-100 dark:border-slate-700">
-                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-2 sm:p-3 w-full">
-                                <canvas
-                                  ref={previewCanvasRef}
-                                  data-file-idx={0}
-                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600 block max-w-full max-h-[58vh] lg:max-h-[calc(100dvh-57px-6rem)] w-auto h-auto"
-                                  style={{ transform: `rotate(${previewRotation}deg)${previewRotation % 180 !== 0 ? ' scale(var(--pn-fit, 0.75))' : ''}`, transition: 'transform 0.3s ease' }}
-                                />
-                                {pageCount > 0 ? (
-                                  <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
-                                    {pageCount}
-                                  </span>
-                                ) : null}
+                          <div className="flex flex-col items-center justify-center flex-1 py-4">
+                            {/* Preview box — SAME-TO-SAME sizing as Add Watermark:
+                                width = min(pane, height-budget × real page aspect)
+                                so the page shows at the identical display size for
+                                equal viewports; the rendered canvas centers inside
+                                via absolute inset-0. */}
+                            <div
+                              className="group/card relative mx-auto rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-[min(100%,calc(58vh_*_var(--pn-ar,0.75)))] lg:w-[min(100%,calc((100dvh_-_57px_-_6rem)_*_var(--pn-ar,0.75)))] border border-indigo-100 dark:border-slate-700"
+                              style={{
+                                aspectRatio: previewDims ? `${previewDims.w} / ${previewDims.h}` : '3 / 4',
+                                '--pn-ar': previewDims ? (previewDims.w / previewDims.h).toFixed(6) : '0.75',
+                              } as React.CSSProperties}
+                            >
+                              <canvas
+                                ref={previewCanvasRef}
+                                data-file-idx={0}
+                                className="absolute inset-0 m-auto bg-white"
+                                style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${previewRotation}deg)${previewRotation % 180 !== 0 ? ' scale(var(--pn-fit, 0.75))' : ''}`, transition: 'transform 0.3s ease' }}
+                              />
+                              {pageCount > 0 ? (
+                                <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
+                                  {pageCount}
+                                </span>
+                              ) : null}
+                              {/* File info chip — top-center overlay keeps the
+                                  page edges (where numbers render) untouched. */}
+                              <span className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 inline-flex items-center max-w-[45%] h-6 px-2.5 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 shadow-sm">
+                                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
+                                  {originalFile.name} · {formatBytes(originalSize)}{pageCount > 0 ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
+                                </span>
+                              </span>
+                              {/* Top-right control cluster: Rotate (always
+                                  visible) + Remove (hover) — overlays only, so
+                                  the preview box stays the sole flex content
+                                  and keeps the full watermark-grade size. */}
+                              <div className="absolute top-2 right-2 flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary transition-colors"
+                                  aria-label="Rotate preview"
+                                  title="Rotate preview"
+                                >
+                                  <RotateCw className="h-3.5 w-3.5" />
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => removeFile(0)}
-                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
                                   aria-label={`Remove ${originalFile.name}`}
                                 >
                                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
                                 </button>
                               </div>
-                              <div className="px-4 py-2.5 text-center">
-                                <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
-                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                                  {formatBytes(originalSize)}
-                                  {pageCount > 0 ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
-                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                                aria-label="Rotate preview"
-                              >
-                                <RotateCw className="h-3.5 w-3.5" /> Rotate
-                              </button>
                             </div>
                           </div>
                         ) : (
