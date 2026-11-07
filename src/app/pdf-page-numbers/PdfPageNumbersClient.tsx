@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
@@ -16,6 +17,7 @@ import {
   Download,
   Zap,
   Shield,
+  Sparkles,
   Globe,
   Layers,
   ArrowRight,
@@ -33,6 +35,14 @@ import {
   CheckCircle2,
   RotateCw,
 } from '@/components/shared/sprite-icons';
+import {
+  getFontsByCategory,
+  getFontById,
+  getStandardFontEnum,
+  getPreviewFontCss,
+  FONT_FACE_CSS,
+  type FontDef,
+} from '@/lib/pdf-fonts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -45,8 +55,8 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Numbering', desc: 'Click "Add Page Numbers" and the tool loops through every page in seconds. No waiting, no page reload, no queue. Numbers are saved inside the PDF.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. The pdf-lib library does all the work inside your browser. No uploads. No tracking. No copies.', color: 'from-primary to-primary' },
-  { icon: Settings2, title: 'Six Positions', desc: 'Pick top-left, top-center, top-right, bottom-left, bottom-center, or bottom-right. A small margin keeps the number clear of the page edge.', color: 'from-amber-600 to-amber-500' },
-  { icon: Type, title: 'Pick Size & Format', desc: 'Font size 8 to 24 points. Four formats: plain number, "Page 1", "1 of N", or "1/N". Number from page 1 or skip the cover.', color: 'from-teal-600 to-teal-500' },
+  { icon: Settings2, title: '9 Positions + Drag + Mosaic', desc: 'Tap a zone in the 3×3 grid, drag the number anywhere in the live preview, or turn on Mosaic to repeat it all over the page. A margin preset keeps it clear of the edge.', color: 'from-amber-600 to-amber-500' },
+  { icon: Type, title: 'Pick Font, Size & Format', desc: '17 fonts with size 8–144 pt. Four formats: plain number, "Page 1", "1 of N", or "1/N". Number from page 1 or skip the cover.', color: 'from-teal-600 to-teal-500' },
 ];
 
 const USE_CASES = [
@@ -60,7 +70,7 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
-  { icon: Settings2, title: '2. Pick Position, Size, Format', desc: 'Choose where the number goes (top or bottom, left, center, or right). Pick font size 8 to 24. Pick a format like "1 of N". Set a start page if you want.' },
+  { icon: Settings2, title: '2. Pick Number, Font, Size, Position', desc: 'Type the page to start numbering from, pick from 17 fonts, set the size 8–144 pt, then choose a position from the 3×3 grid, drag the number anywhere in the preview, or turn on Mosaic to repeat it all over the page.' },
   { icon: FileDown, title: '3. Add Numbers and Download', desc: 'Click "Add Page Numbers". The tool draws the number on every page in seconds. Then click Download to save the numbered PDF.' },
 ];
 
@@ -68,9 +78,10 @@ const FAQ_ITEMS = [
   { q: 'Is the PDF page numberer free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Add page numbers to one PDF or a hundred — same free price forever.' },
   { q: 'How does the PDF page numberer work?', a: 'The tool loads your PDF in your browser using the pdf-lib JavaScript library. It loops through every page and draws a small text string (the page number) at the position you pick. The font, size, and format are applied on every page. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All page numbering happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
-  { q: 'What positions can I pick for page numbers?', a: 'You can pick from six positions: top-left, top-center, top-right, bottom-left, bottom-center, and bottom-right. Bottom-center is the most common choice. The tool adds a small margin from the page edge so the number does not get cut off in print.' },
+  { q: 'What positions can I pick for page numbers?', a: 'Yes — nine zones: tap a cell in the 3×3 position grid (Top Left to Bottom Right), or drag the number right in the live preview to place it anywhere, clicking the page to jump it there. Want all-over coverage? Turn on Mosaic and the page number repeats across the whole page in a grid. Bottom-center is the most common choice; the margin setting keeps the number away from the page edge so it never gets cut off in print.' },
   { q: 'What number formats can I use?', a: 'Pick from four formats: plain number (1, 2, 3...), "Page 1", "1 of N" (where N is the total page count), or "1/N". All formats use the page number that matches the page position in the document.' },
-  { q: 'Can I pick the font size?', a: 'Yes. The font size slider runs from 8 to 24 points. The default is 12 points. A bigger size is good for big pages or posters. A smaller size is good for dense documents with little white space at the edges.' },
+  { q: 'Can I pick the font size?', a: 'Yes. The font size slider runs from 8 to 144 points. The default is 12 points. A bigger size is good for big pages or posters. A smaller size is good for dense documents with little white space at the edges.' },
+  { q: 'Which fonts can I use for the page numbers?', a: '17 fonts in five groups — Sans (Helvetica, Roboto, Inter, Poppins, Montserrat), Serif (Times, Playfair Display, Merriweather), Signature (Dancing Script, Great Vibes, Pacifico, Sacramento, Satisfy), Display (Lobster, Bebas Neue, Anton, Oswald) and Mono (Courier). Every button is drawn in its own typeface so you see exactly what you get. Premium fonts are embedded into the PDF right in your browser.' },
   { q: 'Can I skip the first page (cover or title)?', a: 'Yes. Set the start page to 2 (or any number) to begin numbering from that page. Page 1 (the cover) stays clean with no number. Numbering always starts from 1, so the second physical page shows "1".' },
   { q: 'Will the page numbers reduce PDF quality?', a: 'No. Adding page numbers is a small text-overlay operation. The original text, images, and fonts in your PDF stay exactly as they were. Only a few new text objects (the numbers) are added on top. No re-render, no recompression, no quality loss.' },
 ];
@@ -83,34 +94,37 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-type Position = 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+type Position = 'top-left' | 'top-center' | 'top-right' | 'middle-left' | 'middle-center' | 'middle-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
 type NumFormat = 'plain' | 'page' | 'of-n' | 'slash-n';
-// Font options as required by iLovePDF spec. Maps to pdf-lib StandardFonts.
-type NumFont = 'Helvetica' | 'Times' | 'Courier';
 // Margin presets: distance from page edge to the page number text.
 // None = flush to edge (2 pt), Small = 8 pt, Medium = 28 pt, Large = 56 pt.
 type NumMargin = 'none' | 'small' | 'medium' | 'large';
 
-const POSITION_META: Record<Position, { label: string; icon: typeof AlignLeft; align: 'left' | 'center' | 'right'; vertical: 'top' | 'bottom' }> = {
+const POSITION_META: Record<Position, { label: string; icon: typeof AlignLeft; align: 'left' | 'center' | 'right'; vertical: 'top' | 'middle' | 'bottom' }> = {
   'top-left': { label: 'Top Left', icon: AlignLeft, align: 'left', vertical: 'top' },
   'top-center': { label: 'Top Center', icon: AlignCenter, align: 'center', vertical: 'top' },
   'top-right': { label: 'Top Right', icon: AlignRight, align: 'right', vertical: 'top' },
+  'middle-left': { label: 'Middle Left', icon: AlignLeft, align: 'left', vertical: 'middle' },
+  'middle-center': { label: 'Middle Center', icon: AlignCenter, align: 'center', vertical: 'middle' },
+  'middle-right': { label: 'Middle Right', icon: AlignRight, align: 'right', vertical: 'middle' },
   'bottom-left': { label: 'Bottom Left', icon: AlignLeft, align: 'left', vertical: 'bottom' },
   'bottom-center': { label: 'Bottom Center', icon: AlignCenter, align: 'center', vertical: 'bottom' },
   'bottom-right': { label: 'Bottom Right', icon: AlignRight, align: 'right', vertical: 'bottom' },
 };
+
+// 3×3 grid picker order (row-major, top → bottom) — same-to-same with the
+// Add Watermark position grid.
+const POSITION_OPTIONS: Position[] = [
+  'top-left', 'top-center', 'top-right',
+  'middle-left', 'middle-center', 'middle-right',
+  'bottom-left', 'bottom-center', 'bottom-right',
+];
 
 const FORMAT_META: Record<NumFormat, { label: string; sample: string }> = {
   plain: { label: '1, 2, 3...', sample: '1' },
   page: { label: 'Page 1', sample: 'Page 1' },
   'of-n': { label: '1 of N', sample: '1 of 10' },
   'slash-n': { label: '1/N', sample: '1/10' },
-};
-
-const FONT_META: Record<NumFont, { label: string; css: string }> = {
-  Helvetica: { label: 'Helvetica', css: 'Helvetica, Arial, sans-serif' },
-  Times: { label: 'Times', css: 'Times, "Times New Roman", serif' },
-  Courier: { label: 'Courier', css: 'Courier, "Courier New", monospace' },
 };
 
 // Page-edge margin (in points) for each NumMargin preset.
@@ -123,13 +137,66 @@ const MARGIN_PT: Record<NumMargin, number> = {
 
 const NUMBER_PADDING = 4; // points inside the position cell
 
+// ─── Nine-zone anchor in VIEW space (x from left, baseline y up from bottom).
+// Same zone math as the Add Watermark engine, driven by this tool's margin
+// presets (edge = margin preset + inner padding). rotation-free here.
+function zoneAnchor(pos: Position, textW: number, textH: number, viewW: number, viewH: number, edge: number): { x: number; y: number } {
+  const meta = POSITION_META[pos];
+  let x: number;
+  if (meta.align === 'left') x = edge;
+  else if (meta.align === 'center') x = (viewW - textW) / 2;
+  else x = viewW - edge - textW;
+  let y: number;
+  if (meta.vertical === 'top') y = viewH - edge - textH;
+  else if (meta.vertical === 'middle') y = (viewH - textH) / 2;
+  else y = edge;
+  return { x, y };
+}
+
+// ─── Mosaic tile grid in VIEW space — same-to-same tile math as the Add
+// Watermark engine: centered, overlap-free grid with the 200-tile safety
+// valve that stretches spacing on tiny stamps. Shared by the live preview
+// and the PDF engine so both render the identical layout.
+function mosaicTilesPt(textW: number, textH: number, viewW: number, viewH: number): Array<{ x: number; y: number }> {
+  const gapX = Math.max(textH * 0.6, textW * 0.55);
+  const gapY = Math.max(textH * 0.8, textH * 0.55);
+  let stepX = Math.max(textW + gapX, 12);
+  let stepY = Math.max(textH + gapY, 12);
+  const tileCount = (span: number, step: number, tile: number) => Math.max(1, Math.floor((span - tile) / step) + 1);
+  let nX = tileCount(viewW, stepX, textW);
+  let nY = tileCount(viewH, stepY, textH);
+  const MAX_TILES = 200;
+  if (nX * nY > MAX_TILES) {
+    const scale = Math.sqrt((nX * nY) / MAX_TILES);
+    stepX *= scale;
+    stepY *= scale;
+    nX = tileCount(viewW, stepX, textW);
+    nY = tileCount(viewH, stepY, textH);
+  }
+  const gridW = (nX - 1) * stepX + textW;
+  const gridH = (nY - 1) * stepY + textH;
+  const startX = (viewW - gridW) / 2;
+  const startY = (viewH - gridH) / 2;
+  const tiles: Array<{ x: number; y: number }> = [];
+  for (let ix = 0; ix < nX; ix += 1) {
+    for (let iy = 0; iy < nY; iy += 1) tiles.push({ x: startX + ix * stepX, y: startY + iy * stepY });
+  }
+  return tiles;
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfPageNumbersClient() {
   const [files, setFiles] = useState<File[]>([]);
   const [pageCount, setPageCount] = useState<number>(0);
   const [position, setPosition] = useState<Position>('bottom-center');
   const [fontSize, setFontSize] = useState<number>(12);
-  const [font, setFont] = useState<NumFont>('Helvetica');
+  // Font system — same-to-same with the Add Watermark tool: one shared PDF_FONTS
+  // list (standard pdf-lib fonts + premium TTFs embedded on apply).
+  const [fontId, setFontId] = useState<string>('helvetica');
+  // Mosaic — repeat the page number across the whole page (position ignored)
+  const [mosaic, setMosaic] = useState<boolean>(false);
+  // Free placement anchor in VIEW-space points (drag/click in the preview)
+  const [customPos, setCustomPos] = useState<{ x: number; y: number } | null>(null);
   const [margin, setMargin] = useState<NumMargin>('medium');
   const [format, setFormat] = useState<NumFormat>('plain');
   const [startPage, setStartPage] = useState<number>(1);
@@ -169,9 +236,46 @@ export default function PdfPageNumbersClient() {
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultUrlRef = useRef<string | null>(null);
+  const [previewBoxW, setPreviewBoxW] = useState<number>(0);
+  const [textWpx, setTextWpx] = useState<number | null>(null);
+  const previewBoxRef = useRef<HTMLDivElement | null>(null);
+  const previewRoRef = useRef<ResizeObserver | null>(null);
+  const measSpanRef = useRef<HTMLSpanElement | null>(null);
+  const stampDragMovedRef = useRef<boolean>(false);
+  // Cache for fetched custom-font TTF ArrayBuffers — keyed by font id (same
+  // pattern as Add Watermark: PDFFont objects are per-document, bytes reuse).
+  const fontBytesCacheRef = useRef<Map<string, ArrayBuffer>>(new Map());
+  // Callback ref: the preview box mounts only after a file is uploaded, so
+  // the ResizeObserver must attach on mount (same pattern as Add Watermark).
+  const attachPreviewBox = useCallback((el: HTMLDivElement | null) => {
+    previewBoxRef.current = el;
+    previewRoRef.current?.disconnect();
+    previewRoRef.current = null;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver((entries) => {
+        const w = entries[0]?.contentRect?.width ?? 0;
+        setPreviewBoxW((prev) => (Math.abs(prev - w) < 0.5 ? prev : Math.round(w * 10) / 10));
+      });
+      ro.observe(el);
+      previewRoRef.current = ro;
+    }
+  }, []);
 
   const originalFile = files[0] ?? null;
   const originalSize = files.reduce((s, f) => s + f.size, 0);
+  const fontDef: FontDef = getFontById(fontId);
+
+  // ─── Preview font + scale (shared by the measurer span, the number overlay,
+  // and the anchor math) — same-to-same with Add Watermark ───
+  const viewWpt = previewDims?.w ?? 595;
+  const viewHpt = previewDims?.h ?? 842;
+  const previewScale = previewBoxW > 0 && viewWpt > 0 ? previewBoxW / viewWpt : 0;
+  const previewFontPx = previewScale > 0 ? fontSize * previewScale : 0;
+  const previewCss = getPreviewFontCss(fontDef, false, false);
+  // Page-1 number text shown in the live preview (mirrors the engine format)
+  const startPosForPreview = Math.max(1, Math.min(startPage, Math.max(1, pageCount)));
+  const totalDisplayPreview = pageCount > 0 ? pageCount - (startPosForPreview - 1) : 10;
+  const previewText = format === 'page' ? 'Page 1' : format === 'of-n' ? `1 of ${totalDisplayPreview}` : format === 'slash-n' ? `1/${totalDisplayPreview}` : '1';
 
   // Auto-close the mobile settings drawer whenever the workspace leaves the files state
   useEffect(() => {
@@ -287,6 +391,74 @@ export default function PdfPageNumbersClient() {
     return () => { cancelled = true; };
   }, [files]);
 
+  // Measure the REAL rendered width of the preview number in the preview font
+  // (two-pass, settled before paint) — same-to-same with Add Watermark: zone
+  // anchoring and every Mosaic tile hug the true glyphs instead of an estimate.
+  useLayoutEffect(() => {
+    const el = measSpanRef.current;
+    if (!el) return;
+    const w = el.getBoundingClientRect().width; // fractional — offsetWidth rounds
+    setTextWpx((prev) => (prev !== null && Math.abs(prev - w) < 0.5 ? prev : w));
+  }, [previewText, fontId, previewFontPx, previewDims]);
+
+  // ─── Drag / click placement in the live preview (same-to-same with Add Watermark):
+  // convert a mouse/touch client coordinate → PDF view-space points using the
+  // preview box's on-screen rect (it carries the real page aspect). ───
+  const previewBoxToView = useCallback((clientX: number, clientY: number): { x: number; y: number } | null => {
+    const el = previewBoxRef.current;
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    return {
+      x: Math.max(0, Math.min(viewWpt, (px / rect.width) * viewWpt)),
+      y: Math.max(0, Math.min(viewHpt, viewHpt - (py / rect.height) * viewHpt)),
+    };
+  }, [viewWpt, viewHpt]);
+
+  // Click anywhere on the page preview to JUMP the number there (fast
+  // placement); dragging the number chip fine-tunes. Ignored while Mosaic
+  // repeats the number (position is meaningless there) and for clicks that
+  // end a drag.
+  const handlePreviewClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (mosaic || stampDragMovedRef.current) return;
+    const pt = previewBoxToView(e.clientX, e.clientY);
+    if (!pt) return;
+    setCustomPos({ x: Math.round(pt.x), y: Math.round(pt.y) });
+  }, [mosaic, previewBoxToView]);
+
+  // Drag the number chip: pointer/touch down on it → document-level move
+  // updates the anchor in real time, release ends (same gesture model as the
+  // Add Watermark stamp frame).
+  const handleStampDragStart = useCallback((e: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>) => {
+    if (mosaic) return;
+    e.preventDefault();
+    e.stopPropagation();
+    stampDragMovedRef.current = false;
+    const onMove = (ev: MouseEvent | TouchEvent) => {
+      stampDragMovedRef.current = true;
+      const mx = 'touches' in ev ? ev.touches[0]?.clientX ?? 0 : ev.clientX;
+      const my = 'touches' in ev ? ev.touches[0]?.clientY ?? 0 : ev.clientY;
+      const pt = previewBoxToView(mx, my);
+      if (!pt) return;
+      setCustomPos({ x: Math.round(pt.x), y: Math.round(pt.y) });
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      document.removeEventListener('touchmove', onMove);
+      document.removeEventListener('touchend', onUp);
+      // Reset the moved-flag AFTER the click event that trails this mouseup
+      // has been seen (the click handler uses it to ignore drag-ending clicks).
+      setTimeout(() => { stampDragMovedRef.current = false; }, 0);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('touchend', onUp);
+  }, [mosaic, previewBoxToView]);
+
   // ─── File input + drag/drop + paste handlers (bulk — accept multiple) ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) addFiles(e.target.files);
@@ -352,7 +524,10 @@ export default function PdfPageNumbersClient() {
     setResultBytes(null);
     setResultSize(0);
     try {
-      const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+      const { PDFDocument, StandardFonts, rgb, degrees } = await import('pdf-lib');
+      // @pdf-lib/fontkit is required to embed the premium TTF fonts (same-to-same
+      // with the Add Watermark engine — still 100% browser-based).
+      const fontkit = (await import('@pdf-lib/fontkit')).default;
       setProgress(25);
 
       const arrayBuffer = await originalFile.arrayBuffer();
@@ -360,14 +535,33 @@ export default function PdfPageNumbersClient() {
       setProgress(40);
 
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      pdfDoc.registerFontkit(fontkit);
       const total = pdfDoc.getPageCount();
       setProgress(55);
 
-      const stdFont =
-        font === 'Times' ? StandardFonts.TimesRoman :
-        font === 'Courier' ? StandardFonts.Courier :
-        StandardFonts.Helvetica;
-      const fontObj = await pdfDoc.embedFont(stdFont);
+      // Font embed — standard fonts via pdf-lib built-ins, premium TTFs embedded
+      // from the bundled /fonts files (bytes cached across applies), with a
+      // Helvetica fallback so the action can never hard-fail on a font problem.
+      const standardEnum = getStandardFontEnum(fontDef, false, false);
+      let fontObj;
+      try {
+        if (standardEnum) {
+          fontObj = await pdfDoc.embedFont(StandardFonts[standardEnum]);
+        } else if (fontDef.source === 'custom' && fontDef.ttfFile) {
+          let ttfBytes = fontBytesCacheRef.current.get(fontDef.id);
+          if (!ttfBytes) {
+            const resp = await fetch(`/fonts/${fontDef.ttfFile}`);
+            if (!resp.ok) throw new Error(`Font file ${fontDef.ttfFile} not available`);
+            ttfBytes = await resp.arrayBuffer();
+            fontBytesCacheRef.current.set(fontDef.id, ttfBytes);
+          }
+          fontObj = await pdfDoc.embedFont(ttfBytes, { subset: true });
+        } else {
+          fontObj = await pdfDoc.embedFont(StandardFonts.Helvetica);
+        }
+      } catch {
+        fontObj = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      }
       const textColor = rgb(0.1, 0.1, 0.1);
       setProgress(65);
 
@@ -376,11 +570,30 @@ export default function PdfPageNumbersClient() {
       const totalDisplay = total - (startPos - 1);
       const edgeMargin = MARGIN_PT[margin];
 
+      // ─── Page-rotation compensation (/Rotate 90/180/270) — same-to-same with
+      // the Add Watermark engine: anchors are computed in VIEW space (the
+      // orientation the preview shows and the grid targets) and mapped into
+      // the page's unrotated PDF space; the page rotation is added to the text
+      // rotation so glyphs render upright. Identity for unrotated pages.
+      const norm360 = (a: number) => ((Math.round(a || 0) % 360) + 360) % 360;
+      const viewToPage = (vx: number, vy: number, rt: number, W: number, H: number) => {
+        switch (rt) {
+          case 90: return { x: W - vy, y: vx };
+          case 180: return { x: W - vx, y: H - vy };
+          case 270: return { x: vy, y: H - vx };
+          default: return { x: vx, y: vy };
+        }
+      };
+
       const pages = pdfDoc.getPages();
       for (let i = 0; i < pages.length; i += 1) {
         if (i < startPos - 1) continue;
         const page = pages[i];
-        const { width, height } = page.getSize();
+        const { width: W, height: H } = page.getSize();
+        const rot = norm360(page.getRotation()?.angle ?? 0);
+        // Visible (view) page dimensions — swapped for quarter-turned pages
+        const viewW = rot === 90 || rot === 270 ? H : W;
+        const viewH = rot === 90 || rot === 270 ? W : H;
         const display = numberForDisplay(i);
         let text: string;
         switch (format) {
@@ -400,26 +613,52 @@ export default function PdfPageNumbersClient() {
             text = String(display);
             break;
         }
-        const textWidth = fontObj.widthOfTextAtSize(text, fontSize);
-        const meta = POSITION_META[position];
-        let x: number;
-        if (meta.align === 'left') {
-          x = edgeMargin + NUMBER_PADDING;
-        } else if (meta.align === 'center') {
-          x = (width - textWidth) / 2;
-        } else {
-          x = width - edgeMargin - NUMBER_PADDING - textWidth;
-        }
-        let y: number;
-        if (meta.vertical === 'top') {
-          y = height - edgeMargin - fontSize - NUMBER_PADDING;
-        } else {
-          y = edgeMargin + NUMBER_PADDING;
-        }
+        let textWidth = fontSize; // fallback if the embedded font cannot measure
         try {
-          page.drawText(text, { x, y, size: fontSize, font: fontObj, color: textColor });
+          textWidth = fontObj.widthOfTextAtSize(text, fontSize);
         } catch {
-          // Skip this page if drawText fails (rare; possible on broken/empty pages)
+          // keep fallback
+        }
+        // Draws this page's number with its baseline-left anchor at a VIEW-space
+        // (vx, vy) — shared by the zone, custom, and Mosaic paths so all three
+        // render identically (same-to-same with the Add Watermark drawStampAt).
+        const drawNumberAt = (vx: number, vy: number) => {
+          const anchorP = viewToPage(vx, vy, rot, W, H);
+          try {
+            page.drawText(text, {
+              x: anchorP.x,
+              y: anchorP.y,
+              size: fontSize,
+              font: fontObj,
+              color: textColor,
+              ...(rot ? { rotate: degrees(rot) } : {}),
+            });
+          } catch {
+            // Skip this tile if drawText fails (rare; broken/empty pages)
+          }
+        };
+        if (mosaic) {
+          // Mosaic: repeat this page's number across the whole page — the same
+          // tile grid the preview shows (mosaicTilesPt) and the Add Watermark
+          // engine uses.
+          for (const tile of mosaicTilesPt(textWidth, fontSize, viewW, viewH)) {
+            drawNumberAt(tile.x, tile.y);
+          }
+        } else {
+          let vx: number;
+          let vy: number;
+          if (customPos) {
+            // Free placement from drag/click in the preview — the stored
+            // view-space anchor used as-is, clamped per page (pages of a
+            // different size stay covered too).
+            vx = Math.max(0, Math.min(viewW, customPos.x));
+            vy = Math.max(0, Math.min(viewH, customPos.y));
+          } else {
+            const anchor = zoneAnchor(position, textWidth, fontSize, viewW, viewH, edgeMargin + NUMBER_PADDING);
+            vx = anchor.x;
+            vy = anchor.y;
+          }
+          drawNumberAt(vx, vy);
         }
         if (i % 5 === 0) {
           setProgress(65 + Math.round(((i + 1) / pages.length) * 25));
@@ -447,7 +686,7 @@ export default function PdfPageNumbersClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, position, fontSize, font, margin, format, startPage]);
+  }, [originalFile, position, fontSize, fontDef, margin, format, startPage, mosaic, customPos]);
 
   // ─── Download numbered PDF ───
   const handleDownload = useCallback(() => {
@@ -490,6 +729,9 @@ export default function PdfPageNumbersClient() {
     setIsProcessing(false);
     setPreviewRotation(0);
     setRotations({});
+    setCustomPos(null);
+    setMosaic(false);
+    setFontId('helvetica');
   }, []);
 
   // ─── Remove a single file from the bulk list ───
@@ -497,8 +739,8 @@ export default function PdfPageNumbersClient() {
     setFiles((prev) => prev.filter((_, i) => i !== idx));
   }, []);
 
-  const positionList = Object.keys(POSITION_META) as Position[];
   const formatList = Object.keys(FORMAT_META) as NumFormat[];
+  const fontCount = getFontsByCategory().reduce((n, g) => n + g.fonts.length, 0);
 
   return (
     <ContentPageShell>
@@ -679,6 +921,8 @@ export default function PdfPageNumbersClient() {
                                 equal viewports; the rendered canvas centers inside
                                 via absolute inset-0. */}
                             <div
+                              ref={attachPreviewBox}
+                              onClick={handlePreviewClick}
                               className="group/card relative mx-auto rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-[min(100%,calc(58vh_*_var(--pn-ar,0.75)))] lg:w-[min(100%,calc((100dvh_-_57px_-_6rem)_*_var(--pn-ar,0.75)))] border border-indigo-100 dark:border-slate-700"
                               style={{
                                 aspectRatio: previewDims ? `${previewDims.w} / ${previewDims.h}` : '3 / 4',
@@ -691,6 +935,67 @@ export default function PdfPageNumbersClient() {
                                 className="absolute inset-0 m-auto bg-white"
                                 style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${previewRotation}deg)${previewRotation % 180 !== 0 ? ' scale(var(--pn-fit, 0.75))' : ''}`, transition: 'transform 0.3s ease' }}
                               />
+                              {/* Hidden measurer — measures the REAL rendered width
+                                  of the page-1 number in the preview font so zone
+                                  anchoring and every Mosaic tile hug the true glyphs
+                                  (same-to-same with Add Watermark). */}
+                              <span
+                                ref={measSpanRef}
+                                aria-hidden="true"
+                                style={{ position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: -99999, top: 0, lineHeight: 1.2, padding: 0, margin: 0, fontFamily: previewCss.fontFamily, fontWeight: previewCss.fontWeight, fontStyle: previewCss.fontStyle, fontSize: `${previewFontPx}px` }}
+                              >
+                                {previewText}
+                              </span>
+                              {/* Number overlay — HTML chips like the Add Watermark
+                                  preview: the browser lays out the REAL text, size
+                                  scales pt→px 1:1 with the page, and every anchor
+                                  uses the EXACT same zone/tile math the PDF engine
+                                  uses. Drag the single chip (or click the page) to
+                                  place the number anywhere; Mosaic tiles stay
+                                  non-interactive. The overlay carries the same CSS
+                                  rotation as the canvas so it stays aligned while
+                                  the preview is rotated. */}
+                              {previewDims && previewScale > 0 && textWpx !== null && previewFontPx > 0 && (() => {
+                                const dispH = viewHpt * previewScale;
+                                const textWpt = previewScale > 0 ? textWpx / previewScale : 0;
+                                const anchors = mosaic
+                                  ? mosaicTilesPt(textWpt, fontSize, viewWpt, viewHpt)
+                                  : [customPos ?? zoneAnchor(position, textWpt, fontSize, viewWpt, viewHpt, MARGIN_PT[margin] + NUMBER_PADDING)];
+                                const overlayRot = previewRotation % 360 !== 0
+                                  ? { transform: `rotate(${previewRotation}deg)${previewRotation % 180 !== 0 ? ' scale(var(--pn-fit, 0.75))' : ''}`, transition: 'transform 0.3s ease' }
+                                  : undefined;
+                                return (
+                                  <div
+                                    className={mosaic ? 'absolute inset-0 pointer-events-none' : 'absolute inset-0'}
+                                    style={overlayRot}
+                                    {...(mosaic ? { role: 'img', 'aria-label': 'Page numbers live preview' } : {})}
+                                  >
+                                    {anchors.map((a, i) => (
+                                      <span
+                                        key={i}
+                                        {...(mosaic ? {} : { onMouseDown: handleStampDragStart, onTouchStart: handleStampDragStart })}
+                                        style={{
+                                          position: 'absolute',
+                                          left: `${a.x * previewScale}px`,
+                                          top: `${dispH - a.y * previewScale}px`,
+                                          transform: 'translateY(-100%)',
+                                          fontFamily: previewCss.fontFamily,
+                                          fontWeight: previewCss.fontWeight,
+                                          fontStyle: previewCss.fontStyle,
+                                          fontSize: `${previewFontPx}px`,
+                                          lineHeight: 1.2,
+                                          color: 'rgba(23,23,23,0.92)',
+                                          whiteSpace: 'pre',
+                                          textShadow: '0 0 3px rgba(255,255,255,0.9)',
+                                          ...(mosaic ? {} : { cursor: 'move' }),
+                                        }}
+                                      >
+                                        {previewText}
+                                      </span>
+                                    ))}
+                                  </div>
+                                );
+                              })()}
                               {pageCount > 0 ? (
                                 <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
                                   {pageCount}
@@ -792,35 +1097,162 @@ export default function PdfPageNumbersClient() {
                     }
                     rightPane={
                       <div className="w-full">
-                        {/* Position button rows — bordered section (compressor pattern) */}
-                        {positionList.map((p) => {
-                          const meta = POSITION_META[p];
-                          const Icon = meta.icon;
-                          const active = position === p;
-                          const subtitle = meta.vertical === 'top' ? 'Top of the page' : 'Bottom of the page';
-                          return (
-                            <button
-                              key={p}
-                              type="button"
-                              onClick={() => setPosition(p)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
-                              aria-pressed={active}
-                            >
-                              <div className="min-w-0 flex-1 flex items-center gap-2">
-                                <Icon className={`h-4 w-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
-                                <div className="min-w-0">
-                                  <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</p>
-                                  <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{subtitle}</p>
+                        <style dangerouslySetInnerHTML={{ __html: FONT_FACE_CSS }} />
+
+                        {/* ─── PAGE NUMBER START — input number first (watermark-style
+                            input section): numbering begins on this page, pages
+                            before it stay clean. ─── */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <label htmlFor="pn-start" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Page number</label>
+                          <Input
+                            id="pn-start"
+                            type="number"
+                            min={1}
+                            max={Math.max(1, pageCount)}
+                            value={startPage}
+                            onChange={(e) => setStartPage(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                            placeholder="1"
+                            autoComplete="off"
+                            className="text-base h-12"
+                            aria-label="Start at page number"
+                          />
+                          <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
+                            Numbering starts on this page — pages before it stay clean (skip a cover or title page).
+                          </p>
+                        </div>
+
+                        {/* ─── PREMIUM FONT PICKER (same-to-same with Add Watermark) ───
+                            Categorized grid: Sans / Serif / Signature / Display / Mono.
+                            Each font button is rendered in its own typeface so users
+                            see exactly what they're picking. Standard fonts
+                            (Helvetica/Times/Courier) are pdf-lib built-ins; premium
+                            fonts are TTFs bundled on this site and embedded into the
+                            PDF on apply. */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <Sparkles className="h-3 w-3 text-primary" />
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font · {fontCount} choices</span>
+                          </div>
+                          <div className="max-h-64 overflow-y-auto -mr-1 pr-1 space-y-3">
+                            {getFontsByCategory().map((group) => (
+                              <div key={group.label}>
+                                <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 mb-1.5 px-0.5">{group.label}</div>
+                                <div className="grid grid-cols-2 gap-1.5">
+                                  {group.fonts.map((f) => {
+                                    const active = fontId === f.id;
+                                    return (
+                                      <button
+                                        key={f.id}
+                                        type="button"
+                                        onClick={() => setFontId(f.id)}
+                                        className={`group relative flex flex-col items-start justify-center px-2.5 py-2 text-left border transition-all ${active
+                                          ? 'border-primary bg-primary/5 ring-1 ring-primary/40'
+                                          : 'border-border/60 hover:border-primary/40 hover:bg-muted/40'}`}
+                                        aria-pressed={active}
+                                        title={f.name}
+                                      >
+                                        <span
+                                          className="block text-foreground truncate w-full"
+                                          style={{ fontFamily: f.cssFamily, fontSize: '18px', lineHeight: 1.1, fontWeight: 400 }}
+                                        >
+                                          {f.preview}
+                                        </span>
+                                        <span className="block text-[9px] text-muted-foreground uppercase tracking-wider mt-0.5 truncate w-full">{f.name}</span>
+                                        {active && (
+                                          <svg className="absolute top-1 right-1 h-3 w-3 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
                                 </div>
                               </div>
-                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
-                                {active ? (
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                                ) : null}
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Font size — raw slider bordered section (same-to-same with Add Watermark) */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font size</span>
+                            <span className="text-xs font-bold text-primary tabular-nums">{fontSize} pt</span>
+                          </div>
+                          <input
+                            id="pn-size"
+                            type="range"
+                            min={8}
+                            max={144}
+                            step={1}
+                            value={fontSize}
+                            onChange={(e) => setFontSize(parseInt(e.target.value, 10))}
+                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
+                            aria-label="Font size"
+                          />
+                          <div className="flex justify-between text-[9px] text-muted-foreground mt-1 tabular-nums">
+                            <span>8 pt</span>
+                            <span>72 pt</span>
+                            <span>144 pt</span>
+                          </div>
+                        </div>
+
+                        {/* ─── Position — 3×3 grid picker + Mosaic + free drag placement
+                            (same-to-same with Add Watermark). Nine zones make picking
+                            instant; dragging the number in the live preview places it
+                            anywhere (Custom). Mosaic ignores the zone and repeats the
+                            number across the whole page, so the grid dims while it's on. */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2.5">Position</span>
+                          <div className="flex items-center gap-4 sm:gap-5">
+                            <div
+                              role="radiogroup"
+                              aria-label="Page number position on the page"
+                              className={`grid shrink-0 grid-cols-3 border border-border/70 transition-opacity ${mosaic ? 'pointer-events-none opacity-35' : ''}`}
+                            >
+                              {POSITION_OPTIONS.map((pos) => {
+                                const active = !mosaic && !customPos && position === pos;
+                                return (
+                                  <button
+                                    key={pos}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={active}
+                                    aria-label={POSITION_META[pos].label}
+                                    onClick={() => { setPosition(pos); setCustomPos(null); }}
+                                    className={`flex h-11 w-11 items-center justify-center border-[0.5px] border-border/40 transition-colors ${active ? 'bg-primary/10' : 'hover:bg-muted/60'}`}
+                                  >
+                                    {active && <span className="block h-4 w-4 rounded-full bg-primary" aria-hidden="true" />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={mosaic}
+                                  onClick={() => setMosaic(!mosaic)}
+                                  className="keep-rounded relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors bg-primary"
+                                  aria-label={mosaic ? 'Disable mosaic tiling' : 'Enable mosaic tiling'}
+                                >
+                                  <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${mosaic ? 'translate-x-5' : 'translate-x-1'}`} />
+                                </button>
+                                <span className="text-sm font-bold text-foreground">Mosaic</span>
                               </div>
-                            </button>
-                          );
-                        })}
+                              <p className="mt-1 text-[10px] text-muted-foreground leading-snug">
+                                {mosaic
+                                  ? 'Repeats the page number across the whole page — position is ignored.'
+                                  : 'Repeat the page number all over the page.'}
+                              </p>
+                              <p className="mt-1 text-[10px] leading-snug" aria-live="polite">
+                                {customPos && !mosaic ? (
+                                  <span className="font-semibold text-primary">Custom — drag the number in the preview to fine-tune, or tap a zone to snap back.</span>
+                                ) : (
+                                  <span className="text-muted-foreground">Or drag the number in the preview to place it anywhere.</span>
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
 
                         {/* Number format button rows — bordered section */}
                         {formatList.map((f) => {
@@ -847,54 +1279,6 @@ export default function PdfPageNumbersClient() {
                           );
                         })}
 
-                        {/* Font button rows — bordered section */}
-                        {(Object.keys(FONT_META) as NumFont[]).map((f) => {
-                          const meta = FONT_META[f];
-                          const active = font === f;
-                          return (
-                            <button
-                              key={f}
-                              type="button"
-                              onClick={() => setFont(f)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
-                              aria-pressed={active}
-                            >
-                              <div className="min-w-0 flex-1">
-                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</p>
-                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug" style={{ fontFamily: meta.css }}>The quick brown fox</p>
-                              </div>
-                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
-                                {active ? (
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                                ) : null}
-                              </div>
-                            </button>
-                          );
-                        })}
-
-                        {/* Font size — raw input range slider (compressor pattern) */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-bold uppercase tracking-wide text-foreground">Font size</span>
-                            <span className="text-xs font-bold text-primary tabular-nums">{fontSize} pt</span>
-                          </div>
-                          <input
-                            id="pn-size"
-                            type="range"
-                            min={8}
-                            max={24}
-                            step={1}
-                            value={fontSize}
-                            onChange={(e) => setFontSize(parseInt(e.target.value, 10))}
-                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
-                            aria-label="Font size in points"
-                          />
-                          <div className="mt-2 flex items-center justify-between text-xs">
-                            <span className="text-muted-foreground">8pt</span>
-                            <span className="text-muted-foreground">24pt</span>
-                          </div>
-                        </div>
-
                         {/* Margin preset button rows — bordered section */}
                         {(Object.keys(MARGIN_PT) as NumMargin[]).map((m) => {
                           const active = margin === m;
@@ -919,30 +1303,13 @@ export default function PdfPageNumbersClient() {
                           );
                         })}
 
-                        {/* Start page — number input (compressor pattern: bordered section) */}
-                        <div className="py-4 px-3 -mx-1">
-                          <label htmlFor="pn-start" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Start at page (skip cover or title)</label>
-                          <input
-                            id="pn-start"
-                            type="number"
-                            min={1}
-                            max={Math.max(1, pageCount)}
-                            value={startPage}
-                            onChange={(e) => setStartPage(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                            className="w-full sm:w-32 px-3 py-2 rounded-lg border border-border/60 bg-background text-foreground text-xs sm:text-sm focus:outline-none focus:border-primary tabular-nums"
-                            aria-label="Start page"
-                          />
-                          <p className="mt-1 text-[10px] text-muted-foreground/80 leading-snug">
-                            Pages before this stay clean. The first number shown is "1".
-                          </p>
-                        </div>
                       </div>
                     }
                     actionLabel="Add Page Numbers"
                     onAction={handleAddNumbers}
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
-                    actionHint="Page numbers are drawn on every page using the position, font, size, format, and margin you pick."
+                    actionHint="The live preview on the left reflects your number, font, size, position, and margin — drag the number there to place it anywhere (or use Mosaic tiling). Numbers are drawn on every page right in your browser — nothing is uploaded."
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
@@ -1200,9 +1567,11 @@ export default function PdfPageNumbersClient() {
                     the page count. Your file stays on your device.
                   </li>
                   <li>
-                    <strong>Pick position and format.</strong> Choose where the number goes
-                    (top or bottom, left, center, or right). Pick a format like plain number,
-                    Page 1, 1 of N, or 1/N. Pick the font and a size from 8 to 24 points.
+                    <strong>Pick position, font and format.</strong> Tap a zone in the 3×3
+                    position grid, or drag the number right in the live preview to place it
+                    anywhere — or turn on Mosaic to repeat it all over the page. Pick one of
+                    17 fonts and a size from 8 to 144 points. Pick a format like plain number,
+                    Page 1, 1 of N, or 1/N.
                   </li>
                   <li>
                     <strong>Set start options.</strong> Pick which physical page should start
