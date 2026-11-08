@@ -1094,10 +1094,15 @@ export default function PdfAddTextClient() {
                          canvas fits this area via the existing ResizeObserver
                          sizing (dispW/dispH), so it stays visible + correctly
                          sized while you edit settings below. */
+                      /* 56dvh (not 50dvh): the preview box is SAME-TO-SAME
+                         with the Add Watermark preview (260x367.9 for A4
+                         portrait) and needs the full height to render at
+                         exactly the watermark size on mobile — no clamping,
+                         no clipping on standard phones. */
                       .pdf-add-text-mobile-options-first > div {
-                        flex: 0 0 50dvh !important;
-                        height: 50dvh !important;
-                        max-height: 50dvh !important;
+                        flex: 0 0 56dvh !important;
+                        height: 56dvh !important;
+                        max-height: 56dvh !important;
                         min-height: 0 !important;
                         overflow: hidden !important;
                       }
