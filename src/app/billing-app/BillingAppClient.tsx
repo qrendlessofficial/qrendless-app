@@ -49,6 +49,9 @@ import {
   RefreshCw,
   QrCode,
   Loader2,
+  ShoppingCart,
+  Shield,
+  WifiOff,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 
@@ -1053,9 +1056,9 @@ export default function BillingAppClient() {
   /* ─────────────────────────── Renderers ─────────────────────────── */
 
   const renderHome = () => (
-    <div className="flex h-full flex-col">
-      {/* SCANNER VIEW (TOP 40%) */}
-      <div className="relative h-[40%] shrink-0 overflow-hidden bg-black">
+    <div className="flex h-full flex-col sm:flex-row">
+      {/* SCANNER VIEW (TOP 40% on mobile — LEFT 45% pane on desktop) */}
+      <div className="relative h-[40%] shrink-0 overflow-hidden bg-black sm:h-full sm:w-[45%]">
         <video
           ref={homeVideoRef}
           className="absolute inset-0 h-full w-full object-cover"
@@ -1129,11 +1132,11 @@ export default function BillingAppClient() {
 
       {/* BOTTOM PANEL (overlap -24) */}
       <div
-        className="relative z-10 -mt-6 flex min-h-0 flex-1 flex-col rounded-t-3xl"
+        className="relative z-10 -mt-6 flex min-h-0 flex-1 flex-col rounded-t-3xl sm:mt-0 sm:rounded-none"
         style={{ backgroundColor: COLORS.bg, boxShadow: '0 -5px 15px rgba(0,0,0,0.26)' }}
       >
-        {/* Drag handle indicator */}
-        <div className="mx-auto my-3 h-1 w-12 rounded" style={{ backgroundColor: 'rgba(158,158,158,0.3)' }} />
+        {/* Drag handle indicator (mobile bottom-sheet affordance only) */}
+        <div className="mx-auto my-3 h-1 w-12 rounded sm:hidden" style={{ backgroundColor: 'rgba(158,158,158,0.3)' }} />
 
         {/* Header */}
         <div className="flex items-start justify-between px-6 py-2">
@@ -1162,7 +1165,9 @@ export default function BillingAppClient() {
               </div>
               <p className="mt-4 text-lg font-bold text-black">List is empty</p>
               <p className="mt-2 text-sm text-[#9E9E9E]">
-                Scanned items will appear here as you scan them with the camera above.
+                Scanned items will appear here as you scan them with the camera{' '}
+                <span className="sm:hidden">above</span>
+                <span className="hidden sm:inline">on the left</span>.
               </p>
             </div>
           ) : (
@@ -1775,7 +1780,7 @@ export default function BillingAppClient() {
 
   return (
     <div
-      className="flex min-h-[calc(100dvh-var(--header-height))] w-full items-center justify-center sm:py-4"
+      className="flex min-h-[calc(100dvh-var(--header-height))] w-full items-center justify-center sm:flex-col sm:py-4"
       style={{
         backgroundColor: '#E9E9EF',
         fontFamily: "'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif",
@@ -1791,9 +1796,63 @@ export default function BillingAppClient() {
 
       <style>{`@keyframes snackIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }`}</style>
 
-      {/* Phone frame — full-bleed on mobile, app-sized on desktop (same proportions as Flutter) */}
+      {/* Tool header — icon + title + subtitle + trust badges (same pattern as the
+          other tools, e.g. Barcode Enhancer). Desktop only: mobile stays full-bleed. */}
+      <div className="hidden w-full flex-col items-center pb-4 pt-5 text-center sm:flex">
+        <div className="mb-2 inline-flex items-center gap-1.5">
+          <div
+            className="flex h-7 w-7 items-center justify-center rounded-lg"
+            style={{
+              background: 'linear-gradient(135deg, #7C74FF, #5A50F0)',
+              boxShadow: '0 4px 10px rgba(108,99,255,0.35)',
+            }}
+          >
+            <ShoppingCart className="h-3.5 w-3.5 text-white" />
+          </div>
+          <h2 className="text-lg font-bold tracking-tight" style={{ color: '#1B1B2B' }}>
+            Billing POS App
+          </h2>
+        </div>
+        <p className="mx-auto max-w-md text-sm leading-relaxed" style={{ color: '#5F5F6E' }}>
+          Scan product barcodes to build a cart, accept cash or UPI Scan-to-Pay, and print thermal
+          receipts — right in your browser.
+        </p>
+        <div className="mt-2.5 flex items-center justify-center gap-2">
+          <span
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+            style={{ backgroundColor: 'rgba(108,99,255,0.07)', color: '#5A50F0', border: '1px solid rgba(108,99,255,0.22)' }}
+          >
+            <Shield className="h-2.5 w-2.5" />
+            100% Secure
+          </span>
+          <span
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+            style={{ backgroundColor: 'rgba(108,99,255,0.07)', color: '#5A50F0', border: '1px solid rgba(108,99,255,0.22)' }}
+          >
+            <WifiOff className="h-2.5 w-2.5" />
+            Offline First
+          </span>
+          <span
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+            style={{ backgroundColor: '#E9F7EC', color: '#2E7D32', border: '1px solid #CDE8D2' }}
+          >
+            <QrCode className="h-2.5 w-2.5" />
+            UPI QR Payments
+          </span>
+          <span
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+            style={{ backgroundColor: '#FFF4DE', color: '#A96A12', border: '1px solid #F2E2C4' }}
+          >
+            <Printer className="h-2.5 w-2.5" />
+            80mm Receipts
+          </span>
+        </div>
+      </div>
+
+      {/* Phone frame — full-bleed vertical on mobile; desktop: wide two-pane POS
+          (scanner left / details right) on home, phone-sized card on other screens */}
       <div
-        className="relative flex h-[calc(100dvh-var(--header-height))] w-full max-w-[420px] flex-col overflow-hidden sm:h-[min(880px,calc(100dvh-73px))] sm:rounded-[28px] sm:shadow-2xl sm:ring-1 sm:ring-black/10"
+        className={`relative flex h-[calc(100dvh-var(--header-height))] w-full max-w-[420px] flex-col overflow-hidden sm:h-[min(880px,calc(100dvh-245px))] sm:rounded-[28px] sm:shadow-2xl sm:ring-1 sm:ring-black/10 ${view === 'home' ? 'sm:max-w-[1100px]' : ''}`}
         style={{ backgroundColor: COLORS.bg }}
         data-testid="billing-app-root"
       >
