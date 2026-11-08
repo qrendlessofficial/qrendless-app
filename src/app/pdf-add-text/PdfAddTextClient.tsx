@@ -313,14 +313,20 @@ export default function PdfAddTextClient() {
   const originalFile = files[0] ?? null;
   const originalSize = files.reduce((s, f) => s + f.size, 0);
 
-  // ─── Computed canvas display size (fit-to-box, aspect-preserving) ───
-  // Works for ANY page dimensions — A4, Letter, Legal, landscape, scanned
-  // images, mixed sizes — because it derives purely from the measured
-  // preview area and the page's viewport aspect ratio.
+  // ─── Canvas display size — SAME-TO-SAME with the Add Watermark preview ───
+  // The Add Watermark preview box takes the page's REAL aspect ratio and a
+  // FIXED on-screen width: Math.min(260, Math.round(420 * (w/h))) px
+  // (fallback 260px @ 3:4 before the page renders). The Add Text preview now
+  // uses the EXACT same formula, so both tools show the PDF page at the same
+  // on-screen size for any page dimensions — A4, Letter, Legal, landscape,
+  // scanned images, mixed sizes. The measured preview area (fitSize) is only
+  // used as a graceful clamp — on very narrow/short viewports the box shrinks
+  // instead of overflowing (it never grows beyond the watermark size).
   const vpDims = pageVpRef.current;
   const pageAspect = vpDims.height > 0 ? vpDims.width / vpDims.height : 595 / 842;
+  const wmBoxW = Math.min(260, Math.round(420 * pageAspect));
   const dispW = fitSize.width > 0 && fitSize.height > 0
-    ? Math.max(0, Math.min(fitSize.width, fitSize.height * pageAspect))
+    ? Math.max(0, Math.min(wmBoxW, fitSize.width, fitSize.height * pageAspect))
     : 0;
   const dispH = dispW > 0 ? dispW / pageAspect : 0;
   // Quantized preview-area width bucket — drives render resolution without
@@ -1226,9 +1232,13 @@ export default function PdfAddTextClient() {
                                 overlay can be absolutely positioned relative to
                                 the canvas itself (not the wider centered
                                 container). */}
+                            {/* Box classes are the SAME-TO-SAME copy of the Add
+                                Watermark preview box (mx-auto rounded border
+                                bg-white shadow overflow-hidden) so both tools
+                                look + size identically. */}
                             <div
                               ref={canvasWrapperRef}
-                              className="relative shadow-sm"
+                              className="mx-auto rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative"
                               style={dispW > 0 ? { width: `${dispW}px`, height: `${dispH}px` } : { maxWidth: '100%', maxHeight: '100%' }}
                             >
                               <canvas
