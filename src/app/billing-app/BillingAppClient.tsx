@@ -90,6 +90,19 @@ const emptyShop: Shop = {
   footerText: '',
 };
 
+/**
+ * Default shop returned when no shop record is saved — mirrors
+ * shop_repository_impl.dart in the Flutter repo (default Shop() const).
+ */
+const defaultShop: Shop = {
+  name: 'Dinesh Shop',
+  addressLine1: 'Samrajpet, Mecheri',
+  addressLine2: 'Salem - 636453',
+  phoneNumber: '+917010674588',
+  upiId: 'dineshsowndar@oksbi',
+  footerText: 'Thank you, Visit again!!!',
+};
+
 /* ─────────────────────────── Hive → localStorage (offline-first) ─────────────────────────── */
 
 const LS_PRODUCTS = 'billing_products';
@@ -756,7 +769,7 @@ export default function BillingAppClient() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- standard localStorage hydration after SSR render
     setProducts(loadJSON<Product[]>(LS_PRODUCTS, []));
-    setShop(loadJSON<Shop>(LS_SHOP, emptyShop));
+    setShop(loadJSON<Shop>(LS_SHOP, defaultShop));
     const settings = loadJSON<{ printer_mac?: string | null }>(LS_SETTINGS, {});
     setPrinterMac(settings.printer_mac ?? null);
     setHydrated(true);
@@ -1762,7 +1775,7 @@ export default function BillingAppClient() {
 
   return (
     <div
-      className="flex min-h-[100dvh] w-full items-center justify-center sm:py-4"
+      className="flex min-h-[calc(100dvh-var(--header-height))] w-full items-center justify-center sm:py-4"
       style={{
         backgroundColor: '#E9E9EF',
         fontFamily: "'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif",
@@ -1780,7 +1793,7 @@ export default function BillingAppClient() {
 
       {/* Phone frame — full-bleed on mobile, app-sized on desktop (same proportions as Flutter) */}
       <div
-        className="relative flex h-[100dvh] w-full max-w-[420px] flex-col overflow-hidden sm:h-[min(880px,calc(100dvh-16px))] sm:rounded-[28px] sm:shadow-2xl sm:ring-1 sm:ring-black/10"
+        className="relative flex h-[calc(100dvh-var(--header-height))] w-full max-w-[420px] flex-col overflow-hidden sm:h-[min(880px,calc(100dvh-73px))] sm:rounded-[28px] sm:shadow-2xl sm:ring-1 sm:ring-black/10"
         style={{ backgroundColor: COLORS.bg }}
         data-testid="billing-app-root"
       >
