@@ -302,6 +302,7 @@ export default function PdfPageReorderClient() {
       setProgress(20);
       const bytes = await pdfFile.arrayBuffer();
       const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      if (src.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       setProgress(50);
       const newPdf = await PDFDocument.create();
       // copy each source page (0-based idx) into the new PDF in user's chosen order

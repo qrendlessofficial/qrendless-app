@@ -369,6 +369,7 @@ export default function PdfRotatorClient() {
       setProgress(20);
       const bytes = await pdfFile.arrayBuffer();
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      if (pdfDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       const pages = pdfDoc.getPages();
       setProgressLabel('Rotating pages...');
       setProgress(50);

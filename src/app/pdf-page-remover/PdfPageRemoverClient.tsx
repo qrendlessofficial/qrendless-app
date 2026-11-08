@@ -314,6 +314,7 @@ export default function PdfPageRemoverClient() {
       setProgress(20);
       const bytes = await originalFile.arrayBuffer();
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      if (pdfDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       setProgress(50);
       const indices = Array.from(removeSet).map((p) => p - 1).sort((a, b) => b - a);
       for (const idx of indices) {

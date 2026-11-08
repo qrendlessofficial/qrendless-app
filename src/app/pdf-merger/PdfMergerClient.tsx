@@ -233,6 +233,7 @@ export default function PdfMergerClient() {
         const arrayBuffer = await file.arrayBuffer();
         const bytes = new Uint8Array(arrayBuffer);
         const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+        if (doc.isEncrypted) throw new Error('PDF is encrypted — password required');
         const pageCount = doc.getPageCount();
         idCounterRef.current += 1;
         newItems.push({
@@ -357,6 +358,7 @@ export default function PdfMergerClient() {
           const arrayBuffer = await item.file.arrayBuffer();
           const bytes = new Uint8Array(arrayBuffer);
           const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+          if (src.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
           const pages = await merged.copyPages(src, src.getPageIndices());
           for (const page of pages) {
             if (cardRotation !== 0) {
