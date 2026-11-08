@@ -1057,8 +1057,8 @@ export default function BillingAppClient() {
 
   const renderHome = () => (
     <div className="flex h-full flex-col sm:flex-row">
-      {/* SCANNER VIEW (TOP 40% on mobile — LEFT 45% pane on desktop) */}
-      <div className="relative h-[40%] shrink-0 overflow-hidden bg-black sm:h-full sm:w-[45%]">
+      {/* SCANNER VIEW (TOP 40% on mobile — LEFT 65% pane on desktop) */}
+      <div className="relative h-[40%] shrink-0 overflow-hidden bg-black sm:h-full sm:w-[65%]">
         <video
           ref={homeVideoRef}
           className="absolute inset-0 h-full w-full object-cover"
@@ -1237,7 +1237,7 @@ export default function BillingAppClient() {
   const renderCheckout = () => (
     <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
       <AppBar title="Checkout" onBack={backFromCheckout} />
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:mx-auto sm:w-full sm:max-w-[680px]">
         {/* Table */}
         <div
           className="overflow-hidden rounded-xl border bg-white"
@@ -1276,7 +1276,7 @@ export default function BillingAppClient() {
       </div>
 
       {/* Bottom Bar */}
-      <div className="shrink-0 rounded-t-3xl bg-white/90 backdrop-blur-sm" style={{ boxShadow: '0 -4px 10px rgba(0,0,0,0.05)' }}>
+      <div className="shrink-0 rounded-t-3xl bg-white/90 backdrop-blur-sm sm:mx-auto sm:w-full sm:max-w-[680px]" style={{ boxShadow: '0 -4px 10px rgba(0,0,0,0.05)' }}>
         <div className="px-5 pt-2">
           {shop.upiId && (
             <div className="text-center">
@@ -1315,7 +1315,7 @@ export default function BillingAppClient() {
     <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
       <AppBar title="Product Management" onBack={() => setView('settings')} />
       {/* Search Bar */}
-      <div className="px-4 py-2">
+      <div className="px-4 py-2 sm:mx-auto sm:w-full sm:max-w-[680px]">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <Field
@@ -1346,7 +1346,7 @@ export default function BillingAppClient() {
       </div>
 
       {/* Product list */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-2">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-2 sm:mx-auto sm:w-full sm:max-w-[680px]">
         {products.length === 0 ? (
           <div className="flex h-full items-center justify-center text-[15px] text-black/80">
             No products found. Add some!
@@ -1415,7 +1415,7 @@ export default function BillingAppClient() {
   const renderAddProduct = () => (
     <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
       <AppBar title="Add Product" onBack={() => setView('products')} />
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:mx-auto sm:w-full sm:max-w-[680px]">
         <InputLabel text="Barcode" />
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
@@ -1480,7 +1480,7 @@ export default function BillingAppClient() {
           />
         </div>
       </div>
-      <div className="shrink-0">
+      <div className="shrink-0 sm:mx-auto sm:w-full sm:max-w-[680px]">
         <PrimaryButton
           label="Add Product"
           icon={<CirclePlus size={20} />}
@@ -1493,7 +1493,7 @@ export default function BillingAppClient() {
   const renderEditProduct = () => (
     <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
       <AppBar title="Edit Product" onBack={() => setView('products')} />
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:mx-auto sm:w-full sm:max-w-[680px]">
         {/* Immutable barcode block */}
         <div
           className="mb-6 flex items-center gap-3 rounded-xl border p-4"
@@ -1542,7 +1542,7 @@ export default function BillingAppClient() {
           />
         </div>
       </div>
-      <div className="shrink-0">
+      <div className="shrink-0 sm:mx-auto sm:w-full sm:max-w-[680px]">
         <PrimaryButton label="Save Changes" icon={<Save size={20} />} onClick={submitEditProduct} />
       </div>
     </div>
@@ -1551,7 +1551,7 @@ export default function BillingAppClient() {
   const renderShop = () => (
     <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
       <AppBar title="Shop Details" onBack={() => setView('settings')} />
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[120px] pt-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[120px] pt-4 sm:mx-auto sm:w-full sm:max-w-[680px]">
         <p
           className="text-xs font-bold tracking-[1.2px]"
           style={{ color: 'rgba(108,99,255,0.8)' }}
@@ -1641,7 +1641,7 @@ export default function BillingAppClient() {
           </div>
         </div>
       </div>
-      <div className="shrink-0">
+      <div className="shrink-0 sm:mx-auto sm:w-full sm:max-w-[680px]">
         <PrimaryButton label="Save Details" icon={<Save size={20} />} onClick={submitShop} />
       </div>
     </div>
@@ -1650,7 +1650,7 @@ export default function BillingAppClient() {
   const renderSettings = () => (
     <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
       <AppBar title="Settings" onBack={() => setView('home')} />
-      <div className="min-h-0 flex-1 overflow-y-auto pb-10">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-10 sm:mx-auto sm:w-full sm:max-w-[680px]">
         {/* Profile Section */}
         <div className="w-full bg-white px-6 py-8">
           <div className="flex flex-col items-center">
@@ -1780,7 +1780,7 @@ export default function BillingAppClient() {
 
   return (
     <div
-      className="flex min-h-[calc(100dvh-var(--header-height))] w-full items-center justify-center sm:flex-col sm:py-4"
+      className="flex min-h-[calc(100dvh-var(--header-height))] w-full items-center justify-center sm:flex-col sm:py-2"
       style={{
         backgroundColor: '#E9E9EF',
         fontFamily: "'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif",
@@ -1798,8 +1798,8 @@ export default function BillingAppClient() {
 
       {/* Tool header — icon + title + subtitle + trust badges (same pattern as the
           other tools, e.g. Barcode Enhancer). Desktop only: mobile stays full-bleed. */}
-      <div className="hidden w-full flex-col items-center pb-4 pt-5 text-center sm:flex">
-        <div className="mb-2 inline-flex items-center gap-1.5">
+      <div className="hidden w-full flex-col items-center pb-2.5 pt-3 text-center sm:flex">
+        <div className="mb-1 inline-flex items-center gap-1.5">
           <div
             className="flex h-7 w-7 items-center justify-center rounded-lg"
             style={{
@@ -1817,7 +1817,7 @@ export default function BillingAppClient() {
           Scan product barcodes to build a cart, accept cash or UPI Scan-to-Pay, and print thermal
           receipts — right in your browser.
         </p>
-        <div className="mt-2.5 flex items-center justify-center gap-2">
+        <div className="mt-2 flex items-center justify-center gap-2">
           <span
             className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
             style={{ backgroundColor: 'rgba(108,99,255,0.07)', color: '#5A50F0', border: '1px solid rgba(108,99,255,0.22)' }}
@@ -1849,10 +1849,10 @@ export default function BillingAppClient() {
         </div>
       </div>
 
-      {/* Phone frame — full-bleed vertical on mobile; desktop: wide two-pane POS
-          (scanner left / details right) on home, phone-sized card on other screens */}
+      {/* Phone frame — full-bleed vertical on mobile; desktop: wide POS frame —
+          two-pane (scanner left / details right) on home, centered column elsewhere */}
       <div
-        className={`relative flex h-[calc(100dvh-var(--header-height))] w-full max-w-[420px] flex-col overflow-hidden sm:h-[min(880px,calc(100dvh-245px))] sm:rounded-[28px] sm:shadow-2xl sm:ring-1 sm:ring-black/10 ${view === 'home' ? 'sm:max-w-[1100px]' : ''}`}
+        className={`relative flex h-[calc(100dvh-var(--header-height))] w-full max-w-[420px] flex-col overflow-hidden sm:h-[min(940px,calc(100dvh-140px))] sm:max-w-[1100px] sm:rounded-[28px] sm:shadow-2xl sm:ring-1 sm:ring-black/10`}
         style={{ backgroundColor: COLORS.bg }}
         data-testid="billing-app-root"
       >
