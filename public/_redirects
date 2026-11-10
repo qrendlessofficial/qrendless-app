@@ -98,3 +98,8 @@
 # /gs1-check-digit/ -> the real check digit calculator (wrong old cross-link, 404 fix)
 /gs1-check-digit       /check-digit-calculator/  301
 /gs1-check-digit/      /check-digit-calculator/  301
+
+# Billing POS App renamed to "Barcode Billing Scanner" (SEO rename).
+# Old URL 301s to the new canonical so any crawled link still lands on the tool.
+/billing-app  /barcode-billing-scanner/  301
+/billing-app/ /barcode-billing-scanner/  301
