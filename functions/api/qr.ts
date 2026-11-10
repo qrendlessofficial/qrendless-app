@@ -89,20 +89,20 @@ async function checkRateLimit(ip: string, env: Env): Promise<boolean> {
     // 10% chance: clean windows older than 2 minutes
     if (Math.random() < 0.1) {
       await env.DB
-        .prepare('DELETE FROM api_rate_limits WHERE window < ?')
+        .prepare('DELETE FROM api_rate_limits WHERE wkey < ?')
         .bind(window - 2)
         .run();
     }
     // Two plain statements — widest D1/SQLite compatibility (no RETURNING):
     // atomic upsert, then read the counter back.
     await env.DB.prepare(
-      `INSERT INTO api_rate_limits (ip, window, count) VALUES (?, ?, 1)
-       ON CONFLICT (ip, window) DO UPDATE SET count = count + 1`,
+      `INSERT INTO api_rate_limits (ip, wkey, count) VALUES (?, ?, 1)
+       ON CONFLICT (ip, wkey) DO UPDATE SET count = count + 1`,
     )
       .bind(ip, window)
       .run();
     const row = await env.DB.prepare(
-      `SELECT count FROM api_rate_limits WHERE ip = ? AND window = ?`,
+      `SELECT count FROM api_rate_limits WHERE ip = ? AND wkey = ?`,
     )
       .bind(ip, window)
       .first<{ count: number }>();
@@ -122,13 +122,13 @@ async function checkRateLimit(ip: string, env: Env): Promise<boolean> {
         )
         .run();
       await env.DB.prepare(
-        `INSERT INTO api_rate_limits (ip, window, count) VALUES (?, ?, 1)
-         ON CONFLICT (ip, window) DO UPDATE SET count = count + 1`,
+        `INSERT INTO api_rate_limits (ip, wkey, count) VALUES (?, ?, 1)
+         ON CONFLICT (ip, wkey) DO UPDATE SET count = count + 1`,
       )
         .bind(ip, window)
         .run();
       const retry = await env.DB.prepare(
-        `SELECT count FROM api_rate_limits WHERE ip = ? AND window = ?`,
+        `SELECT count FROM api_rate_limits WHERE ip = ? AND wkey = ?`,
       )
         .bind(ip, window)
         .first<{ count: number }>();
