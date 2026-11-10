@@ -68,12 +68,13 @@ function jsonError(status: number, message: string): Response {
   });
 }
 
-function imageResponse(body: Uint8Array | string, contentType: string): Response {
+function imageResponse(body: Uint8Array | string, contentType: string, extra: Record<string, string> = {}): Response {
   const headers: Record<string, string> = {
     'Content-Type': contentType,
     'Cache-Control': 'public, max-age=86400',
     'X-Content-Type-Options': 'nosniff',
     ...CORS_HEADERS,
+    ...extra,
   };
   if (typeof body === 'string') {
     return new Response(body, { headers });
@@ -82,8 +83,8 @@ function imageResponse(body: Uint8Array | string, contentType: string): Response
 }
 
 // ─── D1 rate limiting (fail-open) ────────────────────────────────────────────
-async function checkRateLimit(ip: string, env: Env): Promise<boolean> {
-  if (!env.DB) return true; // fail-open: API must stay usable
+async function checkRateLimit(ip: string, env: Env): Promise<{ ok: boolean; err?: string }> {
+  if (!env.DB) return { ok: true }; // fail-open: API must stay usable
   const window = Math.floor(Date.now() / RATE_WINDOW_MS);
   try {
     // 10% chance: clean windows older than 2 minutes
@@ -107,7 +108,7 @@ async function checkRateLimit(ip: string, env: Env): Promise<boolean> {
       .bind(ip, window)
       .first<{ count: number }>();
     const count = row?.count ?? 1;
-    return count <= RATE_LIMIT_PER_MIN;
+    return { ok: count <= RATE_LIMIT_PER_MIN };
   } catch {
     // Table missing or D1 hiccup — attempt lazy create once, then fail-open
     try {
@@ -132,9 +133,10 @@ async function checkRateLimit(ip: string, env: Env): Promise<boolean> {
       )
         .bind(ip, window)
         .first<{ count: number }>();
-      return (retry?.count ?? 1) <= RATE_LIMIT_PER_MIN;
-    } catch {
-      return true; // fail-open
+      return { ok: (retry?.count ?? 1) <= RATE_LIMIT_PER_MIN };
+    } catch (e2) {
+      // TEMP DEBUG: surface the real D1 error on the fail-open path
+      return { ok: true, err: (e2 instanceof Error ? e2.message : String(e2)).slice(0, 180) };
     }
   }
 }
@@ -652,8 +654,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   // Rate limit (fail-open)
   const ip = clientIp(context.request);
-  const allowed = await checkRateLimit(ip, context.env);
-  if (!allowed) {
+  const rl = await checkRateLimit(ip, context.env);
+  const dbg: Record<string, string> = rl.err ? { 'X-RL-Debug': rl.err } : {};
+  if (!rl.ok) {
     return new Response(JSON.stringify({ error: 'Rate limit exceeded. Max 60 requests per minute per IP.' }), {
       status: 429,
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Retry-After': '60', ...CORS_HEADERS },
@@ -672,20 +675,20 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   try {
     if (format === 'svg') {
-      return imageResponse(encodeSvg(matrix, margin, transparent), 'image/svg+xml; charset=utf-8');
+      return imageResponse(encodeSvg(matrix, margin, transparent), 'image/svg+xml; charset=utf-8', dbg);
     }
     if (format === 'png') {
       const png = encodePng(px.width, px.height, px.rgba, transparent);
-      return imageResponse(png, 'image/png');
+      return imageResponse(png, 'image/png', dbg);
     }
     if (format === 'jpg' || format === 'jpeg') {
       const jpg = encodeJpegGray(px.width, px.height, px.rgba, false);
-      return imageResponse(jpg, 'image/jpeg');
+      return imageResponse(jpg, 'image/jpeg', dbg);
     }
     // pdf
     const jpg = encodeJpegGray(px.width, px.height, px.rgba, false);
     const pdf = encodePdf(px.width, px.height, jpg);
-    return imageResponse(pdf, 'application/pdf');
+    return imageResponse(pdf, 'application/pdf', dbg);
   } catch {
     return jsonError(500, 'QR generation failed. Please try again.');
   }
