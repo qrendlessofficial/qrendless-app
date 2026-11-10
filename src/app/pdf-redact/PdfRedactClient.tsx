@@ -455,6 +455,7 @@ export default function PdfRedactClient() {
       setProgress(70);
       const srcBuf = await pdfFile.arrayBuffer();
       const doc = await PDFDocument.load(srcBuf, { ignoreEncryption: true });
+      if (doc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
 
       // Group the rectangles by page index.
       const rectsByPage = new Map<number, RedactionRect[]>();

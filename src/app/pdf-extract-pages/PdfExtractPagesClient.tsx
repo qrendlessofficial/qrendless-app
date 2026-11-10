@@ -211,6 +211,7 @@ export default function PdfExtractPagesClient() {
         const { PDFDocument } = await import('pdf-lib');
         const buf = await originalFile.arrayBuffer();
         const doc = await PDFDocument.load(buf, { ignoreEncryption: true });
+        if (doc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
         if (!cancelled) setPageCount(doc.getPageCount());
       } catch {
         if (!cancelled) {
@@ -349,6 +350,7 @@ export default function PdfExtractPagesClient() {
       setProgress(20);
       const bytes = await originalFile.arrayBuffer();
       const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      if (src.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       setProgress(50);
       const newPdf = await PDFDocument.create();
       const zeroBased = ordered.map((p) => p - 1);

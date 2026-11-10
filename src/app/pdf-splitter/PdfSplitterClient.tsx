@@ -355,6 +355,7 @@ export default function PdfSplitterClient() {
       const arrayBuffer = await pdfs[0].arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      if (doc.isEncrypted) throw new Error('PDF is encrypted — password required');
       setPageCount(doc.getPageCount());
       if (doc.getPageCount() >= 10) {
         setRangesInput('1-3, 5-7, 10');
@@ -534,6 +535,7 @@ export default function PdfSplitterClient() {
       const arrayBuffer = await originalFile.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      if (srcDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       setProgress(15);
 
       let groups: number[][] = [];
@@ -632,7 +634,7 @@ export default function PdfSplitterClient() {
       const outUseStreams = mode === 'size' ? allowCompression : true;
       const zip = new JSZip();
       const outResults: SplitResult[] = [];
-      const baseName = originalFile.name.replace(/\.[^.]+$/, '') || 'document';
+      const baseName = (originalFile.name.replace(/\.[^.]+$/, '') || 'document').slice(0, 60).replace(/[^\w-]+/g, '_') || 'document';
       const total = groups.length;
       const usedNames = new Set<string>();
 

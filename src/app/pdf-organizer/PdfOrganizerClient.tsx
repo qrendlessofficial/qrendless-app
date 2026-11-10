@@ -484,6 +484,7 @@ export default function PdfOrganizerClient() {
       // Re-read the file fresh at action time (same pattern as page-remover) — do NOT
       // reuse preview bytes, which pdf.js may have transferred/detached to its worker.
       const srcDoc = await PDFDocument.load(await originalFile.arrayBuffer(), { ignoreEncryption: true });
+      if (srcDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       setProgress(45);
       setProgressLabel('Building new PDF...');
       const newDoc = await PDFDocument.create();

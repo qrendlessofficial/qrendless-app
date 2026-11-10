@@ -326,6 +326,7 @@ export default function PdfCompressorClient() {
           : level === 'extreme' ? 0.6 : level === 'recommended' ? 0.75 : 0.85;
         // Candidate A: structure re-save (never loses anything).
         const structDoc = await PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
+        if (structDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
         if (isExtreme) {
           try {
             structDoc.setProducer('');
