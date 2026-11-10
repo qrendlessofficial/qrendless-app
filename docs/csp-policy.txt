@@ -66,7 +66,29 @@
 #                                      byte-identity restored from _headers.
 #   All additions are read-only CDNs / telemetry endpoints — additive only,
 #   no widening of the executable surface (script-src hosts untouched).
-default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://adservice.google.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro https://images.openfoodfacts.org https://covers.openlibrary.org https://*.adtrafficquality.google; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com https://world.openfoodfacts.org https://openlibrary.org https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
+#
+# P3 delta (enforcing CSP header DISAPPEARED from live — Cloudflare Pages
+#                                      per-header size limit hit after the P2
+#                                      additions: value grew 1740 → 2008 bytes
+#                                      and the edge silently dropped the whole
+#                                      enforcing CSP header from every response,
+#                                      while the 85-byte Report-Only header kept
+#                                      working. Verified live 2026-11-10.)
+#   - style-src directive REMOVED      (fully shadowed: style-src-elem AND
+#                                       style-src-attr are both explicitly
+#                                       present, so the style-src fallback was
+#                                       never consulted — zero behavior change;
+#                                       fonts.googleapis.com stays allowed via
+#                                       style-src-elem)
+#   ~ all 48 host-sources are now scheme-less (https:// prefix dropped — valid
+#                                       CSP host-source grammar; on this
+#                                       https-only + HSTS-preload +
+#                                       upgrade-insecure-requests site plain
+#                                       http can never actually load, so match
+#                                       results are equivalent in practice)
+#   ZERO hosts removed — same allowlist as P2, 1569 bytes, restored under the
+#                                      proven-working 1740-byte threshold.
+default-src 'none'; script-src 'self' 'unsafe-inline' static.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com www.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; script-src-attr 'none'; style-src-elem 'self' 'unsafe-inline' fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: www.google.com googleads.g.doubleclick.net www.googleadservices.com pagead2.googlesyndication.com tpc.googlesyndication.com qrendless.pro images.openfoodfacts.org covers.openlibrary.org *.adtrafficquality.google; font-src 'self' data: fonts.gstatic.com; connect-src 'self' cloudflareinsights.com *.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.google-analytics.com analytics.google.com *.analytics.google.com fonts.googleapis.com fonts.gstatic.com *.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com www.google.com world.openfoodfacts.org openlibrary.org *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' challenges.cloudflare.com googleads.g.doubleclick.net www.google.com tpc.googlesyndication.com pagead2.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
 #
 # ─── P1.2: Trusted Types Report-Only (SECOND header — independent, logs only) ─
 # Lives as its OWN header line in public/_headers, NEVER merged into the

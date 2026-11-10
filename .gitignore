@@ -144,3 +144,11 @@ public/og-image.png.bak
 
 # local database (never commit)
 db/
+
+# daemon/persist junk — never commit (deep audit 2026-11-10)
+LIVE_PROJECT_BACKUP/
+tmp/
+agent/
+.agents/
+persist-system/
+.persist_stamp

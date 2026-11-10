@@ -3,7 +3,7 @@
 # QREndless — CSP smoke test (master prompt Section 2.3 Gate 2 / Section 1 Gate 1)
 # ═══════════════════════════════════════════════════════════════════════════
 # Usage:  bash scripts/csp-smoke-test.sh
-#         BASE_URL=https://csp.qrendless.pro bash scripts/csp-smoke-test.sh   (canary)
+#         (old csp.qrendless.pro canary subdomain removed — all *.qrendless.pro subdomains 301 to the apex)
 #
 # Exit 0 = "RESULT: CSP change is safe"   |   Exit 1 = FAIL → REVERT.
 # The script is state-aware: on a pre-Stage-1 policy it enforces baseline
