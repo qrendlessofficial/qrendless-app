@@ -80,14 +80,14 @@ function getBwip(): Promise<BwipModule> {
   return _bwipPromise;
 }
 
-const TWO_D_SYMBOLOGIES = new Set(['qrcode', 'datamatrix', 'pdf417', 'azteccode']);
+const TWO_D_SYMBOLOGIES = new Set(['qrcode', 'datamatrix', 'pdf417', 'aztec']);
 
 function applyEclevelOpts(bcid: string, ecc: string, opts: Record<string, unknown>): void {
   if (bcid === 'qrcode') {
     opts.eclevel = ecc;
   } else if (bcid === 'pdf417') {
     opts.eclevel = ecc === 'L' ? 1 : ecc === 'Q' ? 5 : ecc === 'H' ? 7 : 3;
-  } else if (bcid === 'azteccode') {
+  } else if (bcid === 'aztec') {
     opts.eclevel = ecc === 'L' ? 15 : ecc === 'Q' ? 33 : ecc === 'H' ? 45 : 23;
   }
 }
@@ -208,41 +208,6 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality?: number)
   return new Promise((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Blob conversion failed'))), type, quality);
   });
-}
-
-/**
- * v23 AUDIT FIX (accuracy): the enhancement engine always emits PNG blobs —
- * so JPG and WebP selections were receiving PNG bytes with a mismatched file
- * extension (single download, Download Both, and the bulk ZIP). This helper
- * converts the stored PNG to the user's actual selected format. JPG flattens
- * alpha onto white (JPEG has no alpha channel); WebP keeps transparency.
- */
-async function ensureFormatBlob(blob: Blob, format: OutputFormat): Promise<Blob> {
-  if (format !== 'jpg' && format !== 'webp') return blob;
-  if (typeof createImageBitmap !== 'function') return blob; // ancient browser — keep bytes as-is
-  try {
-    const bitmap = await createImageBitmap(blob);
-    const canvas = document.createElement('canvas');
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      bitmap.close();
-      return blob;
-    }
-    if (format === 'jpg') {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-    ctx.drawImage(bitmap, 0, 0);
-    bitmap.close();
-    const out = await canvasToBlob(canvas, format === 'jpg' ? 'image/jpeg' : 'image/webp', 0.92);
-    canvas.width = 0;
-    canvas.height = 0;
-    return out;
-  } catch {
-    return blob; // never fail a download over a conversion hiccup
-  }
 }
 
 function triggerBlobDownload(blob: Blob, filename: string): void {
@@ -369,19 +334,12 @@ async function downloadInFormat(
       const { default: jsPDF } = await import('jspdf');
       const sizeMM = Math.max(10, Math.round((options.size / 300) * 25.4));
       const renderPx = Math.max(1024, Math.round((sizeMM * 300) / 25.4));
-      // v23 AUDIT FIX: preserve the REAL symbol aspect ratio. The old code
-      // hardcoded drawH = drawW * 0.5 — correct for 1D barcodes but it
-      // squished square 2D codes (QR / Data Matrix / Aztec) to half height.
-      const canvas = await renderBarcodeFull(content, symbologyLabel, { ...renderOpts, width: renderPx });
-      const aspect = canvas.height / canvas.width;
-      const dataUrl = canvas.toDataURL('image/png');
-      canvas.width = 0;
-      canvas.height = 0;
+      const dataUrl = await barcodeDataUrl(content, symbologyLabel, { ...renderOpts, width: renderPx });
       const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
-      const drawW = Math.min(sizeMM, pageW - 20, (pageH - 30) / aspect);
-      const drawH = drawW * aspect;
+      const drawW = Math.min(sizeMM + 10, pageW - 20);
+      const drawH = drawW * 0.5;
       doc.addImage(dataUrl, 'PNG', (pageW - drawW) / 2, (pageH - drawH) / 2, drawW, drawH);
       doc.save(`${options.filename}.pdf`);
       break;
@@ -1649,10 +1607,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
 
         if (hqBlob) {
           const ext = outputFormat === 'png-transparent' ? 'png' : outputFormat;
-          // v23 AUDIT FIX: convert to the selected format (JPG/WebP) — the
-          // engine stores PNG; shipping PNG bytes as .jpg broke file accuracy.
-          const outBlob = await ensureFormatBlob(hqBlob, outputFormat);
-          const url = URL.createObjectURL(outBlob);
+          const url = URL.createObjectURL(hqBlob);
           const a = document.createElement('a');
           a.href = url;
           a.download = `${finalFilename}.${ext}`;
@@ -1737,23 +1692,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
               backgroundColor,
               errorCorrectionLevel: errorCorrection,
             });
-            // v23 AUDIT FIX: preserve the symbol's real aspect ratio inside the
-            // white square — 1D barcodes (≈2:1) were stretched to fill a square.
-            let drawWm = qrSizeMM;
-            let drawHm = qrSizeMM;
-            try {
-              const bitmap = await createImageBitmap(await (await fetch(dataUrl)).blob());
-              const imgAspect = bitmap.height / bitmap.width;
-              bitmap.close();
-              if (imgAspect >= 1) {
-                drawHm = qrSizeMM;
-                drawWm = qrSizeMM / imgAspect;
-              } else {
-                drawWm = qrSizeMM;
-                drawHm = qrSizeMM * imgAspect;
-              }
-            } catch { /* keep square on decode failure */ }
-            doc.addImage(dataUrl, 'PNG', totalX + paddingMM + (qrSizeMM - drawWm) / 2, totalY + paddingMM + (qrSizeMM - drawHm) / 2, drawWm, drawHm);
+            doc.addImage(dataUrl, 'PNG', totalX + paddingMM, totalY + paddingMM, qrSizeMM, qrSizeMM);
 
             // Footer
             const footerText = `Barcode ${idx + 1}/${doneItems.length} — ${di.fileName} | QREndless | ${new Date().toLocaleString()}`;
@@ -1839,8 +1778,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
           }
           if (blob) {
             const fname = sanitizeFilename(filename + dateSuffix + '-' + di.fileName.replace(/\.[^.]+$/, ''));
-            // v23 AUDIT FIX: convert to the selected format — see ensureFormatBlob.
-            zip.file(`${fname}${ext}`, await ensureFormatBlob(blob, format));
+            zip.file(`${fname}${ext}`, blob);
           } else {
             skippedCount++;
           }
@@ -1881,7 +1819,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
         console.log("[Download Both] Enhanced blob GC'd, re-enhancing...");
         hqBlob = await reEnhanceOriginal(item.id);
       }
-      if (hqBlob) zip.file(`enhanced/${fname}${info.extension}`, await ensureFormatBlob(hqBlob, outputFormat));
+      if (hqBlob) zip.file(`enhanced/${fname}${info.extension}`, hqBlob);
 
       const origRes = await fetch(item.originalDataUrl);
       const origBlob = await origRes.blob();
@@ -2106,7 +2044,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
             const isActive = enhancementType === type.value;
             const Icon = type.icon;
             return (
-              <button key={type.value} type="button" aria-pressed={isActive} onClick={() => { setEnhancementType(type.value); if (type.value === 'repair') setErrorCorrection('H'); }} disabled={isBulkProcessing}
+              <button key={type.value} type="button" aria-pressed={isActive} onClick={() => setEnhancementType(type.value)} disabled={isBulkProcessing}
                 className={`flex flex-col items-center justify-center gap-0.5 py-2.5 sm:py-2 rounded-lg border-2 transition-all duration-100 min-h-[44px] sm:min-h-0 ${isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
                 <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-primary dark:text-foreground' : 'text-muted-foreground'}`} />
                 <span className={`text-[10px] sm:text-[11px] font-bold leading-tight ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{type.label}</span>

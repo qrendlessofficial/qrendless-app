@@ -295,16 +295,7 @@ export default function PdfUnlockClient() {
       const pdfDoc = await PDFDocument.load(bytes, { password });
       setProgress(65);
 
-      // Rebuild into a FRESH document instead of re-saving pdfDoc directly.
-      // Re-saving the decrypted doc keeps a dangling "/Encrypt N 0 R" reference
-      // in the file (the original trailer object survives the save), which
-      // strict viewers and even @cantoo itself then treat as still-encrypted.
-      // Copying the pages into a brand-new PDFDocument guarantees a clean
-      // trailer with no /Encrypt dictionary at all.
-      const cleanDoc = await PDFDocument.create();
-      const copiedPages = await cleanDoc.copyPages(pdfDoc, pdfDoc.getPageIndices());
-      for (const page of copiedPages) cleanDoc.addPage(page);
-      const outBytes = await cleanDoc.save();
+      const outBytes = await pdfDoc.save();
       setProgress(90);
 
       // Gate: the output must NOT contain an /Encrypt dictionary.

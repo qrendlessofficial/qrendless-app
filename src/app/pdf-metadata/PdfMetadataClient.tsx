@@ -222,12 +222,13 @@ export default function PdfMetadataClient() {
         const vMatch = headStr.match(/^%PDF-(\d+\.\d+)/);
         if (vMatch) version = `PDF ${vMatch[1]}`;
 
-        // Read-only: encrypted? pdf-lib exposes the trailer's /Encrypt flag
-        // (checking the loaded doc scans the REAL trailer — the old approach
-        // scanned only the first 1 MB and missed /Encrypt in files whose
-        // trailer sits past that mark).
+        // Read-only: encrypted? scan the body for "/Encrypt" string
+        const bodyStr = Array.from(bytes.slice(0, Math.min(bytes.length, 1024 * 1024)))
+          .map((b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : ' '))
+          .join('');
+        const isEncrypted = /\/Encrypt\s+\d+\s+\d+\s+R/.test(bodyStr);
+
         const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-        const isEncrypted = pdfDoc.isEncrypted;
         if (!cancelled) setProgress(75);
 
         const title = (await pdfDoc.getTitle()) ?? '';
@@ -381,7 +382,6 @@ export default function PdfMetadataClient() {
       const arrayBuffer = await originalFile.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      if (pdfDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       setProgress(55);
 
       pdfDoc.setTitle(meta.title);

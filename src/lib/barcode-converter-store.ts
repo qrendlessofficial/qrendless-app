@@ -253,38 +253,6 @@ class BlobCache {
 /** Global singleton blob cache — lives outside Zustand state */
 export const blobCache = new BlobCache();
 
-// ─── Item Cleanup Hooks (v23 — leak-proof item lifecycle) ─────────────────────
-//
-// v23 AUDIT FIX (crash/lag): the engine keeps per-item side tables outside the
-// Zustand store (original blob keys + full-res data URL fallbacks in
-// barcode-enhancer-engine.ts). Nothing ever evicted them: removeItem/clearItems
-// only dropped hqBlobKey, so 500-item sessions retained every uploaded File and
-// every full-res PNG data URL until the tab died (multi-GB on heavy batches).
-//
-// The store owns the item lifecycle, so removal now fans out to registered
-// hooks. The engine registers its side-table purge at import time — no
-// circular import (store never imports the engine).
-
-type ItemCleanupHook = (id: string) => void;
-
-const itemCleanupHooks: ItemCleanupHook[] = [];
-
-/** Register a per-item cleanup callback (fired on removeItem/clearItems/resetAll/trim). */
-export function registerItemCleanupHook(hook: ItemCleanupHook): void {
-  itemCleanupHooks.push(hook);
-}
-
-/** Fire every cleanup hook for one item — hook failures are isolated. */
-function runItemCleanup(id: string): void {
-  for (const hook of itemCleanupHooks) {
-    try {
-      hook(id);
-    } catch {
-      // A broken hook must never break item removal.
-    }
-  }
-}
-
 // ─── ID Generation ───────────────────────────────────────────────────────────
 
 import { timestampedSecureId, secureId } from './secure-utils';
@@ -455,10 +423,9 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
         const excess = items.length - MAX_ITEMS;
         const trimmedDone = done.slice(excess);
         items = [...inProgress, ...trimmedDone];
-        // Clean up blob cache + engine side tables for removed items
+        // Clean up blob cache for removed items
         for (const removed of done.slice(0, excess)) {
           if (removed.hqBlobKey) blobCache.delete(removed.hqBlobKey);
-          runItemCleanup(removed.id); // v23: purge original blob + data URL side tables too
         }
       }
       return { items, selectedItemId: id };
@@ -478,7 +445,6 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
     set((state) => {
       const item = state.items.find(i => i.id === id);
       if (item?.hqBlobKey) blobCache.delete(item.hqBlobKey);
-      runItemCleanup(id); // v23: purge engine side tables + original uploaded blob
       return {
         items: state.items.filter((item) => item.id !== id),
         selectedItemId: state.selectedItemId === id ? null : state.selectedItemId,
@@ -487,11 +453,12 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
   },
 
   clearItems: () => {
-    // Clear all blob cache entries + engine side tables
+    // Clear all blob cache entries
+    const keysToDelete: string[] = [];
     for (const item of get().items) {
-      if (item.hqBlobKey) blobCache.delete(item.hqBlobKey);
-      runItemCleanup(item.id); // v23
+      if (item.hqBlobKey) keysToDelete.push(item.hqBlobKey);
     }
+    for (const key of keysToDelete) blobCache.delete(key);
     set({ items: [], selectedItemId: null });
   },
 
@@ -545,11 +512,12 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
   setBulkState: (bulkState) => set((prev) => ({ ...prev, ...bulkState })),
 
   resetAll: () => {
-    // Clear all blob cache entries + engine side tables
+    // Clear all blob cache entries
+    const keysToDelete: string[] = [];
     for (const item of get().items) {
-      if (item.hqBlobKey) blobCache.delete(item.hqBlobKey);
-      runItemCleanup(item.id); // v23
+      if (item.hqBlobKey) keysToDelete.push(item.hqBlobKey);
     }
+    for (const key of keysToDelete) blobCache.delete(key);
     set(initialState);
   },
 }));
@@ -563,9 +531,6 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
 // DEBUG: Expose store to window for testing
 if (typeof window !== 'undefined') {
   (window as { __BARCODE_CONVERTER_STORE__?: unknown }).__BARCODE_CONVERTER_STORE__ = useConverterStore;
-  // v23: blob cache exposure for the same debug/E2E purpose (output dimension
-  // verification — the HQ blobs are the ground truth for multiplier testing).
-  (window as { __BARCODE_BLOB_CACHE__?: unknown }).__BARCODE_BLOB_CACHE__ = blobCache;
 }
 
 createAutoSave(useConverterStore, 'qrendless-autosave-barcode-enhance', {

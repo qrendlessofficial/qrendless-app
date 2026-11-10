@@ -94,8 +94,3 @@
 # /cookie-policy/ -> the live cookies page
 /cookie-policy        /cookies/               301
 /cookie-policy/       /cookies/               301
-
-# Billing POS App renamed to "Barcode Billing Scanner" (SEO rename, Sep 2026).
-# Old URL 301s to the new canonical so any crawled link still lands on the tool.
-/billing-app  /barcode-billing-scanner/  301
-/billing-app/ /barcode-billing-scanner/  301
