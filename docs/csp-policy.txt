@@ -28,7 +28,45 @@
 #
 # Hard stops (Section 0.2 of master prompt) — never present:
 #   'strict-dynamic', nonce-, sha256-, 'unsafe-eval', sandbox, style-src-attr 'none'
-default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://*.adtrafficquality.google; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro https://images.openfoodfacts.org https://covers.openlibrary.org https://*.adtrafficquality.google; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com https://world.openfoodfacts.org https://openlibrary.org https://*.adtrafficquality.google; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
+#
+# P2 delta (live console CSP blocks — verified in user console 2026-11-10):
+#   + connect-src https://analytics.google.com
+#                                      (GA4 /collect apex host. CSP wildcard
+#                                       *.analytics.google.com matches ONLY subdomains,
+#                                       never the bare apex — so the GA4 page_view
+#                                       beacon to https://analytics.google.com/g/collect
+#                                       was blocked in console on every page.)
+#   + connect-src https://fonts.googleapis.com https://fonts.gstatic.com
+#                                      (sw.js cacheFirst precache of the Google Fonts
+#                                       CSS + woff2 binaries — sw.js fetch() is governed
+#                                       by connect-src, not style-src/font-src, so the
+#                                       SW font fetches were blocked in console.
+#                                       style-src/font-src entries stay unchanged.)
+#   All three hosts are read-only static CDNs / telemetry endpoints — additive
+#   only, no widening of the executable surface (script-src untouched).
+#
+# P2 delta (live console CSP blocks — verified in user console 2026-11-10):
+#   + connect-src https://analytics.google.com
+#                                      (GA4 /collect apex host. CSP wildcard
+#                                       *.analytics.google.com matches ONLY subdomains,
+#                                       never the bare apex — so the GA4 page_view
+#                                       beacon to https://analytics.google.com/g/collect
+#                                       was blocked in console on every page.)
+#   + connect-src https://fonts.googleapis.com https://fonts.gstatic.com
+#                                      (sw.js cacheFirst precache of the Google Fonts
+#                                       CSS + woff2 binaries — sw.js fetch() is governed
+#                                       by connect-src, not style-src/font-src, so the
+#                                       SW font fetches were blocked in console.
+#                                       style-src/font-src entries stay unchanged.)
+#   doc-sync fix: the canonical policy below was STALE — script-src/connect-src
+#                                      https://fundingchoicesmessages.google.com +
+#                                      https://adservice.google.com and frame-src
+#                                      https://fundingchoicesmessages.google.com were
+#                                      already live in public/_headers but missing here;
+#                                      byte-identity restored from _headers.
+#   All additions are read-only CDNs / telemetry endpoints — additive only,
+#   no widening of the executable surface (script-src hosts untouched).
+default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://adservice.google.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://qrendless.pro https://images.openfoodfacts.org https://covers.openlibrary.org https://*.adtrafficquality.google; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://cloudflareinsights.com https://*.cloudflareinsights.com https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://fonts.googleapis.com https://fonts.gstatic.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://tpc.googlesyndication.com https://www.google.com https://world.openfoodfacts.org https://openlibrary.org https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://www.google.com https://tpc.googlesyndication.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
 #
 # ─── P1.2: Trusted Types Report-Only (SECOND header — independent, logs only) ─
 # Lives as its OWN header line in public/_headers, NEVER merged into the
