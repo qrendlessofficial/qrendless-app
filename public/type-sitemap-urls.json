@@ -6155,11 +6155,6 @@
     "type": "pdf-invoice-qr"
   },
   {
-    "url": "https://qrendless.pro/qr-generator/pdf-documents/pdf-contract-qr/",
-    "category": "pdf-documents",
-    "type": "pdf-contract-qr"
-  },
-  {
     "url": "https://qrendless.pro/qr-generator/pdf-documents/pdf-proposal-qr/",
     "category": "pdf-documents",
     "type": "pdf-proposal-qr"

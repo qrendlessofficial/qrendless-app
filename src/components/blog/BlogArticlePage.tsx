@@ -70,6 +70,14 @@ function ShareButtons({ title, slug }: { title: string; slug: string }) {
     }
   }, [url]);
 
+  // Share URLs are built ONLY at click time (window.open) and never rendered
+  // into the HTML. Raw <a href> share links (facebook/sharer, linkedin,
+  // api.whatsapp.com) sit in the served HTML and every link crawler reports
+  // them as dead links (those endpoints 400/403/429 bot requests).
+  const openShare = useCallback((shareUrl: string) => {
+    window.open(shareUrl, '_blank', 'noopener,noreferrer');
+  }, []);
+
   const shareActions = [
     {
       name: 'Twitter',
@@ -112,16 +120,15 @@ function ShareButtons({ title, slug }: { title: string; slug: string }) {
         {shareActions.map((action) => {
           const Icon = action.icon;
           return (
-            <a
+            <button
               key={action.name}
-              href={action.href}
-              target="_blank"
-              rel="noopener noreferrer"
+              type="button"
+              onClick={() => openShare(action.href)}
               aria-label={`Share on ${action.name}`}
               className={`inline-flex items-center justify-center h-9 w-9 rounded-lg border border-border/50 bg-card text-muted-foreground transition-all active:scale-95 ${action.color}`}
             >
               <Icon className="h-4 w-4" />
-            </a>
+            </button>
           );
         })}
         <button

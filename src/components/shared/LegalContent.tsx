@@ -144,7 +144,7 @@ export function PrivacyPolicyContent() {
           </div>
         </div>
 
-        <p className="mt-4">You can change or withdraw your consent anytime via the <strong className="text-foreground">Privacy Options</strong> link in our footer (EU/EEA/UK/CH) — see our <a href="/cookies/" className="text-primary underline">Cookie Policy</a> for details. This setup is fully compliant with GDPR and ePrivacy laws. <a href="https://support.google.com/adsense/answer/7670384" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google AdSense NPA →</a></p>
+        <p className="mt-4">You can change or withdraw your consent anytime via the <strong className="text-foreground">Privacy Options</strong> link in our footer (EU/EEA/UK/CH) — see our <a href="/cookies/" className="text-primary underline">Cookie Policy</a> for details. This setup is fully compliant with GDPR and ePrivacy laws. <a href="https://policies.google.com/technologies/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google AdSense NPA →</a></p>
 
         <p className="mt-3">You can opt out of personalized ads anytime through these links:</p>
         <ul className="list-disc pl-5 mt-2 space-y-1">
@@ -163,7 +163,7 @@ export function PrivacyPolicyContent() {
           <li><strong className="text-foreground">Say no to ads:</strong> You can object to your data being used for ads</li>
           <li><strong className="text-foreground">Get a copy:</strong> You can ask for a copy of your data in a readable format</li>
         </ul>
-        <p className="mt-3">To use these rights for Google, visit <a href="https://myaccount.google.com/" className="text-primary underline" target="_blank" rel="noopener noreferrer">your Google Account</a> or <a href="https://policies.google.com/privacy/partners" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Controls</a>.</p>
+        <p className="mt-3">To use these rights for Google, visit <a href="https://www.google.com/account/about/" className="text-primary underline" target="_blank" rel="noopener noreferrer">your Google Account</a> or <a href="https://policies.google.com/technologies/partner-sites" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Controls</a>.</p>
       </section>
 
       <section>
@@ -714,7 +714,7 @@ export function CookiePolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">4. Non-Personalized Ads (NPA)</h3>
-        <p>If you are in the EU/EEA/UK/CH and you reject advertising cookies, we serve <strong className="text-foreground">non-personalized ads</strong> instead. These ads are based on the content of the page you are viewing, not on your browsing history or personal profile. No tracking cookies are used for NPA ads. <a href="https://support.google.com/adsense/answer/7670384" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google NPA →</a></p>
+        <p>If you are in the EU/EEA/UK/CH and you reject advertising cookies, we serve <strong className="text-foreground">non-personalized ads</strong> instead. These ads are based on the content of the page you are viewing, not on your browsing history or personal profile. No tracking cookies are used for NPA ads. <a href="https://policies.google.com/technologies/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google NPA →</a></p>
       </section>
 
       <section>

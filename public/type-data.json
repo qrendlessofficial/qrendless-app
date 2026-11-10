@@ -13540,17 +13540,6 @@
     "categorySlug": "pdf-documents",
     "categoryName": "PDF & Documents"
   },
-  "pdf-documents/pdf-contract-qr": {
-    "typeId": 1505,
-    "typeName": "PDF Contract QR",
-    "cleanName": "PDF Contract",
-    "typeDescription": "Link to PDF contract",
-    "typeIcon": "📄",
-    "filenamePrefix": "pdf-contract-qr",
-    "categoryId": 26,
-    "categorySlug": "pdf-documents",
-    "categoryName": "PDF & Documents"
-  },
   "pdf-documents/pdf-proposal-qr": {
     "typeId": 1506,
     "typeName": "PDF Proposal QR",

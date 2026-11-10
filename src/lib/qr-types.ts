@@ -12318,15 +12318,6 @@ export function getQRTypes(): QRType[] {
     encodeData: (d) => ['PDF Invoice QR', (d.invoiceType ? 'Invoice Type: ' + d.invoiceType : ''), (d.url || '')].filter(Boolean).join(' | '),
   },
 {
-    id: 1505, name: 'PDF Contract QR', description: 'Link to PDF contract', icon: '📄',
-    categoryId: 26, filenamePrefix: 'pdf-contract-qr', subcategory: 'Business Documents',
-    formFields: [
-      { name: 'url', label: 'URL', type: 'url', placeholder: 'https://...', required: true },
-      { name: 'contractType', label: 'Contract Type', type: 'select', defaultValue: 'Service', options: [{ label: 'Service', value: 'Service' }, { label: 'Sales', value: 'Sales' }, { label: 'Employment', value: 'Employment' }, { label: 'Rental', value: 'Rental' }, { label: 'Partnership', value: 'Partnership' }] },
-    ],
-    encodeData: (d) => ['PDF Contract QR', (d.contractType ? 'Contract Type: ' + d.contractType : ''), (d.url || '')].filter(Boolean).join(' | '),
-  },
-{
     id: 1506, name: 'PDF Proposal QR', description: 'Link to PDF proposal', icon: '📋',
     categoryId: 26, filenamePrefix: 'pdf-proposal-qr', subcategory: 'Business Documents',
     formFields: [
