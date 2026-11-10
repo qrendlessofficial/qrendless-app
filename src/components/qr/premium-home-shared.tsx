@@ -5,10 +5,13 @@
  * Extracted from PremiumHomePage so PremiumHomePage and PremiumHomeBelowFold
  * (below-fold island) can both import them WITHOUT a circular dependency.
  */
+import { useEffect, useState, useCallback } from 'react';
 import type { BeforeInstallPromptEvent } from '@/lib/pwa-install';
 import { CATEGORIES } from '@/lib/qr-types';
 import {
-  Chrome, Download, QrCode, Zap,
+  BadgeCheck, Code2, Download, EyeOff, Github, Layers, Lock, Package,
+  Palette, Puzzle, QrCode, ScanLine, Shield, ShieldCheck, Smartphone,
+  Sparkles, Star, Wrench, Zap,
 } from '@/components/shared/sprite-icons';
 
 export const TOTAL_CATEGORIES = CATEGORIES.filter((c) => c.id !== 39).length;
@@ -29,7 +32,21 @@ export const TOOL_HREF: Record<string, string> = {
 
 export const QUICK_CATEGORIES = [
   { id: 1, icon: '💬', name: 'Communication', types: 24 },
+  { id: 33, icon: '🌐', name: 'URL & Website', types: 20 },
+  { id: 3, icon: '💳', name: 'Payment', types: 24 },
+  { id: 9, icon: '🍽️', name: 'Food & Restaurant', types: 162 },
+  { id: 4, icon: '🏢', name: 'Business', types: 28 },
+  { id: 2, icon: '📱', name: 'Social Media', types: 22 },
+  { id: 5, icon: '👤', name: 'Networking', types: 25 },
+  { id: 28, icon: '🤖', name: 'AI & Automation', types: 31 },
+  { id: 12, icon: '🏠', name: 'Real Estate', types: 96 },
+  { id: 29, icon: '📈', name: 'Marketing', types: 86 },
+  { id: 10, icon: '📦', name: 'Smart Packaging', types: 106 },
+  { id: 13, icon: '🚗', name: 'Automotive', types: 102 },
+] as const;
 
+// ─── Category Demo Images — static QR demos for SEO + UX ─────────────────────
+// Maps category id → demo image path + descriptive alt text (SEO-critical)
 export const CATEGORY_DEMO_IMAGES: Record<number, { src: string; alt: string; label: string }> = {
   1:  { src: '/images/category-demos/communication.png', alt: 'QR code for email communication — scan to send email instantly', label: 'Email QR Code' },
   33: { src: '/images/category-demos/url-website.png', alt: 'QR code for website URL — scan to open qrendless.pro', label: 'Website URL QR Code' },
@@ -45,15 +62,10 @@ export const CATEGORY_DEMO_IMAGES: Record<number, { src: string; alt: string; la
   13: { src: '/images/category-demos/automotive.png', alt: 'QR code for automotive service — scan to view vehicle info', label: 'Automotive QR Code' },
 };
 
+// Default demo shown when no category is hovered
 export const DEFAULT_CATEGORY_DEMO = CATEGORY_DEMO_IMAGES[33]; // URL — most universal
 
-
-// ─── Lazy QR Code Generation ────────────────────────────────────────────────
-// v52: Dynamic import — moves the 200KB+ 'qrcode' library to a separate chunk
-// that only loads when the user actually generates a QR code.
-// Previously: static import loaded 200KB on EVERY page load (even home page
-// which doesn't need QR generation on initial render).
-
+// ─── Feature Cards — main tool grid ─────────────────────────────────────────
 export const FEATURE_CARDS = [
   {
     icon: QrCode,
@@ -62,10 +74,61 @@ export const FEATURE_CARDS = [
     color: 'from-primary-gradient-from to-primary-gradient-to',
     mode: 'single' as const,
   },
+  {
+    icon: Palette,
+    title: 'Customize QR Design',
+    description: 'Add logo, change colors, pick dot styles, add frames & gradients. Branded QR codes for business.',
+    color: 'from-fuchsia-600 to-fuchsia-500',
+    mode: 'customize' as const,
+  },
+  {
+    icon: Layers,
+    title: 'Bulk QR Generator',
+    description: 'Create up to 5,000 QR codes at once from CSV data. Sequential numbering, split-ZIP downloads.',
+    color: 'from-amber-600 to-amber-500',
+    mode: 'bulk' as const,
+  },
+  {
+    icon: ScanLine,
+    title: 'QR Code Scanner',
+    description: 'Scan QR codes & barcodes with camera or image upload. URL validation, PII masking & bulk scan.',
+    color: 'from-teal-600 to-teal-500',
+    mode: 'scanner' as const,
+  },
+  {
+    icon: Code2,
+    title: 'QR Code Decoder',
+    description: 'Decode QR codes from images — extract data, analyze encoding, export to 9 formats including JSON & SVG.',
+    color: 'from-rose-600 to-rose-500',
+    mode: 'decoder' as const,
+  },
+  {
+    icon: Sparkles,
+    title: 'QR Code Enhancer',
+    description: 'Fix blurry QR codes, upscale to 4K, force B&W contrast, repair quiet zones. Restore scannability.',
+    color: 'from-violet-600 to-violet-500',
+    mode: 'converter' as const,
+  },
+  {
+    icon: ShieldCheck,
+    title: 'QR Expiry Checker',
+    description: 'Check if your QR code is static (never expires) or dynamic (may expire). Upload any QR image, instant results.',
+    color: 'from-teal-600 to-teal-500',
+    mode: 'expiry' as const,
+  },
+] as const;
 
+// ─── Marketing Stats — non-clickable, informational only ────────────────────
 export const MARKETING_STATS = [
   { icon: Zap, label: '1,421+ QR Types', detail: 'Biggest free type library online' },
+  { icon: Layers, label: '38 Categories', detail: 'Payment, Business, AI, Real Estate & more' },
+  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server processing. Your data stays on device' },
+  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever. No watermarks, no tracking' },
+] as const;
 
+// ─── What's New — Extension, PWA & Tool Updates ──────────────────────────────
+// AdSense-safe, factual marketing copy. No aggressive CTAs, no clickbait,
+// no misleading claims. Each card links to a real, accessible destination.
 export const WHATS_NEW_CARDS = [
   {
     icon: Puzzle,
@@ -77,9 +140,47 @@ export const WHATS_NEW_CARDS = [
     mode: '' as const,
     accent: 'from-violet-600 to-violet-500',
   },
+  {
+    icon: Smartphone,
+    badge: 'Free · No app store',
+    title: 'Install as Web App',
+    body: 'Add QREndless to your home screen. Works offline after install, push notifications for tool updates, instant launch from app icon — no app store needed.',
+    cta: '', // handled by PWAInstallCard (dynamic install button)
+    href: '',
+    mode: '' as const,
+    accent: 'from-emerald-600 to-emerald-500',
+  },
+  {
+    icon: Wrench,
+    badge: 'Updated',
+    title: 'New in QR Tools',
+    body: 'QR Expiry Checker now decodes PDF files (renders first page), supports transparent PNG QR codes, and reads 6 image formats + SVG + PDF. Improved race-condition safety for async decoding.',
+    cta: 'Try updated tool',
+    href: '/qr-expiry-checker/',
+    mode: 'expiry' as const,
+    accent: 'from-amber-600 to-amber-500',
+  },
+  {
+    icon: Package,
+    badge: 'v1.0 · GPL v2',
+    title: 'WordPress Plugin',
+    body: '6 free QR tools as Gutenberg blocks + shortcodes. Auto-creates SEO pages, WP Cron automation for new posts & WooCommerce products. 100% browser-based, zero server processing.',
+    cta: 'View plugin',
+    href: '/wordpress-plugin/',
+    mode: '' as const,
+    accent: 'from-rose-600 to-rose-500',
+  },
+] as const;
 
+// ─── Safety Badges — zero-harm guarantee strip ───────────────────────────────
+// AdSense-safe: factual disclosures about how the site operates, not
+// marketing fluff. Reinforces user trust and policy compliance.
 export const SAFETY_BADGES = [
   { icon: Github, label: 'GPL Open Source', detail: 'Source viewable, no proprietary lock-in' },
+  { icon: Lock, label: 'All On-Device', detail: 'No server processing of your data' },
+  { icon: EyeOff, label: 'No Tracking', detail: 'No cross-site cookies, no fingerprinting' },
+  { icon: BadgeCheck, label: 'No Ads in Tools', detail: 'Tools stay clean, ads only on content pages' },
+] as const;
 
 export function PWAInstallCardContent() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
