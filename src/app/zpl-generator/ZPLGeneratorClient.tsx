@@ -627,20 +627,18 @@ export default function ZPLGeneratorClient() {
     URL.revokeObjectURL(url);
   }, [zpl, bcType, data]);
 
-  // ── Open Labelary ZPL simulator in a new tab (POST form with the ZPL) ──
-  // Labelary's viewer accepts a POST body with the ZPL payload — we build a
-  // hidden form that targets _blank so it works without any client-side fetch.
-  const labelaryFormRef = useRef<HTMLFormElement>(null);
+  // ── Open Labelary ZPL simulator in a new tab (GET, ZPL in URL path) ──
+  // Labelary's render API accepts the fully URL-encoded ZPL as the last path
+  // segment (NO trailing slash after it) and responds with the rendered label
+  // PNG. A direct user-gesture window.open is never popup-blocked and needs
+  // no form, no fetch, no CORS preflight. (Dead-link audit fix: the old
+  // hidden <form> posted to a malformed action URL — an extra '203dpi' path
+  // segment — which 404'd for real users and showed up in crawler dead-link
+  // reports as form/action(post). A plain HTML form could never send the raw
+  // body the POST API needs anyway, so GET-in-path is the correct pattern.)
   const handleOpenLabelary = useCallback(() => {
-    // Use Labelary's public viewer URL with the ZPL as a POST body.
-    // We use a hidden form to avoid CORS / popup-blocker issues.
-    if (labelaryFormRef.current) {
-      const zplInput = labelaryFormRef.current.querySelector(
-        'input[name="file"]',
-      ) as HTMLInputElement | null;
-      if (zplInput) zplInput.value = zpl;
-      labelaryFormRef.current.submit();
-    }
+    const url = `https://api.labelary.com/v1/printers/8dpmm/labels/4x2/0/${encodeURIComponent(zpl)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   }, [zpl]);
 
   // ── Derived display state ──
@@ -1284,18 +1282,6 @@ export default function ZPLGeneratorClient() {
                         Send the .zpl file to your printer via Zebra Setup Utilities (USB), Zebra Print Station (mobile),
                         or a network spooler (<code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">COPY label.zpl \\\\printer\\share</code> / <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">lp -d printer label.zpl</code>).
                       </p>
-                      {/* Hidden form to POST the ZPL to Labelary's viewer (opens _blank) */}
-                      <form
-                        ref={labelaryFormRef}
-                        action="https://api.labelary.com/v1/printers/8dpmm/labels/203dpi/4x2/0/"
-                        method="post"
-                        encType="application/octet-stream"
-                        target="_blank"
-                        style={{ display: 'none' }}
-                        aria-hidden="true"
-                      >
-                        <input type="hidden" name="file" value="" />
-                      </form>
                     </CardContent>
                   </Card>
                 </div>

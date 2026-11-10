@@ -149,8 +149,8 @@ export function PrivacyPolicyContent() {
         <p className="mt-3">You can opt out of personalized ads anytime through these links:</p>
         <ul className="list-disc pl-5 mt-2 space-y-1">
           <li><a href="https://www.google.com/settings/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Ads Settings</a> — control your ad preferences</li>
-          <li><a href="http://www.networkadvertising.org/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Network Advertising Initiative</a> — opt out of interest-based ads</li>
-          <li><a href="http://www.aboutads.info/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Digital Advertising Alliance</a> — another opt-out option</li>
+          <li><a href="https://www.networkadvertising.org/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Network Advertising Initiative</a> — opt out of interest-based ads</li>
+          <li><a href="https://www.aboutads.info/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Digital Advertising Alliance</a> — another opt-out option</li>
         </ul>
       </section>
 
@@ -726,8 +726,8 @@ export function CookiePolicyContent() {
           <li><strong className="text-foreground">US state opt-out:</strong> Visitors in regulated US states can use the &quot;Do Not Sell or Share My Personal Information&quot; link shown automatically by Google</li>
           <li><strong className="text-foreground">Browser settings:</strong> Most browsers let you block or delete cookies in their settings</li>
           <li><strong className="text-foreground">Google Ads Settings:</strong> <a href="https://www.google.com/settings/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">Control your ad personalization</a></li>
-          <li><strong className="text-foreground">Network Advertising Initiative:</strong> <a href="http://www.networkadvertising.org/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Opt out of interest-based ads</a></li>
-          <li><strong className="text-foreground">Digital Advertising Alliance:</strong> <a href="http://www.aboutads.info/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Another opt-out option</a></li>
+          <li><strong className="text-foreground">Network Advertising Initiative:</strong> <a href="https://www.networkadvertising.org/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Opt out of interest-based ads</a></li>
+          <li><strong className="text-foreground">Digital Advertising Alliance:</strong> <a href="https://www.aboutads.info/choices/" className="text-primary underline" target="_blank" rel="noopener noreferrer">Another opt-out option</a></li>
         </ul>
         <p className="mt-3">Note: Blocking all cookies may affect how some parts of the site work.</p>
       </section>

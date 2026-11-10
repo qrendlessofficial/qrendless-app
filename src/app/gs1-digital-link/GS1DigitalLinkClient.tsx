@@ -1021,7 +1021,7 @@ export default function GS1DigitalLinkClient() {
                         )}
                       </div>
                       <p className="mt-2 text-[10px] text-muted-foreground text-center leading-relaxed">
-                        Rendered locally in your browser by the <a href="https://www.npmjs.com/package/qrcode" target="_blank" rel="noopener noreferrer" className="text-primary/80 hover:text-primary underline underline-offset-2">qrcode</a> library (v1.5.4). Error-correction level M (medium, 15% recovery).
+                        Rendered locally in your browser by the qrcode library (v1.5.4). Error-correction level M (medium, 15% recovery).
                       </p>
                     </CardContent>
                   </Card>
