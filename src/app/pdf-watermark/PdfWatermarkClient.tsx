@@ -537,13 +537,14 @@ export default function PdfWatermarkClient() {
         const page = await doc.getPage(1);
         const ctx = canvas.getContext('2d');
         if (!ctx || cancelled) return;
-        const targetWidth = 520; // 2× render for crisp text on retina screens
+        // Crop-PDF-grade render (longest side ≤1600, scale ≤2.5) so the page
+        // stays crisp at the full-size preview box (same-to-same sizing).
         const viewportBase = page.getViewport({ scale: 1 });
         // Real page-1 VIEW dimensions in points (pdf.js viewport already
         // includes /Rotate) — the preview box takes the true page aspect and
         // the overlay scales pt→px with the same ratio the engine uses.
         setPreviewDims({ w: viewportBase.width, h: viewportBase.height });
-        const scale = targetWidth / viewportBase.width;
+        const scale = Math.min(2.5, 1600 / Math.max(viewportBase.width, viewportBase.height));
         const viewport = page.getViewport({ scale });
         canvas.width = viewport.width;
         canvas.height = viewport.height;
@@ -1873,10 +1874,13 @@ export default function PdfWatermarkClient() {
                           <div
                             ref={attachPreviewBox}
                             onClick={handlePreviewClick}
-                            className="mx-auto rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative"
-                            style={previewDims
-                              ? { width: `${Math.min(260, Math.round(420 * (previewDims.w / previewDims.h)))}px`, aspectRatio: `${previewDims.w} / ${previewDims.h}` }
-                              : { width: '260px', aspectRatio: '3 / 4' }}
+                            className="mx-auto rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative w-[min(100%,calc(58vh_*_var(--wm-ar,0.75)))] lg:w-[min(100%,calc((100dvh_-_57px_-_6rem)_*_var(--wm-ar,0.75)))]"
+                            style={
+                              {
+                                aspectRatio: previewDims ? `${previewDims.w} / ${previewDims.h}` : '3 / 4',
+                                '--wm-ar': previewDims ? (previewDims.w / previewDims.h).toFixed(6) : '0.75',
+                              } as React.CSSProperties
+                            }
                           >
                             {/* Real PDF first page rendered to canvas (background) */}
                             <canvas
