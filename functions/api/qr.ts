@@ -659,12 +659,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const ip = clientIp(context.request);
   const rl = await checkRateLimit(ip, context.env);
   const dbg: Record<string, string> = rl.err ? { 'X-RL-Debug': rl.err } : {};
-  // TEMP DIAGNOSTIC: __rlprobe__ returns the raw counter state as JSON
-  if (data.startsWith('__rlprobe__')) {
-    return new Response(JSON.stringify({ ip, count: rl.count ?? null, ok: rl.ok, err: rl.err ?? null }), {
-      headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
-    });
-  }
   if (!rl.ok) {
     return new Response(JSON.stringify({ error: 'Rate limit exceeded. Max 60 requests per minute per IP.' }), {
       status: 429,
