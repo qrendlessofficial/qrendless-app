@@ -110,15 +110,18 @@ async function checkRateLimit(ip: string, env: Env): Promise<{ ok: boolean; err?
     const count = row?.count ?? 1;
     return { ok: count <= RATE_LIMIT_PER_MIN };
   } catch {
-    // Table missing or D1 hiccup — attempt lazy create once, then fail-open
+    // Table missing OR legacy schema (an earlier deploy created it with a
+    // different column name). Counters are ephemeral (60s windows), so a DROP
+    // is always safe: recreate with the current schema, then retry.
     try {
+      await env.DB.prepare('DROP TABLE IF EXISTS api_rate_limits').run();
       await env.DB
         .prepare(
           `CREATE TABLE IF NOT EXISTS api_rate_limits (
              ip TEXT NOT NULL,
-             window INTEGER NOT NULL,
+             wkey INTEGER NOT NULL,
              count INTEGER NOT NULL,
-             PRIMARY KEY (ip, window)
+             PRIMARY KEY (ip, wkey)
            )`,
         )
         .run();
@@ -135,7 +138,7 @@ async function checkRateLimit(ip: string, env: Env): Promise<{ ok: boolean; err?
         .first<{ count: number }>();
       return { ok: (retry?.count ?? 1) <= RATE_LIMIT_PER_MIN };
     } catch (e2) {
-      // TEMP DEBUG: surface the real D1 error on the fail-open path
+      // Fail-open (API must stay usable); reason surfaces via X-RL-Debug
       return { ok: true, err: (e2 instanceof Error ? e2.message : String(e2)).slice(0, 180) };
     }
   }
