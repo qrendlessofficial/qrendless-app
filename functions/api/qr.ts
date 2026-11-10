@@ -108,7 +108,7 @@ async function checkRateLimit(ip: string, env: Env): Promise<{ ok: boolean; err?
       .bind(ip, window)
       .first<{ count: number }>();
     const count = row?.count ?? 1;
-    return { ok: count <= RATE_LIMIT_PER_MIN };
+    return { ok: count <= RATE_LIMIT_PER_MIN, count };
   } catch {
     // Table missing OR legacy schema (an earlier deploy created it with a
     // different column name). Counters are ephemeral (60s windows), so a DROP
@@ -136,7 +136,7 @@ async function checkRateLimit(ip: string, env: Env): Promise<{ ok: boolean; err?
       )
         .bind(ip, window)
         .first<{ count: number }>();
-      return { ok: (retry?.count ?? 1) <= RATE_LIMIT_PER_MIN };
+      return { ok: (retry?.count ?? 1) <= RATE_LIMIT_PER_MIN, count: retry?.count ?? 1 };
     } catch (e2) {
       // Fail-open (API must stay usable); reason surfaces via X-RL-Debug
       return { ok: true, err: (e2 instanceof Error ? e2.message : String(e2)).slice(0, 180) };
@@ -659,6 +659,12 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const ip = clientIp(context.request);
   const rl = await checkRateLimit(ip, context.env);
   const dbg: Record<string, string> = rl.err ? { 'X-RL-Debug': rl.err } : {};
+  // TEMP DIAGNOSTIC: __rlprobe__ returns the raw counter state as JSON
+  if (data.startsWith('__rlprobe__')) {
+    return new Response(JSON.stringify({ ip, count: rl.count ?? null, ok: rl.ok, err: rl.err ?? null }), {
+      headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+    });
+  }
   if (!rl.ok) {
     return new Response(JSON.stringify({ error: 'Rate limit exceeded. Max 60 requests per minute per IP.' }), {
       status: 429,
