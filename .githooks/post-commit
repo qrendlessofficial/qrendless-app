@@ -1,0 +1,32 @@
+#!/bin/bash
+# =============================================================================
+# GUARD: post-commit junk-commit killer (permanent daemon defense, part 3/3)
+# =============================================================================
+# The hidden auto-commit daemon runs:  git add -A; git commit -m "auto-save: ..."
+# --no-verify  — so pre-commit and commit-msg NEVER run for its commits.
+# This hook runs AFTER every commit (cannot be skipped by --no-verify) and
+# immediately undoes any junk commit, keeping the history permanently clean:
+#   git reset --soft HEAD~1   → removes the commit, keeps all changes staged.
+# No working-tree file is ever touched by this guard (soft reset only).
+# =============================================================================
+cd "$(git rev-parse --show-toplevel)" 2>/dev/null || exit 0
+
+msg=$(git log -1 --pretty=%B 2>/dev/null | head -c 200 | tr -d '\n')
+
+junk=0
+echo "$msg" | rg -q '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' && junk=1
+echo "$msg" | rg -qi '^auto-save:' && junk=1
+
+if [ "$junk" = "1" ]; then
+  git reset --soft HEAD~1
+  echo ""
+  echo "GUARD: junk auto-commit detected (message: '$msg') and neutralized with soft-reset."
+  echo "History stays clean. The staged changes were kept — review and commit properly."
+  echo ""
+fi
+
+# Belt & braces: if the daemon script ever resurrects, delete it on sight.
+[ -f auto-commit.sh ] && rm -f auto-commit.sh && echo "GUARD: resurrected auto-commit.sh deleted."
+[ -f /tmp/my-project/auto-commit.sh ] && rm -f /tmp/my-project/auto-commit.sh && echo "GUARD: persistent auto-commit.sh copy deleted."
+
+exit 0

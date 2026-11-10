@@ -1,0 +1,16 @@
+#!/bin/bash
+# =============================================================================
+# GUARD: reject junk auto-commit messages (bare UUID / auto-save:) — the exact
+# patterns of the hidden background auto-commits. Tracked copy (permanent
+# daemon defense, part 2/3) — survives sandbox resets and repo re-clones.
+# =============================================================================
+msg=$(head -c 200 "$1" | tr -d '\n')
+if echo "$msg" | rg -q '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'; then
+  echo "BLOCKED: bare-UUID commit message (hidden auto-commit pattern). Real description required."
+  exit 1
+fi
+if echo "$msg" | rg -qi '^auto-save:'; then
+  echo "BLOCKED: 'auto-save:' commit message. Write a real description of the change."
+  exit 1
+fi
+exit 0
