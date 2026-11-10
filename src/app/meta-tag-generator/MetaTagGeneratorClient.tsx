@@ -124,11 +124,11 @@ function buildMeta(o: MetaOpts): string {
 const DEFAULTS: MetaOpts = {
   pageTitle: 'My Page Title',
   description: 'A compelling description of the page for search results.',
-  siteUrl: 'https://example.com/page',
+  siteUrl: 'https://qrendless.pro/',
   siteName: 'My Brand',
   author: 'Jane Doe',
   keywords: 'seo, meta tags, open graph, twitter cards',
-  ogImage: 'https://example.com/og.png',
+  ogImage: 'https://qrendless.pro/og-image.jpg',
   twitterHandle: '@mybrand',
   includeOG: true,
   includeTwitter: true,
@@ -216,7 +216,7 @@ const guideContent = (
           <p>X/Twitter falls back to Open Graph if no Twitter tags exist, but adding the explicit tags gives you control. This generator emits <code>twitter:card = summary_large_image</code>, which renders a big rectangular image above the tweet text — consistently the highest-clicking card format. <code>twitter:site</code> is your @handle and credits the account in the card; <code>twitter:title</code>, <code>twitter:description</code>, and <code>twitter:image</code> mirror their OG counterparts. If both sets are present, Twitter prefers its own — so keep the two consistent.</p>
 
           <h3>Canonical Tags: Avoiding Duplicate Content</h3>
-          <p>The <code>&lt;link rel="canonical"&gt;</code> tag tells search engines which URL is the &ldquo;real&rdquo; one when the same content is reachable at several addresses — with and without tracking parameters, trailing slashes, http vs https, or across paginated pages. A canonical to itself is a hint, not a directive, but it consolidates ranking signals that would otherwise be diluted across duplicate URLs. Always make the canonical an <strong>absolute URL</strong> (<code>https://example.com/page</code>, not <code>/page</code>) and make sure it resolves with a 200 status — a canonical that points at a 404 or redirect gets ignored.</p>
+          <p>The <code>&lt;link rel="canonical"&gt;</code> tag tells search engines which URL is the &ldquo;real&rdquo; one when the same content is reachable at several addresses — with and without tracking parameters, trailing slashes, http vs https, or across paginated pages. A canonical to itself is a hint, not a directive, but it consolidates ranking signals that would otherwise be diluted across duplicate URLs. Always make the canonical an <strong>absolute URL</strong> (<code>https://qrendless.pro/</code>, not <code>/page</code>) and make sure it resolves with a 200 status — a canonical that points at a 404 or redirect gets ignored.</p>
 
           <h3>Robots Meta: index, follow and When to Use It</h3>
           <p>The <code>&lt;meta name="robots"&gt;</code> tag controls crawling and indexing per page. <code>index, follow</code> is the default — it literally means &ldquo;please index this page and follow its links&rdquo;, and most sites do not need to state it. You add the tag when you want the opposite:</p>
@@ -466,7 +466,7 @@ export default function MetaTagGeneratorClient() {
                 id="mtg-url"
                 value={siteUrl}
                 onChange={(e) => setSiteUrl(e.target.value)}
-                placeholder="https://example.com/page"
+                placeholder="https://qrendless.pro/"
                 className="h-10"
                 autoComplete="off"
               />
@@ -526,7 +526,7 @@ export default function MetaTagGeneratorClient() {
                 id="mtg-og"
                 value={ogImage}
                 onChange={(e) => setOgImage(e.target.value)}
-                placeholder="https://example.com/og.png"
+                placeholder="https://qrendless.pro/og-image.jpg"
                 className="h-10"
                 autoComplete="off"
               />
