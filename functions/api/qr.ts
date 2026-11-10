@@ -93,14 +93,20 @@ async function checkRateLimit(ip: string, env: Env): Promise<boolean> {
         .bind(window - 2)
         .run();
     }
-    const result = await env.DB.prepare(
+    // Two plain statements — widest D1/SQLite compatibility (no RETURNING):
+    // atomic upsert, then read the counter back.
+    await env.DB.prepare(
       `INSERT INTO api_rate_limits (ip, window, count) VALUES (?, ?, 1)
-       ON CONFLICT (ip, window) DO UPDATE SET count = count + 1
-       RETURNING count`,
+       ON CONFLICT (ip, window) DO UPDATE SET count = count + 1`,
+    )
+      .bind(ip, window)
+      .run();
+    const row = await env.DB.prepare(
+      `SELECT count FROM api_rate_limits WHERE ip = ? AND window = ?`,
     )
       .bind(ip, window)
       .first<{ count: number }>();
-    const count = result?.count ?? 1;
+    const count = row?.count ?? 1;
     return count <= RATE_LIMIT_PER_MIN;
   } catch {
     // Table missing or D1 hiccup — attempt lazy create once, then fail-open
@@ -115,10 +121,14 @@ async function checkRateLimit(ip: string, env: Env): Promise<boolean> {
            )`,
         )
         .run();
-      const retry = await env.DB.prepare(
+      await env.DB.prepare(
         `INSERT INTO api_rate_limits (ip, window, count) VALUES (?, ?, 1)
-         ON CONFLICT (ip, window) DO UPDATE SET count = count + 1
-         RETURNING count`,
+         ON CONFLICT (ip, window) DO UPDATE SET count = count + 1`,
+      )
+        .bind(ip, window)
+        .run();
+      const retry = await env.DB.prepare(
+        `SELECT count FROM api_rate_limits WHERE ip = ? AND window = ?`,
       )
         .bind(ip, window)
         .first<{ count: number }>();
