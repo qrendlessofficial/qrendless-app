@@ -5,14 +5,17 @@ import BillingLandingPage from '@/components/billing/BillingLandingPage';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Billing POS App Online — Barcode Cart, UPI QR & Receipts'),
+  title: buildSeoTitle('Free Barcode Billing Scanner — UPI QR & Receipts'),
   description: buildSeoDescription(
-    'Free browser-based billing POS app. Scan product barcodes to build a cart, manage products & shop details, show a UPI Scan-to-Pay QR, and print 80mm thermal-style receipts — 100% offline, nothing uploaded.'
+    'Free barcode billing scanner. Scan barcodes to build a cart, accept cash or UPI Scan-to-Pay, and print 80mm receipts — 100% private, in your browser.'
   ),
   keywords: [
+    'barcode billing scanner',
+    'barcode billing scanner online',
+    'barcode billing app',
+    'billing scanner app',
     'billing app online',
     'free billing pos app',
-    'barcode billing app',
     'pos system online free',
     'billing software free',
     'barcode cart pos',
@@ -40,18 +43,18 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: 'https://qrendless.pro/billing-app/',
+    canonical: 'https://qrendless.pro/barcode-billing-scanner/',
     languages: {
-      en: 'https://qrendless.pro/billing-app/',
-      'x-default': 'https://qrendless.pro/billing-app/',
+      en: 'https://qrendless.pro/barcode-billing-scanner/',
+      'x-default': 'https://qrendless.pro/barcode-billing-scanner/',
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Billing POS App Online — Barcode Cart, UPI QR & Receipts'),
+    title: buildSeoTitle('Free Barcode Billing Scanner — UPI QR & Receipts'),
     description: buildSeoDescription(
-      'Free browser-based billing POS app: barcode scanning, cart & checkout, product management, shop details, UPI Scan-to-Pay QR and printable receipts. Offline-first, private.'
+      'Free browser-based barcode billing scanner: barcode scanning, cart & checkout, product management, shop details, UPI Scan-to-Pay QR and printable receipts. Offline-first, private.'
     ),
-    url: 'https://qrendless.pro/billing-app/',
+    url: 'https://qrendless.pro/barcode-billing-scanner/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
@@ -60,15 +63,15 @@ export const metadata: Metadata = {
         url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'Free Billing POS App Online — Barcode Cart, UPI QR & Receipts | QREndless',
+        alt: 'Free Barcode Billing Scanner — POS Cart, UPI QR & Receipts | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Billing POS App Online — Barcode Cart, UPI QR & Receipts'),
+    title: buildSeoTitle('Free Barcode Billing Scanner — UPI QR & Receipts'),
     description: buildSeoDescription(
-      'Scan barcodes, build a cart, accept cash or UPI, print 80mm receipts — 100% browser-based billing POS.'
+      'Scan barcodes, build a cart, accept cash or UPI, print 80mm receipts — 100% browser-based barcode billing scanner.'
     ),
     images: ['/og-image.jpg'],
   },
@@ -77,10 +80,11 @@ export const metadata: Metadata = {
 const softwareSchema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'Billing POS App',
+  name: 'Barcode Billing Scanner',
+  alternateName: 'Billing POS App',
   description:
-    'Free online billing POS app. Scan product barcodes with your camera to build a cart, adjust quantities, accept cash or generate a UPI Scan-to-Pay QR for the exact total, and print 80mm thermal-style receipts. Manage products and shop details with full offline persistence in your browser — 100% browser-based, no signup, no server uploads.',
-  url: 'https://qrendless.pro/billing-app/',
+    'Free online barcode billing scanner. Scan product barcodes with your camera to build a cart, adjust quantities, accept cash or generate a UPI Scan-to-Pay QR for the exact total, and print 80mm thermal-style receipts. Manage products and shop details with full offline persistence in your browser — 100% browser-based, no signup, no server uploads.',
+  url: 'https://qrendless.pro/barcode-billing-scanner/',
   applicationCategory: 'FinanceApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: {
@@ -106,11 +110,16 @@ const breadcrumbSchema = {
   '@type': 'BreadcrumbList',
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://qrendless.pro/' },
-    { '@type': 'ListItem', position: 2, name: 'Billing POS App', item: 'https://qrendless.pro/billing-app/' },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      name: 'Barcode Billing Scanner',
+      item: 'https://qrendless.pro/barcode-billing-scanner/',
+    },
   ],
 };
 
-export default function BillingAppPage() {
+export default function BarcodeBillingScannerPage() {
   return (
     <>
       <script
@@ -125,7 +134,7 @@ export default function BillingAppPage() {
         {/* Screen-reader-only page heading (same outline as the barcode-enhancer
             page); the visible hero in BillingLandingPage renders an <h2>. */}
         <h1 className="sr-only">
-          Free Billing POS App Online — Barcode Cart, UPI QR &amp; Receipts
+          Free Barcode Billing Scanner — POS Cart, UPI QR &amp; Receipts
         </h1>
         <BillingLandingPage />
       </ContentPageShell>

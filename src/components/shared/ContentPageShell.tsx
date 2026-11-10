@@ -93,7 +93,7 @@ import {
   Clock,
   Fuel,
   Sigma,
-  // ── Icon for the Billing POS tool ──
+  // ── Icon for the Barcode Billing Scanner tool ──
   ShoppingCart,
 } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
@@ -229,7 +229,7 @@ const QR_TOOLS_NAV: ToolItem[] = [
 const BARCODE_TOOLS_NAV: ToolItem[] = [
   { href: '/barcode-generator/', label: 'Barcode Generator', icon: Barcode, title: 'Free Barcode Generator' },
   { href: '/barcode-scanner/', label: 'Barcode Scanner', icon: ScanLine, title: 'Free Barcode Scanner' },
-  { href: '/billing-app/', label: 'Billing POS', icon: ShoppingCart, title: 'Free Billing POS App — Barcode Cart, UPI QR & Receipts' },
+  { href: '/barcode-billing-scanner/', label: 'Billing Scanner', icon: ShoppingCart, title: 'Free Barcode Billing Scanner — POS Cart, UPI QR & Receipts' },
   { href: '/barcode-embed/', label: 'Barcode Embed', icon: Code2, title: 'Free Barcode Embed Widget' },
   { href: '/barcode-lookup/', label: 'Barcode Lookup', icon: Search, title: 'Free Barcode Lookup' },
   { href: '/bulk-barcode/', label: 'Bulk Barcode', icon: Layers, title: 'Free Bulk Barcode Generator' },
@@ -351,7 +351,7 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/qr-expiry-checker/', label: 'Expiry Checker', icon: ShieldCheck, title: 'Free QR Code Expiry Checker' },
   { href: '/barcode-generator/', label: 'Barcode Generator', icon: Barcode, title: 'Free Barcode Generator' },
   { href: '/barcode-scanner/', label: 'Barcode Scanner', icon: ScanLine, title: 'Free Barcode Scanner' },
-  { href: '/billing-app/', label: 'Billing POS', icon: ShoppingCart, title: 'Free Billing POS App — Barcode Cart, UPI QR & Receipts' },
+  { href: '/barcode-billing-scanner/', label: 'Billing Scanner', icon: ShoppingCart, title: 'Free Barcode Billing Scanner — POS Cart, UPI QR & Receipts' },
   { href: '/barcode-embed/', label: 'Barcode Embed', icon: Code2, title: 'Free Barcode Embed Widget' },
   { href: '/barcode-lookup/', label: 'Barcode Lookup', icon: Search, title: 'Free Barcode Lookup' },
   { href: '/bulk-barcode/', label: 'Bulk Barcode', icon: Layers, title: 'Free Bulk Barcode Generator' },

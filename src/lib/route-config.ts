@@ -43,6 +43,9 @@ export const TOOL_ROUTES: ToolRoute[] = [
 export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'barcode-generator', path: '/barcode-generator/', priority: 0.9 },
   { mode: 'barcode-scanner', path: '/barcode-scanner/', priority: 0.8 },
+  // Barcode Billing Scanner (renamed from /billing-app/ — old URL 301s in _redirects).
+  // Registered here so /sitemap.xml and the HTML sitemap-page auto-include it.
+  { mode: 'barcode-billing-scanner', path: '/barcode-billing-scanner/', priority: 0.9 },
   { mode: 'barcode-enhancer', path: '/barcode-enhancer/', priority: 0.8 },
   { mode: 'barcode-embed', path: '/barcode-embed/', priority: 0.7 },
   { mode: 'barcode-lookup', path: '/barcode-lookup/', priority: 0.8 },

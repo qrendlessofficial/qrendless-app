@@ -41,7 +41,10 @@ import { useInViewViewport } from '@/lib/scroll-root-context';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
 
-const BillingAppClient = dynamic(() => import('@/app/billing-app/BillingAppClient'), { ssr: true });
+const BillingAppClient = dynamic(
+  () => import('@/app/barcode-billing-scanner/BillingAppClient'),
+  { ssr: true }
+);
 
 // ─── Section Header (identical to EnhancerLandingPage) ───────────────────────
 
@@ -415,7 +418,7 @@ function FAQSection() {
   const vp = useInViewViewport({ once: true, margin: '-40px' });
   const faqs = [
     {
-      q: 'Is the Billing POS app free to use?',
+      q: 'Is the barcode billing scanner free to use?',
       a: 'Yes — 100% free with no signup, no watermark and no usage limits. Open the page and start billing immediately.',
     },
     {
@@ -453,7 +456,7 @@ function FAQSection() {
       <SectionHeader
         badge="FAQ"
         title="Frequently Asked Questions"
-        description="Everything you need to know about the browser-based billing POS."
+        description="Everything you need to know about the browser-based barcode billing scanner."
       />
       <motion.div
         variants={staggerContainer}
@@ -522,7 +525,7 @@ export default function BillingLandingPage() {
       <section className="py-8 sm:py-12 px-4 sm:px-6 bg-gradient-to-b from-background to-muted/30">
         <div className="lg:px-8 xl:px-12 2xl:px-16 text-center">
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.03em] text-foreground mb-3">
-            Free Billing POS App Online
+            Free Barcode Billing Scanner Online
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
             Scan product barcodes to build a cart, accept cash or UPI Scan-to-Pay, and print 80mm thermal-style receipts — 100% in your browser, offline-first, nothing uploaded.
@@ -535,7 +538,7 @@ export default function BillingLandingPage() {
       <SecuritySection />
       <UseCasesSection />
       <FAQSection />
-      <RelatedBarcodeTools currentHref="/billing-app/" />
+      <RelatedBarcodeTools currentHref="/barcode-billing-scanner/" />
       <FinalCTASection />
 
       <PremiumFooter />

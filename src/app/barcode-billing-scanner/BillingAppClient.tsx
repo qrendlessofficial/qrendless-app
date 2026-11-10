@@ -1,7 +1,7 @@
 'use client';
 
 /*
- * Billing POS App — full browser-based conversion of the Flutter billing app
+ * Barcode Billing Scanner — full browser-based conversion of the Flutter billing app
  * (github.com/Dinesh-Sowndar/flutter_billing_app), screen-for-screen, feature-for-feature.
  *
  * Screen map (Flutter go_router → internal view state):
@@ -111,6 +111,62 @@ const defaultShop: Shop = {
 const LS_PRODUCTS = 'billing_products';
 const LS_SHOP = 'billing_shop';
 const LS_SETTINGS = 'billing_settings';
+
+/* ── Storage sanitizers (defense against corrupt or poisoned localStorage) ──
+ * React escapes rendered strings so XSS is not possible, but malformed values
+ * could still crash render (e.g. price.toFixed on a string). Everything read
+ * back is re-validated and clamped before it reaches app state. */
+
+const PRODUCT_NAME_MAX = 120;
+const BARCODE_MAX = 64;
+const FIELD_MAX = { name: 80, addr: 120, phone: 24, upi: 100, footer: 60 };
+const PRICE_MAX = 10_000_000;
+
+function strClamp(v: unknown, max: number): string {
+  return typeof v === 'string' ? v.slice(0, max) : '';
+}
+
+function numClamp(v: unknown, max: number, fallback = 0): number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0
+    ? Math.min(v, max)
+    : fallback;
+}
+
+function sanitizeProducts(raw: unknown): Product[] {
+  if (!Array.isArray(raw)) return [];
+  const seenBarcodes = new Set<string>();
+  const out: Product[] = [];
+  for (const item of raw.slice(0, 5000)) {
+    if (!item || typeof item !== 'object') continue;
+    const p = item as Record<string, unknown>;
+    const name = strClamp(p.name, PRODUCT_NAME_MAX);
+    const barcode = strClamp(p.barcode, BARCODE_MAX);
+    if (!name && !barcode) continue;
+    if (barcode && seenBarcodes.has(barcode)) continue; // duplicate-barcode guard
+    if (barcode) seenBarcodes.add(barcode);
+    out.push({
+      id: strClamp(p.id, 64) || `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      name,
+      barcode,
+      price: numClamp(p.price, PRICE_MAX),
+      stock: Math.trunc(numClamp(p.stock, 10_000_000)),
+    });
+  }
+  return out;
+}
+
+function sanitizeShop(raw: unknown): Shop {
+  if (!raw || typeof raw !== 'object') return defaultShop;
+  const s = raw as Record<string, unknown>;
+  return {
+    name: strClamp(s.name, FIELD_MAX.name),
+    addressLine1: strClamp(s.addressLine1, FIELD_MAX.addr),
+    addressLine2: strClamp(s.addressLine2, FIELD_MAX.addr),
+    phoneNumber: strClamp(s.phoneNumber, FIELD_MAX.phone),
+    upiId: strClamp(s.upiId, FIELD_MAX.upi),
+    footerText: strClamp(s.footerText, FIELD_MAX.footer),
+  };
+}
 
 function loadJSON<T>(key: string, fallback: T): T {
   try {
@@ -759,6 +815,18 @@ export default function BillingAppClient() {
   const lastScanTimes = useRef<Map<string, number>>(new Map());
   const [cameraOn, setCameraOn] = useState(true);
 
+  /* ── Desktop detection — on ≥sm viewports the Settings gear opens INSIDE the
+   * Scanned Items panel (scanner pane stays live); mobile keeps the
+   * full-screen settings view exactly as before. ── */
+  const [isDesktop, setIsDesktop] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 640px)');
+    const onChange = () => setIsDesktop(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
   const totalAmount = useMemo(
     () => cartItems.reduce((sum, item) => sum + cartTotal(item), 0),
     [cartItems]
@@ -771,10 +839,11 @@ export default function BillingAppClient() {
   /* ── Hive init equivalent: load boxes once on mount (SSR-safe hydration) ── */
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- standard localStorage hydration after SSR render
-    setProducts(loadJSON<Product[]>(LS_PRODUCTS, []));
-    setShop(loadJSON<Shop>(LS_SHOP, defaultShop));
-    const settings = loadJSON<{ printer_mac?: string | null }>(LS_SETTINGS, {});
-    setPrinterMac(settings.printer_mac ?? null);
+    setProducts(sanitizeProducts(loadJSON<unknown>(LS_PRODUCTS, [])));
+    setShop(sanitizeShop(loadJSON<unknown>(LS_SHOP, defaultShop)));
+    const settings = loadJSON<Record<string, unknown>>(LS_SETTINGS, {});
+    // Only the known browser-print marker is accepted; anything else stays unpaired.
+    setPrinterMac(settings.printer_mac === 'browser-print' ? 'browser-print' : null);
     setHydrated(true);
   }, []);
 
@@ -860,7 +929,15 @@ export default function BillingAppClient() {
   );
 
   /* ── Camera controllers ── */
-  const homeCam = useBarcodeCamera(homeVideoRef, view === 'home' && cameraOn && hydrated, homeScan, true);
+  /* Desktop Settings-in-panel mode: the scanner pane keeps rendering, so the
+   * camera must stay running while the settings panel is open. */
+  const settingsInPanel = view === 'settings' && isDesktop;
+  const homeCam = useBarcodeCamera(
+    homeVideoRef,
+    cameraOn && hydrated && (view === 'home' || settingsInPanel),
+    homeScan,
+    true
+  );
   const modalCam = useBarcodeCamera(modalVideoRef, scannerOpen, modalScanReturn, false);
 
   /* ── Automation entry (keyboard-wedge/USB scanners & testing) — mirrors a camera scan ── */
@@ -870,11 +947,11 @@ export default function BillingAppClient() {
       const value = (e as CustomEvent<string>).detail;
       if (typeof value !== 'string' || !value) return;
       if (scannerOpen) modalScanReturn(value);
-      else if (view === 'home') homeScan(value);
+      else if (view === 'home' || settingsInPanel) homeScan(value);
     };
     window.addEventListener('billing-app-scan', handler);
     return () => window.removeEventListener('billing-app-scan', handler);
-  }, [hydrated, scannerOpen, view, homeScan, modalScanReturn]);
+  }, [hydrated, scannerOpen, view, settingsInPanel, homeScan, modalScanReturn]);
 
   /* ── PrintReceiptEvent (PrinterHelper.printReceipt port) ── */
   const printReceipt = useCallback(() => {
@@ -1138,6 +1215,12 @@ export default function BillingAppClient() {
         {/* Drag handle indicator (mobile bottom-sheet affordance only) */}
         <div className="mx-auto my-3 h-1 w-12 rounded sm:hidden" style={{ backgroundColor: 'rgba(158,158,158,0.3)' }} />
 
+        {/* Desktop Settings-in-panel: replace ONLY this Scanned Items column
+            with the settings UI — the scanner pane (left) never unmounts. */}
+        {settingsInPanel ? (
+          renderSettingsPanel()
+        ) : (
+          <>
         {/* Header */}
         <div className="flex items-start justify-between px-6 py-2">
           <div>
@@ -1230,6 +1313,8 @@ export default function BillingAppClient() {
             disabled={cartItems.length === 0}
           />
         </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -1647,10 +1732,8 @@ export default function BillingAppClient() {
     </div>
   );
 
-  const renderSettings = () => (
-    <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
-      <AppBar title="Settings" onBack={() => setView('home')} />
-      <div className="min-h-0 flex-1 overflow-y-auto pb-10 sm:mx-auto sm:w-full sm:max-w-[680px]">
+  const renderSettingsContent = () => (
+    <>
         {/* Profile Section */}
         <div className="w-full bg-white px-6 py-8">
           <div className="flex flex-col items-center">
@@ -1772,7 +1855,38 @@ export default function BillingAppClient() {
           To connect a new device, tap on the Settings gear to pair in phone&apos;s Bluetooth
           settings, then return and hit Refresh.
         </p>
+    </>
+  );
+
+  const renderSettings = () => (
+    <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
+      <AppBar title="Settings" onBack={() => setView('home')} />
+      <div className="min-h-0 flex-1 overflow-y-auto pb-10 sm:mx-auto sm:w-full sm:max-w-[680px]">
+        {renderSettingsContent()}
       </div>
+    </div>
+  );
+
+  /* Desktop panel variant — Settings rendered inside the Scanned Items column
+   * so the scanner pane and cart state stay untouched. Mobile never sees this. */
+  const renderSettingsPanel = () => (
+    <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
+      <div className="flex shrink-0 items-center justify-between px-6 py-3">
+        <div>
+          <p className="text-lg font-semibold text-black">Settings</p>
+          <p className="mt-0.5 text-xs text-[#9E9E9E]">Shop profile, products &amp; printer</p>
+        </div>
+        <button
+          type="button"
+          aria-label="Close settings and return to scanner"
+          onClick={() => setView('home')}
+          className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-black/5"
+        >
+          <ChevronLeft size={26} color={COLORS.primary} />
+        </button>
+      </div>
+      <div className="h-px w-full bg-black/10" />
+      <div className="min-h-0 flex-1 overflow-y-auto pb-10">{renderSettingsContent()}</div>
     </div>
   );
 
@@ -1810,7 +1924,7 @@ export default function BillingAppClient() {
             <ShoppingCart className="h-3.5 w-3.5 text-white" />
           </div>
           <h2 className="text-lg font-bold tracking-tight" style={{ color: '#1B1B2B' }}>
-            Billing POS App
+            Barcode Billing Scanner
           </h2>
         </div>
         <p className="mx-auto max-w-md text-sm leading-relaxed" style={{ color: '#5F5F6E' }}>
@@ -1856,13 +1970,15 @@ export default function BillingAppClient() {
         style={{ backgroundColor: COLORS.bg }}
         data-testid="billing-app-root"
       >
-        {view === 'home' && renderHome()}
+        {(view === 'home' || settingsInPanel) && renderHome()}
         {view === 'checkout' && renderCheckout()}
         {view === 'products' && renderProducts()}
         {view === 'addProduct' && renderAddProduct()}
         {view === 'editProduct' && renderEditProduct()}
         {view === 'shop' && renderShop()}
-        {view === 'settings' && renderSettings()}
+        {/* Mobile (and SSR) keeps the full-screen settings view; on desktop the
+            settings render inside the Scanned Items panel via renderHome above. */}
+        {view === 'settings' && !settingsInPanel && renderSettings()}
 
         {/* Snackbar (ScaffoldMessenger) */}
         {snack && (
