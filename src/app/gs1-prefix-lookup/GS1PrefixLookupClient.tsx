@@ -632,7 +632,7 @@ export default function GS1PrefixLookupClient() {
                   <li><strong>Type or paste any barcode</strong> into the lookup box above. EAN-13, EAN-8, UPC-A, GTIN-14, SSCC-18, or ISBN-13 all work.</li>
                   <li><strong>Watch the prefix get highlighted</strong> as you type. The tool reads the first 3 digits in real time.</li>
                   <li><strong>Read the country and GS1 Member Organization</strong> that issued the prefix. The result card shows both.</li>
-                  <li><strong>Optionally cross-link</strong> to our <a href="/barcode-validator/">barcode validator</a> to confirm the check digit, or our <a href="/gs1-check-digit/">check digit calculator</a> to build a new barcode.</li>
+                  <li><strong>Optionally cross-link</strong> to our <a href="/barcode-validator/">barcode validator</a> to confirm the check digit, or our <a href="/check-digit-calculator/">check digit calculator</a> to build a new barcode.</li>
                 </ol>
 
                 <h3>Real-World Examples of GS1 Prefixes</h3>
