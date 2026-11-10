@@ -141,3 +141,6 @@ public/og-image.png.bak
 /.tmp-*
 /public/tmp-*
 *.tmp.cjs
+
+# local database (never commit)
+db/
