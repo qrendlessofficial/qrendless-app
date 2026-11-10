@@ -1,0 +1,22 @@
+# Files that must ALWAYS match the live-perfect version (Cloudflare main c39dfca state).
+# Any change needs: touch .allow-tool-changes  (one commit only, auto-cleared after)
+src/app/pdf-crop/PdfCropClient.tsx
+src/app/pdf-page-numbers/PdfPageNumbersClient.tsx
+src/app/pdf-add-text/PdfAddTextClient.tsx
+src/app/pdf-watermark/PdfWatermarkClient.tsx
+src/app/pdf-metadata/PdfMetadataClient.tsx
+src/app/pdf-unlock/PdfUnlockClient.tsx
+src/app/pdf-compressor/PdfCompressorClient.tsx
+src/app/pdf-extract-pages/PdfExtractPagesClient.tsx
+src/app/pdf-merger/PdfMergerClient.tsx
+src/app/pdf-organizer/PdfOrganizerClient.tsx
+src/app/pdf-page-remover/PdfPageRemoverClient.tsx
+src/app/pdf-page-reorder/PdfPageReorderClient.tsx
+src/app/pdf-redact/PdfRedactClient.tsx
+src/app/pdf-rotator/PdfRotatorClient.tsx
+src/app/pdf-splitter/PdfSplitterClient.tsx
+src/app/barcode-generator/BarcodeGeneratorClient.tsx
+src/components/barcode/QualityConverterApp.tsx
+src/components/barcode/EnhancerLandingPage.tsx
+src/app/barcode-enhancer/page.tsx
+src/lib/barcode-catalog.ts
