@@ -1639,8 +1639,8 @@ export default function DecoderLandingPage() {
     if (content && !prevHadContent) {
       // Use microtask to avoid synchronous setState in effect
       queueMicrotask(() => setPrevHadContent(true));
-      // Find the scroll container — either window or the main-content wrapper
-      const mainEl = document.getElementById('main-content');
+      // Find the scroll container — either window or the page <main> wrapper
+      const mainEl = document.querySelector('main');
       if (mainEl) {
         const scrollables = mainEl.querySelectorAll('.overflow-y-auto');
         scrollables.forEach((el) => {

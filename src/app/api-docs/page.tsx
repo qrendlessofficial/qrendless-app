@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ApiDocsPage() {
   return (
-    <div id="main-content" className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/30 to-background px-4 py-16">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/30 to-background px-4 py-16">
       <div className="max-w-2xl mx-auto text-center space-y-6">
         {/* Icon */}
         <div className="flex justify-center">

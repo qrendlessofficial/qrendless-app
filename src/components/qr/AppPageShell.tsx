@@ -1623,14 +1623,9 @@ export default function AppPageShell({ initialMode, initialCategory, initialType
   return (
     <TooltipProvider delayDuration={300}>
         <div className="h-dvh overflow-hidden flex flex-col bg-background text-foreground" data-scroll-root>
-          {/* Skip link lives ONCE in src/app/layout.tsx (WCAG 2.4.1). This shell
-              only provides the <main id="main-content"> jump target. */}
           <DynamicSEO />
           <AppHeaderMemo />
-          <main
-            id="main-content"
-            className="flex-1 min-h-0 flex flex-col"
-          >
+          <main className="flex-1 min-h-0 flex flex-col">
             <ToolContentRouter />
           </main>
           {/* Global persistence drawers (My Designs / History) — always mounted

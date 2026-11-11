@@ -727,13 +727,8 @@ export default function ContentPageShell({ children }: { children: React.ReactNo
   return (
     <TooltipProvider delayDuration={300}>
       <div className="h-dvh overflow-hidden flex flex-col bg-background text-foreground" data-scroll-root>
-        {/* Skip link lives ONCE in src/app/layout.tsx (WCAG 2.4.1). This shell
-            only provides the <main id="main-content"> jump target. */}
         <ContentPageHeader />
-        <main
-          id="main-content"
-          className="flex-1 min-h-0 overflow-y-auto"
-        >
+        <main className="flex-1 min-h-0 overflow-y-auto">
           {/* COVERAGE (audit: boundary coverage 3/103): every ContentPageShell tool
               now renders inside an error boundary — a crash shows a recovery UI
               (Reload / Go Home) instead of the whole-page error screen. */}

@@ -814,7 +814,7 @@ export default function ExpiryCheckerLandingPage() {
   useEffect(() => {
     if (result && !prevHadResult) {
       queueMicrotask(() => setPrevHadResult(true));
-      const mainEl = document.getElementById('main-content');
+      const mainEl = document.querySelector('main');
       if (mainEl) {
         const scrollables = mainEl.querySelectorAll('.overflow-y-auto');
         scrollables.forEach((el) => {

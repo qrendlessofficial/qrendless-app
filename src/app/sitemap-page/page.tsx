@@ -88,7 +88,7 @@ export default function SitemapPage() {
       {/* ── Site-wide top header (same as every QREndless page): logo/home, tool
           dropdowns, theme toggle, mobile drawer. ── */}
       <ContentPageHeader />
-      <main id="main-content" className="flex-1">
+      <main className="flex-1">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         {/* ── Back to Home (same pattern as /about/ and other content pages) ── */}
         <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6">

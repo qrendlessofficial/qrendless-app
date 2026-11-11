@@ -152,7 +152,7 @@ export default function WordPressPluginPage() {
           "Back to Home" mini-header — download CTA lives in the hero below. */}
       <ContentPageHeader />
 
-      <main id="main-content" className="flex-1">
+      <main className="flex-1">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 py-4 sm:py-8 pb-[max(2rem,env(safe-area-inset-bottom)+2rem)]">
 
           {/* Hero */}

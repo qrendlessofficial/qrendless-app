@@ -499,7 +499,7 @@ function FinalCTASection() {
           Scan barcodes, build carts, accept cash or UPI, and print receipts — all free, all offline, all on your device.
         </p>
         <a
-          href="#main-content"
+          href="#billing-tool"
           className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-3 text-sm font-bold text-foreground shadow-lg hover:shadow-xl transition-shadow"
         >
           Start Billing Now
@@ -516,7 +516,7 @@ export default function BillingLandingPage() {
   return (
     <div className="flex flex-col bg-background text-foreground">
       {/* Live billing POS tool — natural height, scrolls together with the page */}
-      <div className="shrink-0 flex flex-col" data-scroll-pass>
+      <div id="billing-tool" className="shrink-0 flex flex-col" data-scroll-pass>
         <BillingAppClient />
       </div>
 
