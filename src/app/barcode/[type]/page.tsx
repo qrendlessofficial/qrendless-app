@@ -253,7 +253,7 @@ export default async function BarcodeTypePage({
       />
 
       <ContentPageShell>
-        <main className="flex-1">
+        <div className="flex-1">
           {/* ── Hero ── */}
           <section className="relative bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
             <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-10 sm:py-14 lg:py-20">
@@ -486,7 +486,7 @@ export default async function BarcodeTypePage({
           </section>
 
           <PremiumFooter />
-        </main>
+        </div>
       </ContentPageShell>
     </>
   );

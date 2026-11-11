@@ -727,12 +727,8 @@ export default function ContentPageShell({ children }: { children: React.ReactNo
   return (
     <TooltipProvider delayDuration={300}>
       <div className="h-dvh overflow-hidden flex flex-col bg-background text-foreground" data-scroll-root>
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:text-sm focus:font-semibold focus:shadow-lg"
-        >
-          Skip to main content
-        </a>
+        {/* Skip link lives ONCE in src/app/layout.tsx (WCAG 2.4.1). This shell
+            only provides the <main id="main-content"> jump target. */}
         <ContentPageHeader />
         <main
           id="main-content"

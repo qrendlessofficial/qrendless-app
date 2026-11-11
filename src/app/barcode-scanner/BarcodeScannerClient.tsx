@@ -1481,7 +1481,7 @@ export default function BarcodeScannerClient() {
               Desktop: scanner (45%) | results (55%)
               Mobile:  scanner (48vh) on top / results below
               ═══════════════════════════════════════════════════════════════════ */}
-          <main id="tool" className="flex-1 min-h-0 flex flex-col md:flex-row gap-2 sm:gap-3 p-2 sm:p-3 md:p-4 overflow-hidden">
+          <div id="tool" className="flex-1 min-h-0 flex flex-col md:flex-row gap-2 sm:gap-3 p-2 sm:p-3 md:p-4 overflow-hidden">
             {/* ─── LEFT/TOP: Scanner area ─── */}
             <div className="md:w-[45%] md:shrink-0 h-[48vh] md:h-auto md:min-h-0 flex flex-col min-h-0">
               <Tabs
@@ -1922,7 +1922,7 @@ export default function BarcodeScannerClient() {
                 )}
               </div>
             </div>
-          </main>
+          </div>
         </div>
 
         {/* ═══════════════════════════════════════════════════════════════════

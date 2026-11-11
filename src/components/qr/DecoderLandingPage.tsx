@@ -1661,7 +1661,7 @@ export default function DecoderLandingPage() {
         <DecoderApp />
       </div>
       {isInitialState && (
-        <main className="flex-shrink-0">
+        <section className="flex-shrink-0">
           <JsonLdSchemas />
           <HeroSection />
           <TableOfContents />
@@ -1678,7 +1678,7 @@ export default function DecoderLandingPage() {
           <FreeFeaturesSection />
           <FAQSection />
           <RelatedToolsSection currentMode="decoder" />
-        </main>
+        </section>
       )}
       {isInitialState && <PremiumFooter />}
     </div>

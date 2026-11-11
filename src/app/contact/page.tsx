@@ -37,7 +37,7 @@ export default function ContactPage() {
       {/* Site-wide top header (same as every QREndless page): logo/home, tool
           dropdowns, theme toggle, mobile drawer. */}
       <ContentPageHeader />
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 py-6 sm:py-10 pb-[max(2rem,env(safe-area-inset-bottom)+2rem)]">
           <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6">
             <ArrowLeft className="h-4 w-4" />
