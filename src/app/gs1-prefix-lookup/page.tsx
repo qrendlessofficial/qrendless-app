@@ -124,7 +124,7 @@ const faqSchema = {
       name: 'What are the in-store prefixes (020-029 and 200-299)?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'These prefixes are reserved for in-store variable-measure products inside a single retail store — they are not unique to a brand and should not be used for products sold across multiple retailers. A grocer might use prefix 020-029 for loose produce weighed at the checkout (e.g., 0210000001234 might encode bananas at $0.99/lb in one store\'s pricing system). The same barcode at a different store would mean something completely different.',
+        text: 'These prefixes are reserved for in-store variable-measure products inside a single retail store — they are not unique to a brand and should not be used for products sold across multiple retailers. A grocer might use prefix 020-029 for loose produce weighed at the checkout (e.g., 0210000001239 might encode bananas at $0.99/lb in one store\'s pricing system). The same barcode at a different store would mean something completely different.',
       },
     },
     {

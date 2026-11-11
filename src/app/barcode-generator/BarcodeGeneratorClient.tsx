@@ -982,8 +982,8 @@ export default function BarcodeGeneratorClient({
                     get a clean barcode ready for a courier label.
                   </li>
                   <li>
-                    <strong>ITF-14 outer case — 1234567890123.</strong> Big cardboard shipping cases use ITF-14.
-                    Pick ITF-14, type <code>1234567890123</code>, and you get the thick bars you see on the side
+                    <strong>ITF-14 outer case — 01234567890128.</strong> Big cardboard shipping cases use ITF-14.
+                    Pick ITF-14, type <code>01234567890128</code>, and you get the thick bars you see on the side
                     of wholesale boxes.
                   </li>
                 </ul>

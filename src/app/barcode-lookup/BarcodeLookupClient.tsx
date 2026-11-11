@@ -671,7 +671,7 @@ export default function BarcodeLookupClient() {
                       {[
                         { label: 'Nutella · EAN-13', code: '3017620422003' },
                         { label: 'Coca-Cola · EAN-13', code: '5449000000996' },
-                        { label: 'Evian · EAN-13', code: '3274010001088' },
+                        { label: 'Evian · EAN-13', code: '3274010001082' },
                         { label: 'Matilda · ISBN-13', code: '9780140328721' },
                       ].map((ex) => (
                         <button

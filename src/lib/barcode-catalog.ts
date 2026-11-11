@@ -53,7 +53,7 @@ export const BARCODE_CATEGORIES: BarcodeCategory[] = [
     types: [
       { id: 'code2of5', name: 'Code 25', desc: 'Standard 2 of 5', sample: '123456', hint: 'Digits 0-9' },
       { id: 'interleaved2of5', name: 'Interleaved 2 of 5 (ITF)', desc: 'Warehousing, distribution, packaging', sample: '12345678', hint: 'Even number of digits 0-9' },
-      { id: 'itf14', name: 'ITF-14', desc: 'Shipping containers / GTIN-14', sample: '1234567890123', hint: '13-14 digits (numeric)' },
+      { id: 'itf14', name: 'ITF-14', desc: 'Shipping containers / GTIN-14', sample: '01234567890128', hint: '13-14 digits (numeric)' },
       { id: 'iata2of5', name: 'IATA 2 of 5', desc: 'Airline baggage tracking', sample: '123456', hint: 'Digits 0-9' },
       { id: 'industrial2of5', name: 'Industrial 2 of 5', desc: 'Industrial sorting', sample: '123456', hint: 'Digits 0-9' },
       { id: 'matrix2of5', name: 'Matrix 2 of 5', desc: 'Warehouse shelving', sample: '123456', hint: 'Digits 0-9' },

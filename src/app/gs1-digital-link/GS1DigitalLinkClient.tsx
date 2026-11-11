@@ -340,7 +340,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'What is the GS1 Digital Link?',
-    a: 'The GS1 Digital Link is a URL structure (published in the GS1 General Specifications) that encodes GS1 identification keys — GTIN, batch, expiry, serial, location — as path components. The format is https://id.gs1.org/{AI}/{value}/{AI}/{value}/... — for example https://id.gs1.org/01/01234567890123/10/ABC123/17/251231 encodes a GTIN (AI 01), a batch (AI 10), and an expiration date (AI 17). It allows any 2D code (QR, Data Matrix) to carry structured GS1 data and link to online resources.',
+    a: 'The GS1 Digital Link is a URL structure (published in the GS1 General Specifications) that encodes GS1 identification keys — GTIN, batch, expiry, serial, location — as path components. The format is https://id.gs1.org/{AI}/{value}/{AI}/{value}/... — for example https://id.gs1.org/01/01234567890128/10/ABC123/17/251231 encodes a GTIN (AI 01), a batch (AI 10), and an expiration date (AI 17). It allows any 2D code (QR, Data Matrix) to carry structured GS1 data and link to online resources.',
   },
   {
     q: 'What is Sunrise 2027?',

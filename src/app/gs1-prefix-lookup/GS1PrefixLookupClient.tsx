@@ -136,10 +136,10 @@ interface ExampleChip {
 const EXAMPLE_BARCODES: ExampleChip[] = [
   { label: 'Nutella · EAN-13', barcode: '3017620422003', hint: 'France (GS1 France, prefix 300-379)' },
   { label: 'Coca-Cola · EAN-13', barcode: '5449000000996', hint: 'Belgium/Luxembourg (GS1 Belgium, prefix 540-549)' },
-  { label: 'Evian · EAN-13', barcode: '3274010001088', hint: 'France (GS1 France, prefix 300-379)' },
+  { label: 'Evian · EAN-13', barcode: '3274010001082', hint: 'France (GS1 France, prefix 300-379)' },
   { label: 'ISBN-13 Matilda', barcode: '9780140328721', hint: 'Books / ISBN-13 (Bookland, prefix 978)' },
-  { label: 'US · UPC-A', barcode: '037000284278', hint: 'United States (GS1 US, prefix 030-037)' },
-  { label: 'China · GTIN-13', barcode: '6901234567890', hint: 'China (GS1 China, prefix 690-699)' },
+  { label: 'US · UPC-A', barcode: '037000284277', hint: 'United States (GS1 US, prefix 030-037)' },
+  { label: 'China · GTIN-13', barcode: '6901234567892', hint: 'China (GS1 China, prefix 690-699)' },
   { label: 'Japan · GTIN-13', barcode: '4569951116179', hint: 'Japan (GS1 Japan, prefix 450-459)' },
 ];
 

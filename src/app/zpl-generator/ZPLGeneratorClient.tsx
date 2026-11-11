@@ -69,7 +69,7 @@ const BARCODE_TYPES: BcType[] = [
   { cmd: 'B7', name: 'PDF417', bcid: 'pdf417', usesBy: false, usesHeight: false, sample: 'BATCH-2025-001', hint: 'Any text (high-density 2D stacked)', qrPrefix: false, paramPattern: 'pdf417' },
   { cmd: 'BX', name: 'Data Matrix', bcid: 'datamatrix', usesBy: false, usesHeight: false, sample: 'ABC123', hint: 'Any text (compact 2D)', qrPrefix: false, paramPattern: 'datamatrix' },
   { cmd: 'BQ', name: 'QR Code', bcid: 'qrcode', usesBy: false, usesHeight: false, sample: 'https://qrendless.pro', hint: 'Any text (URL, vCard, plain)', qrPrefix: true, paramPattern: 'qrcode' },
-  { cmd: 'BR', name: 'GS1 DataBar', bcid: 'databar', usesBy: true, usesHeight: true, sample: '(01)01234567890121', hint: 'GS1 Application Identifier + data', qrPrefix: false, paramPattern: 'databar' },
+  { cmd: 'BR', name: 'GS1 DataBar', bcid: 'databar', usesBy: true, usesHeight: true, sample: '(01)01234567890128', hint: 'GS1 Application Identifier + data', qrPrefix: false, paramPattern: 'databar' },
 ];
 
 // ─── Quick Examples ────────────────────────────────────────────────────────

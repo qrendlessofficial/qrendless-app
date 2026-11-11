@@ -115,7 +115,7 @@ const PRESETS = [
   { id: 'isbn', name: 'Book — ISBN', sample: '978-1-23456-789-7', scale: 3, height: 10, desc: 'ISBN-13 with dashes' },
   { id: 'datamatrix', name: 'Parts — Data Matrix', sample: 'ABC-1234', scale: 4, height: 10, desc: 'Compact 2D code' },
   { id: 'pdf417', name: 'Docs — PDF417', sample: 'ABC-1234', scale: 3, height: 10, desc: 'High-density stacked' },
-  { id: 'itf14', name: 'Logistics — ITF-14', sample: '1234567890123', scale: 3, height: 10, desc: 'Shipping containers' },
+  { id: 'itf14', name: 'Logistics — ITF-14', sample: '01234567890128', scale: 3, height: 10, desc: 'Shipping containers' },
 ];
 
 const FAQ_ITEMS = [
