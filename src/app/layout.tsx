@@ -525,6 +525,18 @@ export default async function RootLayout({
           <GoogleAnalytics />
           {children}
           <Script src="/update-guard.js" strategy="afterInteractive" />
+          {/* Clean dead "#main-content" URL fragments — owner request. The skip-link
+              pattern was fully removed site-wide, but old links/bookmarks ending in
+              #main-content kept the hash visible in the address bar. This swaps it to
+              the clean URL (no reload, no history entry, no scroll). Exact-match only,
+              so design= hashes, tool modes and every real in-page anchor are untouched. */}
+          <Script
+            id="clean-dead-hash"
+            strategy="afterInteractive"
+            dangerouslySetInnerHTML={{
+              __html: `(function(){var BAD='#main-content';function clean(){if(window.location.hash===BAD){window.history.replaceState(null,'',window.location.pathname+window.location.search);}}clean();window.addEventListener('hashchange',clean);})();`,
+            }}
+          />
           <Toaster richColors position="bottom-right" />
           <PWAInstallBanner />
         </ThemeProvider>
