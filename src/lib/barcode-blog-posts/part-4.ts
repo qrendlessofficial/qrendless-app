@@ -50,7 +50,7 @@ export const PART_4_POSTS: BlogPost[] = [
 <pre style="background:#f8fafc;padding:1rem;border-radius:8px;overflow-x:auto;font-size:0.85rem">Position: 1   2-8         9-17        18
 Digit:    E   1234567     SSSSSSSSS   C</pre>
 <p>Where E is the extension digit, 1234567 is the GS1 company prefix, SSSSSSSSS is the 9-digit serial reference, and C is the check digit.</p>
-<p>Together these 18 digits are encoded into a GS1-128 barcode using Application Identifier (AI) <strong>00</strong>. AI 00 tells the scanner "this is an SSCC." So the barcode carries the data string <code>(00) 0 1234567 000000001 7</code> — though the printed parentheses are only human-readable text, not part of the scan.</p>
+<p>Together these 18 digits are encoded into a GS1-128 barcode using Application Identifier (AI) <strong>00</strong>. AI 00 tells the scanner "this is an SSCC." So the barcode carries the data string <code>(00) 0 1234567 000000001 5</code> — though the printed parentheses are only human-readable text, not part of the scan.</p>
 <p>The GS1 Mod-10 check digit algorithm works like this: multiply every other digit by 3, starting from the rightmost digit; sum all the products; take the next multiple of 10 above that sum; subtract the sum from that multiple. The result is your check digit. Doing this by hand is the source of countless bad SSCCs, so the generator does it for you.</p>
 
 <h2>Step-by-Step: Using the SSCC-18 Generator</h2>
@@ -73,9 +73,9 @@ Digit:    E   1234567     SSSSSSSSS   C</pre>
 <li>Extension: 0</li>
 <li>Serial: 000000001</li>
 <li>Full data (17 digits, before check digit): 01234567000000001</li>
-<li>Check digit (GS1 Mod-10): 7</li>
-<li>Final SSCC-18: <strong>012345670000000017</strong></li>
-<li>Encoded in GS1-128 with AI 00, the human-readable text reads <code>(00) 0 1234567 000000001 7</code></li>
+<li>Check digit (GS1 Mod-10): 5</li>
+<li>Final SSCC-18: <strong>012345670000000015</strong></li>
+<li>Encoded in GS1-128 with AI 00, the human-readable text reads <code>(00) 0 1234567 000000001 5</code></li>
 </ul>
 <p><strong>Example 2 — A run of 5 pallets starting at serial 100:</strong></p>
 <ul>
@@ -83,11 +83,11 @@ Digit:    E   1234567     SSSSSSSSS   C</pre>
 <li>Extension: 0</li>
 <li>Starting serial: 000000100</li>
 <li>The tool generates 5 sequential SSCCs (each with its own correct check digit):</li>
-<li>012345670000001006</li>
-<li>012345670000001013</li>
-<li>012345670000001020</li>
-<li>012345670000001037</li>
-<li>012345670000001044</li>
+<li>012345670000001005</li>
+<li>012345670000001012</li>
+<li>012345670000001029</li>
+<li>012345670000001036</li>
+<li>012345670000001043</li>
 <li>Each code is printed as its own GS1-128 barcode on a separate label.</li>
 </ul>
 <p><strong>Example 3 — Mixed-load pallet for a retailer:</strong></p>
@@ -136,7 +136,7 @@ Digit:    E   1234567     SSSSSSSSS   C</pre>
 <p>An SSCC-18 identifies one logistics unit — typically a pallet or outer carton — so that warehouses, carriers, and customs can scan and track it through the supply chain. It is a one-time ID for a single physical grouping, not for a product. The SSCC-18 is linked to a shipment record (often an ASN) so the receiver knows the contents without opening the load.</p>
 
 <h3>How is the check digit calculated?</h3>
-<p>The check digit is the 18th digit and is calculated from the first 17 digits using the GS1 Mod-10 algorithm: multiply every other digit by 3, starting from the rightmost digit; sum all products; take the next multiple of 10 above that sum; subtract the sum from that multiple. The result is your check digit. For example, with extension 0, GS1 prefix 1234567, and serial 000000001, the 17 digits are 01234567000000001; the calculated check digit is 7; the final SSCC-18 is 012345670000000017.</p>
+<p>The check digit is the 18th digit and is calculated from the first 17 digits using the GS1 Mod-10 algorithm: multiply every other digit by 3, starting from the rightmost digit; sum all products; take the next multiple of 10 above that sum; subtract the sum from that multiple. The result is your check digit. For example, with extension 0, GS1 prefix 1234567, and serial 000000001, the 17 digits are 01234567000000001; the calculated check digit is 5; the final SSCC-18 is 012345670000000015.</p>
 
 <h3>Can I reuse an SSCC-18 after the pallet is delivered?</h3>
 <p>No. GS1 rules say an SSCC-18 must remain unique for at least 12 months after the logistics unit is dismantled, and most companies keep it unique forever. Reusing a number creates conflicts in records and customs systems. The safest practice is to never reuse, even years later. If you run out of serials in a 9-digit serial range, contact GS1 about a longer prefix.</p>
@@ -241,19 +241,19 @@ Digit:    E   1234567     SSSSSSSSS   C</pre>
 </ul>
 <p><strong>Example 2 — A small pharmaceutical blister pack:</strong></p>
 <ul>
-<li>GTIN: 05012345678906</li>
+<li>GTIN: 05012345678900</li>
 <li>Batch: L9A21</li>
 <li>Serial: SN456789</li>
 <li>Expiry: 30 June 2027</li>
-<li>Digital Link URL: <code>https://id.gs1.org/01/05012345678906/21/SN456789/10/L9A21/17/270630</code></li>
+<li>Digital Link URL: <code>https://id.gs1.org/01/05012345678900/21/SN456789/10/L9A21/17/270630</code></li>
 <li>Encoded as a Data Matrix because the pack is small. The pharmacy scanner verifies the serial against the national medicines database.</li>
 </ul>
 <p><strong>Example 3 — A fresh ready-meal tray:</strong></p>
 <ul>
-<li>GTIN: 50123456789099</li>
+<li>GTIN: 50123456789093</li>
 <li>Batch: LOT223</li>
 <li>Use-by date: 5 February 2026</li>
-<li>Digital Link URL: <code>https://id.gs1.org/01/50123456789099/10/LOT223/17/260205</code></li>
+<li>Digital Link URL: <code>https://id.gs1.org/01/50123456789093/10/LOT223/17/260205</code></li>
 <li>The retailer's POS extracts the GTIN and the expiry. If the date is past, the POS can refuse the sale — a key food-safety feature.</li>
 </ul>
 <p>Notice that in each case the URL works for both a shopper's phone and a retailer's scanner. That dual use is what makes GS1 Digital Link different from any earlier barcode.</p>

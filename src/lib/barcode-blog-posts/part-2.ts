@@ -362,12 +362,12 @@ Yes. The PNGs, SVGs, and PDFs the tool produces have no watermark, no logo, no "
 <p><strong>Example 1: 30 EAN-13s on Avery 5160.</strong> A small bookshop in London wants price stickers for 30 new books. They have a CSV with 30 ISBN-13 codes and 30 book titles:</p>
 <pre><code>9780140328721,Matilda - Roald Dahl
 9780747532743,Harry Potter 1 - J.K. Rowling
-9780142405412,The Outsiders - S.E. Hinton</code></pre>
+9780140385724,The Outsiders - S.E. Hinton</code></pre>
 <p>They upload the CSV, pick Avery 5160, pick EAN-13 (the same encoder works for ISBN-13), and click Generate. In 2 seconds, they get a one-page PDF with 30 labels — 3 columns by 10 rows. Each label has the book title on top, the EAN-13 barcode lines in the middle, and the human-readable ISBN below. They print on a sheet of Avery 5160 label paper, peel, and stick on the back of each book. Total time: 5 minutes.</p>
 <p><strong>Example 2: 10 SSCC-18s on Avery 5163.</strong> A small e-commerce seller in Toronto ships 10 pallets a day. Each pallet needs an SSCC-18 label. Their shipping system exports 10 SSCC-18 numbers per day:</p>
-<pre><code>0001234560000000012
-0001234560000000029
-0001234560000000036</code></pre>
+<pre><code>000123456000000012
+000123456000000029
+000123456000000036</code></pre>
 <p>They upload the CSV, pick Avery 5163, pick SSCC-18, set bar height to 50 pixels, and click Generate. In 1 second, they get a one-page PDF with 10 labels — 2 columns by 5 rows. Each label has the SSCC-18 barcode lines, big and tall, with the human-readable number below. They print on a sheet of Avery 5163 label paper, peel, and stick on the side of each pallet. The pallets are ready for the carrier to scan.</p>
 <p><strong>Example 3: 6 asset tags on Avery 5164.</strong> A small office in Mumbai buys 6 new laptops and needs to tag them. They use Code 128 barcodes (which can hold letters and numbers) with a prefix "IT-LAPTOP-":</p>
 <pre><code>IT-LAPTOP-001,MacBook Pro 14
