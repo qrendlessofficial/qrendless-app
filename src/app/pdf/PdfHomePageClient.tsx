@@ -21,7 +21,7 @@
  *  1. HERO (split: text-left + illustration-right) — emotional hook + 2 CTAs + trust badges
  *  2. POPULAR TOOLS strip (8 shortcuts — most-used tools first, like smallpdf)
  *  3. STATS BAR (4 marketing stats with icons)
- *  4. CATEGORIES GRID with 3-view-mode switcher (7 categories × ~3-4 tools = 23 tools)
+ *  4. CATEGORIES GRID with 3-view-mode switcher (7 categories × ~3-10 tools = 40 tools)
  *  5. HOW IT WORKS (with workflow illustration)
  *  5.5. WHAT YOU CAN DO (4 visual feature cards — smallpdf "Keep Your Simple Tasks Simple")
  *  6. SEO CONTENT (long-form, ~500 words with bold keyword highlights)
@@ -44,6 +44,10 @@ import {
   GitCompareArrows, Braces, FileInput, Type,
   Shield, Zap, Globe, Star, ArrowRight, Sparkles,
   Layers, MousePointerClick, Search, Grid3x3, BookOpen,
+  Columns2, ClipboardList, Contrast, AlignCenter, Images,
+  Brush, PenTool, ScanLine, FileType, FileStack,
+  ListOrdered, Link2, FileArchive, Bookmark, ImageIcon,
+  ImagePlus, Square,
 } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -159,6 +163,10 @@ const CATEGORIES: CategoryEntry[] = [
       { href: '/pdf-page-reorder/', label: 'PDF Page Reorder', desc: 'Move pages up or down to a new order.', icon: ArrowUpDown },
       { href: '/pdf-page-remover/', label: 'PDF Page Remover', desc: 'Click thumbnails to delete unwanted pages.', icon: Trash2 },
       { href: '/pdf-page-numbers/', label: 'PDF Page Numbers', desc: 'Add page numbers in 6 positions, 4 formats.', icon: Hash },
+      { href: '/pdf-booklet/', label: 'PDF Booklet', desc: 'Print fold-ready booklets, or 2-up and 4-up sheets.', icon: Columns2 },
+      { href: '/pdf-links/', label: 'PDF Link Editor', desc: 'Add web or page links, or remove every link.', icon: Link2 },
+      { href: '/pdf-bookmarks/', label: 'PDF Bookmarks', desc: 'Build the clickable table of contents readers see.', icon: Bookmark },
+      { href: '/pdf-attachments/', label: 'PDF Attachments', desc: 'Add, download, or remove files embedded in the PDF.', icon: FileArchive },
     ],
   },
   {
@@ -174,15 +182,21 @@ const CATEGORIES: CategoryEntry[] = [
   {
     id: 'convert',
     name: 'Convert To & From PDF',
-    blurb: 'Switch between PDF and other formats — JPG, PNG, HTML, Markdown.',
+    blurb: 'Switch between PDF and other formats — JPG, PNG, HTML, Markdown, text.',
     icon: FileCode,
     accent: 'from-emerald-500 to-teal-500',
     tools: [
       { href: '/pdf-to-jpg/', label: 'PDF to JPG', desc: 'Convert PDF pages to JPG or PNG images, ZIP download.', icon: FileImage },
       { href: '/jpg-to-pdf/', label: 'JPG to PDF', desc: 'Combine JPG, PNG, WebP images into one PDF.', icon: FileText },
+      { href: '/image-to-pdf/', label: 'Image to PDF', desc: 'Turn photos and scans into one PDF — A4, Letter, or fit.', icon: ImageIcon },
       { href: '/pdf-to-html/', label: 'PDF to HTML', desc: 'Extract text from PDF into clean, readable HTML.', icon: Code2 },
       { href: '/html-to-pdf/', label: 'HTML to PDF', desc: 'Paste HTML or enter a URL, get a clean PDF.', icon: FileCode },
       { href: '/pdf-to-markdown/', label: 'PDF to Markdown', desc: 'Extract text into a single .md file with headings.', icon: Braces },
+      { href: '/pdf-grayscale/', label: 'PDF Grayscale', desc: 'Turn color PDFs black and white — smaller, print-ready.', icon: Contrast },
+      { href: '/pdf-image-extract/', label: 'PDF Image Extract', desc: 'Pull every embedded photo or logo out at full quality.', icon: Images },
+      { href: '/text-to-pdf/', label: 'Text to PDF', desc: 'Paste text and get a tidy PDF with your font and margins.', icon: FileType },
+      { href: '/blank-pdf/', label: 'Blank PDF', desc: 'Create 1-500 empty pages in A4, Letter, A5, A3, or Legal.', icon: FileStack },
+      { href: '/pdf-ocr/', label: 'PDF OCR', desc: 'Make scanned PDFs searchable — runs in your browser.', icon: ScanLine },
     ],
   },
   {
@@ -195,8 +209,14 @@ const CATEGORIES: CategoryEntry[] = [
       { href: '/pdf-crop/', label: 'PDF Crop', desc: 'Crop margins on every page or specific pages.', icon: Crop },
       { href: '/pdf-watermark/', label: 'PDF Watermark', desc: 'Stamp DRAFT, CONFIDENTIAL, or your brand on every page.', icon: Stamp },
       { href: '/pdf-add-text/', label: 'Add Text to PDF', desc: 'Add notes, labels, dates, or names to any page.', icon: Type },
+      { href: '/pdf-add-image/', label: 'Add Image to PDF', desc: 'Place logos, photos, stamps, or signatures anywhere you click.', icon: ImagePlus },
       { href: '/pdf-extract-pages/', label: 'PDF Extract Pages', desc: 'Pick specific pages, get a new PDF with only those.', icon: FileInput },
       { href: '/pdf-rotator/', label: 'PDF Rotator', desc: 'Rotate all pages or specific pages by 90°, 180°, or 270°.', icon: RotateCw },
+      { href: '/pdf-header-footer/', label: 'PDF Header & Footer', desc: 'Stamp running headers, footers, or Bates numbers.', icon: AlignCenter },
+      { href: '/pdf-form-filler/', label: 'PDF Form Filler', desc: 'Fill text fields, tick checkboxes, pick dropdowns.', icon: ClipboardList },
+      { href: '/pdf-form-maker/', label: 'PDF Form Maker', desc: 'Draw text fields, checkboxes, and dropdowns to make any PDF fillable.', icon: Square },
+      { href: '/pdf-annotate/', label: 'PDF Annotate', desc: 'Highlight boxes, shapes, arrows, pen lines, and notes.', icon: Brush },
+      { href: '/pdf-sign/', label: 'PDF Sign', desc: 'Type, draw, or upload a signature and place it anywhere.', icon: PenTool },
     ],
   },
   {
@@ -220,12 +240,13 @@ const CATEGORIES: CategoryEntry[] = [
     tools: [
       { href: '/pdf-metadata/', label: 'PDF Metadata', desc: 'Edit title, author, subject, keywords, dates. See file info.', icon: Info },
       { href: '/pdf-compare/', label: 'PDF Compare', desc: 'Side-by-side diff of two PDFs. Green = added, red = removed.', icon: GitCompareArrows },
+      { href: '/pdf-word-count/', label: 'PDF Word Count', desc: 'Words and characters per page, with TXT and CSV reports.', icon: ListOrdered },
     ],
   },
 ];
 
 const FAQ_ITEMS = [
-  { q: 'Are these PDF tools really free?', a: 'Yes. All 23 PDF tools are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever — for personal or commercial work.' },
+  { q: 'Are these PDF tools really free?', a: 'Yes. All 40 PDF tools are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever — for personal or commercial work.' },
   { q: 'Do these PDF tools upload my files to a server?', a: 'No. Every tool runs entirely inside your browser using pdf-lib, pdf.js, and JSZip. Your PDF files never leave your device. There is no server upload, no tracking, no copy of your file saved anywhere.' },
   { q: 'Do I need to install any software?', a: 'No. All you need is a modern web browser (Chrome, Firefox, Safari, Edge, Brave). The tools work on desktop, laptop, tablet, and mobile. No install, no plugin, no extension.' },
   { q: 'Do these tools work on Mac, Windows, and Linux?', a: 'Yes. Because the tools run in your browser, they work on any operating system — macOS, Windows, Linux, ChromeOS, iOS, Android. The only requirement is a modern web browser.' },
@@ -437,7 +458,7 @@ export default function PdfHomePageClient() {
         <section id="categories" className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-10 sm:py-14">
             <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">All 23 Tools</div>
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">All 40 Tools</div>
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-[-0.03em] text-foreground mb-2 sm:mb-3">
                 Pick the right tool for the job
               </h2>

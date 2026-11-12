@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Button } from '@/components/ui/button';
@@ -33,6 +34,10 @@ import {
   Copy,
   Plus,
   LayoutGrid,
+  ArrowLeftRight,
+  FileInput,
+  FileText,
+  X,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -94,6 +99,10 @@ interface PageEntry {
   blank?: boolean;  // true = inserted blank page (PDFCraft parity, A4-sized)
   blankW?: number;  // blank page width in points
   blankH?: number;  // blank page height in points
+  inserted?: boolean; // true = a whole PDF file inserted into the sequence (its pages are copied in at build time)
+  fileName?: string;  // inserted file display name
+  bytes?: Uint8Array; // inserted file bytes — the pdf-lib copyPages source at build time
+  pageCount?: number; // number of pages the inserted file contributes to the output
 }
 
 // Thumbnails render lazily in batches — the page MODEL always includes every
@@ -108,6 +117,7 @@ export default function PdfOrganizerClient() {
   const [isReading, setIsReading] = useState<boolean>(false);
   const [isRenderingThumbs, setIsRenderingThumbs] = useState<boolean>(false);
   const [thumbLimit, setThumbLimit] = useState<number>(THUMB_BATCH);
+  const [isInsertingFile, setIsInsertingFile] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
   const [progressLabel, setProgressLabel] = useState<string>('');
@@ -137,6 +147,7 @@ export default function PdfOrganizerClient() {
     setSettingsOpen(false);
   };
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const insertInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
   const thumbUrlsRef = useRef<string[]>([]);
   const srcBytesRef = useRef<Uint8Array | null>(null);
@@ -144,6 +155,18 @@ export default function PdfOrganizerClient() {
 
   const originalFile = files[0] ?? null;
   const originalSize = files.reduce((s, f) => s + f.size, 0);
+
+  // Output page count: source and blank pages count one each; an inserted
+  // file card contributes every page of that file.
+  const keptOutputPages = pages
+    .filter((p) => !p.deleted)
+    .reduce((s, p) => s + (p.inserted && p.pageCount ? p.pageCount : 1), 0);
+  // Cards shown in the grid: the lazy thumbnail window, plus any inserted
+  // file cards past it (they carry no thumbnails, so showing them is free).
+  const tailInsertedCount = pages.slice(thumbLimit).filter((p) => p.inserted).length;
+  const visibleEntries = pages
+    .slice(0, thumbLimit)
+    .concat(pages.slice(thumbLimit).filter((p) => p.inserted));
 
   // Auto-close the mobile settings drawer whenever the workspace leaves the files state
   useEffect(() => {
@@ -390,7 +413,7 @@ export default function PdfOrganizerClient() {
   const handleDuplicatePage = useCallback(async (id: string) => {
     if (!srcBytesRef.current) return;
     const entry = pages.find((p) => p.id === id);
-    if (!entry || entry.blank) return;
+    if (!entry || entry.blank || entry.inserted) return;
     let thumbUrl: string | null = null;
     try {
       const pdfjsLib = await import('pdfjs-dist');
@@ -463,6 +486,56 @@ export default function PdfOrganizerClient() {
     });
   }, [makeBlankThumbUrl]);
 
+  // ─── Reverse the current page order (cards simply re-render in new order) ──
+  const handleReverseOrder = useCallback(() => {
+    setPages((prev) => [...prev].reverse());
+  }, []);
+
+  // ─── Insert pages from another PDF file ───
+  // The picked file becomes a draggable "inserted file" card in the sequence;
+  // at build time its pages are copied in (pdf-lib copyPages) wherever the
+  // card sits. No thumbnails are rendered for inserted pages — the card is a
+  // clean summary instead.
+  const handleInsertFileClick = useCallback(() => {
+    insertInputRef.current?.click();
+  }, []);
+
+  const handleInsertFileInput = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setIsInsertingFile(true);
+    try {
+      const { PDFDocument } = await import('pdf-lib');
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const doc = await PDFDocument.load(new Uint8Array(bytes), { ignoreEncryption: true });
+      const pageCount = doc.getPageCount();
+      if (pageCount <= 0) throw new Error('That PDF has no pages.');
+      const entry: PageEntry = {
+        id: `ins-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        srcIndex: -1,
+        addedRotation: 0,
+        thumbUrl: null,
+        deleted: false,
+        inserted: true,
+        fileName: file.name,
+        bytes,
+        pageCount,
+      };
+      setPages((prev) => [...prev, entry]);
+    } catch {
+      setError('This PDF could not be read — it may be damaged or password-protected.');
+      toast.error('This PDF could not be read — it may be damaged or password-protected.');
+    } finally {
+      setIsInsertingFile(false);
+    }
+  }, []);
+
+  // ─── Remove an inserted file card from the sequence ───
+  const handleRemoveInserted = useCallback((id: string) => {
+    setPages((prev) => prev.filter((p) => p.id !== id));
+  }, []);
+
   // ─── Reset ───
   const handleReset = useCallback(() => {
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
@@ -487,7 +560,7 @@ export default function PdfOrganizerClient() {
     if (!srcBytesRef.current) return;
     setPages((prev) =>
       [...prev]
-        .filter((p) => !p.blank)
+        .filter((p) => !p.blank && !p.inserted)
         .sort((a, b) => a.srcIndex - b.srcIndex)
         .map((p) => ({ ...p, deleted: false, addedRotation: 0 as 0 | 90 | 180 | 270 }))
     );
@@ -580,6 +653,11 @@ export default function PdfOrganizerClient() {
       for (const entry of keptPages) {
         if (entry.blank) {
           newDoc.addPage([entry.blankW ?? 595, entry.blankH ?? 842]);
+        } else if (entry.inserted && entry.bytes) {
+          // Inserted file card: copy every page of that PDF in, in file order.
+          const insDoc = await PDFDocument.load(new Uint8Array(entry.bytes), { ignoreEncryption: true });
+          const copiedIns = await newDoc.copyPages(insDoc, insDoc.getPageIndices());
+          for (const pg of copiedIns) newDoc.addPage(pg);
         } else {
           const [copiedPage] = await newDoc.copyPages(srcDoc, [entry.srcIndex]);
           if (entry.addedRotation !== 0) {
@@ -674,7 +752,7 @@ export default function PdfOrganizerClient() {
                         <div className="flex-1 min-w-0">
                           <div className="text-xs sm:text-sm font-bold text-foreground">Your organized PDF is ready!</div>
                           <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                            {pages.filter((p) => !p.deleted).length} page{pages.filter((p) => !p.deleted).length === 1 ? '' : 's'} · {formatBytes(resultSize)}
+                            {keptOutputPages} page{keptOutputPages === 1 ? '' : 's'} · {formatBytes(resultSize)}
                           </div>
                         </div>
                         <Button
@@ -705,7 +783,7 @@ export default function PdfOrganizerClient() {
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
                 <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
-                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                  {/* LEFT NAV RAIL — shared component, all 40 PDF tools */}
                   <PdfToolNavRail activeHref="/pdf-organizer/" />
                   {/* WORKSPACE — existing split-view */}
                   <div ref={drawerWsRef} className={'flex-1 min-w-0 compressor-workspace pdf-mobile-drawer' + (settingsOpen ? ' drawer-open' : '')}>
@@ -765,6 +843,16 @@ export default function PdfOrganizerClient() {
                     aria-hidden="true"
                     tabIndex={-1}
                   />
+                  {/* Persistent input for "Insert from file" — picks a second PDF whose pages join the sequence */}
+                  <input
+                    ref={insertInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={handleInsertFileInput}
+                    className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
                   <PdfToolWorkspace
                     title="Organize PDF"
                     icon={<LayoutGrid className="h-5 w-5" />}
@@ -793,8 +881,52 @@ export default function PdfOrganizerClient() {
                           </div>
                         ) : (
                           <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 content-start">
-                            {pages.slice(0, thumbLimit).map((entry, i) => {
+                            {visibleEntries.map((entry, i) => {
                               const isDragOver = dragOverId === entry.id;
+                              if (entry.inserted) {
+                                return (
+                                  <div
+                                    key={entry.id}
+                                    draggable={!entry.deleted}
+                                    onDragStart={(e) => onCardDragStart(e, entry.id)}
+                                    onDragOver={(e) => onCardDragOver(e, entry.id)}
+                                    onDrop={(e) => onCardDrop(e, entry.id)}
+                                    onDragEnd={onCardDragEnd}
+                                    className={`group relative rounded-lg border-2 transition-all ${isDragOver ? 'border-primary bg-primary/5 ring-2 ring-primary/30 cursor-grab active:cursor-grabbing' : 'border-primary/50 bg-primary/5 dark:bg-primary/10 hover:border-primary cursor-grab active:cursor-grabbing'}`}
+                                    aria-label={`Inserted file ${entry.fileName ?? 'PDF'} — ${entry.pageCount ?? 0} pages. Drag to choose where its pages are added in the sequence.`}
+                                  >
+                                    {/* Top-right: remove the inserted file card */}
+                                    <div className="absolute top-1 right-1 z-10">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); handleRemoveInserted(entry.id); }}
+                                        className="inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 text-foreground text-[10px] font-semibold transition-colors active:scale-90 shadow-sm border border-border/40"
+                                        aria-label={`Remove inserted file ${entry.fileName ?? 'PDF'}`}
+                                        title="Remove inserted pages"
+                                      >
+                                        <X className="h-3.5 w-3.5" />
+                                      </button>
+                                    </div>
+                                    {/* Top-left: drag handle */}
+                                    <div className="absolute top-1 left-1 z-10">
+                                      <div className="inline-flex items-center justify-center h-6 min-w-6 px-1 rounded-md bg-background/80 backdrop-blur-sm border border-border/40 text-foreground/80 cursor-grab active:cursor-grabbing">
+                                        <GripVertical className="h-3 w-3" />
+                                      </div>
+                                    </div>
+                                    {/* Generic summary card — no thumbnails for inserted pages */}
+                                    <div className="aspect-[3/4] flex flex-col items-center justify-center gap-2 p-2 text-center">
+                                      <FileText className="h-7 w-7 text-primary shrink-0" />
+                                      <div className="min-w-0">
+                                        <div className="text-[11px] font-bold text-foreground break-all leading-tight">{entry.fileName}</div>
+                                        <div className="text-[10px] text-muted-foreground mt-0.5">{entry.pageCount} page{(entry.pageCount ?? 0) === 1 ? '' : 's'}</div>
+                                      </div>
+                                    </div>
+                                    <div className="px-1.5 py-1 border-t border-primary/20 text-center">
+                                      <span className="text-[9px] sm:text-[10px] font-bold text-primary">Inserted</span>
+                                    </div>
+                                  </div>
+                                );
+                              }
                               return (
                                 <div
                                   key={entry.id}
@@ -904,7 +1036,7 @@ export default function PdfOrganizerClient() {
                             })}
                           </div>
                         )}
-                        {pages.length > thumbLimit && (
+                        {pages.length - tailInsertedCount > thumbLimit && (
                           <div className="mt-3 flex flex-col items-center gap-1.5">
                             <button
                               type="button"
@@ -913,7 +1045,7 @@ export default function PdfOrganizerClient() {
                               className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted/50 transition-colors disabled:opacity-60"
                             >
                               {isRenderingThumbs ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
-                              Render next {Math.min(THUMB_BATCH, pages.length - thumbLimit)} thumbnails
+                              Render next {Math.min(THUMB_BATCH, Math.max(0, pages.length - thumbLimit - tailInsertedCount))} thumbnails
                             </button>
                             <span className="text-[10px] sm:text-xs text-muted-foreground leading-snug text-center">
                               All {pages.length} pages are in the document — thumbnails render in batches to keep big PDFs fast. Nothing is cut from the output.
@@ -941,7 +1073,7 @@ export default function PdfOrganizerClient() {
                             <p className="mt-0.5 text-xs text-muted-foreground leading-snug">All pages in the source PDF (drag to reorder)</p>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className="text-base font-bold text-foreground tabular-nums">{pages.length}</span>
+                            <span className="text-base font-bold text-foreground tabular-nums">{pages.filter((p) => !p.inserted).length}</span>
                             <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
                             </div>
@@ -992,12 +1124,34 @@ export default function PdfOrganizerClient() {
                             <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Pages that will appear in the downloaded PDF</p>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className="text-base font-bold text-primary tabular-nums">{pages.filter((p) => !p.deleted).length}</span>
+                            <span className="text-base font-bold text-primary tabular-nums">{keptOutputPages}</span>
                             <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
                             </div>
                           </div>
                         </button>
+                        {/* Insert from file + Reverse order — additive sequence actions */}
+                        <div className="py-4 px-3 -mx-1 space-y-2">
+                          <Button
+                            variant="outline"
+                            onClick={handleReverseOrder}
+                            disabled={isProcessing || pages.length < 2}
+                            className="w-full rounded-full px-5 py-2.5 h-auto text-xs sm:text-sm font-bold"
+                          >
+                            <ArrowLeftRight className="h-3.5 w-3.5" /> Reverse order
+                          </Button>
+                          <Button
+                            variant="outline"
+                            onClick={handleInsertFileClick}
+                            disabled={isInsertingFile || isProcessing}
+                            className="w-full rounded-full px-5 py-2.5 h-auto text-xs sm:text-sm font-bold"
+                          >
+                            {isInsertingFile ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileInput className="h-3.5 w-3.5" />} Insert from file
+                          </Button>
+                          <p className="text-[10px] sm:text-xs text-muted-foreground leading-snug">
+                            Pick a PDF — its pages are added where you drop the card in the sequence.
+                          </p>
+                        </div>
                         {/* Reset all changes — outline action */}
                         <div className="py-4 px-3 -mx-1">
                           <Button
@@ -1016,7 +1170,7 @@ export default function PdfOrganizerClient() {
                     isProcessing={isProcessing}
                     actionDisabled={pages.filter((p) => !p.deleted).length === 0}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : `${originalFile.name} · ${formatBytes(originalSize)} · ${pages.filter((p) => !p.deleted).length} page${pages.filter((p) => !p.deleted).length === 1 ? '' : 's'} kept · Drag thumbnails to reorder. Click X to delete. Click rotate to turn a page 90°.`}
+                    actionHint={isProcessing && progressLabel ? progressLabel : `${originalFile.name} · ${formatBytes(originalSize)} · ${keptOutputPages} page${keptOutputPages === 1 ? '' : 's'} kept · Drag thumbnails to reorder. Click X to delete. Click rotate to turn a page 90°.`}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

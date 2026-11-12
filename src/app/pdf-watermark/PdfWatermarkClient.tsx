@@ -1826,7 +1826,7 @@ export default function PdfWatermarkClient() {
               ) : (
                 /* ── SPLIT-VIEW DASHBOARD with LEFT NAV RAIL (ilovepdf.com style) ── */
                 <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
-                  {/* LEFT NAV RAIL — shared component, all 22 PDF tools */}
+                  {/* LEFT NAV RAIL — shared component, all 40 PDF tools */}
                   <PdfToolNavRail activeHref="/pdf-watermark/" />
                   {/* WORKSPACE — existing split-view */}
                   <div ref={drawerWsRef} className={'flex-1 min-w-0 compressor-workspace pdf-mobile-drawer' + (settingsOpen ? ' drawer-open' : '')}>

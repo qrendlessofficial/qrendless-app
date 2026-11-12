@@ -25,6 +25,9 @@ import {
   Minimize2, Combine, Scissors, Image as ImageIcon, FileText, RotateCw,
   Code2, Crop, Trash2, ArrowUpDown, Stamp, Hash, Lock, Unlock, Info,
   Grid3x3, EyeOff, GitCompare, Type, BookOpen,
+  Columns2, ClipboardList, Contrast, AlignCenter, Images, FileType,
+  FileStack, ListOrdered, Link2, FileArchive, Bookmark, Brush, PenTool,
+  ScanLine, ImagePlus, Square,
 } from '@/components/shared/sprite-icons';
 
 const ALL_TOOLS = [
@@ -34,6 +37,7 @@ const ALL_TOOLS = [
   { href: '/pdf-splitter/', label: 'Splitter', icon: Scissors },
   { href: '/pdf-to-jpg/', label: 'PDF→JPG', icon: ImageIcon },
   { href: '/jpg-to-pdf/', label: 'JPG→PDF', icon: FileText },
+  { href: '/image-to-pdf/', label: 'IMG→PDF', icon: ImageIcon },
   { href: '/pdf-rotator/', label: 'Rotate', icon: RotateCw },
   { href: '/pdf-to-html/', label: 'PDF→HTML', icon: Code2 },
   { href: '/html-to-pdf/', label: 'HTML→PDF', icon: Code2 },
@@ -51,6 +55,22 @@ const ALL_TOOLS = [
   { href: '/pdf-to-markdown/', label: 'Markdown', icon: FileText },
   { href: '/pdf-extract-pages/', label: 'Extract', icon: Scissors },
   { href: '/pdf-add-text/', label: 'Add Text', icon: Type },
+  { href: '/pdf-add-image/', label: 'Add Image', icon: ImagePlus },
+  { href: '/pdf-booklet/', label: 'Booklet', icon: Columns2 },
+  { href: '/pdf-form-filler/', label: 'Form Fill', icon: ClipboardList },
+  { href: '/pdf-form-maker/', label: 'Form Maker', icon: Square },
+  { href: '/pdf-grayscale/', label: 'Grayscale', icon: Contrast },
+  { href: '/pdf-header-footer/', label: 'Head-Foot', icon: AlignCenter },
+  { href: '/pdf-image-extract/', label: 'Get Images', icon: Images },
+  { href: '/pdf-annotate/', label: 'Annotate', icon: Brush },
+  { href: '/pdf-sign/', label: 'Sign', icon: PenTool },
+  { href: '/pdf-ocr/', label: 'OCR', icon: ScanLine },
+  { href: '/text-to-pdf/', label: 'Text→PDF', icon: FileType },
+  { href: '/blank-pdf/', label: 'Blank PDF', icon: FileStack },
+  { href: '/pdf-word-count/', label: 'Words', icon: ListOrdered },
+  { href: '/pdf-links/', label: 'Links', icon: Link2 },
+  { href: '/pdf-attachments/', label: 'Attach', icon: FileArchive },
+  { href: '/pdf-bookmarks/', label: 'Bookmarks', icon: Bookmark },
 ];
 
 const STORAGE_KEY = 'pdf-nav-rail-open';

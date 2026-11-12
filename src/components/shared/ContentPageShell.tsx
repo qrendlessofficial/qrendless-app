@@ -58,6 +58,16 @@ import {
   Aperture,
   Brush,
   Grid3x3,
+  // ── Icons for the 16 PDFCraft-parity PDF tools (booklet, form-filler, form-maker, grayscale, header-footer, image-extract, annotate, sign, ocr, text-to-pdf, blank-pdf, word-count, links, attachments, bookmarks, add-image) ──
+  Columns2,
+  ClipboardList,
+  AlignCenter,
+  PenTool,
+  FileType,
+  FileStack,
+  ListOrdered,
+  FileArchive,
+  ImagePlus,
   // ── Icons for the 15 new generator tools ──
   KeyRound,
   Fingerprint,
@@ -315,7 +325,7 @@ const GENERATOR_TOOLS_NAV: ToolItem[] = [
 ];
 
 const PDF_TOOLS_NAV: ToolItem[] = [
-  { href: '/pdf/', label: 'View All PDF Tools', icon: FileText, title: 'Free PDF Tools — 23 Browser-Based Tools' },
+  { href: '/pdf/', label: 'View All PDF Tools', icon: FileText, title: 'Free PDF Tools — 40 Browser-Based Tools' },
   { href: '/pdf-viewer/', label: 'Viewer', icon: BookOpen, title: 'Free PDF Viewer Online — Read with Search' },
   { href: '/pdf-merger/', label: 'Merger', icon: Merge, title: 'Free PDF Merger Online' },
   { href: '/pdf-splitter/', label: 'Splitter', icon: Scissors, title: 'Free PDF Splitter Online' },
@@ -339,6 +349,22 @@ const PDF_TOOLS_NAV: ToolItem[] = [
   { href: '/pdf-compare/', label: 'Compare', icon: GitCompareArrows, title: 'Free PDF Compare Online' },
   { href: '/pdf-extract-pages/', label: 'Extract Pages', icon: FileInput, title: 'Free PDF Extract Pages Online' },
   { href: '/pdf-add-text/', label: 'Add Text', icon: Type, title: 'Free Add Text to PDF Online' },
+  { href: '/pdf-add-image/', label: 'Add Image', icon: ImagePlus, title: 'Free Add Image to PDF Online — Put Logo or Photo in PDF' },
+  { href: '/pdf-booklet/', label: 'Booklet', icon: Columns2, title: 'Free PDF Booklet Maker Online — Saddle-Stitch and N-Up' },
+  { href: '/pdf-form-filler/', label: 'Form Filler', icon: ClipboardList, title: 'Free PDF Form Filler Online' },
+  { href: '/pdf-form-maker/', label: 'Form Maker', icon: Square, title: 'Free PDF Form Maker Online — Create Fillable Forms' },
+  { href: '/pdf-grayscale/', label: 'Grayscale', icon: Contrast, title: 'Free PDF Grayscale Converter Online' },
+  { href: '/pdf-header-footer/', label: 'Header-Footer', icon: AlignCenter, title: 'Free PDF Header and Footer Online — with Bates Numbering' },
+  { href: '/pdf-image-extract/', label: 'Image Extract', icon: Images, title: 'Free PDF Image Extractor Online' },
+  { href: '/pdf-annotate/', label: 'Annotate', icon: Brush, title: 'Free PDF Annotate Online — Highlight, Draw, Notes' },
+  { href: '/pdf-sign/', label: 'Sign', icon: PenTool, title: 'Free PDF Sign Online — Type, Draw or Upload a Signature' },
+  { href: '/pdf-ocr/', label: 'OCR', icon: ScanLine, title: 'Free PDF OCR Online — Make Scans Searchable' },
+  { href: '/text-to-pdf/', label: 'Text→PDF', icon: FileType, title: 'Free Text to PDF Converter Online' },
+  { href: '/blank-pdf/', label: 'Blank PDF', icon: FileStack, title: 'Free Blank PDF Maker Online' },
+  { href: '/pdf-word-count/', label: 'Word Count', icon: ListOrdered, title: 'Free PDF Word Counter Online — Words per Page' },
+  { href: '/pdf-links/', label: 'Links', icon: Link2, title: 'Free PDF Link Editor Online — Add or Remove Links' },
+  { href: '/pdf-attachments/', label: 'Attachments', icon: FileArchive, title: 'Free PDF Attachments Manager Online' },
+  { href: '/pdf-bookmarks/', label: 'Bookmarks', icon: Bookmark, title: 'Free PDF Bookmarks Editor Online' },
 ];
 
 // ALL_TOOLS_NAV kept for reference / external use; no longer used in the header.
@@ -455,7 +481,24 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/pdf-to-markdown/', label: 'PDF to Markdown', icon: Braces, title: 'Free PDF to Markdown Converter Online' },
   { href: '/pdf-extract-pages/', label: 'PDF Extract Pages', icon: FileInput, title: 'Free PDF Extract Pages Online' },
   { href: '/pdf-add-text/', label: 'Add Text to PDF', icon: Type, title: 'Free Add Text to PDF Online' },
+  { href: '/pdf-add-image/', label: 'Add Image to PDF', icon: ImagePlus, title: 'Free Add Image to PDF Online — Put Logo or Photo in PDF' },
   { href: '/pdf-viewer/', label: 'PDF Viewer', icon: BookOpen, title: 'Free PDF Viewer Online — Read with Search' },
+  // ── PDFCraft-parity PDF tools (Nov 2026) ──
+  { href: '/pdf-booklet/', label: 'PDF Booklet', icon: Columns2, title: 'Free PDF Booklet Maker Online — Saddle-Stitch and N-Up' },
+  { href: '/pdf-form-filler/', label: 'PDF Form Filler', icon: ClipboardList, title: 'Free PDF Form Filler Online' },
+  { href: '/pdf-form-maker/', label: 'PDF Form Maker', icon: Square, title: 'Free PDF Form Maker Online — Create Fillable Forms' },
+  { href: '/pdf-grayscale/', label: 'PDF Grayscale', icon: Contrast, title: 'Free PDF Grayscale Converter Online' },
+  { href: '/pdf-header-footer/', label: 'PDF Header & Footer', icon: AlignCenter, title: 'Free PDF Header and Footer Online — with Bates Numbering' },
+  { href: '/pdf-image-extract/', label: 'PDF Image Extract', icon: Images, title: 'Free PDF Image Extractor Online' },
+  { href: '/pdf-annotate/', label: 'PDF Annotate', icon: Brush, title: 'Free PDF Annotate Online — Highlight, Draw, Notes' },
+  { href: '/pdf-sign/', label: 'PDF Sign', icon: PenTool, title: 'Free PDF Sign Online — Type, Draw or Upload a Signature' },
+  { href: '/pdf-ocr/', label: 'PDF OCR', icon: ScanLine, title: 'Free PDF OCR Online — Make Scans Searchable' },
+  { href: '/text-to-pdf/', label: 'Text to PDF', icon: FileType, title: 'Free Text to PDF Converter Online' },
+  { href: '/blank-pdf/', label: 'Blank PDF Maker', icon: FileStack, title: 'Free Blank PDF Maker Online' },
+  { href: '/pdf-word-count/', label: 'PDF Word Count', icon: ListOrdered, title: 'Free PDF Word Counter Online — Words per Page' },
+  { href: '/pdf-links/', label: 'PDF Link Editor', icon: Link2, title: 'Free PDF Link Editor Online — Add or Remove Links' },
+  { href: '/pdf-attachments/', label: 'PDF Attachments', icon: FileArchive, title: 'Free PDF Attachments Manager Online' },
+  { href: '/pdf-bookmarks/', label: 'PDF Bookmarks', icon: Bookmark, title: 'Free PDF Bookmarks Editor Online' },
 ];
 
 // ── Reusable category dropdown for the header ──

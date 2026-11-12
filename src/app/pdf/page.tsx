@@ -2,10 +2,10 @@ import type { Metadata } from 'next';
 import PdfHomePageClient from './PdfHomePageClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Tools — 23 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
+  title: 'Free PDF Tools — 40 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
   // P4: description trimmed 160 → 139 chars (≤155 limit).
   description:
-    '23 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
+    '40 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
   keywords: [
     'free pdf tools',
     'online pdf tools',
@@ -28,18 +28,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Tools — 23 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
+    title: 'Free PDF Tools — 40 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
     description:
-      '23 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
+      '40 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
     url: 'https://qrendless.pro/pdf/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Tools — 23 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
+    title: 'Free PDF Tools — 40 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
     description:
-      '23 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
+      '40 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
   },
   robots: { index: true, follow: true },
 };
@@ -50,8 +50,8 @@ const jsonLd = {
   '@type': 'ItemList',
   name: 'Free Online PDF Tools',
   description:
-    '23 free browser-based PDF tools — compress, merge, split, convert, edit, protect, redact. No sign-up, no upload, no watermark.',
-  numberOfItems: 23,
+    '40 free browser-based PDF tools — compress, merge, split, convert, edit, protect, redact. No sign-up, no upload, no watermark.',
+  numberOfItems: 40,
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'PDF Compressor', url: 'https://qrendless.pro/pdf-compressor/' },
     { '@type': 'ListItem', position: 2, name: 'PDF Merger', url: 'https://qrendless.pro/pdf-merger/' },
@@ -75,6 +75,24 @@ const jsonLd = {
     { '@type': 'ListItem', position: 20, name: 'PDF to Markdown', url: 'https://qrendless.pro/pdf-to-markdown/' },
     { '@type': 'ListItem', position: 21, name: 'PDF Extract Pages', url: 'https://qrendless.pro/pdf-extract-pages/' },
     { '@type': 'ListItem', position: 22, name: 'Add Text to PDF', url: 'https://qrendless.pro/pdf-add-text/' },
+    { '@type': 'ListItem', position: 23, name: 'PDF Viewer', url: 'https://qrendless.pro/pdf-viewer/' },
+    { '@type': 'ListItem', position: 24, name: 'Image to PDF', url: 'https://qrendless.pro/image-to-pdf/' },
+    { '@type': 'ListItem', position: 25, name: 'PDF Booklet', url: 'https://qrendless.pro/pdf-booklet/' },
+    { '@type': 'ListItem', position: 26, name: 'PDF Form Filler', url: 'https://qrendless.pro/pdf-form-filler/' },
+    { '@type': 'ListItem', position: 27, name: 'PDF Grayscale', url: 'https://qrendless.pro/pdf-grayscale/' },
+    { '@type': 'ListItem', position: 28, name: 'PDF Header & Footer', url: 'https://qrendless.pro/pdf-header-footer/' },
+    { '@type': 'ListItem', position: 29, name: 'PDF Image Extract', url: 'https://qrendless.pro/pdf-image-extract/' },
+    { '@type': 'ListItem', position: 30, name: 'PDF Annotate', url: 'https://qrendless.pro/pdf-annotate/' },
+    { '@type': 'ListItem', position: 31, name: 'PDF Sign', url: 'https://qrendless.pro/pdf-sign/' },
+    { '@type': 'ListItem', position: 32, name: 'PDF OCR', url: 'https://qrendless.pro/pdf-ocr/' },
+    { '@type': 'ListItem', position: 33, name: 'Text to PDF', url: 'https://qrendless.pro/text-to-pdf/' },
+    { '@type': 'ListItem', position: 34, name: 'Blank PDF Maker', url: 'https://qrendless.pro/blank-pdf/' },
+    { '@type': 'ListItem', position: 35, name: 'PDF Word Count', url: 'https://qrendless.pro/pdf-word-count/' },
+    { '@type': 'ListItem', position: 36, name: 'PDF Link Editor', url: 'https://qrendless.pro/pdf-links/' },
+    { '@type': 'ListItem', position: 37, name: 'PDF Attachments', url: 'https://qrendless.pro/pdf-attachments/' },
+    { '@type': 'ListItem', position: 38, name: 'PDF Bookmarks', url: 'https://qrendless.pro/pdf-bookmarks/' },
+    { '@type': 'ListItem', position: 39, name: 'Add Image to PDF', url: 'https://qrendless.pro/pdf-add-image/' },
+    { '@type': 'ListItem', position: 40, name: 'PDF Form Maker', url: 'https://qrendless.pro/pdf-form-maker/' },
   ],
 };
 
@@ -87,7 +105,7 @@ const faqJsonLd = {
       name: 'Are these PDF tools really free?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. All 23 PDF tools on QREndless are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever.',
+        text: 'Yes. All 40 PDF tools on QREndless are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever.',
       },
     },
     {

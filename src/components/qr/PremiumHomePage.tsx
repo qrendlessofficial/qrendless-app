@@ -2388,7 +2388,7 @@ export default function PremiumHomePage() {
               <p
                 className="text-xs sm:text-sm text-white/80 max-w-md mx-auto lg:mx-0 leading-relaxed tracking-tight"
               >
-                70+ free tools · QR & barcode, 28 calculators, 18 image tools, PDF & generators — 100% browser-based, no sign-up
+                80+ free tools · QR & barcode, 28 calculators, 18 image tools, PDF & generators — 100% browser-based, no sign-up
               </p>
 
               {/* ── CTA Buttons (desktop only — on mobile, shown in separate section below) ── */}

@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   title: 'Free QR, Barcode, Calculator, Image, PDF Tools | QREndless', // TASK B: 58 raw chars (≤60)
   // P4: description trimmed 173 → 116 chars (≤155 limit) — owner-approved copy.
   description:
-    '70+ free browser tools — QR, barcode, 28 calculators, 18 image & 22 PDF tools. No sign-up, no upload, works offline.',
+    '80+ free browser tools — QR, barcode, 28 calculators, 18 image & 40 PDF tools. No sign-up, no upload, works offline.',
   alternates: {
     canonical: 'https://qrendless.pro/',
     languages: {
@@ -33,14 +33,14 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Free QR, Barcode, Calculator, Image, PDF Tools | QREndless', // TASK B: 58 raw chars (≤60)
     description:
-      '70+ free browser tools — QR, barcode, 28 calculators, 18 image & 22 PDF tools. No sign-up, no upload, works offline.',
+      '80+ free browser tools — QR, barcode, 28 calculators, 18 image & 40 PDF tools. No sign-up, no upload, works offline.',
     url: 'https://qrendless.pro/',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free QR, Barcode, Calculator, Image, PDF Tools | QREndless', // TASK B: 58 raw chars (≤60)
     description:
-      '70+ free browser tools — QR, barcode, 28 calculators, 18 image & 22 PDF tools. No sign-up, no upload, works offline.',
+      '80+ free browser tools — QR, barcode, 28 calculators, 18 image & 40 PDF tools. No sign-up, no upload, works offline.',
   },
 };
 
@@ -53,9 +53,9 @@ export default function HomePage() {
       <ToolSeoContent
         toolPath="/"
         h1="Free QR, Barcode, Calculator, Image & PDF Tools"
-        description="70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA."
+        description="80+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 40 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA."
         features={[
-          '70+ free tools',
+          '80+ free tools',
           '100% browser-based',
           'No sign-up required',
           'No data uploaded',
