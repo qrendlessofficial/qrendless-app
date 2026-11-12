@@ -72,6 +72,7 @@ const FAQ_ITEMS = [
   { q: 'Can I redact a scanned PDF?', a: 'No. Scanned PDFs are images, not text. This tool searches the text layer inside a real PDF. If the PDF is just photos of pages, there is no text layer to search and no matches will be found. Run an OCR tool first to add a text layer, then use this redaction tool.' },
   { q: 'What is the difference between case-sensitive and whole-word modes?', a: 'By default the tool is case-insensitive (so "john" finds "John" and "JOHN"). Turn on case-sensitive to match only the exact case you typed. Turn on whole-word to match only the full word (so "john" matches "John" but not "Johnson"). Both options can be combined.' },
   { q: 'Will the redaction boxes line up exactly with the text?', a: 'Usually yes. The tool reads the exact position and size of each text item from the PDF and draws a black rectangle that covers it. In rare cases (custom fonts, unusual text spacing) the box may be slightly too small or too large. The tool adds a small padding to make sure the text is fully covered. You can preview the result by opening the downloaded PDF.' },
+  { q: 'How do I draw a redaction box by hand?', a: 'Drag anywhere on the page preview — the black box you draw is added to the page you are viewing. Use the Previous / Next page buttons to move through the document and draw boxes on any page. Prefer exact numbers? Use the "Add redaction box" fields instead: X/Y start from the bottom-left of the page, in points (1 pt = 1/72 inch).' },
   { q: 'Will redacted pages look the same?', a: 'Yes, visually identical at reading zoom. Pages with redactions are flattened to images at about 144 DPI, which keeps text crisp for reading and printing. The trade-off of true redaction: on flattened pages the remaining text is no longer selectable, and file size may grow. Pages without redactions are kept exactly as they were.' },
   { q: 'Can I redact a password-protected PDF?', a: 'No. The tool cannot open or read password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then redact that copy here.' },
 ];
@@ -148,6 +149,15 @@ export default function PdfRedactClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
+  // Visual drag-to-draw (PDFCraft/Acrobat parity): the preview renders the page
+  // you pick, and dragging on it adds a redaction box to that page.
+  const [previewPageNum, setPreviewPageNum] = useState<number>(1);
+  const [dragRect, setDragRect] = useState<{ x: number; y: number; width: number; height: number } | null>(null); // PDF points
+  const isDrawingRef = useRef<boolean>(false);
+  const drawStartRef = useRef<{ x: number; y: number } | null>(null); // PDF points
+  const previewScaleRef = useRef<number>(1);
+  const previewBaseWRef = useRef<number>(1); // page width in points (scale 1)
+  const previewBaseHRef = useRef<number>(1); // page height in points (scale 1)
   // Instant drawer response: flip the drawer DOM synchronously in the tap frame.
   // React's async commit (measured ~40ms desktop dev; 100-300ms on phones) must
   // never delay the first animation frame. State stays the source of truth — the
@@ -183,7 +193,7 @@ export default function PdfRedactClient() {
     };
   }, []);
 
-  // ─── Render first page of uploaded PDF to canvas (real preview) ───
+  // ─── Render the SELECTED page of uploaded PDF to canvas (real preview) ───
   useEffect(() => {
     let cancelled = false;
     async function renderPreview() {
@@ -197,13 +207,16 @@ export default function PdfRedactClient() {
         const buf = await pdfFile.arrayBuffer();
         const doc = await pdfjs.getDocument({ data: buf }).promise;
         if (cancelled) return;
-        const page = await doc.getPage(1);
+        const page = await doc.getPage(Math.min(Math.max(1, previewPageNum), doc.numPages));
         const ctx = canvas.getContext('2d');
         if (!ctx || cancelled) return;
         const targetWidth = 220;
         const viewportBase = page.getViewport({ scale: 1 });
         const scale = targetWidth / viewportBase.width;
         const viewport = page.getViewport({ scale });
+        previewScaleRef.current = scale;
+        previewBaseWRef.current = viewportBase.width;
+        previewBaseHRef.current = viewportBase.height;
         canvas.width = viewport.width;
         canvas.height = viewport.height;
         canvas.style.maxWidth = '100%';
@@ -217,7 +230,7 @@ export default function PdfRedactClient() {
     }
     renderPreview();
     return () => { cancelled = true; };
-  }, [pdfFile]);
+  }, [pdfFile, previewPageNum]);
 
   // Add a manual rectangle from the new-rect form inputs.
   const handleAddManualRect = useCallback(() => {
@@ -249,6 +262,68 @@ export default function PdfRedactClient() {
     setManualRects([]);
   }, []);
 
+  // ─── Drag-to-draw on the page preview (adds a box to the page being viewed) ───
+  const canvasPointFromEvent = useCallback((e: React.PointerEvent<HTMLDivElement>): { x: number; y: number } | null => {
+    const canvas = previewCanvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    const scale = previewScaleRef.current || 1;
+    const cx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const cy = (e.clientY - rect.top) * (canvas.height / rect.height);
+    // Canvas pixels → PDF points, Y flipped (PDF origin is bottom-left).
+    return { x: cx / scale, y: (canvas.height - cy) / scale };
+  }, []);
+
+  const handleDrawStart = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pdfFile) return;
+    const p = canvasPointFromEvent(e);
+    if (!p) return;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    isDrawingRef.current = true;
+    drawStartRef.current = p;
+    setDragRect({ x: p.x, y: p.y, width: 0, height: 0 });
+  }, [pdfFile, canvasPointFromEvent]);
+
+  const handleDrawMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDrawingRef.current || !drawStartRef.current) return;
+    const p = canvasPointFromEvent(e);
+    if (!p) return;
+    const s = drawStartRef.current;
+    setDragRect({
+      x: Math.min(s.x, p.x),
+      y: Math.min(s.y, p.y),
+      width: Math.abs(p.x - s.x),
+      height: Math.abs(p.y - s.y),
+    });
+  }, [canvasPointFromEvent]);
+
+  const handleDrawEnd = useCallback(() => {
+    if (!isDrawingRef.current) return;
+    isDrawingRef.current = false;
+    drawStartRef.current = null;
+    const r = dragRect;
+    setDragRect(null);
+    // Ignore accidental micro-drags (< 2pt) — keeps the list clean.
+    if (!r || r.width < 2 || r.height < 2) return;
+    setManualRects((prev) => [
+      ...prev,
+      { pageIndex: previewPageNum - 1, x: r.x, y: r.y, width: r.width, height: r.height },
+    ]);
+  }, [dragRect, previewPageNum]);
+
+  // Convert PDF-point rect → % overlay position on the preview (page-fit basis).
+  const rectOverlayStyle = (r: { x: number; y: number; width: number; height: number }): React.CSSProperties => {
+    const bw = previewBaseWRef.current || 1;
+    const bh = previewBaseHRef.current || 1;
+    return {
+      left: `${(r.x / bw) * 100}%`,
+      top: `${((bh - r.y - r.height) / bh) * 100}%`,
+      width: `${(r.width / bw) * 100}%`,
+      height: `${(r.height / bh) * 100}%`,
+    };
+  };
+
   // ─── Load PDF to read page count ───
   const loadPdf = useCallback(async (file: File) => {
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
@@ -266,6 +341,7 @@ export default function PdfRedactClient() {
     setNumPages(null);
     setRedactionCount(0);
     setPagesWithMatches(0);
+    setPreviewPageNum(1);
     setPdfFile(file);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
@@ -649,6 +725,8 @@ export default function PdfRedactClient() {
     setWholeWord(false);
     setManualRects([]);
     setNewRect({ page: '1', x: '72', y: '72', w: '120', h: '20' });
+    setPreviewPageNum(1);
+    setDragRect(null);
     setError(null);
     setProgress(0);
     setProgressLabel('');
@@ -833,12 +911,43 @@ export default function PdfRedactClient() {
                     <div className="flex-1 flex flex-col gap-3">
                       <div className="group/card relative rounded-2xl bg-white dark:bg-slate-900 shadow-[0_10px_40px_rgba(0,0,0,0.10)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[300px] mx-auto">
                         <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-4" style={{ aspectRatio: '1/1.414', overflow: 'hidden' }}>
-                          <canvas
-                            ref={previewCanvasRef}
-                            data-file-idx={0}
-                            className="bg-white shadow-sm border border-slate-200 dark:border-slate-600"
-                            style={{ maxWidth: '100%', maxHeight: '100%' }}
-                          />
+                          {/* Drag-to-draw wrapper: pointer events convert drags into redaction boxes on this page */}
+                          <div
+                            className="relative select-none"
+                            style={{ touchAction: 'none', cursor: pdfFile ? 'crosshair' : 'default' }}
+                            onPointerDown={handleDrawStart}
+                            onPointerMove={handleDrawMove}
+                            onPointerUp={handleDrawEnd}
+                            onPointerCancel={handleDrawEnd}
+                            role="img"
+                            aria-label={`Page ${previewPageNum} preview — drag to draw a redaction box`}
+                          >
+                            <canvas
+                              ref={previewCanvasRef}
+                              data-file-idx={0}
+                              className="bg-white shadow-sm border border-slate-200 dark:border-slate-600 block"
+                              style={{ maxWidth: '100%', maxHeight: '100%' }}
+                            />
+                            {/* Committed manual boxes on the page being viewed */}
+                            {manualRects.map((r, idx) => (
+                              r.pageIndex === previewPageNum - 1 ? (
+                                <div
+                                  key={idx}
+                                  className="absolute bg-black/80 border border-black pointer-events-none"
+                                  style={rectOverlayStyle(r)}
+                                  aria-hidden="true"
+                                />
+                              ) : null
+                            ))}
+                            {/* Live drag box */}
+                            {dragRect && dragRect.width > 0 && dragRect.height > 0 ? (
+                              <div
+                                className="absolute bg-black/80 border-2 border-dashed border-white/80 pointer-events-none"
+                                style={rectOverlayStyle(dragRect)}
+                                aria-hidden="true"
+                              />
+                            ) : null}
+                          </div>
                           <button
                             type="button"
                             onClick={handleReset}
@@ -848,13 +957,40 @@ export default function PdfRedactClient() {
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
                           </button>
                         </div>
-                        <div className="px-4 py-3 text-center">
+                        <div className="px-4 py-2 text-center">
                           <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={pdfFile.name}>{pdfFile.name}</p>
                           <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
                             {formatBytes(pdfFile.size)}
                             {numPages != null ? ` · ${numPages} page${numPages === 1 ? '' : 's'}` : ''}
                           </p>
                         </div>
+                        {/* Page navigation — draw boxes 1-by-1 on any page */}
+                        <div className="px-4 pb-3 flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPageNum((p) => Math.max(1, p - 1))}
+                            disabled={previewPageNum <= 1}
+                            className="inline-flex items-center gap-1 rounded-none border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                            aria-label="Previous page"
+                          >
+                            ← Prev
+                          </button>
+                          <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                            Page {previewPageNum}{numPages != null ? ` of ${numPages}` : ''}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPageNum((p) => Math.min(numPages ?? p, p + 1))}
+                            disabled={numPages == null || previewPageNum >= numPages}
+                            className="inline-flex items-center gap-1 rounded-none border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                            aria-label="Next page"
+                          >
+                            Next →
+                          </button>
+                        </div>
+                        <p className="px-4 pb-3 text-center text-[10px] text-slate-400 dark:text-slate-500">
+                          Drag on the page to draw a redaction box. Boxes land on the page you are viewing.
+                        </p>
                       </div>
                       {/* List of manual rectangles */}
                       <div className="rounded-lg border border-border/40 bg-card p-3">
@@ -863,7 +999,7 @@ export default function PdfRedactClient() {
                         </p>
                         {manualRects.length === 0 ? (
                           <p className="text-[11px] text-muted-foreground leading-snug">
-                            No manual boxes yet. Use "Add redaction box" on the right to draw a black box at exact coordinates.
+                            No manual boxes yet. Drag on the page preview to draw one, or use "Add redaction box" on the right for exact coordinates.
                           </p>
                         ) : (
                           <ul className="space-y-1.5 max-h-[200px] overflow-y-auto">
@@ -986,7 +1122,7 @@ export default function PdfRedactClient() {
                           </div>
                         </div>
                         <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
-                          All values in points (1 pt = 1/72 inch). X/Y from bottom-left.
+                          All values in points (1 pt = 1/72 inch). X/Y from bottom-left. Tip: drag on the page preview to draw a box instead of typing numbers.
                         </p>
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           <PdfAddButton label="Add redaction box" onClick={handleAddManualRect} />

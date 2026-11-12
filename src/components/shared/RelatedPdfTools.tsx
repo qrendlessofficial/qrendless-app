@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * RelatedPdfTools — shared A-Z grid of ALL 22 PDF tools.
+ * RelatedPdfTools — shared A-Z grid of ALL 23 PDF tools.
  *
  * Renders the canonical "Related PDF Tools" section that appears at the bottom
  * of every PDF tool page. Each tool is shown as a Card with icon + title +
@@ -38,6 +38,7 @@ import {
   Braces,
   FileInput,
   Type,
+  BookOpen,
 } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import type { LucideIcon } from 'lucide-react';
@@ -53,7 +54,7 @@ export type PdfTool = {
 };
 
 /**
- * Canonical, alphabetised list of ALL 22 PDF tools.
+ * Canonical, alphabetised list of ALL 23 PDF tools.
  * Source of truth: matches ContentPageShell ALL_TOOLS_NAV PDF entries.
  * Order: alphabetised by `label` (Add Text to PDF first, Unlock last).
  */
@@ -79,6 +80,7 @@ export const ALL_PDF_TOOLS: PdfTool[] = [
   { href: '/pdf-to-jpg/',          label: 'PDF to JPG',       icon: FileImage,        subtitle: 'Convert PDF pages to images' },
   { href: '/pdf-to-markdown/',     label: 'PDF to Markdown',  icon: Braces,           subtitle: 'Convert PDF to Markdown' },
   { href: '/pdf-unlock/',          label: 'PDF Unlock',       icon: Unlock,           subtitle: 'Remove password from PDF' },
+  { href: '/pdf-viewer/',          label: 'PDF Viewer',       icon: BookOpen,         subtitle: 'Read PDFs with search' },
   { href: '/pdf-watermark/',       label: 'PDF Watermark',   icon: Droplets,         subtitle: 'Add watermark to PDF' },
 ];
 

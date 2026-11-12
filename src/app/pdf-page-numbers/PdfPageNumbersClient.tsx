@@ -56,7 +56,7 @@ const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Numbering', desc: 'Click "Add Page Numbers" and the tool loops through every page in seconds. No waiting, no page reload, no queue. Numbers are saved inside the PDF.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. The pdf-lib library does all the work inside your browser. No uploads. No tracking. No copies.', color: 'from-primary to-primary' },
   { icon: Settings2, title: '9 Positions + Drag + Mosaic', desc: 'Tap a zone in the 3×3 grid, drag the number anywhere in the live preview, or turn on Mosaic to repeat it all over the page. A margin preset keeps it clear of the edge.', color: 'from-amber-600 to-amber-500' },
-  { icon: Type, title: 'Pick Font, Size & Format', desc: '17 fonts with size 8–144 pt. Four formats: plain number, "Page 1", "1 of N", or "1/N". Number from page 1 or skip the cover.', color: 'from-teal-600 to-teal-500' },
+  { icon: Type, title: 'Pick Font, Size & Format', desc: '17 fonts with size 8–144 pt. Eight formats: plain number, "Page 1", "1 of N", "1/N", roman numerals (i, ii, iii), and letters (a, b, c). Number every page, skip the cover, or number only chosen pages.', color: 'from-teal-600 to-teal-500' },
 ];
 
 const USE_CASES = [
@@ -79,7 +79,8 @@ const FAQ_ITEMS = [
   { q: 'How does the PDF page numberer work?', a: 'The tool loads your PDF in your browser using the pdf-lib JavaScript library. It loops through every page and draws a small text string (the page number) at the position you pick. The font, size, and format are applied on every page. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All page numbering happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
   { q: 'What positions can I pick for page numbers?', a: 'Yes — nine zones: tap a cell in the 3×3 position grid (Top Left to Bottom Right), or drag the number right in the live preview to place it anywhere, clicking the page to jump it there. Want all-over coverage? Turn on Mosaic and the page number repeats across the whole page in a grid. Bottom-center is the most common choice; the margin setting keeps the number away from the page edge so it never gets cut off in print.' },
-  { q: 'What number formats can I use?', a: 'Pick from four formats: plain number (1, 2, 3...), "Page 1", "1 of N" (where N is the total page count), or "1/N". All formats use the page number that matches the page position in the document.' },
+  { q: 'What number formats can I use?', a: 'Eight formats: plain number (1, 2, 3...), "Page 1", "1 of N" (where N is the number of numbered pages), "1/N", lowercase roman numerals (i, ii, iii), uppercase roman numerals (I, II, III), lowercase letters (a, b, c), and uppercase letters (A, B, C). All formats use the page number that matches the page position in the numbered run.' },
+  { q: 'Can I number only some pages?', a: 'Yes. Type the pages to number in the "Pages to number" field, like "3-8, 10". Only those pages get numbers, counted 1, 2, 3… (or i, ii, iii… for roman formats) in page order. Leave the field empty to number every page from the start page. This is handy for numbering an appendix or a section that starts mid-document.' },
   { q: 'Can I pick the font size?', a: 'Yes. The font size slider runs from 8 to 144 points. The default is 12 points. A bigger size is good for big pages or posters. A smaller size is good for dense documents with little white space at the edges.' },
   { q: 'Which fonts can I use for the page numbers?', a: '17 fonts in five groups — Sans (Helvetica, Roboto, Inter, Poppins, Montserrat), Serif (Times, Playfair Display, Merriweather), Signature (Dancing Script, Great Vibes, Pacifico, Sacramento, Satisfy), Display (Lobster, Bebas Neue, Anton, Oswald) and Mono (Courier). Every button is drawn in its own typeface so you see exactly what you get. Premium fonts are embedded into the PDF right in your browser.' },
   { q: 'Can I skip the first page (cover or title)?', a: 'Yes. Set the start page to 2 (or any number) to begin numbering from that page. Page 1 (the cover) stays clean with no number. Numbering always starts from 1, so the second physical page shows "1".' },
@@ -95,7 +96,7 @@ function formatBytes(bytes: number): string {
 }
 
 type Position = 'top-left' | 'top-center' | 'top-right' | 'middle-left' | 'middle-center' | 'middle-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
-type NumFormat = 'plain' | 'page' | 'of-n' | 'slash-n';
+type NumFormat = 'plain' | 'page' | 'of-n' | 'slash-n' | 'roman-lower' | 'roman-upper' | 'alpha-lower' | 'alpha-upper';
 // Margin presets: distance from page edge to the page number text.
 // None = flush to edge (2 pt), Small = 8 pt, Medium = 28 pt, Large = 56 pt.
 type NumMargin = 'none' | 'small' | 'medium' | 'large';
@@ -125,7 +126,84 @@ const FORMAT_META: Record<NumFormat, { label: string; sample: string }> = {
   page: { label: 'Page 1', sample: 'Page 1' },
   'of-n': { label: '1 of N', sample: '1 of 10' },
   'slash-n': { label: '1/N', sample: '1/10' },
+  'roman-lower': { label: 'i, ii, iii... (roman)', sample: 'iii' },
+  'roman-upper': { label: 'I, II, III... (ROMAN)', sample: 'III' },
+  'alpha-lower': { label: 'a, b, c... (letters)', sample: 'c' },
+  'alpha-upper': { label: 'A, B, C... (LETTERS)', sample: 'C' },
 };
+
+// ─── Label converters (PDFCraft "Number pages…" parity: roman + letter labels) ───
+function toRomanLower(n: number): string {
+  const table: Array<[number, string]> = [
+    [1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'],
+    [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'],
+    [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i'],
+  ];
+  let out = '';
+  let rem = Math.max(1, Math.floor(n));
+  for (const [val, sym] of table) {
+    while (rem >= val) {
+      out += sym;
+      rem -= val;
+    }
+  }
+  return out;
+}
+
+// 1→a … 26→z, 27→aa … (spreadsheet-style letter labels)
+function toAlphaLower(n: number): string {
+  let out = '';
+  let rem = Math.max(1, Math.floor(n));
+  while (rem > 0) {
+    const idx = (rem - 1) % 26;
+    out = String.fromCharCode(97 + idx) + out;
+    rem = Math.floor((rem - 1) / 26);
+  }
+  return out;
+}
+
+// Single source of truth for number label text — used by BOTH the live
+// preview and the PDF engine so they always render the same string.
+function formatLabel(display: number, fmt: NumFormat, total: number): string {
+  switch (fmt) {
+    case 'page': return `Page ${display}`;
+    case 'of-n': return `${display} of ${total}`;
+    case 'slash-n': return `${display}/${total}`;
+    case 'roman-lower': return toRomanLower(display);
+    case 'roman-upper': return toRomanLower(display).toUpperCase();
+    case 'alpha-lower': return toAlphaLower(display);
+    case 'alpha-upper': return toAlphaLower(display).toUpperCase();
+    case 'plain':
+    default:
+      return String(display);
+  }
+}
+
+// Parse "1, 3, 5-7" → sorted ascending unique 1-based page list. Pages outside
+// [1, total] are skipped. Empty/garbage input → empty array.
+function parsePageListAsc(input: string, total: number): number[] {
+  const seen = new Set<number>();
+  if (!input.trim()) return [];
+  const parts = input.split(',');
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const dash = trimmed.indexOf('-');
+    if (dash >= 0) {
+      const a = parseInt(trimmed.slice(0, dash).trim(), 10);
+      const b = parseInt(trimmed.slice(dash + 1).trim(), 10);
+      if (!isNaN(a) && !isNaN(b)) {
+        const lo = Math.max(1, Math.min(a, b));
+        const hi = Math.min(total, Math.max(a, b));
+        for (let i = lo; i <= hi; i++) seen.add(i);
+      }
+    } else {
+      const n = parseInt(trimmed, 10);
+      if (!isNaN(n) && n >= 1 && n <= total) seen.add(n);
+    }
+  }
+  return Array.from(seen).sort((a, b) => a - b);
+}
 
 // Page-edge margin (in points) for each NumMargin preset.
 const MARGIN_PT: Record<NumMargin, number> = {
@@ -200,6 +278,9 @@ export default function PdfPageNumbersClient() {
   const [margin, setMargin] = useState<NumMargin>('medium');
   const [format, setFormat] = useState<NumFormat>('plain');
   const [startPage, setStartPage] = useState<number>(1);
+  // Optional: number ONLY these pages ("3-8, 10"). Empty = every page from
+  // the start page above. Selected pages are numbered 1, 2, 3… in order.
+  const [numberPages, setNumberPages] = useState<string>('');
   const [resultBytes, setResultBytes] = useState<Uint8Array | null>(null);
   const [resultSize, setResultSize] = useState<number>(0);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -274,8 +355,11 @@ export default function PdfPageNumbersClient() {
   const previewCss = getPreviewFontCss(fontDef, false, false);
   // Page-1 number text shown in the live preview (mirrors the engine format)
   const startPosForPreview = Math.max(1, Math.min(startPage, Math.max(1, pageCount)));
-  const totalDisplayPreview = pageCount > 0 ? pageCount - (startPosForPreview - 1) : 10;
-  const previewText = format === 'page' ? 'Page 1' : format === 'of-n' ? `1 of ${totalDisplayPreview}` : format === 'slash-n' ? `1/${totalDisplayPreview}` : '1';
+  const customPreviewList = numberPages.trim() ? parsePageListAsc(numberPages, Math.max(1, pageCount)) : null;
+  const totalDisplayPreview = pageCount > 0
+    ? (customPreviewList ? customPreviewList.length : pageCount - (startPosForPreview - 1))
+    : 10;
+  const previewText = formatLabel(1, format, totalDisplayPreview);
 
   // Auto-close the mobile settings drawer whenever the workspace leaves the files state
   useEffect(() => {
@@ -569,7 +653,9 @@ export default function PdfPageNumbersClient() {
 
       const startPos = Math.max(1, Math.min(startPage, total));
       const numberForDisplay = (pageIdx0: number) => pageIdx0 - (startPos - 1) + 1;
-      const totalDisplay = total - (startPos - 1);
+      // Optional page scope: number ONLY the pages listed (1, 2, 3… in order).
+      const customList = numberPages.trim() ? parsePageListAsc(numberPages, total) : null;
+      const totalDisplay = customList ? customList.length : total - (startPos - 1);
       const edgeMargin = MARGIN_PT[margin];
 
       // ─── Page-rotation compensation (/Rotate 90/180/270) — same-to-same with
@@ -589,32 +675,16 @@ export default function PdfPageNumbersClient() {
 
       const pages = pdfDoc.getPages();
       for (let i = 0; i < pages.length; i += 1) {
-        if (i < startPos - 1) continue;
+        const customIdx = customList ? customList.indexOf(i + 1) : -1;
+        if (customList ? customIdx === -1 : i < startPos - 1) continue;
         const page = pages[i];
         const { width: W, height: H } = page.getSize();
         const rot = norm360(page.getRotation()?.angle ?? 0);
         // Visible (view) page dimensions — swapped for quarter-turned pages
         const viewW = rot === 90 || rot === 270 ? H : W;
         const viewH = rot === 90 || rot === 270 ? W : H;
-        const display = numberForDisplay(i);
-        let text: string;
-        switch (format) {
-          case 'plain':
-            text = String(display);
-            break;
-          case 'page':
-            text = `Page ${display}`;
-            break;
-          case 'of-n':
-            text = `${display} of ${totalDisplay}`;
-            break;
-          case 'slash-n':
-            text = `${display}/${totalDisplay}`;
-            break;
-          default:
-            text = String(display);
-            break;
-        }
+        const display = customList ? customIdx + 1 : numberForDisplay(i);
+        const text = formatLabel(display, format, totalDisplay);
         let textWidth = fontSize; // fallback if the embedded font cannot measure
         try {
           textWidth = fontObj.widthOfTextAtSize(text, fontSize);
@@ -688,7 +758,7 @@ export default function PdfPageNumbersClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, position, fontSize, fontDef, margin, format, startPage, mosaic, customPos]);
+  }, [originalFile, position, fontSize, fontDef, margin, format, startPage, numberPages, mosaic, customPos]);
 
   // ─── Download numbered PDF ───
   const handleDownload = useCallback(() => {
@@ -1119,7 +1189,26 @@ export default function PdfPageNumbersClient() {
                             aria-label="Start at page number"
                           />
                           <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
-                            Numbering starts on this page — pages before it stay clean (skip a cover or title page).
+                            Numbering starts on this page — pages before it stay clean (skip a cover or title page). Ignored when "Pages to number" below is set.
+                          </p>
+                        </div>
+
+                        {/* ─── PAGES TO NUMBER (optional) — number only chosen pages ─── */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <label htmlFor="pn-pages" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Pages to number (optional)</label>
+                          <Input
+                            id="pn-pages"
+                            type="text"
+                            value={numberPages}
+                            onChange={(e) => setNumberPages(e.target.value)}
+                            placeholder={pageCount > 0 ? `e.g. 1-3, 5-${Math.min(8, Math.max(5, pageCount))} — empty = all pages` : 'e.g. 3-8, 10 — empty = all pages'}
+                            autoComplete="off"
+                            spellCheck={false}
+                            className="text-sm h-10 tabular-nums"
+                            aria-label="Pages to number"
+                          />
+                          <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
+                            Type pages like 3-8, 10 to number only those pages — they are counted 1, 2, 3… (or i, ii, iii… for roman formats) in page order. Leave empty to number every page from the start page above.
                           </p>
                         </div>
 
@@ -1517,9 +1606,10 @@ export default function PdfPageNumbersClient() {
                     choice and matches the look of printed books.
                   </li>
                   <li>
-                    <strong>Four formats.</strong> Pick plain number (1, 2, 3), Page 1, 1 of N
-                    (where N is the total page count), or 1/N. Choose the format that matches the
-                    way your readers will cite the file.
+                    <strong>Eight formats.</strong> Pick plain number (1, 2, 3), Page 1, 1 of N
+                    (where N is the number of numbered pages), 1/N, roman numerals
+                    (i, ii, iii or I, II, III), or letters (a, b, c or A, B, C). Choose the format
+                    that matches the way your readers will cite the file.
                   </li>
                   <li>
                     <strong>Three fonts, six sizes.</strong> Pick Helvetica for clean sans-serif,

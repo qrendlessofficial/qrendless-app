@@ -315,7 +315,8 @@ const GENERATOR_TOOLS_NAV: ToolItem[] = [
 ];
 
 const PDF_TOOLS_NAV: ToolItem[] = [
-  { href: '/pdf/', label: 'View All PDF Tools', icon: FileText, title: 'Free PDF Tools — 22 Browser-Based Tools' },
+  { href: '/pdf/', label: 'View All PDF Tools', icon: FileText, title: 'Free PDF Tools — 23 Browser-Based Tools' },
+  { href: '/pdf-viewer/', label: 'Viewer', icon: BookOpen, title: 'Free PDF Viewer Online — Read with Search' },
   { href: '/pdf-merger/', label: 'Merger', icon: Merge, title: 'Free PDF Merger Online' },
   { href: '/pdf-splitter/', label: 'Splitter', icon: Scissors, title: 'Free PDF Splitter Online' },
   { href: '/pdf-compressor/', label: 'Compressor', icon: Minimize2, title: 'Free PDF Compressor Online' },
@@ -454,6 +455,7 @@ const ALL_TOOLS_NAV: ToolItem[] = [
   { href: '/pdf-to-markdown/', label: 'PDF to Markdown', icon: Braces, title: 'Free PDF to Markdown Converter Online' },
   { href: '/pdf-extract-pages/', label: 'PDF Extract Pages', icon: FileInput, title: 'Free PDF Extract Pages Online' },
   { href: '/pdf-add-text/', label: 'Add Text to PDF', icon: Type, title: 'Free Add Text to PDF Online' },
+  { href: '/pdf-viewer/', label: 'PDF Viewer', icon: BookOpen, title: 'Free PDF Viewer Online — Read with Search' },
 ];
 
 // ── Reusable category dropdown for the header ──

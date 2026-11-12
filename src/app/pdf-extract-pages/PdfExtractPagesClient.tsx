@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
@@ -32,6 +32,7 @@ import {
   Boxes,
   RotateCw,
   CheckCircle2,
+  Loader2,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -59,19 +60,20 @@ const USE_CASES = [
 ];
 
 const HOW_IT_WORKS = [
-  { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. The tool shows the page count. Your file stays on your device.' },
-  { icon: Settings2, title: '2. Type the Pages You Want', desc: 'Enter page numbers or ranges in the box. Example: "1, 3, 5-7" gives you pages 1, 3, 5, 6, and 7. Out-of-range pages are skipped.' },
+  { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. The tool shows page thumbnails so you can see every page. Your file stays on your device.' },
+  { icon: Settings2, title: '2. Click Pages or Type Them', desc: 'Click page thumbnails to pick pages visually, or type page numbers in the box. Example: "1, 3, 5-7" gives you pages 1, 3, 5, 6, and 7. Out-of-range pages are skipped.' },
   { icon: FileDown, title: '3. Download the New PDF', desc: 'Click "Extract Pages". The tool builds a new PDF with only the pages you picked. Click Download and the new PDF saves to your device.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF page extractor free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Extract one PDF or a hundred — same free price forever.' },
-  { q: 'How does the PDF page extractor work?', a: 'The tool loads your PDF inside your browser using the pdf-lib JavaScript library. It reads your page list (like "1, 3, 5-7"), turns it into page indices, copies only those pages from the source PDF into a new PDF using copyPages(), and saves the result. Nothing is sent to a server.' },
+  { q: 'How does the PDF page extractor work?', a: 'The tool loads your PDF inside your browser using the pdf-lib JavaScript library. Click page thumbnails to pick pages visually, or type a page list (like "1, 3, 5-7"). It turns your selection into page indices, copies only those pages from the source PDF into a new PDF using copyPages(), and saves the result. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All page extraction happens inside your browser using pdf-lib. There is no upload, no server copy, no tracking. 100% private.' },
   { q: 'How is this different from the PDF splitter?', a: 'The splitter takes one PDF and breaks it into many separate PDF files. This extractor takes one PDF and pulls out only the pages you pick into ONE new PDF. Use the splitter to break a big PDF into smaller files. Use the extractor to keep only the pages you need in a single file.' },
   { q: 'What page range syntax can I type?', a: 'Use commas to separate single pages and dashes for ranges. Example: "1, 3, 5-7" means page 1, page 3, and pages 5, 6, 7. Page numbers start at 1. Whitespace is ignored. Out-of-range pages (like page 99 in a 10-page PDF) are skipped silently.' },
   { q: 'Do the extracted pages keep their original layout?', a: 'Yes. The tool uses pdf-lib copyPages() which copies page objects as-is. Text, fonts, images, links, and layout all carry over to the new PDF exactly as they were in the source. No re-rendering, no quality loss.' },
   { q: 'Can I extract pages in a different order?', a: 'Yes. The new PDF has the pages in the order you type them. For example, "3, 1, 5" produces a PDF with page 3 first, then page 1, then page 5. This is a fast way to reorder pages too. For full reordering with drag-and-drop, use our PDF Page Reorder tool.' },
+  { q: 'Can I get each extracted page as a separate PDF file?', a: 'Yes. In the settings panel, switch Output to "Separate files". Each selected page becomes its own one-page PDF, and all files are zipped together for one easy download. Choose "One PDF" (default) to keep all selected pages combined in a single PDF instead.' },
   { q: 'Can I extract pages from a password-protected PDF?', a: 'No. The tool cannot open or read password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then extract pages from that copy here.' },
 ];
 
@@ -119,6 +121,32 @@ function parsePageRangeOrdered(input: string, total: number): number[] {
   return result;
 }
 
+// ─── Visual page picker (same pattern as PDF Page Remover) ──────────────────
+// Cap how many thumbnails we render (more is slow on big PDFs).
+const MAX_THUMBS = 30;
+
+interface PageThumb {
+  url: string;
+  pageNum: number;
+}
+
+// Join an ordered page list back into range text, preserving the user's order.
+// Consecutive ascending runs are compressed (1,3,5,6,7 → "1, 3, 5-7"); custom
+// orders are kept as typed ([3,1] → "3, 1").
+function formatPageRangeLoose(pages: number[]): string {
+  if (pages.length === 0) return '';
+  const parts: string[] = [];
+  let i = 0;
+  while (i < pages.length) {
+    let j = i;
+    while (j + 1 < pages.length && pages[j + 1] === pages[j] + 1) j += 1;
+    if (j - i >= 1) parts.push(`${pages[i]}-${pages[j]}`);
+    else parts.push(`${pages[i]}`);
+    i = j + 1;
+  }
+  return parts.join(', ');
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfExtractPagesClient() {
   const [files, setFiles] = useState<File[]>([]);
@@ -131,10 +159,14 @@ export default function PdfExtractPagesClient() {
   const [resultPageCount, setResultPageCount] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<number>(0);
   const [pageCount, setPageCount] = useState<number | null>(null);
   const [rotations, setRotations] = useState<Record<number, number>>({});
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
+  // Visual page picker state (same pattern as PDF Page Remover)
+  const [thumbs, setThumbs] = useState<PageThumb[]>([]);
+  const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
+  // Output mode: one combined PDF (default) or one PDF per page zipped (PDFCraft parity)
+  const [outputMode, setOutputMode] = useState<'single' | 'separate'>('single');
   // Instant drawer response: flip the drawer DOM synchronously in the tap frame.
   // React's async commit (measured ~40ms desktop dev; 100-300ms on phones) must
   // never delay the first animation frame. State stays the source of truth — the
@@ -157,6 +189,8 @@ export default function PdfExtractPagesClient() {
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
+  const thumbUrlsRef = useRef<string[]>([]);
+  const zipBlobUrlRef = useRef<string | null>(null);
 
   const originalFile = files[0] ?? null;
   const originalSize = files.reduce((s, f) => s + f.size, 0);
@@ -167,9 +201,12 @@ export default function PdfExtractPagesClient() {
   }, [originalFile, resultBlobUrl]);
 
   useEffect(() => { resultBlobUrlRef.current = resultBlobUrl; }, [resultBlobUrl]);
+  useEffect(() => { thumbUrlsRef.current = thumbs.map((t) => t.url); }, [thumbs]);
   useEffect(() => {
     return () => {
       if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+      thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+      if (zipBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(zipBlobUrlRef.current);
     };
   }, []);
 
@@ -188,11 +225,19 @@ export default function PdfExtractPagesClient() {
     setResultSize(0);
     setResultPageCount(0);
     setProgress(0);
-    setPreviewRotation(0);
     setPageCount(null);
     setRotations({});
     setPageRange('');
     setIsReading(false);
+    setOutputMode('single');
+    if (zipBlobUrlRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(zipBlobUrlRef.current);
+      zipBlobUrlRef.current = null;
+    }
+    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    thumbUrlsRef.current = [];
+    setThumbs([]);
+    setIsGeneratingThumbs(false);
     if (resultBlobUrlRef.current?.startsWith('blob:')) {
       URL.revokeObjectURL(resultBlobUrlRef.current);
       resultBlobUrlRef.current = null;
@@ -223,6 +268,60 @@ export default function PdfExtractPagesClient() {
     })();
     return () => { cancelled = true; };
   }, [originalFile]);
+
+  // ─── Generate page thumbnails for the visual picker (first file only, capped) ───
+  // Same pattern as PDF Page Remover: pdf.js renders each page to a canvas,
+  // canvas → JPEG blob → object URL. Pages appear one-by-one as they render.
+  useEffect(() => {
+    if (!originalFile || !pageCount) return;
+    let cancelled = false;
+    // Clean any previous thumbnails before regenerating
+    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    thumbUrlsRef.current = [];
+    setThumbs([]);
+    setIsGeneratingThumbs(true);
+    (async () => {
+      try {
+        const pdfjsLib = await import('pdfjs-dist');
+        if (pdfjsLib.GlobalWorkerOptions) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        }
+        const buf = await originalFile.arrayBuffer();
+        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
+        const pdf = await loadingTask.promise;
+        if (cancelled) return;
+        const total = Math.min(pdf.numPages, MAX_THUMBS);
+        const newThumbs: PageThumb[] = [];
+        for (let i = 1; i <= total; i++) {
+          if (cancelled) return;
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale: 0.4 });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.floor(viewport.width));
+          canvas.height = Math.max(1, Math.floor(viewport.height));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('Could not get canvas context.');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+          const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
+          if (blob && !cancelled) {
+            const url = URL.createObjectURL(blob);
+            newThumbs.push({ url, pageNum: i });
+            setThumbs([...newThumbs]);
+          }
+          try { await page.cleanup(); } catch { /* ignore */ }
+        }
+        try { await pdf.cleanup(); } catch { /* ignore */ }
+      } catch {
+        // Thumbnail generation is best-effort — text range input still works fully.
+        if (!cancelled) setThumbs([]);
+      } finally {
+        if (!cancelled) setIsGeneratingThumbs(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [originalFile, pageCount]);
 
   // ─── Render first page of EACH uploaded PDF to its own canvas ───
   useEffect(() => {
@@ -330,18 +429,38 @@ export default function PdfExtractPagesClient() {
   // How many pages will be in the output, parsed live from the input.
   const selectedCount = pageCount ? parsePageRangeOrdered(pageRange, pageCount).length : 0;
 
+  // Ordered selected pages (single source of truth = the text input, so both
+  // the visual picker and the text field always agree).
+  const orderedSelected = useMemo(
+    () => (pageCount ? parsePageRangeOrdered(pageRange, pageCount) : []),
+    [pageRange, pageCount]
+  );
+  const selectedSet = useMemo(() => new Set(orderedSelected), [orderedSelected]);
+
+  // ─── Toggle a page in the visual picker (syncs the text input both ways) ───
+  const togglePage = useCallback((pageNum: number) => {
+    const cur = pageCount ? parsePageRangeOrdered(pageRange, pageCount) : [];
+    const next = cur.includes(pageNum) ? cur.filter((p) => p !== pageNum) : [...cur, pageNum];
+    onRangeChange(formatPageRangeLoose(next));
+  }, [pageCount, pageRange, onRangeChange]);
+
+  const clearSelection = useCallback(() => { onRangeChange(''); }, [onRangeChange]);
+
   // ─── Extract pages using pdf-lib copyPages ───
   const handleExtract = useCallback(async () => {
     if (!originalFile || !pageCount) return;
     const ordered = parsePageRangeOrdered(pageRange, pageCount);
     if (ordered.length === 0) {
-      setError('Type the page numbers you want to extract. Example: 1, 3, 5-7');
+      setError('Click page thumbnails or type the page numbers you want. Example: 1, 3, 5-7');
       return;
     }
     setError(null);
     setIsProcessing(true);
     setProgress(0);
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+    if (zipBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(zipBlobUrlRef.current);
+    resultBlobUrlRef.current = null;
+    zipBlobUrlRef.current = null;
     setResultBlobUrl(null);
     setResultSize(0);
     setResultPageCount(0);
@@ -351,22 +470,46 @@ export default function PdfExtractPagesClient() {
       const bytes = await originalFile.arrayBuffer();
       const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
       if (src.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
-      setProgress(50);
-      const newPdf = await PDFDocument.create();
-      const zeroBased = ordered.map((p) => p - 1);
-      const pages = await newPdf.copyPages(src, zeroBased);
-      for (const p of pages) {
-        newPdf.addPage(p);
+      if (outputMode === 'separate') {
+        // ── Separate files mode (PDFCraft parity): one PDF per selected page, zipped ──
+        const JSZip = (await import('jszip')).default;
+        const zip = new JSZip();
+        const baseName = originalFile.name.replace(/\.[^.]+$/, '') || 'pdf';
+        for (let i = 0; i < ordered.length; i++) {
+          const one = await PDFDocument.create();
+          const [copied] = await one.copyPages(src, [ordered[i] - 1]);
+          one.addPage(copied);
+          const pageBytes = await one.save();
+          zip.file(`${baseName}-page-${ordered[i]}.pdf`, pageBytes);
+          setProgress(20 + Math.round(((i + 1) / ordered.length) * 70));
+        }
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        zipBlobUrlRef.current = url;
+        setResultBlobUrl(url); // result card reads this
+        resultBlobUrlRef.current = url;
+        setResultSize(zipBlob.size);
+        setResultPageCount(ordered.length);
+        setProgress(100);
+      } else {
+        // ── Single PDF mode (default): all selected pages in one new PDF ──
+        setProgress(50);
+        const newPdf = await PDFDocument.create();
+        const zeroBased = ordered.map((p) => p - 1);
+        const pages = await newPdf.copyPages(src, zeroBased);
+        for (const p of pages) {
+          newPdf.addPage(p);
+        }
+        setProgress(85);
+        const outBytes = await newPdf.save();
+        const blob = new Blob([outBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        setResultBlobUrl(url);
+        resultBlobUrlRef.current = url;
+        setResultSize(blob.size);
+        setResultPageCount(pages.length);
+        setProgress(100);
       }
-      setProgress(85);
-      const outBytes = await newPdf.save();
-      const blob = new Blob([outBytes], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      setResultBlobUrl(url);
-      resultBlobUrlRef.current = url;
-      setResultSize(blob.size);
-      setResultPageCount(pages.length);
-      setProgress(100);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong while extracting pages. Please try again.';
       if (/encrypted|password/i.test(message)) {
@@ -377,22 +520,26 @@ export default function PdfExtractPagesClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, pageCount, pageRange]);
+  }, [originalFile, pageCount, pageRange, outputMode]);
 
-  // ─── Download the new PDF ───
+  // ─── Download the result (single PDF or ZIP of separate files) ───
   const handleDownload = useCallback(() => {
     if (!resultBlobUrl || !originalFile) return;
     const link = document.createElement('a');
     const baseName = originalFile.name.replace(/\.[^.]+$/, '') || 'pdf';
-    link.download = `${baseName}-extracted.pdf`;
+    link.download = outputMode === 'separate' ? `${baseName}-pages.zip` : `${baseName}-extracted.pdf`;
     link.href = resultBlobUrl;
     link.click();
-  }, [resultBlobUrl, originalFile]);
+  }, [resultBlobUrl, originalFile, outputMode]);
 
   // ─── Reset ───
   const handleReset = useCallback(() => {
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     resultBlobUrlRef.current = null;
+    if (zipBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(zipBlobUrlRef.current);
+    zipBlobUrlRef.current = null;
+    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    thumbUrlsRef.current = [];
     setFiles([]);
     setPageRange('');
     setResultBlobUrl(null);
@@ -403,8 +550,10 @@ export default function PdfExtractPagesClient() {
     setIsProcessing(false);
     setIsReading(false);
     setPageCount(null);
-    setPreviewRotation(0);
     setRotations({});
+    setThumbs([]);
+    setIsGeneratingThumbs(false);
+    setOutputMode('single');
   }, []);
 
   // ─── Remove a single file from the bulk list ───
@@ -463,9 +612,11 @@ export default function PdfExtractPagesClient() {
                           <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-foreground">Your extracted PDF is ready!</div>
+                          <div className="text-xs sm:text-sm font-bold text-foreground">Your extracted {outputMode === 'separate' ? 'files are' : 'PDF is'} ready!</div>
                           <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                            {resultPageCount} page{resultPageCount === 1 ? '' : 's'} · {formatBytes(resultSize)}
+                            {outputMode === 'separate'
+                              ? `${resultPageCount} PDF file${resultPageCount === 1 ? '' : 's'} zipped · ${formatBytes(resultSize)}`
+                              : `${resultPageCount} page${resultPageCount === 1 ? '' : 's'} · ${formatBytes(resultSize)}`}
                           </div>
                         </div>
                         <Button
@@ -573,55 +724,82 @@ export default function PdfExtractPagesClient() {
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {files.length === 1 ? (
-                          /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
-                          <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
-                            <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
-                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
-                                <canvas
-                                  ref={previewCanvasRef}
-                                  data-file-idx={0}
-                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
-                                />
-                                {pageCount != null && pageCount > 0 ? (
-                                  <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
-                                    {pageCount}
-                                  </span>
-                                ) : null}
+                          /* ── SINGLE FILE: visual page picker grid (same pattern as PDF Page Remover) ──
+                             Click a page to toggle it for extraction. Selection syncs with the
+                             "Pages to extract" text input in the settings panel. */
+                          <div className="flex-1 flex flex-col min-h-0">
+                            {thumbs.length === 0 ? (
+                              <div className="flex-1 flex items-center justify-center py-12 text-muted-foreground">
+                                {isGeneratingThumbs ? (
+                                  <div className="flex items-center gap-2 text-xs">
+                                    <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
+                                  </div>
+                                ) : (
+                                  <span className="text-xs">No thumbnails.</span>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="flex-1 grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3 content-start">
+                                {thumbs.map((t) => {
+                                  const selected = selectedSet.has(t.pageNum);
+                                  return (
+                                    <button
+                                      key={t.pageNum}
+                                      type="button"
+                                      onClick={() => togglePage(t.pageNum)}
+                                      aria-pressed={selected}
+                                      aria-label={`Page ${t.pageNum}${selected ? ' (selected for extraction)' : ''}`}
+                                      className={`text-center group rounded-lg p-1 transition-all border-2 ${selected ? 'border-primary bg-primary/10' : 'border-transparent hover:border-border/60 hover:bg-muted/30'}`}
+                                    >
+                                      <div className="relative aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border border-border/40 flex items-center justify-center p-1">
+                                        <img src={t.url} alt={`Page ${t.pageNum}`} className="max-w-full max-h-full object-contain" />
+                                        {/* Page number badge (top-left) */}
+                                        <span className={`absolute top-1 left-1 inline-flex h-5 min-w-5 px-1 items-center justify-center rounded-full text-[10px] font-bold tabular-nums ${selected ? 'bg-primary text-primary-foreground' : 'bg-black/60 text-white'}`}>
+                                          {t.pageNum}
+                                        </span>
+                                        {/* Check / add button (top-right) */}
+                                        <span className={`absolute top-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-white text-[10px] font-bold transition-all ${selected ? 'bg-primary' : 'bg-black/40 opacity-0 group-hover:opacity-100'}`}>
+                                          {selected ? (
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                          ) : (
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5v14" /></svg>
+                                          )}
+                                        </span>
+                                        {/* Extracted overlay (when selected) */}
+                                        {selected && (
+                                          <div className="absolute inset-0 bg-primary/15 flex items-center justify-center">
+                                            <span className="text-[9px] font-bold text-primary bg-white/90 dark:bg-slate-900/90 px-1.5 py-0.5 rounded">EXTRACT</span>
+                                          </div>
+                                        )}
+                                      </div>
+                                      <div className={`text-[10px] mt-1 font-semibold ${selected ? 'text-primary' : 'text-foreground'}`}>
+                                        Page {t.pageNum}
+                                      </div>
+                                    </button>
+                                  );
+                                })}
+                                {/* Add more card — box type, SAME structure as page thumbnails */}
                                 <button
                                   type="button"
-                                  onClick={() => removeFile(0)}
-                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
-                                  aria-label={`Remove ${originalFile.name}`}
+                                  onClick={() => fileInputRef.current?.click()}
+                                  className="text-center group rounded-lg p-1 transition-all border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 text-white/70 hover:text-white flex flex-col"
+                                  aria-label="Add more PDFs"
                                 >
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                  <div className="relative flex-1 aspect-[3/4] rounded-md overflow-hidden flex items-center justify-center">
+                                    <div className="flex flex-col items-center gap-1">
+                                      <UploadCloud className="h-5 w-5" />
+                                      <span className="text-[10px] font-semibold">Add more</span>
+                                    </div>
+                                  </div>
+                                  <div className="text-[10px] mt-1 font-semibold text-transparent select-none">.</div>
                                 </button>
                               </div>
-                              <div className="px-4 py-2.5 text-center">
-                                <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
-                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                                  {formatBytes(originalSize)}
-                                  {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
-                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                                aria-label="Rotate preview"
-                              >
-                                <RotateCw className="h-3.5 w-3.5" /> Rotate
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => fileInputRef.current?.click()}
-                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                              >
-                                <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
-                              </button>
-                            </div>
+                            )}
+                            {pageCount != null && pageCount > MAX_THUMBS && (
+                              <p className="mt-3 text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed text-center">
+                                Showing first {MAX_THUMBS} of {pageCount} pages. To extract pages past page {MAX_THUMBS}, type the page numbers in the Pages to extract field.
+                              </p>
+                            )}
                           </div>
                         ) : (
                           /* ── BULK: grid of equal cards — each card has its OWN canvas + per-card rotate ── */
@@ -703,34 +881,69 @@ export default function PdfExtractPagesClient() {
                             spellCheck={false}
                           />
                           <p className="mt-2 text-[11px] text-muted-foreground leading-snug">
-                            Use commas for single pages and hyphens for ranges. Page numbers start at 1. Whitespace is ignored. Out-of-range pages are skipped.
+                            Click page thumbnails on the left to pick pages, or type them here. Use commas for single pages and hyphens for ranges. Page numbers start at 1. Whitespace is ignored. Out-of-range pages are skipped.
                           </p>
                           {pageRange.trim() && (
                             <div className="mt-3 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2">
-                              <div className="flex items-center gap-1.5">
-                                <FileDown className="h-3.5 w-3.5 text-primary" />
-                                <span className="text-xs font-semibold text-primary tabular-nums">
-                                  {selectedCount} page{selectedCount === 1 ? '' : 's'} will be in the new PDF
-                                </span>
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-1.5">
+                                  <FileDown className="h-3.5 w-3.5 text-primary" />
+                                  <span className="text-xs font-semibold text-primary tabular-nums">
+                                    {selectedCount} page{selectedCount === 1 ? '' : 's'} will be in the new PDF
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={clearSelection}
+                                  className="text-[10px] font-bold text-muted-foreground hover:text-destructive transition-colors underline underline-offset-2"
+                                  aria-label="Clear page selection"
+                                >
+                                  Clear
+                                </button>
                               </div>
                             </div>
                           )}
                         </div>
-                        {/* Informational always-selected button row: output info (mirrors compressor visual pattern) */}
-                        <button
-                          type="button"
-                          onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
-                          aria-pressed={true}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-bold uppercase tracking-wide text-primary">Single PDF output</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Result is one new PDF with only the pages you list, in document order</p>
+                        {/* Output mode selector — One PDF (default) vs Separate files (PDFCraft parity) */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">
+                            Output
+                          </label>
+                          <div className="space-y-2">
+                            <button
+                              type="button"
+                              onClick={() => { setOutputMode('single'); clearResult(); }}
+                              aria-pressed={outputMode === 'single'}
+                              className={`group flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition-all ${outputMode === 'single' ? 'border-primary/40 bg-primary/5' : 'border-border/40 hover:border-border/70 hover:bg-muted/30'}`}
+                            >
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-xs font-bold text-foreground">One PDF</span>
+                                <span className="mt-0.5 block text-[11px] text-muted-foreground leading-snug">All selected pages combined into one new PDF, in your chosen order</span>
+                              </span>
+                              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${outputMode === 'single' ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60'}`}>
+                                {outputMode === 'single' && (
+                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                )}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { setOutputMode('separate'); clearResult(); }}
+                              aria-pressed={outputMode === 'separate'}
+                              className={`group flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition-all ${outputMode === 'separate' ? 'border-primary/40 bg-primary/5' : 'border-border/40 hover:border-border/70 hover:bg-muted/30'}`}
+                            >
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-xs font-bold text-foreground">Separate files</span>
+                                <span className="mt-0.5 block text-[11px] text-muted-foreground leading-snug">One PDF file per selected page, all zipped together for one download</span>
+                              </span>
+                              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${outputMode === 'separate' ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60'}`}>
+                                {outputMode === 'separate' && (
+                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                )}
+                              </span>
+                            </button>
                           </div>
-                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                          </div>
-                        </button>
+                        </div>
                       </div>
                     }
                     actionLabel={selectedCount > 0 ? `Extract ${selectedCount} page${selectedCount === 1 ? '' : 's'}` : 'Extract Pages'}
@@ -738,7 +951,7 @@ export default function PdfExtractPagesClient() {
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
                     actionDisabled={!pageCount || selectedCount === 0}
-                    actionHint={pageCount ? `${pageCount} page${pageCount === 1 ? '' : 's'} in source · ${formatBytes(originalSize)} · Output is a single PDF with just the pages you enter.` : 'Reading PDF…'}
+                    actionHint={pageCount ? `${pageCount} page${pageCount === 1 ? '' : 's'} in source · ${formatBytes(originalSize)} · ${outputMode === 'separate' ? 'Output is a ZIP with one PDF per selected page.' : 'Output is a single PDF with just the pages you pick.'}` : 'Reading PDF…'}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

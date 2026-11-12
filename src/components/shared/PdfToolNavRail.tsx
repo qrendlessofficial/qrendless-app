@@ -24,10 +24,11 @@ import { setPdfDashboard } from '@/lib/pdf-dashboard';
 import {
   Minimize2, Combine, Scissors, Image as ImageIcon, FileText, RotateCw,
   Code2, Crop, Trash2, ArrowUpDown, Stamp, Hash, Lock, Unlock, Info,
-  Grid3x3, EyeOff, GitCompare, Type,
+  Grid3x3, EyeOff, GitCompare, Type, BookOpen,
 } from '@/components/shared/sprite-icons';
 
 const ALL_TOOLS = [
+  { href: '/pdf-viewer/', label: 'Viewer', icon: BookOpen },
   { href: '/pdf-compressor/', label: 'Compress', icon: Minimize2 },
   { href: '/pdf-merger/', label: 'Merger', icon: Combine },
   { href: '/pdf-splitter/', label: 'Splitter', icon: Scissors },

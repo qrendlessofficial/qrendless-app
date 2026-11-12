@@ -30,6 +30,8 @@ import {
   Eye,
   Wand2,
   CheckCircle2,
+  Copy,
+  Plus,
   LayoutGrid,
 } from '@/components/shared/sprite-icons';
 
@@ -59,15 +61,16 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. Page thumbnails appear in a grid. Your file never leaves your device.' },
-  { icon: Settings2, title: '2. Reorder, Rotate, Delete', desc: 'Drag any thumbnail to a new spot. Click the rotate button to turn a page 90°. Click X to delete a page. Page numbers update as you go.' },
+  { icon: Settings2, title: '2. Reorder, Rotate, Delete, Duplicate', desc: 'Drag any thumbnail to a new spot. Click rotate to turn a page 90°, X to delete, Copy to duplicate, or + to insert an A4 blank page. Page numbers update as you go.' },
   { icon: FileDown, title: '3. Organize and Download', desc: 'Click "Organize and Download". pdf-lib rebuilds the PDF in the new order with rotations and deletions applied. The new PDF saves to your device.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF organizer free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Organize one PDF or a hundred — same free price forever.' },
-  { q: 'How does the PDF organizer work?', a: 'The tool loads your PDF in your browser using pdfjs-dist to render page thumbnails. You drag thumbnails to reorder, click rotate to turn a page 90° clockwise, and click X to delete a page. When you click Organize and Download, pdf-lib rebuilds the PDF in the new order with the rotations applied and the deleted pages removed. Nothing is sent to a server.' },
+  { q: 'How does the PDF organizer work?', a: 'The tool loads your PDF in your browser using pdfjs-dist to render page thumbnails. You drag thumbnails to reorder, click rotate to turn a page 90° clockwise, click X to delete a page, click Copy to duplicate a page, or click + to insert an A4 blank page. When you click Organize and Download, pdf-lib rebuilds the PDF in the new order with the rotations applied, duplicates copied, blanks inserted, and deleted pages removed. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All thumbnail rendering and PDF rebuilding happens inside your browser using pdfjs-dist and pdf-lib. There is no upload, no server copy, no tracking. 100% private.' },
   { q: 'Can I reorder pages?', a: 'Yes. Each page thumbnail is a draggable card. Drag a thumbnail left or right to a new position. The page numbers update automatically. You can reorder a few pages or sort the whole document. The new order is saved in the downloaded PDF.' },
+  { q: 'Can I duplicate a page or insert a blank page?', a: 'Yes. Hover a thumbnail and click the Copy button to duplicate that page — the copy appears right after the original and can be rotated, moved, or deleted like any other page. Click the + button to insert a fresh A4 blank page right after that card. Duplicates copy the real page content; blanks are new empty A4 pages, handy for adding notes or a separator.' },
   { q: 'Can I rotate only some pages?', a: 'Yes. Each thumbnail has a rotate button. Click it to turn that page 90° clockwise. Click again to turn 180°. Click three times to turn 270° (which is 90° counterclockwise). You can rotate one page or many — each page keeps its own rotation.' },
   { q: 'Can I delete pages I do not need?', a: 'Yes. Each thumbnail has an X button. Click it to remove that page from the new PDF. The original file on your device is not changed — you can re-upload the original any time. The download only contains the pages you kept.' },
   { q: 'What is the maximum number of pages?', a: 'There is no page cap — every page of your PDF is always included, in the editor and in the output. Thumbnails render lazily in batches of 50 to keep large PDFs fast; click the “Render next” button to load more previews. The practical limit is your device memory when building the final file.' },
@@ -84,10 +87,13 @@ function formatBytes(bytes: number): string {
 
 interface PageEntry {
   id: string;
-  srcIndex: number; // 0-based page index in the source PDF
+  srcIndex: number; // 0-based page index in the source PDF; -1 for inserted blank pages
   addedRotation: 0 | 90 | 180 | 270;
   thumbUrl: string | null;
   deleted: boolean; // soft-delete: page is greyed out with an Undo button
+  blank?: boolean;  // true = inserted blank page (PDFCraft parity, A4-sized)
+  blankW?: number;  // blank page width in points
+  blankH?: number;  // blank page height in points
 }
 
 // Thumbnails render lazily in batches — the page MODEL always includes every
@@ -379,6 +385,84 @@ export default function PdfOrganizerClient() {
     setPages((prev) => prev.map((p) => (p.id === id ? { ...p, deleted: false } : p)));
   }, []);
 
+  // ─── Duplicate a page (PDFCraft parity) — fresh thumb so the copy rotates ──
+  // independently of the original without revoking the original's blob URL.
+  const handleDuplicatePage = useCallback(async (id: string) => {
+    if (!srcBytesRef.current) return;
+    const entry = pages.find((p) => p.id === id);
+    if (!entry || entry.blank) return;
+    let thumbUrl: string | null = null;
+    try {
+      const pdfjsLib = await import('pdfjs-dist');
+      if (pdfjsLib.GlobalWorkerOptions) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      }
+      const buf = srcBytesRef.current;
+      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
+      const pdf = await loadingTask.promise;
+      thumbUrl = await renderThumb(buf, entry.srcIndex, entry.addedRotation, pdfjsLib, pdf);
+      try { await pdf.cleanup(); } catch { /* ignore */ }
+    } catch {
+      // thumb render is best-effort — the duplicate still works
+    }
+    const copy: PageEntry = {
+      id: `dup-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      srcIndex: entry.srcIndex,
+      addedRotation: entry.addedRotation,
+      thumbUrl,
+      deleted: false,
+    };
+    if (thumbUrl) thumbUrlsRef.current.push(thumbUrl);
+    setPages((prev) => {
+      const at = prev.findIndex((p) => p.id === id);
+      if (at === -1) return prev;
+      const next = [...prev];
+      next.splice(at + 1, 0, copy);
+      return next;
+    });
+  }, [pages, renderThumb]);
+
+  // ─── Insert an A4 blank page after a card (PDFCraft parity) ───
+  const BLANK_W = 595; // A4 portrait width in points
+  const BLANK_H = 842; // A4 portrait height in points
+  const makeBlankThumbUrl = useCallback((): string | null => {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(BLANK_W * 0.4);
+      canvas.height = Math.round(BLANK_H * 0.4);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+      ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+      return canvas.toDataURL('image/png');
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const handleInsertBlankAfter = useCallback((id: string) => {
+    if (!srcBytesRef.current) return;
+    const blank: PageEntry = {
+      id: `blank-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      srcIndex: -1,
+      addedRotation: 0,
+      thumbUrl: makeBlankThumbUrl(),
+      deleted: false,
+      blank: true,
+      blankW: BLANK_W,
+      blankH: BLANK_H,
+    };
+    setPages((prev) => {
+      const at = prev.findIndex((p) => p.id === id);
+      const insertAt = at === -1 ? prev.length : at + 1;
+      const next = [...prev];
+      next.splice(insertAt, 0, blank);
+      return next;
+    });
+  }, [makeBlankThumbUrl]);
+
   // ─── Reset ───
   const handleReset = useCallback(() => {
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
@@ -398,10 +482,12 @@ export default function PdfOrganizerClient() {
   }, []);
 
   // ─── Reset just the page-level changes (keep the file loaded) ───
+  // Also removes inserted blank pages — they are changes, not source pages.
   const handleResetPages = useCallback(async () => {
     if (!srcBytesRef.current) return;
     setPages((prev) =>
       [...prev]
+        .filter((p) => !p.blank)
         .sort((a, b) => a.srcIndex - b.srcIndex)
         .map((p) => ({ ...p, deleted: false, addedRotation: 0 as 0 | 90 | 180 | 270 }))
     );
@@ -414,15 +500,12 @@ export default function PdfOrganizerClient() {
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
       const total = Math.min(pdf.numPages, thumbLimit);
-      setPages((prev) => {
-        const sorted = [...prev].sort((a, b) => a.srcIndex - b.srcIndex);
-        const next = sorted.map((p, i) => ({ ...p, deleted: false as const, addedRotation: 0 as 0 | 90 | 180 | 270, thumbUrl: i < total ? p.thumbUrl : p.thumbUrl }));
-        return next;
-      });
       for (let i = 0; i < total; i += 1) {
         try {
           const url = await renderThumb(buf, i, 0, pdfjsLib, pdf);
-          setPages((prev) => prev.map((p, idx) => (idx === i ? { ...p, thumbUrl: url ?? p.thumbUrl } : p)));
+          // Match by srcIndex (not list index) — duplicates share a srcIndex
+          // and both must get the reset (un-rotated) thumbnail.
+          setPages((prev) => prev.map((p) => (p.srcIndex === i && !p.blank ? { ...p, thumbUrl: url ?? p.thumbUrl } : p)));
         } catch {
           // ignore individual render errors
         }
@@ -450,7 +533,11 @@ export default function PdfOrganizerClient() {
       const pdf = await loadingTask.promise;
       for (let i = start; i < nextLimit; i += 1) {
         try {
-          const url = await renderThumb(bytes, i, pages[i].addedRotation, pdfjsLib, pdf);
+          const entry = pages[i];
+          // Skip entries whose list position no longer matches a source page
+          // (duplicates/inserted blanks carry their own thumbnails already).
+          if (!entry || entry.blank || entry.srcIndex !== i) continue;
+          const url = await renderThumb(bytes, i, entry.addedRotation, pdfjsLib, pdf);
           setPages((prev) => prev.map((p, idx) => (idx === i ? { ...p, thumbUrl: url ?? p.thumbUrl } : p)));
         } catch {
           // ignore individual render errors
@@ -488,17 +575,20 @@ export default function PdfOrganizerClient() {
       setProgress(45);
       setProgressLabel('Building new PDF...');
       const newDoc = await PDFDocument.create();
-      const srcIndices = keptPages.map((p) => p.srcIndex);
-      const copied = await newDoc.copyPages(srcDoc, srcIndices);
-      setProgress(65);
-      copied.forEach((page, i) => {
-        const entry = keptPages[i];
-        if (entry.addedRotation !== 0) {
-          const srcRot = page.getRotation().angle;
-          page.setRotation(degrees((srcRot + entry.addedRotation) % 360));
+      // Build page-by-page so inserted blank pages interleave correctly
+      // (source pages copy by srcIndex; blanks add a fresh A4 page).
+      for (const entry of keptPages) {
+        if (entry.blank) {
+          newDoc.addPage([entry.blankW ?? 595, entry.blankH ?? 842]);
+        } else {
+          const [copiedPage] = await newDoc.copyPages(srcDoc, [entry.srcIndex]);
+          if (entry.addedRotation !== 0) {
+            const srcRot = copiedPage.getRotation().angle;
+            copiedPage.setRotation(degrees((srcRot + entry.addedRotation) % 360));
+          }
+          newDoc.addPage(copiedPage);
         }
-        newDoc.addPage(page);
-      });
+      }
       setProgress(85);
       setProgressLabel('Saving PDF...');
       const outBytes = await newDoc.save();
@@ -541,7 +631,7 @@ export default function PdfOrganizerClient() {
           <PdfToolHero
             icon={<LayoutGrid className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="PDF Organizer"
-            tagline="Reorder pages by drag and drop, rotate individual pages 90°, and delete pages you don't need. Visual thumbnails. 100% browser-based — your PDF never leaves your device."
+            tagline="Reorder pages by drag and drop, rotate individual pages 90°, delete pages you don't need, duplicate pages, and insert A4 blank pages. Visual thumbnails. 100% browser-based — your PDF never leaves your device."
           />
         )}
 
@@ -764,8 +854,8 @@ export default function PdfOrganizerClient() {
                                       <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                                     )}
                                   </div>
-                                  {/* Bottom-right: Rotate-90 (RotateCw) — hidden when soft-deleted */}
-                                  {!entry.deleted && (
+                                  {/* Bottom-right: Rotate-90 (RotateCw) — hidden when soft-deleted; rotation is meaningless on blank pages */}
+                                  {!entry.deleted && !entry.blank && (
                                     <div className="absolute bottom-1 right-1 z-10">
                                       <button
                                         type="button"
@@ -775,6 +865,31 @@ export default function PdfOrganizerClient() {
                                         title="Rotate 90° clockwise"
                                       >
                                         <RotateCw className="h-3.5 w-3.5" />
+                                      </button>
+                                    </div>
+                                  )}
+                                  {/* Bottom-left: Duplicate + Insert blank (PDFCraft parity) */}
+                                  {!entry.deleted && (
+                                    <div className="absolute bottom-1 left-1 z-10 flex gap-1">
+                                      {!entry.blank && (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => { e.stopPropagation(); void handleDuplicatePage(entry.id); }}
+                                          className="inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm hover:bg-primary/15 hover:text-primary text-foreground text-[10px] font-semibold transition-colors active:scale-90 shadow-sm border border-border/40"
+                                          aria-label={`Duplicate page ${i + 1}`}
+                                          title="Duplicate this page"
+                                        >
+                                          <Copy className="h-3.5 w-3.5" />
+                                        </button>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); handleInsertBlankAfter(entry.id); }}
+                                        className="inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm hover:bg-primary/15 hover:text-primary text-foreground text-[10px] font-semibold transition-colors active:scale-90 shadow-sm border border-border/40"
+                                        aria-label={`Insert blank page after page ${i + 1}`}
+                                        title="Insert A4 blank page after this one"
+                                      >
+                                        <Plus className="h-3.5 w-3.5" />
                                       </button>
                                     </div>
                                   )}

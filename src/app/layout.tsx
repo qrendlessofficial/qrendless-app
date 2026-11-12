@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
   // ─── Description: 154 chars, action-oriented, lists top tools, CTA (ilovepdf pattern) ───
   description:
-    "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private.",
+    "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 23 PDF tools. No sign-up, no upload, 100% private.",
   // ─── Keywords: Organized by search intent (Bing/Yahoo still use these) ───
   // Group 1: Core tool names (highest search volume)
   // Group 2: Use-case & industry keywords (long-tail)
@@ -181,7 +181,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
     description:
-      "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private.",
+      "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 23 PDF tools. No sign-up, no upload, 100% private.",
     url: "https://qrendless.pro/",
     siteName: "QREndless — Free Online Tools",
     type: "website",
@@ -199,7 +199,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
     description:
-      "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no upload, 100% private.",
+      "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 23 PDF tools. No sign-up, no upload, 100% private.",
     images: ["/og-image.jpg"],
     // ─── twitter:site removed — create @QREndless account first, then re-add as: site: "@QREndless" ───
   },
@@ -388,7 +388,7 @@ export default async function RootLayout({
               name: "QREndless",
               alternateName: "Free QR Code Generator & Toolkit",
               url: "https://qrendless.pro",
-              description: "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 22 PDF tools. No sign-up, no watermarks, 100% browser-based.",
+              description: "70+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 23 PDF tools. No sign-up, no watermarks, 100% browser-based.",
               inLanguage: "en",
               isAccessibleForFree: true,
               potentialAction: {

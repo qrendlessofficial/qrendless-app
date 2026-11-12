@@ -21,7 +21,7 @@
  *  1. HERO (split: text-left + illustration-right) — emotional hook + 2 CTAs + trust badges
  *  2. POPULAR TOOLS strip (8 shortcuts — most-used tools first, like smallpdf)
  *  3. STATS BAR (4 marketing stats with icons)
- *  4. CATEGORIES GRID with 3-view-mode switcher (6 categories × ~3-4 tools = 22 tools)
+ *  4. CATEGORIES GRID with 3-view-mode switcher (7 categories × ~3-4 tools = 23 tools)
  *  5. HOW IT WORKS (with workflow illustration)
  *  5.5. WHAT YOU CAN DO (4 visual feature cards — smallpdf "Keep Your Simple Tasks Simple")
  *  6. SEO CONTENT (long-form, ~500 words with bold keyword highlights)
@@ -43,7 +43,7 @@ import {
   Hash, Lock, Unlock, Info, LayoutGrid, EyeOff,
   GitCompareArrows, Braces, FileInput, Type,
   Shield, Zap, Globe, Star, ArrowRight, Sparkles,
-  Layers, MousePointerClick, Search, Grid3x3,
+  Layers, MousePointerClick, Search, Grid3x3, BookOpen,
 } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -137,6 +137,16 @@ type CategoryEntry = {
 
 const CATEGORIES: CategoryEntry[] = [
   {
+    id: 'read',
+    name: 'Read & View',
+    blurb: 'Open any PDF in the browser — search every page as you type, zoom, and jump through matches.',
+    icon: BookOpen,
+    accent: 'from-sky-500 to-cyan-500',
+    tools: [
+      { href: '/pdf-viewer/', label: 'PDF Viewer', desc: 'Read PDFs with search-as-you-type, highlights, zoom, and thumbnails.', icon: BookOpen },
+    ],
+  },
+  {
     id: 'organize',
     name: 'Organize & Manage Pages',
     blurb: 'Combine, split, reorder, delete, or number the pages of any PDF.',
@@ -215,7 +225,7 @@ const CATEGORIES: CategoryEntry[] = [
 ];
 
 const FAQ_ITEMS = [
-  { q: 'Are these PDF tools really free?', a: 'Yes. All 22 PDF tools are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever — for personal or commercial work.' },
+  { q: 'Are these PDF tools really free?', a: 'Yes. All 23 PDF tools are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever — for personal or commercial work.' },
   { q: 'Do these PDF tools upload my files to a server?', a: 'No. Every tool runs entirely inside your browser using pdf-lib, pdf.js, and JSZip. Your PDF files never leave your device. There is no server upload, no tracking, no copy of your file saved anywhere.' },
   { q: 'Do I need to install any software?', a: 'No. All you need is a modern web browser (Chrome, Firefox, Safari, Edge, Brave). The tools work on desktop, laptop, tablet, and mobile. No install, no plugin, no extension.' },
   { q: 'Do these tools work on Mac, Windows, and Linux?', a: 'Yes. Because the tools run in your browser, they work on any operating system — macOS, Windows, Linux, ChromeOS, iOS, Android. The only requirement is a modern web browser.' },
@@ -227,7 +237,7 @@ const FAQ_ITEMS = [
 
 // ─── Page Component ──────────────────────────────────────────────────────────
 
-// Flat alphabetised list of all 22 tools (for the A-Z view mode)
+// Flat alphabetised list of all 23 tools (for the A-Z view mode)
 const ALL_TOOLS_FLAT = CATEGORIES.flatMap((cat) => cat.tools).sort((a, b) =>
   a.label.localeCompare(b.label)
 );
@@ -287,7 +297,7 @@ export default function PdfHomePageClient() {
                   <br className="hidden sm:block" /> In your browser.
                 </h1>
                 <p className="text-sm sm:text-base md:text-lg text-muted-foreground leading-relaxed mb-6 sm:mb-8 max-w-lg mx-auto lg:mx-0">
-                  Compress, merge, split, convert, edit, protect — 22 tools that run entirely on your device. No uploads, no sign-up, no watermark. Your PDF never leaves your browser.
+                  Compress, merge, split, convert, edit, protect — 23 tools that run entirely on your device. No uploads, no sign-up, no watermark. Your PDF never leaves your browser.
                 </p>
 
                 {/* CTAs */}
@@ -296,7 +306,7 @@ export default function PdfHomePageClient() {
                     href="#categories"
                     className="inline-flex items-center gap-1.5 px-6 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-transform shadow-lg shadow-primary/30 no-underline"
                   >
-                    Browse all 22 tools
+                    Browse all 23 tools
                     <ArrowRight className="h-3.5 w-3.5" />
                   </a>
                   <Link
@@ -421,13 +431,13 @@ export default function PdfHomePageClient() {
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 4: CATEGORIES GRID — main tool index (22 tools) with 3-view-mode switcher
+            SECTION 4: CATEGORIES GRID — main tool index (23 tools) with 3-view-mode switcher
             Modes: "By Category" (grouped) | "A-Z List" (flat alphabetical) | "Compact" (dense icon grid)
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="categories" className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-10 sm:py-14">
             <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">All 22 Tools</div>
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">All 23 Tools</div>
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-[-0.03em] text-foreground mb-2 sm:mb-3">
                 Pick the right tool for the job
               </h2>
@@ -657,7 +667,7 @@ export default function PdfHomePageClient() {
                   Keep your simple tasks simple
                 </h2>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  Four big things you can do with our 22 tools. Pick a category — every tool inside runs in your browser, free, with no sign-up.
+                  Four big things you can do with our 23 tools. Pick a category — every tool inside runs in your browser, free, with no sign-up.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
@@ -1130,7 +1140,7 @@ export default function PdfHomePageClient() {
                 href="#categories"
                 className="inline-flex items-center gap-1.5 px-6 py-3 bg-white/10 text-white border border-white/30 hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-all no-underline"
               >
-                Browse all 22 tools
+                Browse all 23 tools
               </a>
             </div>
           </div>

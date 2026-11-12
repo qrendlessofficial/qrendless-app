@@ -1,5 +1,6 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { Reorder } from 'framer-motion';
 import { toast } from 'sonner';
 import ImageToolShell from '@/components/shared/ImageToolShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
@@ -354,16 +355,25 @@ export default function ImageToPdfClient() {
                 <Plus className="h-3 w-3" /> Add more
               </button>
             </div>
-            <div className="grid grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1">
+            <Reorder.Group
+              axis="y"
+              values={images}
+              onReorder={setImages}
+              as="div"
+              className="grid grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1"
+            >
               {images.map((img, i) => (
-                <div
+                <Reorder.Item
                   key={img.id}
-                  className="relative group aspect-square rounded-md overflow-hidden border border-border/60 bg-muted/30"
+                  value={img}
+                  as="div"
+                  className="relative group aspect-square rounded-md overflow-hidden border border-border/60 bg-muted/30 cursor-grab active:cursor-grabbing"
                 >
                   <img
                     src={img.url}
                     alt={`Page ${i + 1}: ${img.file.name}`}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover pointer-events-none"
+                    draggable={false}
                   />
                   <span className="absolute top-0.5 left-0.5 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded bg-black/70 text-[9px] font-bold text-white">
                     {i + 1}
@@ -376,11 +386,11 @@ export default function ImageToPdfClient() {
                   >
                     <X className="h-2.5 w-2.5" />
                   </button>
-                </div>
+                </Reorder.Item>
               ))}
-            </div>
+            </Reorder.Group>
             <p className="mt-1.5 text-[10px] text-muted-foreground">
-              Each image becomes one page, in the order shown.
+              Each image becomes one page, in the order shown. Drag any thumbnail to reorder.
             </p>
           </div>
 
@@ -523,7 +533,7 @@ export default function ImageToPdfClient() {
         {
           icon: FileImage,
           title: 'Multi-Image to PDF',
-          desc: 'Drop one or many images — each becomes its own page in the PDF, in the order shown. Remove (×) any thumbnail to drop it, or use "Add more" to append.',
+          desc: 'Drop one or many images — each becomes its own page in the PDF, in the order shown. Drag thumbnails to reorder, remove (×) any you do not want, or use "Add more" to append.'
         },
         {
           icon: Shield,
@@ -548,7 +558,7 @@ export default function ImageToPdfClient() {
         },
         {
           q: 'Can I convert multiple images into one PDF?',
-          a: 'Yes. Drop or select multiple images and each one becomes a page in the output PDF, in the order shown. Use the × button on any thumbnail to remove an image, and "Add more" to append additional images after the initial selection.',
+          a: 'Yes. Drop or select multiple images and each one becomes a page in the output PDF, in the order shown. Drag any thumbnail up or down the grid to reorder pages, use the × button to remove an image, and "Add more" to append additional images after the initial selection.'
         },
         {
           q: 'What do the page size options mean?',

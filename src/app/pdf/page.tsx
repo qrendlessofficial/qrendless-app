@@ -2,10 +2,10 @@ import type { Metadata } from 'next';
 import PdfHomePageClient from './PdfHomePageClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Tools — 22 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
+  title: 'Free PDF Tools — 23 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
   // P4: description trimmed 160 → 139 chars (≤155 limit).
   description:
-    '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
+    '23 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
   keywords: [
     'free pdf tools',
     'online pdf tools',
@@ -28,18 +28,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Tools — 22 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
+    title: 'Free PDF Tools — 23 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
     description:
-      '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
+      '23 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
     url: 'https://qrendless.pro/pdf/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Tools — 22 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
+    title: 'Free PDF Tools — 23 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
     description:
-      '22 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
+      '23 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
   },
   robots: { index: true, follow: true },
 };
@@ -50,8 +50,8 @@ const jsonLd = {
   '@type': 'ItemList',
   name: 'Free Online PDF Tools',
   description:
-    '22 free browser-based PDF tools — compress, merge, split, convert, edit, protect, redact. No sign-up, no upload, no watermark.',
-  numberOfItems: 22,
+    '23 free browser-based PDF tools — compress, merge, split, convert, edit, protect, redact. No sign-up, no upload, no watermark.',
+  numberOfItems: 23,
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'PDF Compressor', url: 'https://qrendless.pro/pdf-compressor/' },
     { '@type': 'ListItem', position: 2, name: 'PDF Merger', url: 'https://qrendless.pro/pdf-merger/' },
@@ -87,7 +87,7 @@ const faqJsonLd = {
       name: 'Are these PDF tools really free?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. All 22 PDF tools on QREndless are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever.',
+        text: 'Yes. All 23 PDF tools on QREndless are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever.',
       },
     },
     {
