@@ -99,7 +99,28 @@ const FAQ_ITEMS = [
   { q: 'What font does the watermark use?', a: 'You pick the font. There are 17 choices: three standard PDF fonts (Helvetica, Times, Courier — each with bold and italic variants, built into every PDF viewer so they add almost nothing to the file size) plus 14 premium fonts (sans, serif, signature scripts like Dancing Script and Great Vibes, and display faces like Bebas Neue and Anton). Premium fonts are embedded into the watermarked PDF, so they display correctly on any device even without the font installed.' },
   { q: 'Can I get a styled watermark without fiddling with settings?', a: 'Yes — 15 curated style presets are built in: Classic Diagonal, Confidential Stamp, Ghost Slate, Spine Label, Signature Gold, Editorial Serif, Monogram Tag, Wedding Blush, Studio Mark, Mosaic Slate, Legal Footer, Top Secret Banner, Rosé Pop, First Edition, and Approved Tag. Type your own text, tap a preset, and it sets the font, size, color, rotation, position (or Mosaic tiling), letter spacing, and background/border in one tap — always at full 100% opacity, with subtlety coming from refined colors. Every value stays editable — tweak anything afterwards to make the look yours.' },
   { q: 'Can I add an image or logo watermark instead of text?', a: 'Yes. Switch the Watermark type toggle to “Logo (image)” and upload your image — PNG (keeps transparent backgrounds), JPG, WebP, GIF, BMP, or SVG. Set the logo size, opacity, position (or drag it in the live preview), rotation, and Mosaic tiling exactly like a text watermark. The image is embedded into the PDF right in your browser — it is never uploaded to a server.' },
+  { q: 'Can I watermark only specific pages?', a: 'Yes. In the “Apply to pages” section pick Custom range and type pages like 1-3, 5, 8-10 — only those pages get the stamp and the rest stay clean. All pages (the default) keeps stamping every page, exactly like before.' },
 ];
+
+// ─── Page-range parser (Apply-to-pages targeting) ───────────────────────────
+// Accepts "1-3, 5, 8-10" (spaces optional, order-free, duplicates collapse).
+// Numbers beyond the document's page count are ignored; a part with bad
+// syntax, a start < 1, or an end < start marks the WHOLE input invalid so the
+// action button stays disabled until the range is fixed. Empty = invalid.
+function parseWmPageRange(input: string, total: number): { pages: Set<number>; valid: boolean } {
+  const pages = new Set<number>();
+  if (!total || !input.trim()) return { pages, valid: false };
+  for (const part of input.replace(/\s+/g, '').split(',')) {
+    if (!part) continue;
+    const m = part.match(/^(\d+)(?:-(\d+))?$/);
+    if (!m) return { pages, valid: false };
+    const a = parseInt(m[1], 10);
+    const b = m[2] ? parseInt(m[2], 10) : a;
+    if (a < 1 || b < a) return { pages, valid: false };
+    for (let p = a; p <= Math.min(b, total); p++) pages.add(p);
+  }
+  return { pages, valid: pages.size > 0 };
+}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function formatBytes(bytes: number): string {
@@ -435,6 +456,16 @@ export default function PdfWatermarkClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
+  // ─── Page targeting: stamp ALL pages (default) or only a custom range ────
+  // Default 'all' keeps the previous behavior exactly (zero change for
+  // existing users); 'custom' stamps only the pages parsed from pageRange.
+  const [pageScope, setPageScope] = useState<'all' | 'custom'>('all');
+  const [pageRange, setPageRange] = useState<string>('');
+  // Component-scope derived values for the UI (the apply handler re-parses
+  // against the ACTUAL loaded page count so stale state can never mismatch).
+  const parsedPageScope = pageScope === 'custom' ? parseWmPageRange(pageRange, numPages ?? 0) : null;
+  const pageScopeInvalid = pageScope === 'custom' && (!parsedPageScope || !parsedPageScope.valid);
+  const stampedCount = parsedPageScope && parsedPageScope.valid ? parsedPageScope.pages.size : (numPages ?? 0);
   // Instant drawer response: flip the drawer DOM synchronously in the tap frame.
   // React's async commit (measured ~40ms desktop dev; 100-300ms on phones) must
   // never delay the first animation frame. State stays the source of truth — the
@@ -1241,7 +1272,11 @@ export default function PdfWatermarkClient() {
       };
 
       const pages = pdfDoc.getPages();
+      // Page targeting — null scope = stamp every page (previous behavior);
+      // a Set scope stamps only the chosen 1-based page numbers.
+      const scope = pageScope === 'custom' ? parseWmPageRange(pageRange, pages.length) : null;
       for (let i = 0; i < pages.length; i++) {
+        if (scope && !scope.pages.has(i + 1)) continue; // outside range — page stays clean
         const page = pages[i];
         const { width: W, height: H } = page.getSize();
         const rot = norm360(page.getRotation()?.angle ?? 0);
@@ -1483,7 +1518,7 @@ export default function PdfWatermarkClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation, mosaic, customPos, fontDef, bold, italic, underline, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, letterSpacing]);
+  }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation, mosaic, customPos, fontDef, bold, italic, underline, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, letterSpacing, pageScope, pageRange]);
 
   // ─── Add LOGO watermark using pdf-lib drawImage (Logo mode) ───
   // Mirrors the text engine's proven placement math — same zone switch, same
@@ -1543,7 +1578,10 @@ export default function PdfWatermarkClient() {
       setProgressLabel('Drawing logo...');
       setProgress(50);
       const pages = pdfDoc.getPages();
+      // Page targeting — same rule as the text stamp path above.
+      const scope = pageScope === 'custom' ? parseWmPageRange(pageRange, pages.length) : null;
       for (let i = 0; i < pages.length; i++) {
+        if (scope && !scope.pages.has(i + 1)) continue; // outside range — page stays clean
         const page = pages[i];
         const { width: W, height: H } = page.getSize();
         const rot = norm360(page.getRotation()?.angle ?? 0);
@@ -1666,7 +1704,7 @@ export default function PdfWatermarkClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, logo, logoWidth, opacity, position, rotation, mosaic, customPos]);
+  }, [pdfFile, numPages, logo, logoWidth, opacity, position, rotation, mosaic, customPos, pageScope, pageRange]);
 
   // Apply dispatches to the right engine for the active watermark type.
   const handleApplyWatermark = useCallback(() => {
@@ -2079,8 +2117,51 @@ export default function PdfWatermarkClient() {
                             </button>
                           </div>
                           <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                            {wmMode === 'text' ? 'Stamp typed text — DRAFT, CONFIDENTIAL, your brand, a date.' : 'Stamp an uploaded logo or signature image on every page — PNG keeps transparency.'}
+                            {wmMode === 'text' ? 'Stamp typed text — DRAFT, CONFIDENTIAL, your brand, a date.' : 'Stamp an uploaded logo or signature image on the pages you pick (default: every page) — PNG keeps transparency.'}
                           </p>
+                        </div>
+
+                        {/* ─── APPLY TO PAGES: every page (default) or a custom range ───
+                            Zero-change default: 'all' = previous behavior. Custom
+                            range syntax matches Extract Pages: 1-3, 5, 8-10. */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Apply to pages</span>
+                          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Apply watermark to pages">
+                            <button
+                              type="button"
+                              onClick={() => setPageScope('all')}
+                              aria-pressed={pageScope === 'all'}
+                              className={`inline-flex h-11 items-center justify-center gap-2 border text-sm font-bold transition-all cursor-pointer ${pageScope === 'all' ? 'border-primary bg-primary/5 ring-1 ring-primary/40 text-foreground' : 'border-border/60 text-muted-foreground hover:bg-muted/40'}`}
+                            >
+                              <Stamp className="h-4 w-4" /> All pages
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPageScope('custom')}
+                              aria-pressed={pageScope === 'custom'}
+                              className={`inline-flex h-11 items-center justify-center gap-2 border text-sm font-bold transition-all cursor-pointer ${pageScope === 'custom' ? 'border-primary bg-primary/5 ring-1 ring-primary/40 text-foreground' : 'border-border/60 text-muted-foreground hover:bg-muted/40'}`}
+                            >
+                              <FileText className="h-4 w-4" /> Custom range
+                            </button>
+                          </div>
+                          {pageScope === 'custom' && (
+                            <div className="mt-2.5">
+                              <Input
+                                type="text"
+                                value={pageRange}
+                                onChange={(e) => setPageRange(e.target.value)}
+                                placeholder={`e.g. 1-3, 5, 8-10${numPages ? ` (1–${numPages})` : ''}`}
+                                aria-label="Page range to watermark"
+                                aria-invalid={pageScopeInvalid}
+                                className={pageScopeInvalid ? 'border-red-500 focus-visible:ring-red-500/40' : ''}
+                              />
+                              <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
+                                {pageScopeInvalid
+                                  ? <span className="text-red-600 dark:text-red-400 font-medium">Enter valid page numbers like 1-3, 5, 8-10{numPages ? ` — this PDF has ${numPages} pages` : ''}.</span>
+                                  : <>Stamping <strong className="text-foreground">{stampedCount}</strong> of {numPages ?? '?'} pages. The live preview always shows page 1 styling; out-of-range pages stay clean.</>}
+                              </p>
+                            </div>
+                          )}
                         </div>
 
                         {wmMode === 'text' && (<>
@@ -2727,7 +2808,7 @@ export default function PdfWatermarkClient() {
                     actionLabel="Add Watermark"
                     onAction={handleApplyWatermark}
                     isProcessing={isProcessing}
-                    actionDisabled={!numPages || (wmMode === 'text' ? !wmText.trim() : !logo)}
+                    actionDisabled={!numPages || (wmMode === 'text' ? !wmText.trim() : !logo) || pageScopeInvalid}
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : (wmMode === 'image'
                       ? 'The live preview on the left reflects your logo, size, opacity, position, and rotation — drag the logo there to place it anywhere (or use Mosaic tiling). The image is embedded into the PDF right in your browser — nothing is uploaded.'
