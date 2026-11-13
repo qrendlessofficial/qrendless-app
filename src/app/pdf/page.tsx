@@ -105,7 +105,7 @@ const faqJsonLd = {
       name: 'Are these PDF tools really free?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. All 40 PDF tools on QREndless are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever.',
+        text: 'Yes. All 45 PDF tools on QREndless are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever.',
       },
     },
     {

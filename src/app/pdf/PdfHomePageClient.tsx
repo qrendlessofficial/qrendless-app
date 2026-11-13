@@ -21,7 +21,7 @@
  *  1. HERO (split: text-left + illustration-right) — emotional hook + 2 CTAs + trust badges
  *  2. POPULAR TOOLS strip (8 shortcuts — most-used tools first, like smallpdf)
  *  3. STATS BAR (4 marketing stats with icons)
- *  4. CATEGORIES GRID with 3-view-mode switcher (7 categories × ~3-10 tools = 40 tools)
+ *  4. CATEGORIES GRID with 3-view-mode switcher (7 categories × ~3-10 tools = 45 tools)
  *  5. HOW IT WORKS (with workflow illustration)
  *  5.5. WHAT YOU CAN DO (4 visual feature cards — smallpdf "Keep Your Simple Tasks Simple")
  *  6. SEO CONTENT (long-form, ~500 words with bold keyword highlights)
@@ -47,7 +47,7 @@ import {
   Columns2, ClipboardList, Contrast, AlignCenter, Images,
   Brush, PenTool, ScanLine, FileType, FileStack,
   ListOrdered, Link2, FileArchive, Bookmark, ImageIcon,
-  ImagePlus, Square,
+  ImagePlus, Square, Droplets, Eraser,
 } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -195,6 +195,8 @@ const CATEGORIES: CategoryEntry[] = [
       { href: '/pdf-grayscale/', label: 'PDF Grayscale', desc: 'Turn color PDFs black and white — smaller, print-ready.', icon: Contrast },
       { href: '/pdf-image-extract/', label: 'PDF Image Extract', desc: 'Pull every embedded photo or logo out at full quality.', icon: Images },
       { href: '/text-to-pdf/', label: 'Text to PDF', desc: 'Paste text and get a tidy PDF with your font and margins.', icon: FileType },
+      { href: '/pdf-to-word/', label: 'PDF to Word', desc: 'Convert any PDF into an editable .docx with paragraphs and headings.', icon: FileType },
+      { href: '/pdf-to-text/', label: 'PDF to Text', desc: 'Extract clean plain text with page markers and three separators.', icon: FileText },
       { href: '/blank-pdf/', label: 'Blank PDF', desc: 'Create 1-500 empty pages in A4, Letter, A5, A3, or Legal.', icon: FileStack },
       { href: '/pdf-ocr/', label: 'PDF OCR', desc: 'Make scanned PDFs searchable — runs in your browser.', icon: ScanLine },
     ],
@@ -217,6 +219,8 @@ const CATEGORIES: CategoryEntry[] = [
       { href: '/pdf-form-maker/', label: 'PDF Form Maker', desc: 'Draw text fields, checkboxes, and dropdowns to make any PDF fillable.', icon: Square },
       { href: '/pdf-annotate/', label: 'PDF Annotate', desc: 'Highlight boxes, shapes, arrows, pen lines, and notes.', icon: Brush },
       { href: '/pdf-sign/', label: 'PDF Sign', desc: 'Type, draw, or upload a signature and place it anywhere.', icon: PenTool },
+      { href: '/pdf-bates-numbering/', label: 'Bates Numbering', desc: 'Stamp sequential legal numbers like ABC-000001-XYZ on every page.', icon: Hash },
+      { href: '/pdf-background/', label: 'PDF Background', desc: 'Add a color tint or full-page image background with opacity control.', icon: Droplets },
     ],
   },
   {
@@ -229,6 +233,7 @@ const CATEGORIES: CategoryEntry[] = [
       { href: '/pdf-protect/', label: 'PDF Protect', desc: 'Add user + owner password to lock print, copy, edit.', icon: Lock },
       { href: '/pdf-unlock/', label: 'PDF Unlock', desc: 'Remove password and restrictions from a PDF.', icon: Unlock },
       { href: '/pdf-redact/', label: 'PDF Redact', desc: 'Black out text — find any word and redact every match.', icon: EyeOff },
+      { href: '/pdf-sanitize/', label: 'PDF Sanitizer', desc: 'Inspect and remove hidden metadata, scripts, and attachments.', icon: Eraser },
     ],
   },
   {
@@ -246,7 +251,7 @@ const CATEGORIES: CategoryEntry[] = [
 ];
 
 const FAQ_ITEMS = [
-  { q: 'Are these PDF tools really free?', a: 'Yes. All 40 PDF tools are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever — for personal or commercial work.' },
+  { q: 'Are these PDF tools really free?', a: 'Yes. All 45 PDF tools are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever — for personal or commercial work.' },
   { q: 'Do these PDF tools upload my files to a server?', a: 'No. Every tool runs entirely inside your browser using pdf-lib, pdf.js, and JSZip. Your PDF files never leave your device. There is no server upload, no tracking, no copy of your file saved anywhere.' },
   { q: 'Do I need to install any software?', a: 'No. All you need is a modern web browser (Chrome, Firefox, Safari, Edge, Brave). The tools work on desktop, laptop, tablet, and mobile. No install, no plugin, no extension.' },
   { q: 'Do these tools work on Mac, Windows, and Linux?', a: 'Yes. Because the tools run in your browser, they work on any operating system — macOS, Windows, Linux, ChromeOS, iOS, Android. The only requirement is a modern web browser.' },

@@ -27,7 +27,7 @@ import {
   Grid3x3, EyeOff, GitCompare, Type, BookOpen,
   Columns2, ClipboardList, Contrast, AlignCenter, Images, FileType,
   FileStack, ListOrdered, Link2, FileArchive, Bookmark, Brush, PenTool,
-  ScanLine, ImagePlus, Square,
+  ScanLine, ImagePlus, Square, Droplets, Eraser,
 } from '@/components/shared/sprite-icons';
 
 const ALL_TOOLS = [
@@ -71,6 +71,11 @@ const ALL_TOOLS = [
   { href: '/pdf-links/', label: 'Links', icon: Link2 },
   { href: '/pdf-attachments/', label: 'Attach', icon: FileArchive },
   { href: '/pdf-bookmarks/', label: 'Bookmarks', icon: Bookmark },
+  { href: '/pdf-to-word/', label: 'Word', icon: FileType },
+  { href: '/pdf-to-text/', label: 'Text', icon: FileText },
+  { href: '/pdf-bates-numbering/', label: 'Bates', icon: Hash },
+  { href: '/pdf-background/', label: 'Background', icon: Droplets },
+  { href: '/pdf-sanitize/', label: 'Sanitize', icon: Eraser },
 ];
 
 const STORAGE_KEY = 'pdf-nav-rail-open';

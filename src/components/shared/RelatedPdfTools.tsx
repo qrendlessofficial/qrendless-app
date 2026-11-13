@@ -55,6 +55,7 @@ import {
   Bookmark,
   ImagePlus,
   Square,
+  Eraser,
 } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import type { LucideIcon } from 'lucide-react';
@@ -115,6 +116,11 @@ export const ALL_PDF_TOOLS: PdfTool[] = [
   { href: '/pdf-watermark/',       label: 'PDF Watermark',   icon: Droplets,         subtitle: 'Add watermark to PDF' },
   { href: '/pdf-word-count/',      label: 'PDF Word Count',    icon: ListOrdered,      subtitle: 'Words and characters per page' },
   { href: '/text-to-pdf/',         label: 'Text to PDF',       icon: FileType,         subtitle: 'Turn plain text into a PDF' },
+  { href: '/pdf-to-word/',         label: 'PDF to Word',       icon: FileType,         subtitle: 'Convert PDF to editable DOCX' },
+  { href: '/pdf-to-text/',         label: 'PDF to Text',       icon: FileText,         subtitle: 'Extract plain text from PDF' },
+  { href: '/pdf-bates-numbering/', label: 'Bates Numbering',   icon: Hash,             subtitle: 'Sequential legal page stamps' },
+  { href: '/pdf-background/',      label: 'PDF Background',    icon: Droplets,         subtitle: 'Color or image page background' },
+  { href: '/pdf-sanitize/',        label: 'PDF Sanitizer',     icon: Eraser,           subtitle: 'Remove hidden information' },
 ];
 
 type RelatedPdfToolsProps = {

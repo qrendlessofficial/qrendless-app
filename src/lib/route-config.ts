@@ -166,6 +166,11 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'pdf-links', path: '/pdf-links/', priority: 0.7 },
   { mode: 'pdf-attachments', path: '/pdf-attachments/', priority: 0.7 },
   { mode: 'pdf-bookmarks', path: '/pdf-bookmarks/', priority: 0.7 },
+  { mode: 'pdf-to-word', path: '/pdf-to-word/', priority: 0.9 },
+  { mode: 'pdf-to-text', path: '/pdf-to-text/', priority: 0.9 },
+  { mode: 'pdf-bates-numbering', path: '/pdf-bates-numbering/', priority: 0.7 },
+  { mode: 'pdf-background', path: '/pdf-background/', priority: 0.8 },
+  { mode: 'pdf-sanitize', path: '/pdf-sanitize/', priority: 0.8 },
 
 
   { mode: 'about', path: '/about/', priority: 0.5 },

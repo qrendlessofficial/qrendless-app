@@ -57,6 +57,7 @@ import {
   Crop,
   RotateCw,
   FileCode,
+  FileType,
   Unlock,
   Hash,
   Droplets,
@@ -1011,6 +1012,11 @@ export default function PremiumFooter() {
                 <li><a href="/pdf-word-count/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Sigma className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Word Count</a></li>
                 <li><a href="/text-to-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FileCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Text to PDF</a></li>
                 <li><a href="/blank-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Square className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Blank PDF</a></li>
+                <li><a href="/pdf-to-word/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FileType className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF to Word</a></li>
+                <li><a href="/pdf-to-text/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF to Text</a></li>
+                <li><a href="/pdf-bates-numbering/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Hash className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Bates Numbering</a></li>
+                <li><a href="/pdf-background/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Droplets className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Background</a></li>
+                <li><a href="/pdf-sanitize/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Eraser className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Sanitizer</a></li>
               </ul>
             </div>
 

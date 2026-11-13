@@ -72,9 +72,9 @@ const SECTIONS: CategorySection[] = [
   },
   {
     badge: 'PDF Tools',
-    title: '40 PDF Tools — Merge, Split, Compress & More',
-    description: 'Merge multiple PDFs, split by pages, compress file size, rotate, crop, watermark, password-protect, unlock, add page numbers, redact text, extract pages, and 29 more tools. Powered by pdf-lib — 100% browser-based, no upload, no signup.',
-    features: ['40 PDF tools', 'pdf-lib powered', 'No upload — all local', 'Password protect & unlock'],
+    title: '45 PDF Tools — Merge, Split, Compress & More',
+    description: 'Merge multiple PDFs, split by pages, compress file size, rotate, crop, watermark, password-protect, unlock, add page numbers, redact text, extract pages, and 34 more tools. Powered by pdf-lib — 100% browser-based, no upload, no signup.',
+    features: ['45 PDF tools', 'pdf-lib powered', 'No upload — all local', 'Password protect & unlock'],
     ctaText: 'Browse PDF Tools',
     ctaLink: '/pdf/',
     image: '/images/pdf-home/hero-illustration.png',
