@@ -93,23 +93,37 @@ const MARGIN_PT: Record<MarginPreset, number> = {
 
 interface RenderLine {
   text: string;
-  kind: 'h1' | 'h2' | 'h3' | 'h4' | 'body' | 'break';
+  kind: 'h1' | 'h2' | 'h3' | 'h4' | 'body' | 'break' | 'rule' | 'pagebreak';
+  segments?: Array<{ text: string; bold?: boolean; italic?: boolean }>;
+  src?: string;
+}
+
+interface ImageAsset {
+  dataUrl: string;
+  w: number;
+  h: number;
 }
 
 function collectLines(root: HTMLElement): RenderLine[] {
   const out: RenderLine[] = [];
   root.querySelectorAll('script, style, noscript, template').forEach((el) => el.remove());
 
-  const walk = (node: Node) => {
+  const walk = (node: Node, bold: boolean, italic: boolean, listPrefix: string | null) => {
     if (node.nodeType === Node.TEXT_NODE) {
-      const text = (node.textContent || '').replace(/\s+/g, ' ').trim();
-      if (text) {
-        if (out.length > 0 && out[out.length - 1].kind === 'body') {
+      // Form feeds start a new page, as PDFCraft's create-from-text does.
+      const rawParts = (node.textContent || '').split('\f');
+      rawParts.forEach((rawPart, idx) => {
+        if (idx > 0) out.push({ text: '', kind: 'pagebreak' });
+        const text = rawPart.replace(/\s+/g, ' ').trim();
+        if (!text) return;
+        if (bold || italic) {
+          out.push({ text, kind: 'body', segments: [{ text, bold, italic }] });
+        } else if (out.length > 0 && out[out.length - 1].kind === 'body') {
           out[out.length - 1].text += ' ' + text;
         } else {
           out.push({ text, kind: 'body' });
         }
-      }
+      });
       return;
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return;
@@ -117,6 +131,23 @@ function collectLines(root: HTMLElement): RenderLine[] {
     const tag = el.tagName.toLowerCase();
     if (tag === 'br') {
       out.push({ text: '', kind: 'break' });
+      return;
+    }
+    if (tag === 'hr') {
+      out.push({ text: '', kind: 'rule' });
+      return;
+    }
+    if (tag === 'img') {
+      const src = el.getAttribute('src') || '';
+      if (src) out.push({ text: '', kind: 'body', src });
+      return;
+    }
+    if (tag === 'li') {
+      const text = ((listPrefix ?? '') + (el.textContent || '')).replace(/\s+/g, ' ').trim();
+      if (text) {
+        out.push({ text, kind: 'body', segments: bold || italic ? [{ text, bold, italic }] : undefined });
+        out.push({ text: '', kind: 'break' });
+      }
       return;
     }
     const headingMap: Record<string, RenderLine['kind']> = {
@@ -135,14 +166,28 @@ function collectLines(root: HTMLElement): RenderLine[] {
       'li', 'td', 'th', 'tr', 'blockquote', 'pre', 'figure', 'figcaption',
       'ul', 'ol', 'table', 'tbody', 'thead', 'nav', 'address', 'dd', 'dt',
     ]);
-    if (blockTags.has(tag)) {
-      el.childNodes.forEach(walk);
+    // List items keep their bullet or number (PDFCraft keeps list markers with their text).
+    if (tag === 'ul' || tag === 'ol') {
+      let index = 0;
+      el.childNodes.forEach((child) => {
+        if (child.nodeType === Node.ELEMENT_NODE && (child as Element).tagName.toLowerCase() === 'li') {
+          index += 1;
+          walk(child, bold, italic, tag === 'ol' ? `${index}. ` : '\u2022 ');
+        } else {
+          walk(child, bold, italic, listPrefix);
+        }
+      });
       out.push({ text: '', kind: 'break' });
       return;
     }
-    el.childNodes.forEach(walk);
+    if (blockTags.has(tag)) {
+      el.childNodes.forEach((child) => walk(child, bold, italic, listPrefix));
+      out.push({ text: '', kind: 'break' });
+      return;
+    }
+    el.childNodes.forEach((child) => walk(child, bold || tag === 'strong' || tag === 'b', italic || tag === 'em' || tag === 'i', listPrefix));
   };
-  root.childNodes.forEach(walk);
+  root.childNodes.forEach((child) => walk(child, false, false, null));
   const cleaned: RenderLine[] = [];
   let consecutive = 0;
   for (const line of out) {
@@ -163,7 +208,8 @@ function buildPdf(
   pageSize: PageSize,
   orientation: Orientation,
   marginPreset: MarginPreset,
-  JsPdfCtor: typeof import('jspdf').jsPDF
+  JsPdfCtor: typeof import('jspdf').jsPDF,
+  images?: Map<string, ImageAsset>
 ): Blob {
   const [wPt, hPt] = PAGE_FORMAT[pageSize];
   const doc = new JsPdfCtor({
@@ -171,6 +217,8 @@ function buildPdf(
     format: [wPt, hPt],
     orientation,
   });
+  // PDFCraft parity: the document title is stored as file metadata.
+  if (title) doc.setProperties({ title });
   const pageW = orientation === 'landscape' ? hPt : wPt;
   const pageH = orientation === 'landscape' ? wPt : hPt;
   const margin = MARGIN_PT[marginPreset];
@@ -203,6 +251,47 @@ function buildPdf(
       y += lineHeight / 2;
       continue;
     }
+    if (line.kind === 'rule') {
+      ensureSpace(10);
+      doc.setDrawColor(160);
+      doc.setLineWidth(0.5);
+      doc.line(margin, y, pageW - margin, y);
+      y += 10;
+      continue;
+    }
+    if (line.kind === 'pagebreak') {
+      doc.addPage();
+      y = margin + 14;
+      continue;
+    }
+    if (line.src && images) {
+      const asset = images.get(line.src);
+      if (asset && asset.w > 0 && asset.h > 0) {
+        const k = Math.min(1, maxWidth / asset.w);
+        const drawW = asset.w * k;
+        const drawH = asset.h * k;
+        ensureSpace(drawH + 6);
+        doc.addImage(asset.dataUrl, 'JPEG', margin, y, drawW, drawH);
+        y += drawH + 6;
+        continue;
+      }
+    }
+    if (line.segments && line.segments.length > 0) {
+      for (const seg of line.segments) {
+        const segStyle = seg.italic ? (seg.bold ? 'bolditalic' : 'italic') : seg.bold ? 'bold' : 'normal';
+        doc.setFont('helvetica', segStyle);
+        doc.setFontSize(11);
+        const segChunkHeight = 11 * 1.4;
+        const segChunks = doc.splitTextToSize(seg.text, maxWidth) as string[];
+        for (const chunk of segChunks) {
+          ensureSpace(segChunkHeight);
+          doc.text(chunk, margin, y);
+          y += segChunkHeight;
+        }
+      }
+      y += 4;
+      continue;
+    }
     let size = 11;
     let style: 'normal' | 'bold' = 'normal';
     let spaceBefore = 0;
@@ -229,6 +318,48 @@ function buildPdf(
   return doc.output('blob');
 }
 
+/** Best-effort image loader: data URIs always, remote images only when CORS allows. */
+async function loadImageAssets(srcs: string[]): Promise<Map<string, ImageAsset>> {
+  const out = new Map<string, ImageAsset>();
+  for (const src of srcs.slice(0, 50)) {
+    if (out.has(src)) continue;
+    try {
+      let bitmap: ImageBitmap | HTMLImageElement;
+      if (src.startsWith('data:')) {
+        const img = new Image();
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = () => reject(new Error('image failed to load'));
+          img.src = src;
+        });
+        bitmap = img;
+      } else if (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('/')) {
+        const resp = await fetch(src, { mode: 'cors' });
+        if (!resp.ok) continue;
+        const blob = await resp.blob();
+        if (!blob.type.startsWith('image/')) continue;
+        bitmap = await createImageBitmap(blob);
+      } else {
+        continue;
+      }
+      const w = 'naturalWidth' in bitmap ? bitmap.naturalWidth : bitmap.width;
+      const h = 'naturalHeight' in bitmap ? bitmap.naturalHeight : bitmap.height;
+      if (!w || !h) continue;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) continue;
+      ctx.drawImage(bitmap as CanvasImageSource, 0, 0);
+      out.set(src, { dataUrl: canvas.toDataURL('image/jpeg', 0.85), w, h });
+      if (bitmap instanceof ImageBitmap) bitmap.close();
+    } catch {
+      // Unreachable images are skipped silently.
+    }
+  }
+  return out;
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 type Mode = 'paste' | 'url';
 
@@ -239,6 +370,8 @@ export default function HtmlToPdfClient() {
   const [pageSize, setPageSize] = useState<PageSize>('a4');
   const [orientation, setOrientation] = useState<Orientation>('portrait');
   const [marginPreset, setMarginPreset] = useState<MarginPreset>('small');
+  // PDFCraft parity option: images in the HTML can be embedded in the PDF.
+  const [imagesOn, setImagesOn] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [progressLabel, setProgressLabel] = useState<string>('');
   const [progress, setProgress] = useState<number>(0);
@@ -311,6 +444,7 @@ export default function HtmlToPdfClient() {
   const onPageSizeChange = useCallback((v: PageSize) => { setPageSize(v); clearResult(); }, [clearResult]);
   const onOrientationChange = useCallback((v: Orientation) => { setOrientation(v); clearResult(); }, [clearResult]);
   const onMarginChange = useCallback((v: MarginPreset) => { setMarginPreset(v); clearResult(); }, [clearResult]);
+  const onImagesChange = useCallback((v: boolean) => { setImagesOn(v); clearResult(); }, [clearResult]);
   const onHtmlChange = useCallback((v: string) => { setHtmlInput(v); clearResult(); }, [clearResult]);
   const onUrlChange = useCallback((v: string) => { setUrlInput(v); clearResult(); }, [clearResult]);
 
@@ -378,10 +512,16 @@ export default function HtmlToPdfClient() {
       setProgress(75);
       const lines = collectLines(parsed.body || parsed.documentElement);
 
+      // PDFCraft parity: images from the HTML are embedded when the option is on.
+      const srcs = lines
+        .filter((l): l is RenderLine & { src: string } => typeof l.src === 'string' && l.src.length > 0)
+        .map((l) => l.src);
+      const imageAssets = imagesOn ? await loadImageAssets(srcs) : new Map<string, ImageAsset>();
+
       setProgressLabel('Building PDF with jsPDF...');
       setProgress(90);
       const { jsPDF } = await import('jspdf');
-      const blob = buildPdf(lines, title, pageSize, orientation, marginPreset, jsPDF);
+      const blob = buildPdf(lines, title, pageSize, orientation, marginPreset, jsPDF, imageAssets);
       const url = URL.createObjectURL(blob);
       pdfBlobUrlRef.current = url;
       setPdfBlobUrl(url);
@@ -394,7 +534,7 @@ export default function HtmlToPdfClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [mode, urlInput, htmlInput, pageSize, orientation, marginPreset]);
+  }, [mode, urlInput, htmlInput, pageSize, orientation, marginPreset, imagesOn]);
 
   const handleDownload = useCallback(() => {
     if (!pdfBlobUrl) return;
@@ -842,6 +982,23 @@ export default function HtmlToPdfClient() {
                             </button>
                           );
                         })}
+                        {/* PDFCraft parity option: embed the HTML's images in the PDF */}
+                        <button
+                          type="button"
+                          onClick={() => onImagesChange(!imagesOn)}
+                          className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${imagesOn ? 'bg-primary/5' : ''}`}
+                          aria-pressed={imagesOn}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className={`text-sm font-bold uppercase tracking-wide ${imagesOn ? 'text-primary' : 'text-foreground'}`}>Include images</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Embed the HTML's pictures in the PDF (best effort; cross-origin images may be skipped)</p>
+                          </div>
+                          <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${imagesOn ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
+                            {imagesOn ? (
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                            ) : null}
+                          </div>
+                        </button>
                       </div>
                     }
                     actionLabel="Convert to PDF"

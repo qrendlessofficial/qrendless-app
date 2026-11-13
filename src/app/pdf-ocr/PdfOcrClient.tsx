@@ -81,10 +81,17 @@ const LANGUAGES = [
   { code: 'ita', label: 'Italian' },
 ];
 
-type OutputMode = 'pdf' | 'txt' | 'zip';
+type OutputMode = 'pdf' | 'txt' | 'zip' | 'editable';
 
 // OCR render DPI — 200/72 clamped to a max scale of 3.
 const RENDER_SCALE = Math.min(3, Math.max(1, 200 / 72));
+// DPI choices for the scan-detail option (PDFCraft reads at 72-600 DPI, default 300;
+// 200 stays this tool's default). Scale = dpi / 72, clamped like RENDER_SCALE.
+const DPI_OPTIONS = ['150', '200', '300', '400'] as const;
+function scaleForDpi(dpi: number): number {
+  if (dpi === 200) return RENDER_SCALE; // the default stays exactly as before
+  return Math.min(4.17, Math.max(1, dpi / 72));
+}
 // Default invisible-text font size in points; cap = 1.5x this.
 const DEFAULT_TEXT_SIZE = 12;
 // A page with more non-whitespace characters than this is treated as searchable.
@@ -137,6 +144,7 @@ interface ResultFile { bytes: Uint8Array; size: number; name: string }
 interface OcrResults {
   pdf: ResultFile | null;
   txt: ResultFile | null;
+  editable: ResultFile | null;
   zip: ResultFile | null;
   avgConfidence: number;
   lowCount: number;
@@ -293,6 +301,10 @@ export default function PdfOcrClient() {
   const [pages, setPages] = useState('');
   const [skipTextPages, setSkipTextPages] = useState(true);
   const [outputMode, setOutputMode] = useState<OutputMode>('pdf');
+  // Scan detail (render DPI) and the force-OCR flag (read pages even when they
+  // already contain text — PDFCraft's force_ocr).
+  const [ocrDpi, setOcrDpi] = useState<'150' | '200' | '300' | '400'>('200');
+  const [forceOcr, setForceOcr] = useState<boolean>(false);
 
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -462,6 +474,8 @@ export default function PdfOcrClient() {
     setStatusText('Loading OCR engine…');
     setResults(null);
     const baseName = originalFile.name.replace(/\.pdf$/i, '');
+    // Render scale for this run, from the selected scan-detail DPI.
+    const renderScale = scaleForDpi(parseInt(ocrDpi, 10) || 200);
 
     try {
       const origBytes = new Uint8Array(await originalFile.arrayBuffer());
@@ -486,8 +500,9 @@ export default function PdfOcrClient() {
       const totalScope = scopePages.length;
       ocrCtxRef.current = { done: 0, total: totalScope, pageFrac: 0 };
 
-      const needPdf = outputMode !== 'txt';
-      const needTxt = outputMode !== 'pdf';
+      const needPdf = outputMode === 'pdf' || outputMode === 'zip';
+      const needTxt = outputMode === 'txt' || outputMode === 'zip';
+      const needEditable = outputMode === 'editable';
 
       // Tesseract worker (downloads engine + language data on first use).
       setProgress(4);
@@ -516,9 +531,9 @@ export default function PdfOcrClient() {
 
         const page = await doc.getPage(pageNo);
 
-        // Does this page already have a text layer?
+        // Does this page already have a text layer? (Force OCR reads it anyway.)
         let alreadyHasText = false;
-        if (skipTextPages) {
+        if (skipTextPages && !forceOcr) {
           const tc = await page.getTextContent();
           let chars = 0;
           for (const item of tc.items) {
@@ -545,9 +560,9 @@ export default function PdfOcrClient() {
           continue;
         }
 
-        // Render the page at ~200 DPI onto the canvas.
+        // Render the page at the selected DPI onto the canvas.
         const base = page.getViewport({ scale: 1 });
-        const vp = page.getViewport({ scale: RENDER_SCALE });
+        const vp = page.getViewport({ scale: renderScale });
         canvas.width = Math.max(1, Math.floor(vp.width));
         canvas.height = Math.max(1, Math.floor(vp.height));
         ctx.fillStyle = '#ffffff';
@@ -566,10 +581,12 @@ export default function PdfOcrClient() {
         }
         perPage.push({ page: pageNo, words: words.length, ocr: true });
 
-        if (needPdf) {
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
-          jpegBytesByPage.set(pageNo, dataUrlToBytes(dataUrl));
+        if (needPdf || needEditable) {
           dimsByPage.set(pageNo, { w: base.width, h: base.height });
+          if (needPdf) {
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+            jpegBytesByPage.set(pageNo, dataUrlToBytes(dataUrl));
+          }
         }
 
         ocrCtxRef.current.done += 1;
@@ -620,9 +637,9 @@ export default function PdfOcrClient() {
             for (const w of wordsByPage.get(pageNo) ?? []) {
               const text = sanitizeWinAnsi(w.text).trim();
               if (!text) continue;
-              const x = w.bbox.x0 / RENDER_SCALE;
-              const yTop = w.bbox.y1 / RENDER_SCALE;
-              const hPt = (w.bbox.y1 - w.bbox.y0) / RENDER_SCALE;
+              const x = w.bbox.x0 / renderScale;
+              const yTop = w.bbox.y1 / renderScale;
+              const hPt = (w.bbox.y1 - w.bbox.y0) / renderScale;
               const size = Math.min(Math.max(hPt * 0.85, 2), DEFAULT_TEXT_SIZE * 1.5);
               if (x < 0 || x > dims.w) continue;
               newPage.drawText(text, {
@@ -643,6 +660,50 @@ export default function PdfOcrClient() {
         pdfFile = { bytes: new Uint8Array(outBytes), size: outBytes.length, name: `${baseName}-ocr.pdf` };
       }
 
+      // ── Editable PDF output: a NEW document of visible text at the recognised
+      // boxes (PDFCraft output_mode "editable") — no page images, empty pages
+      // stay blank, out-of-scope pages are copied unchanged. ──
+      let editableFile: ResultFile | null = null;
+      if (needEditable) {
+        const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+        const src = await PDFDocument.load(origBytes.slice(), { ignoreEncryption: true });
+        if (src.isEncrypted) {
+          throw new ToolError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+        }
+        const out = await PDFDocument.create();
+        const helv = await out.embedFont(StandardFonts.Helvetica);
+        for (let i = 0; i < total; i += 1) {
+          const pageNo = i + 1;
+          const dims = dimsByPage.get(pageNo);
+          const pageWords = wordsByPage.get(pageNo);
+          if (dims && pageWords) {
+            const newPage = out.addPage([dims.w, dims.h]);
+            for (const w of pageWords) {
+              const text = sanitizeWinAnsi(w.text).trim();
+              if (!text) continue;
+              const x = w.bbox.x0 / renderScale;
+              const yTop = w.bbox.y1 / renderScale;
+              const hPt = (w.bbox.y1 - w.bbox.y0) / renderScale;
+              const size = Math.min(Math.max(hPt * 0.85, 2), DEFAULT_TEXT_SIZE * 1.5);
+              if (x < 0 || x > dims.w) continue;
+              newPage.drawText(text, {
+                x,
+                y: Math.max(0, dims.h - yTop),
+                size,
+                font: helv,
+                color: rgb(0, 0, 0),
+              });
+            }
+          } else {
+            // OCR'd out-of-scope page (or a page that already had text): copy the original untouched.
+            const [copied] = await out.copyPages(src, [i]);
+            out.addPage(copied);
+          }
+        }
+        const outBytes = await out.save({ useObjectStreams: true });
+        editableFile = { bytes: new Uint8Array(outBytes), size: outBytes.length, name: `${baseName}-ocr-editable.pdf` };
+      }
+
       // ── ZIP of both ──
       let zipFile: ResultFile | null = null;
       if (outputMode === 'zip') {
@@ -661,6 +722,7 @@ export default function PdfOcrClient() {
       setResults({
         pdf: pdfFile,
         txt: txtFile,
+        editable: editableFile,
         zip: zipFile,
         avgConfidence: confCount > 0 ? confSum / confCount : 0,
         lowCount,
@@ -683,7 +745,7 @@ export default function PdfOcrClient() {
       setStatusText('');
       closeSettingsNow();
     }
-  }, [originalFile, pageCount, pagesMode, pages, skipTextPages, outputMode, lang, getWorker, pushOcrProgress]);
+  }, [originalFile, pageCount, pagesMode, pages, skipTextPages, outputMode, ocrDpi, forceOcr, lang, getWorker, pushOcrProgress]);
 
   // ─── Downloads ─────────────────────────────────────────────────────────────
   const triggerDownload = useCallback((bytes: Uint8Array, name: string, mime: string) => {
@@ -867,6 +929,24 @@ export default function PdfOcrClient() {
                           </Button>
                         </div>
                       )}
+                      {results.editable && results.pdf && (
+                        <div className="flex items-center gap-3 rounded-lg border border-border/60 bg-background/60 p-3">
+                          <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+                            <FileText className="h-5 w-5" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-bold text-foreground truncate">Editable PDF (text only)</div>
+                            <div className="text-[11px] text-muted-foreground truncate">{results.editable.name} · {formatBytes(results.editable.size)}</div>
+                          </div>
+                          <Button
+                            onClick={() => { const ed = results.editable; if (ed) triggerDownload(ed.bytes, ed.name, 'application/pdf'); }}
+                            className="rounded-full px-5 h-10 shrink-0 bg-primary hover:bg-primary/90 text-primary-foreground"
+                            aria-label={`Download ${results.editable.name}`}
+                          >
+                            <Download className="h-4 w-4" /> Download
+                          </Button>
+                        </div>
+                      )}
                       {results.zip && (
                         <div className="flex items-center gap-3 rounded-lg border border-border/60 bg-background/60 p-3">
                           <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-500 shrink-0">
@@ -1042,6 +1122,21 @@ export default function PdfOcrClient() {
                           </p>
                         </div>
 
+                        {/* SCAN DETAIL (DPI) */}
+                        <div>
+                          <div className="text-xs font-bold text-foreground uppercase tracking-wide mb-0.5">Scan detail</div>
+                          <p className="text-[11px] text-muted-foreground mb-2">How finely each page is read. Higher is sharper but slower.</p>
+                          <OcrPillGroup<'150' | '200' | '300' | '400'>
+                            value={ocrDpi}
+                            onChange={(v) => setOcrDpi(v)}
+                            options={DPI_OPTIONS.map((d) => ({ value: d, label: `${d} DPI` }))}
+                            ariaLabel="Scan detail in DPI"
+                          />
+                          <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
+                            200 DPI works for most scans. Pick 300 DPI for small print.
+                          </p>
+                        </div>
+
                         {/* PAGES */}
                         <div>
                           <div className="text-xs font-bold text-foreground uppercase tracking-wide mb-0.5">Pages</div>
@@ -1099,6 +1194,28 @@ export default function PdfOcrClient() {
                           </label>
                         </div>
 
+                        {/* FORCE OCR */}
+                        <div>
+                          <label
+                            htmlFor="ocr-force"
+                            className="flex items-start gap-2.5 cursor-pointer rounded-lg border border-border/40 px-3 py-2.5 hover:bg-muted/40 transition-colors"
+                          >
+                            <Checkbox
+                              id="ocr-force"
+                              checked={forceOcr}
+                              onCheckedChange={(v) => setForceOcr(v === true)}
+                              className="mt-0.5"
+                              aria-label="Force OCR on pages that already have text"
+                            />
+                            <span>
+                              <span className="block text-xs font-bold text-foreground uppercase tracking-wide">Force OCR</span>
+                              <span className="block text-[11px] text-muted-foreground leading-snug mt-0.5">
+                                Read every page with OCR, even pages that already have a text layer.
+                              </span>
+                            </span>
+                          </label>
+                        </div>
+
                         {/* OUTPUT */}
                         <div>
                           <div className="text-xs font-bold text-foreground uppercase tracking-wide mb-0.5">Output</div>
@@ -1110,12 +1227,18 @@ export default function PdfOcrClient() {
                               { value: 'pdf', label: 'Searchable PDF' },
                               { value: 'txt', label: 'Plain text (.txt)' },
                               { value: 'zip', label: 'Both files (ZIP)' },
+                              { value: 'editable', label: 'Editable PDF (text only)' },
                             ]}
                             ariaLabel="Output format"
                           />
                           <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
                             Searchable PDF keeps the page image and adds invisible text you can select and search.
                           </p>
+                          {outputMode === 'editable' && (
+                            <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
+                              Editable PDF writes the recognized text as real, visible text with no page images — best for reusing the words.
+                            </p>
+                          )}
                         </div>
 
                         {/* Mobile settings trigger */}

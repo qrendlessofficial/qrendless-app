@@ -117,7 +117,7 @@ const TRUST_SIGNALS = [
 ];
 
 const STATS = [
-  { value: '22', label: 'Free Tools', detail: 'One for every PDF job' },
+  { value: '45', label: 'Free Tools', detail: 'One for every PDF job' },
   { value: '0', label: 'Server Uploads', detail: 'Your PDF stays on your device' },
   { value: '100%', label: 'Browser-Based', detail: 'pdf-lib + pdf.js + JSZip' },
   { value: '∞', label: 'No Limits', detail: 'No sign-up, no watermark, no quota' },
@@ -463,7 +463,7 @@ export default function PdfHomePageClient() {
         <section id="categories" className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-10 sm:py-14">
             <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">All 40 Tools</div>
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">All 45 Tools</div>
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-[-0.03em] text-foreground mb-2 sm:mb-3">
                 Pick the right tool for the job
               </h2>

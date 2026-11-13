@@ -8,6 +8,8 @@ import { PdfToolWorkspace, PdfAddButton } from '@/components/shared/PdfToolWorks
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
@@ -127,6 +129,482 @@ function findKeywordMatches(flatStr: string, keyword: string, opts: { caseSensit
   return matches;
 }
 
+// ─── PDFCraft-style pattern engine (Acrobat's Search & Redact patterns) ──────
+// Ports the scanners from PDFCraft crates/redact/src/patterns.rs: phone, email,
+// credit card (Luhn), US SSN, dates, IBAN (mod 97). Also the checksum validators
+// PDFCraft crates/redact/src/user_regex.rs offers for custom regex matches.
+
+interface MatchRange {
+  start: number;
+  end: number;
+}
+
+const REDACT_PATTERN_LIST: { id: string; label: string }[] = [
+  { id: 'phone', label: 'Phone numbers' },
+  { id: 'email', label: 'Email addresses' },
+  { id: 'credit-card', label: 'Credit cards' },
+  { id: 'ssn', label: 'Social Security numbers' },
+  { id: 'date', label: 'Dates' },
+  { id: 'iban', label: 'IBAN numbers' },
+];
+
+// Redaction code sets (PDFCraft crates/redact/src/codes.rs): codes joined with
+// ", " become the overlay text shown on the box.
+const REDACT_CODE_SETS: Record<string, { name: string; codes: string[] }> = {
+  foia: {
+    name: 'U.S. FOIA',
+    codes: ['(b)(1)(A)', '(b)(1)(B)', '(b)(2)', '(b)(3)(A)', '(b)(3)(B)', '(b)(4)', '(b)(5)', '(b)(6)', '(b)(7)(A)', '(b)(7)(B)', '(b)(7)(C)', '(b)(7)(D)', '(b)(7)(E)', '(b)(7)(F)', '(b)(8)', '(b)(9)'],
+  },
+  'privacy-act': {
+    name: 'U.S. Privacy Act',
+    codes: ['(d)(5)', '(j)(1)', '(j)(2)', '(k)(1)', '(k)(2)', '(k)(3)', '(k)(4)', '(k)(5)', '(k)(6)', '(k)(7)'],
+  },
+};
+
+// Exact IBAN length per country code (SWIFT registry), from PDFCraft patterns.rs.
+const IBAN_LENGTHS: Record<string, number> = {
+  AD: 24, AE: 23, AL: 28, AT: 20, AZ: 28, BA: 20, BE: 16, BG: 22, BH: 22, BI: 27, BR: 29, BY: 28, CH: 21, CR: 22, CY: 28, CZ: 24, DE: 22, DJ: 27, DK: 18, DO: 28, EE: 20, EG: 29, ES: 24, FI: 18, FK: 18, FO: 18, FR: 27, GB: 22, GE: 22, GI: 23, GL: 18, GR: 27, GT: 28, HN: 28, HR: 21, HU: 28, IE: 22, IL: 23, IQ: 23, IS: 26, IT: 27, JO: 30, KW: 30, KZ: 20, LB: 28, LC: 32, LI: 21, LT: 20, LU: 20, LV: 21, LY: 25, MC: 27, MD: 24, ME: 22, MK: 19, MN: 20, MR: 27, MT: 31, MU: 30, NI: 28, NL: 18, NO: 15, OM: 23, PK: 24, PL: 28, PS: 29, PT: 25, QA: 29, RO: 24, RS: 22, RU: 33, SA: 24, SC: 31, SD: 18, SE: 24, SI: 19, SK: 24, SM: 27, SO: 23, ST: 25, SV: 28, TL: 23, TN: 24, TR: 26, UA: 29, VA: 22, VG: 24, XK: 20, YE: 30,
+};
+
+const isDigitCh = (ch: string | undefined): boolean => ch !== undefined && ch >= '0' && ch <= '9';
+const isWordCh = (ch: string | undefined): boolean => ch !== undefined && /[\p{L}\p{N}]/u.test(ch);
+const isAlnumAscii = (ch: string | undefined): boolean => ch !== undefined && /[A-Za-z0-9]/.test(ch);
+
+// Turkish dotted/dotless i folds to i (PDFCraft patterns.rs fold), so "MAYIS", "Mayıs"
+// and "EKİM" match their month names in any case.
+function foldChar(ch: string | undefined): string {
+  if (ch === undefined) return '\u0000';
+  if (ch === 'I' || ch === '\u0130' || ch === '\u0131') return 'i';
+  return ch.toLowerCase().charAt(0);
+}
+
+// Luhn (ISO/IEC 7812): digits only, spaces and hyphens ignored (user_regex.rs).
+function luhnOk(s: string): boolean {
+  let sum = 0;
+  let digits = 0;
+  let double = false;
+  for (let i = s.length - 1; i >= 0; i--) {
+    const c = s.charAt(i);
+    if (c === ' ' || c === '-') continue;
+    if (!isDigitCh(c)) return false;
+    let d = c.charCodeAt(0) - 48;
+    if (double) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+    digits += 1;
+    double = !double;
+  }
+  return digits >= 2 && sum % 10 === 0;
+}
+
+// Mod 97 (ISO 7064): letters count as two digits A = 10 ... Z = 35 (user_regex.rs).
+function mod97Ok(s: string): boolean {
+  let rem = 0;
+  let n = 0;
+  for (const c of s) {
+    if (c === ' ' || c === '-') continue;
+    if (!isAlnumAscii(c)) return false;
+    const v = parseInt(c, 36);
+    if (Number.isNaN(v)) return false;
+    rem = v >= 10 ? (rem * 100 + v) % 97 : (rem * 10 + v) % 97;
+    n += 1;
+  }
+  return n >= 2 && rem === 1;
+}
+
+function checksumValid(kind: string, s: string): boolean {
+  if (kind === 'luhn') return luhnOk(s);
+  if (kind === 'mod97') return mod97Ok(s);
+  if (kind === 'iban') {
+    const kept = s.replace(/[ -]/g, '');
+    const head = kept.slice(0, 4);
+    const tail = kept.slice(4);
+    return mod97Ok(tail + head);
+  }
+  return true;
+}
+
+// Month names for the date pattern: English plus Turkish, German, French and Italian
+// (PDFCraft patterns.rs MONTHS / MONTH_ABBREVIATIONS).
+const MONTHS: string[][] = [
+  ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'],
+  ['ocak', '\u015fubat', 'mart', 'nisan', 'may\u0131s', 'haziran', 'temmuz', 'a\u011fustos', 'eyl\u00fcl', 'ekim', 'kas\u0131m', 'aral\u0131k'],
+  ['januar', 'februar', 'm\u00e4rz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'],
+  ['janvier', 'f\u00e9vrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'ao\u00fbt', 'septembre', 'octobre', 'novembre', 'd\u00e9cembre'],
+  ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'],
+];
+const MONTH_ABBREVIATIONS: string[][] = [
+  ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'],
+  ['oca', '\u015fub', 'mar', 'nis', 'may', 'haz', 'tem', 'a\u011fu', 'eyl', 'eki', 'kas', 'ara'],
+];
+
+function wordAt(text: string, i: number, name: string): number | null {
+  let n = 0;
+  for (const ch of name) {
+    if (foldChar(text.charAt(i + n)) !== foldChar(ch)) return null;
+    n += 1;
+  }
+  const next = text.charAt(i + n);
+  if (next !== '' && /[\p{L}]/u.test(next)) return null;
+  return n;
+}
+
+function monthAt(text: string, i: number): number | null {
+  if (i > 0 && isWordCh(text.charAt(i - 1))) return null;
+  let best: number | null = null;
+  for (const row of MONTHS) {
+    for (const m of row) {
+      const n = wordAt(text, i, m);
+      if (n !== null && (best === null || n > best)) best = n;
+    }
+  }
+  if (best !== null) return best;
+  for (const row of MONTH_ABBREVIATIONS) {
+    for (const m of row) {
+      const n = wordAt(text, i, m);
+      if (n !== null) return text.charAt(i + n) === '.' ? n + 1 : n;
+    }
+  }
+  return null;
+}
+
+function numberAt(text: string, i: number, min: number, max: number): number | null {
+  let n = 0;
+  while (n < max + 1 && isDigitCh(text.charAt(i + n))) n += 1;
+  return n >= min && n <= max ? n : null;
+}
+
+function countSpaces(text: string, i: number): number {
+  let n = 0;
+  while (text.charAt(i + n) === ' ') n += 1;
+  return n;
+}
+
+// Dates: m/d/yy(yy), m-d-yyyy, d.m.yyyy, yyyy-mm-dd, "5 January 2024", "Jan. 5, 2024"
+// (PDFCraft patterns.rs date). All separators must be the same character.
+function scanDates(text: string): MatchRange[] {
+  const out: MatchRange[] = [];
+  for (let i = 0; i < text.length; i++) {
+    if (i > 0 && isWordCh(text.charAt(i - 1))) continue;
+    const a = numberAt(text, i, 1, 4);
+    if (a !== null) {
+      const sep = text.charAt(i + a);
+      if ((sep === '-' || sep === '.' || sep === '/') && a <= 4) {
+        const b = numberAt(text, i + a + 1, 1, 2);
+        if (b !== null && text.charAt(i + a + 1 + b) === sep) {
+          const cmin = a === 4 ? 1 : 2;
+          const cmax = a === 4 ? 2 : 4;
+          const c = numberAt(text, i + a + b + 2, cmin, cmax);
+          if (c !== null && (a <= 2 || a === 4) && !isDigitCh(text.charAt(i + a + b + 2 + c))) {
+            out.push({ start: i, end: i + a + b + c + 2 });
+            continue;
+          }
+        }
+      }
+      // "5 January 2024" / "5. Oktober 2024"
+      if (a <= 2) {
+        const day = i + a + (text.charAt(i + a) === '.' ? 1 : 0);
+        const sp = countSpaces(text, day);
+        if (sp > 0) {
+          const k = day + sp;
+          const mn = monthAt(text, k);
+          if (mn !== null) {
+            const k2 = k + mn + countSpaces(text, k + mn);
+            const y = numberAt(text, k2, 4, 4);
+            if (y !== null) {
+              out.push({ start: i, end: k2 + y });
+              continue;
+            }
+          }
+        }
+      }
+      continue;
+    }
+    // "January 5, 2024" / "Jan. 5 2024"
+    const mn = monthAt(text, i);
+    if (mn === null) continue;
+    const k = i + mn + countSpaces(text, i + mn);
+    const d = numberAt(text, k, 1, 2);
+    if (d === null) continue;
+    let k2 = k + d;
+    if (text.charAt(k2) === ',') k2 += 1;
+    k2 += countSpaces(text, k2);
+    const y = numberAt(text, k2, 4, 4);
+    if (y !== null) out.push({ start: i, end: k2 + y });
+  }
+  return out;
+}
+
+// US SSN: 3-2-4 digit groups with - or space, area not 000/666/9xx (patterns.rs ssn).
+function scanSsn(text: string): MatchRange[] {
+  const out: MatchRange[] = [];
+  const re = /[0-9]{3}[- ][0-9]{2}[- ][0-9]{4}/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    const i = m.index;
+    if (i > 0 && isDigitCh(text.charAt(i - 1))) continue;
+    if (isDigitCh(text.charAt(i + 11))) continue;
+    const area = text.slice(i, i + 3);
+    if (area === '000' || area === '666' || area.charAt(0) === '9') continue;
+    out.push({ start: i, end: i + 11 });
+  }
+  return out;
+}
+
+// Email addresses (patterns.rs email): local part may start with punctuation but the
+// run needs a letter or digit; the domain needs a dot and an alphabetic TLD of 2+.
+function scanEmails(text: string): MatchRange[] {
+  const out: MatchRange[] = [];
+  const isLocal = (ch: string): boolean => /[\p{L}\p{N}._%+-]/u.test(ch);
+  for (let i = 0; i < text.length; i++) {
+    if (!isLocal(text.charAt(i))) continue;
+    if (i > 0 && isLocal(text.charAt(i - 1))) continue;
+    let j = i;
+    while (j < text.length && isLocal(text.charAt(j))) j += 1;
+    if (text.charAt(j) !== '@') continue;
+    if (!/[\p{L}\p{N}]/u.test(text.slice(i, j))) continue;
+    let k = j + 1;
+    while (k < text.length) {
+      const c = text.charAt(k);
+      if (/[\p{L}\p{N}-]/u.test(c) || (c === '.' && k + 1 < text.length && /[\p{L}\p{N}]/u.test(text.charAt(k + 1)))) k += 1;
+      else break;
+    }
+    const domain = text.slice(j + 1, k);
+    const tld = domain.split('.').pop() ?? '';
+    if (!domain.includes('.')) continue;
+    if (tld.length < 2 || !/^[\p{L}]+$/u.test(tld)) continue;
+    out.push({ start: i, end: k });
+    i = k - 1;
+  }
+  return out;
+}
+
+// Credit cards: digit groups joined by single spaces or dashes, 13-19 digits, Luhn
+// valid; the longest run is tried first, then each shorter run at a group boundary
+// (patterns.rs credit_card).
+function scanCreditCards(text: string): MatchRange[] {
+  const out: MatchRange[] = [];
+  for (let i = 0; i < text.length; i++) {
+    if (!isDigitCh(text.charAt(i))) continue;
+    if (i > 0 && isDigitCh(text.charAt(i - 1))) continue;
+    const groupLens: number[] = [];
+    let j = i;
+    let cur = 0;
+    while (j < text.length && j - i < 29) {
+      const c = text.charAt(j);
+      if (isDigitCh(c)) {
+        cur += 1;
+        j += 1;
+      } else if ((c === ' ' || c === '-') && cur > 0 && isDigitCh(text.charAt(j + 1))) {
+        groupLens.push(cur);
+        cur = 0;
+        j += 1;
+      } else break;
+    }
+    groupLens.push(cur);
+    let matchedLen = 0;
+    let total = groupLens.reduce((a, b) => a + b, 0) + (groupLens.length - 1);
+    for (let g = groupLens.length; g >= 1; g--) {
+      if (g < groupLens.length) total -= groupLens[g] + 1;
+      const digits = text.slice(i, i + total).replace(/[ -]/g, '');
+      if (digits.length >= 13 && digits.length <= 19 && luhnOk(digits)) {
+        matchedLen = total;
+        break;
+      }
+    }
+    if (matchedLen > 0) {
+      out.push({ start: i, end: i + matchedLen });
+      i += matchedLen - 1;
+    }
+  }
+  return out;
+}
+
+// Phone numbers (patterns.rs phone): a whole run of digit groups separated by
+// space, dash, dot, parens or slash. With a leading +, 8-15 digits. Otherwise a
+// 10-11 digit North American number, or a national number with a trunk 0
+// (7-15 digits, first group 2+ digits) that is not a date. Plain digit runs
+// without separators never match.
+function scanPhones(text: string, dates: MatchRange[]): MatchRange[] {
+  const out: MatchRange[] = [];
+  const RUN_SEPS = [' ', '-', '.', '(', ')', '/'];
+  const BOUND_SEPS = [' ', '-', '.', '(', ')'];
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charAt(i);
+    const startOk = (c === '+' && isDigitCh(text.charAt(i + 1))) || (c === '(' && isDigitCh(text.charAt(i + 1))) || isDigitCh(c);
+    if (!startOk) continue;
+    if (i > 0 && (isWordCh(text.charAt(i - 1)) || text.charAt(i - 1) === '+')) continue;
+    // The tail of a longer digit run is not a phone number (patterns.rs run_continues).
+    let b = i - 1;
+    while (b >= 0 && BOUND_SEPS.indexOf(text.charAt(b)) !== -1) b -= 1;
+    if (b >= 0 && isDigitCh(text.charAt(b))) continue;
+    const first = c === '+' ? i + 1 : i;
+    let j = first;
+    let digits = 0;
+    let seps = 0;
+    let slash = false;
+    let slashes = 0;
+    let firstGroupLen = 0;
+    let curGroup = 0;
+    let trunkZero = false;
+    // Collect the digit-group run like patterns.rs digit_run: separators need a digit
+    // (or an opening paren) after them; a slash only joins two digits; parens always
+    // belong to the run; it never ends on a separator.
+    while (j < text.length && j - first < 28) {
+      const ch = text.charAt(j);
+      if (isDigitCh(ch)) {
+        if (digits === 0) trunkZero = ch === '0';
+        curGroup += 1;
+        digits += 1;
+        j += 1;
+      } else if ((ch === '(' || ch === ')') || (RUN_SEPS.indexOf(ch) !== -1 && (isDigitCh(text.charAt(j + 1)) || text.charAt(j + 1) === '(') && (ch !== '/' || (isDigitCh(text.charAt(j - 1)) && isDigitCh(text.charAt(j + 1)))))) {
+        if (firstGroupLen === 0) firstGroupLen = curGroup;
+        seps += 1;
+        if (ch === '/') {
+          slash = true;
+          slashes += 1;
+        }
+        j += 1;
+      } else break;
+    }
+    while (j > first && !isDigitCh(text.charAt(j - 1))) {
+      j -= 1;
+      seps -= 1;
+    }
+    if (firstGroupLen === 0) firstGroupLen = curGroup;
+    if (digits === 0 || seps === 0) continue;
+    if (isDigitCh(text.charAt(j))) continue;
+    if (text.charAt(j) !== '' && BOUND_SEPS.indexOf(text.charAt(j)) !== -1 && isDigitCh(text.charAt(j + 1))) continue;
+    if (slashes > 1) continue;
+    let ok = false;
+    if (c === '+') {
+      // E.164: a + country code and up to 15 digits in all.
+      ok = digits >= 8 && digits <= 15 && !slash;
+    } else {
+      // North American 10-11 digits without a slash, or a national number with a
+      // trunk 0 (7-15 digits, first group 2+ digits) that is not a date.
+      const nanp = (digits === 10 || digits === 11) && !slash;
+      const trunk = trunkZero && digits >= 7 && digits <= 15 && firstGroupLen >= 2;
+      ok = nanp || (trunk && !dates.some((d) => i >= d.start && i < d.end));
+    }
+    if (!ok) continue;
+    out.push({ start: i, end: j });
+    i = j - 1;
+  }
+  return out;
+}
+
+// IBAN (ISO 13616): registry country code, 2 check digits, the country's exact
+// length, compact or in printed groups of four; valid iff 1 mod 97 after moving
+// the first four characters to the end (patterns.rs iban / iban_check).
+function scanIbans(text: string): MatchRange[] {
+  const out: MatchRange[] = [];
+  for (let i = 0; i < text.length - 3; i++) {
+    if (!isAlnumAscii(text.charAt(i)) || !/[A-Za-z]/.test(text.charAt(i))) continue;
+    if (!/[A-Za-z]/.test(text.charAt(i + 1))) continue;
+    if (!isDigitCh(text.charAt(i + 2)) || !isDigitCh(text.charAt(i + 3))) continue;
+    if (i > 0 && /[\p{L}\p{N}]/u.test(text.charAt(i - 1))) continue;
+    const country = text.slice(i, i + 2).toUpperCase();
+    const len = IBAN_LENGTHS[country];
+    if (!len) continue;
+    let j = i;
+    let count = 0;
+    let afterSpace = false;
+    let built = '';
+    while (count < len && j < text.length) {
+      const c = text.charAt(j);
+      if (isAlnumAscii(c)) {
+        built += c;
+        count += 1;
+        afterSpace = false;
+        j += 1;
+      } else if (c === ' ' && count % 4 === 0 && !afterSpace) {
+        afterSpace = true;
+        j += 1;
+      } else break;
+    }
+    if (count < len) continue;
+    if (j < text.length && /[\p{L}\p{N}]/u.test(text.charAt(j))) continue;
+    if (checksumValid('iban', built.toUpperCase())) out.push({ start: i, end: j });
+  }
+  return out;
+}
+
+function scanPattern(id: string, text: string, dates: MatchRange[]): MatchRange[] {
+  switch (id) {
+    case 'phone':
+      return scanPhones(text, dates);
+    case 'email':
+      return scanEmails(text);
+    case 'credit-card':
+      return scanCreditCards(text);
+    case 'ssn':
+      return scanSsn(text);
+    case 'date':
+      return dates;
+    case 'iban':
+      return scanIbans(text);
+    default:
+      return [];
+  }
+}
+
+// Compile a caller regex the way PDFCraft user_regex.rs does: at most 1024
+// characters, empty matches refused, optional (?i) at the front ignores case.
+function compileRedactRegex(source: string): { re: RegExp | null; error: string | null } {
+  let src = source;
+  let flags = 'g';
+  if (src.startsWith('(?i)')) {
+    src = src.slice(4);
+    flags = 'gi';
+  }
+  if (src.length > 1024) return { re: null, error: 'The regular expression is too long \u2014 1024 characters max.' };
+  try {
+    const re = new RegExp(src, flags);
+    for (const probe of ['', ' ', 'a', '1', 'a a', 'aa 11']) {
+      re.lastIndex = 0;
+      const m = re.exec(probe);
+      if (m && m[0].length === 0) return { re: null, error: 'That regular expression matches empty text, so it would mark nothing useful. Require at least one character.' };
+    }
+    return { re, error: null };
+  } catch {
+    return { re: null, error: 'That regular expression is not valid. Check it and try again.' };
+  }
+}
+
+// Parse "1-3, 5" into a sorted, de-duplicated page list (null = all pages).
+function parseRedactPages(input: string, max: number): number[] | null {
+  const s = input.trim();
+  if (!s || max <= 0) return null;
+  const out = new Set<number>();
+  for (const part of s.split(',')) {
+    const p = part.trim();
+    if (!p) continue;
+    const m = p.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+    if (!m) continue;
+    const a = parseInt(m[1], 10);
+    const b = m[2] ? parseInt(m[2], 10) : a;
+    const lo = Math.min(a, b);
+    const hi = Math.max(a, b);
+    for (let n = lo; n <= hi; n += 1) {
+      if (n >= 1 && n <= max) out.add(n);
+    }
+  }
+  return out.size > 0 ? Array.from(out).sort((x, y) => x - y) : null;
+}
+
+function isLightHex(hex: string): boolean {
+  const m = /^#([0-9A-Fa-f]{6})$/.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6;
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfRedactClient() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
@@ -134,6 +612,20 @@ export default function PdfRedactClient() {
   const [keyword, setKeyword] = useState<string>('');
   const [caseSensitive, setCaseSensitive] = useState<boolean>(false);
   const [wholeWord, setWholeWord] = useState<boolean>(false);
+  // PDFCraft-style extra finders: word list, Search & Redact patterns, custom regex
+  // with a checksum validator, page range, whole-page marks, and box appearance
+  // (overlay text / redaction code set / fill colour).
+  const [wordsList, setWordsList] = useState<string>('');
+  const [patternSel, setPatternSel] = useState<Record<string, boolean>>({});
+  const [regexText, setRegexText] = useState<string>('');
+  const [regexValidate, setRegexValidate] = useState<'none' | 'luhn' | 'mod97' | 'iban'>('none');
+  const [pagesMode, setPagesMode] = useState<'all' | 'custom'>('all');
+  const [pages, setPages] = useState<string>('');
+  const [wholePages, setWholePages] = useState<boolean>(false);
+  const [overlayText, setOverlayText] = useState<string>('');
+  const [codeSet, setCodeSet] = useState<'none' | 'foia' | 'privacy-act'>('none');
+  const [pickedCodes, setPickedCodes] = useState<string[]>([]);
+  const [fillHex, setFillHex] = useState<string>('#000000');
   // Manual rectangles (page, x, y, w, h) added by the user via inputs.
   // These are drawn in addition to any keyword-matched rectangles at processing time.
   const [manualRects, setManualRects] = useState<RedactionRect[]>([]);
@@ -409,9 +901,25 @@ export default function PdfRedactClient() {
   // ─── Find & Redact (100% browser-based: pdf.js to find text, pdf-lib to draw boxes) ───
   const handleRedact = useCallback(async () => {
     if (!pdfFile || !numPages) return;
-    if (!keyword.trim() && manualRects.length === 0) {
+    const wordList = wordsList.split('\n').map((w) => w.trim()).filter(Boolean).slice(0, 1000);
+    const activePatterns = REDACT_PATTERN_LIST.filter((p) => patternSel[p.id]).map((p) => p.id);
+    const regexActive = regexText.trim().length > 0;
+    const scopePages = pagesMode === 'custom' && pages.trim() ? parseRedactPages(pages, numPages) : null;
+    const overlayCodeText = codeSet === 'none' ? '' : (REDACT_CODE_SETS[codeSet]?.codes ?? []).filter((c) => pickedCodes.includes(c)).join(', ');
+    const effectiveOverlay = (overlayText.trim() || overlayCodeText).trim();
+    if (!keyword.trim() && wordList.length === 0 && activePatterns.length === 0 && !regexActive && !wholePages && manualRects.length === 0) {
       setError('Type a word or phrase to redact, or add at least one manual redaction box.');
       return;
+    }
+    // Compile the caller regex up front so a bad expression fails before any work.
+    let regexRe: RegExp | null = null;
+    if (regexActive) {
+      const compiled = compileRedactRegex(regexText.trim());
+      if (!compiled.re) {
+        setError(compiled.error ?? 'That regular expression is not valid. Check it and try again.');
+        return;
+      }
+      regexRe = compiled.re;
     }
     setError(null);
     setIsProcessing(true);
@@ -429,8 +937,10 @@ export default function PdfRedactClient() {
       const manualPages = new Set(manualRects.map((r) => r.pageIndex));
       let pagesHit = manualPages.size;
 
-      // ── Step 1: load with pdf.js and find every match position (only if a keyword is set) ──
-      if (keyword.trim()) {
+      // ── Step 1: load with pdf.js and find every match position (keyword, word
+      // list, patterns, regex, or whole-page marks) ──
+      const hasTextModes = Boolean(keyword.trim()) || wordList.length > 0 || activePatterns.length > 0 || regexActive || wholePages;
+      if (hasTextModes) {
         const pdfjsLib = await import('pdfjs-dist');
         if (pdfjsLib.GlobalWorkerOptions) {
           pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
@@ -444,6 +954,7 @@ export default function PdfRedactClient() {
 
         for (let i = 1; i <= total; i++) {
           setProgressLabel(`Searching page ${i} of ${total}...`);
+          if (scopePages && !scopePages.includes(i)) continue;
           const page = await pdf.getPage(i);
           const textContent = await page.getTextContent();
           const items = (textContent.items as unknown as TextItemLike[]) || [];
@@ -458,15 +969,51 @@ export default function PdfRedactClient() {
           });
 
           const matches = findKeywordMatches(flatStr, keyword, { caseSensitive, wholeWord });
-          if (matches.length > 0 && !manualPages.has(i - 1)) {
+          // PDFCraft-style extra finders: word list, patterns, custom regex.
+          const pageMatchRanges: Array<{ start: number; end: number }> = [...matches];
+          for (const w of wordList) {
+            for (const m of findKeywordMatches(flatStr, w, { caseSensitive, wholeWord })) pageMatchRanges.push(m);
+          }
+          if (activePatterns.length > 0) {
+            const dates = activePatterns.includes('phone') || activePatterns.includes('date') ? scanDates(flatStr) : [];
+            for (const pid of activePatterns) {
+              for (const r of scanPattern(pid, flatStr, dates)) pageMatchRanges.push(r);
+            }
+          }
+          if (regexRe) {
+            regexRe.lastIndex = 0;
+            let found = 0;
+            let rm: RegExpExecArray | null;
+            while ((rm = regexRe.exec(flatStr)) !== null) {
+              if (rm[0].length === 0) {
+                regexRe.lastIndex += 1;
+                continue;
+              }
+              if (regexValidate !== 'none' && !checksumValid(regexValidate, rm[0])) continue;
+              pageMatchRanges.push({ start: rm.index, end: rm.index + rm[0].length });
+              found += 1;
+              if (found >= 10000) break;
+            }
+          }
+          // Whole-page marks (PDFCraft whole_pages): one box covering the page.
+          if (wholePages) {
+            const view = (page as unknown as { view?: number[] }).view;
+            if (view && view.length >= 4) {
+              allRects.push({ pageIndex: i - 1, x: view[0], y: view[1], width: view[2] - view[0], height: view[3] - view[1] });
+            } else {
+              const vp1 = page.getViewport({ scale: 1 });
+              allRects.push({ pageIndex: i - 1, x: 0, y: 0, width: vp1.width, height: vp1.height });
+            }
+          }
+          if ((pageMatchRanges.length > 0 || wholePages) && !manualPages.has(i - 1)) {
             pagesHit += 1;
-          } else if (matches.length > 0) {
+          } else if (pageMatchRanges.length > 0) {
             // already counted this page in manualPages
           }
 
           // For each match, find all items that overlap with it and redact them
           const matchedItemIndexes = new Set<number>();
-          for (const m of matches) {
+          for (const m of pageMatchRanges) {
             for (let k = 0; k < items.length; k++) {
               const o = offsets[k];
               if (o.end > m.start && o.start < m.end) {
@@ -513,7 +1060,11 @@ export default function PdfRedactClient() {
       setPagesWithMatches(pagesHit);
 
       if (allRects.length === 0) {
-        setError(`No matches found for "${keyword}". Try a different word, or turn off case-sensitive / whole-word mode.`);
+        if (keyword.trim()) {
+          setError(`No matches found for "${keyword}". Try a different word, or turn off case-sensitive / whole-word mode.`);
+        } else {
+          setError('No matches found. Try different words, patterns, or a wider page range.');
+        }
         setIsProcessing(false);
         setProgress(0);
         setProgressLabel('');
@@ -572,14 +1123,31 @@ export default function PdfRedactClient() {
 
         // 2b. Burn the black boxes into the raster (viewport transform maps
         // PDF user-space points to canvas pixels, handling page rotation too).
-        ctx.fillStyle = '#000000';
+        ctx.fillStyle = fillHex;
         const rects = rectsByPage.get(pIdx) || [];
         for (const r of rects) {
           const [left, top] = viewport.convertToViewportPoint(r.x, r.y + r.height);
           const [right, bottom] = viewport.convertToViewportPoint(r.x + r.width, r.y);
           const w = Math.max(right - left, 2);
           const h = Math.max(bottom - top, 2);
+          ctx.fillStyle = fillHex;
           ctx.fillRect(left, top, w, h);
+          if (effectiveOverlay) {
+            // Overlay text (PDFCraft overlay / code_set) centered on the box.
+            let fs = Math.max(8, Math.min(h * 0.55, 24)) * RENDER_SCALE;
+            ctx.font = `bold ${fs}px Helvetica, Arial, sans-serif`;
+            const tw = ctx.measureText(effectiveOverlay).width;
+            if (tw > w * 0.92) {
+              fs *= (w * 0.92) / tw;
+              ctx.font = `bold ${fs}px Helvetica, Arial, sans-serif`;
+            }
+            ctx.fillStyle = isLightHex(fillHex) ? '#000000' : '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(effectiveOverlay, left + w / 2, top + h / 2);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+          }
           burned += 1;
         }
 
@@ -613,6 +1181,8 @@ export default function PdfRedactClient() {
       setProgress(93);
       setProgressLabel('Scrubbing document metadata...');
       const kwLower = keyword.toLowerCase();
+      // Scrub every active finder's text, not just the single keyword.
+      const scrubNeedles: string[] = [kwLower, ...wordList.map((w) => w.toLowerCase()), ...(regexText.trim() ? [regexText.trim().toLowerCase()] : [])].filter((n) => n.length > 0);
       const scrubbedFields: string[] = [];
       let scrubbedXmp = false;
       try {
@@ -630,7 +1200,7 @@ export default function PdfRedactClient() {
           for (const [name, get] of fields) {
             let value = '';
             try { value = get() || ''; } catch { value = ''; }
-            if (value && value.toLowerCase().includes(kwLower)) {
+            if (value && scrubNeedles.some((n) => value.toLowerCase().includes(n))) {
               infoDict.delete(PDFName.of(name));
               scrubbedFields.push(name);
             }
@@ -647,7 +1217,7 @@ export default function PdfRedactClient() {
             const existing = doc.context.lookup(metaRef) as { getContents?: () => Uint8Array } | undefined;
             if (existing && typeof existing.getContents === 'function') {
               const xml = new TextDecoder('latin1').decode(existing.getContents());
-              leaksKeyword = xml.toLowerCase().includes(kwLower);
+              leaksKeyword = scrubNeedles.some((n) => xml.toLowerCase().includes(n));
             } else {
               leaksKeyword = true; // unreadable metadata object — scrub defensively
             }
@@ -698,7 +1268,7 @@ export default function PdfRedactClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, keyword, caseSensitive, wholeWord, manualRects]);
+  }, [pdfFile, numPages, keyword, caseSensitive, wholeWord, manualRects, wordsList, patternSel, regexText, regexValidate, pagesMode, pages, wholePages, overlayText, codeSet, pickedCodes, fillHex]);
 
   // ─── Download redacted PDF ───
   const handleDownload = useCallback(() => {
@@ -723,6 +1293,17 @@ export default function PdfRedactClient() {
     setKeyword('');
     setCaseSensitive(false);
     setWholeWord(false);
+    setWordsList('');
+    setPatternSel({});
+    setRegexText('');
+    setRegexValidate('none');
+    setPagesMode('all');
+    setPages('');
+    setWholePages(false);
+    setOverlayText('');
+    setCodeSet('none');
+    setPickedCodes([]);
+    setFillHex('#000000');
     setManualRects([]);
     setNewRect({ page: '1', x: '72', y: '72', w: '120', h: '20' });
     setPreviewPageNum(1);
@@ -735,6 +1316,12 @@ export default function PdfRedactClient() {
     setIsProcessing(false);
     setIsReading(false);
   }, []);
+
+  // ─── Derived values for the new finder options ──────────────────────────────
+  const wordsListLines = wordsList.split('\n').map((w) => w.trim()).filter(Boolean);
+  const activePatternIds = REDACT_PATTERN_LIST.filter((p) => patternSel[p.id]).map((p) => p.id);
+  const redactHasFinder = Boolean(keyword.trim()) || wordsListLines.length > 0 || activePatternIds.length > 0 || Boolean(regexText.trim()) || wholePages;
+  const selectedCodeSet = codeSet === 'none' ? null : REDACT_CODE_SETS[codeSet];
 
   return (
     <ContentPageShell>
@@ -934,7 +1521,7 @@ export default function PdfRedactClient() {
                                 <div
                                   key={idx}
                                   className="absolute bg-black/80 border border-black pointer-events-none"
-                                  style={rectOverlayStyle(r)}
+                                  style={{ ...rectOverlayStyle(r), backgroundColor: fillHex }}
                                   aria-hidden="true"
                                 />
                               ) : null
@@ -943,7 +1530,7 @@ export default function PdfRedactClient() {
                             {dragRect && dragRect.width > 0 && dragRect.height > 0 ? (
                               <div
                                 className="absolute bg-black/80 border-2 border-dashed border-white/80 pointer-events-none"
-                                style={rectOverlayStyle(dragRect)}
+                                style={{ ...rectOverlayStyle(dragRect), backgroundColor: fillHex }}
                                 aria-hidden="true"
                               />
                             ) : null}
@@ -1045,6 +1632,59 @@ export default function PdfRedactClient() {
                         </p>
                       </div>
 
+                      {/* Pages to search — bordered section (PDFCraft page/pages selection) */}
+                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Pages to search</span>
+                        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Pages to search">
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={pagesMode === 'all'}
+                            onClick={() => setPagesMode('all')}
+                            className={
+                              'inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ' +
+                              (pagesMode === 'all'
+                                ? 'border-primary bg-primary/5 text-primary shadow-sm'
+                                : 'border-border bg-background text-muted-foreground hover:bg-muted/50')
+                            }
+                          >
+                            All pages
+                          </button>
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={pagesMode === 'custom'}
+                            onClick={() => setPagesMode('custom')}
+                            className={
+                              'inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ' +
+                              (pagesMode === 'custom'
+                                ? 'border-primary bg-primary/5 text-primary shadow-sm'
+                                : 'border-border bg-background text-muted-foreground hover:bg-muted/50')
+                            }
+                          >
+                            Custom range
+                          </button>
+                        </div>
+                        {pagesMode === 'custom' && (
+                          <div className="mt-2">
+                            <Input
+                              id="redact-pages"
+                              type="text"
+                              value={pages}
+                              onChange={(e) => setPages(e.target.value)}
+                              placeholder={numPages ? `Like 1-5, 8 (this PDF has ${numPages} pages)` : 'Like 1-5, 8'}
+                              className="h-9 text-xs"
+                              inputMode="numeric"
+                              aria-label="Pages to search, like 1-5, 8"
+                              autoComplete="off"
+                            />
+                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">
+                              Only the listed pages are searched for words, patterns, or expressions. Manual boxes keep their own page numbers.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+
                       {/* Match options — bordered section (checkboxes for independent toggles) */}
                       <div className="border-b border-border/70 py-4 px-3 -mx-1">
                         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Match options</span>
@@ -1056,6 +1696,71 @@ export default function PdfRedactClient() {
                           <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
                             <Checkbox checked={wholeWord} onCheckedChange={(v) => setWholeWord(v === true)} aria-label="Whole word only" />
                             <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><Search className="h-3.5 w-3.5" /> Whole word only (skip partial matches)</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* More ways to find text — bordered section (PDFCraft words / patterns / regex / whole pages) */}
+                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">More ways to find text (optional)</span>
+                        <div className="space-y-3">
+                          <div>
+                            <label htmlFor="redact-words" className="text-[10px] text-muted-foreground block mb-1">Words or phrases, one per line — every match of each is marked</label>
+                            <Textarea
+                              id="redact-words"
+                              value={wordsList}
+                              onChange={(e) => setWordsList(e.target.value)}
+                              placeholder={'Jane Doe\nACME Corp\n555-0142'}
+                              className="min-h-[64px] text-xs"
+                              spellCheck={false}
+                            />
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-muted-foreground block mb-1">Common patterns (Search &amp; Redact)</span>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              {REDACT_PATTERN_LIST.map((p) => (
+                                <label key={p.id} className="flex items-center gap-2 border border-border/40 px-2 py-1.5 cursor-pointer hover:bg-muted/40 transition-colors">
+                                  <Checkbox
+                                    checked={patternSel[p.id] === true}
+                                    onCheckedChange={(v) => setPatternSel((s) => ({ ...s, [p.id]: v === true }))}
+                                    aria-label={`Mark every ${p.label.toLowerCase()}`}
+                                  />
+                                  <span className="text-xs font-medium text-foreground">{p.label}</span>
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                          <div>
+                            <label htmlFor="redact-regex" className="text-[10px] text-muted-foreground block mb-1">Your own regular expression — every match is marked</label>
+                            <Input
+                              id="redact-regex"
+                              type="text"
+                              value={regexText}
+                              onChange={(e) => setRegexText(e.target.value)}
+                              placeholder="e.g. \d{3}-\d{2}-\d{4}"
+                              className="h-9 text-xs font-mono"
+                              autoComplete="off"
+                              spellCheck={false}
+                            />
+                            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                              <span className="text-[10px] text-muted-foreground shrink-0">Keep only matches whose checksum is valid:</span>
+                              <Select value={regexValidate} onValueChange={(v) => setRegexValidate(v as 'none' | 'luhn' | 'mod97' | 'iban')}>
+                                <SelectTrigger id="redact-regex-validate" aria-label="Checksum check for regex matches" className="h-8 text-xs w-[160px]">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="none">No checksum check</SelectItem>
+                                  <SelectItem value="luhn">Luhn (credit cards)</SelectItem>
+                                  <SelectItem value="mod97">Mod 97</SelectItem>
+                                  <SelectItem value="iban">IBAN</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Start the expression with (?i) to ignore capital letters. Empty matches are refused.</p>
+                          </div>
+                          <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
+                            <Checkbox checked={wholePages} onCheckedChange={(v) => setWholePages(v === true)} aria-label="Mark whole pages" />
+                            <span className="text-xs font-medium text-foreground">Mark whole pages (cover each page in the range)</span>
                           </label>
                         </div>
                       </div>
@@ -1137,6 +1842,70 @@ export default function PdfRedactClient() {
                         </div>
                       </div>
 
+                      {/* Box appearance — bordered section (PDFCraft overlay / code_set / fill) */}
+                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Box appearance</span>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label htmlFor="redact-fill" className="text-[10px] text-muted-foreground block mb-0.5">Box color</label>
+                            <Select value={fillHex} onValueChange={(v) => setFillHex(v)}>
+                              <SelectTrigger id="redact-fill" aria-label="Redaction box color" className="h-9 text-xs w-full">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="#000000">Black</SelectItem>
+                                <SelectItem value="#ffffff">White</SelectItem>
+                                <SelectItem value="#4b5563">Gray</SelectItem>
+                                <SelectItem value="#7f1d1d">Dark red</SelectItem>
+                                <SelectItem value="#1e3a8a">Dark blue</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div>
+                            <label htmlFor="redact-overlay" className="text-[10px] text-muted-foreground block mb-0.5">Text on the box (optional)</label>
+                            <Input
+                              id="redact-overlay"
+                              type="text"
+                              value={overlayText}
+                              onChange={(e) => setOverlayText(e.target.value)}
+                              placeholder="e.g. REDACTED"
+                              className="h-9 text-xs"
+                              autoComplete="off"
+                            />
+                          </div>
+                        </div>
+                        <div className="mt-2">
+                          <label htmlFor="redact-codeset" className="text-[10px] text-muted-foreground block mb-0.5">Redaction codes (optional)</label>
+                          <Select value={codeSet} onValueChange={(v) => setCodeSet(v as 'none' | 'foia' | 'privacy-act')}>
+                            <SelectTrigger id="redact-codeset" aria-label="Redaction code set" className="h-9 text-xs w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">No code set</SelectItem>
+                              <SelectItem value="foia">U.S. FOIA</SelectItem>
+                              <SelectItem value="privacy-act">U.S. Privacy Act</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        {selectedCodeSet && (
+                          <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                            {selectedCodeSet.codes.map((c) => (
+                              <label key={c} className="flex items-center gap-1.5 border border-border/40 px-2 py-1 cursor-pointer hover:bg-muted/40 transition-colors">
+                                <Checkbox
+                                  checked={pickedCodes.includes(c)}
+                                  onCheckedChange={(v) => setPickedCodes((s) => (v === true ? (s.includes(c) ? s : [...s, c]) : s.filter((x) => x !== c)))}
+                                  aria-label={`Use code ${c}`}
+                                />
+                                <span className="text-[11px] font-mono text-foreground">{c}</span>
+                              </label>
+                            ))}
+                          </div>
+                        )}
+                        <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
+                          Picked codes are drawn on the box when the text above is empty, joined like "(b)(6), (b)(7)(C)".
+                        </p>
+                      </div>
+
                       {/* Error */}
                       {error && !isProcessing && (
                         <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
@@ -1148,7 +1917,7 @@ export default function PdfRedactClient() {
                   actionLabel="Apply Redaction"
                   onAction={handleRedact}
                   isProcessing={isProcessing}
-                  actionDisabled={!pdfFile || (!keyword.trim() && manualRects.length === 0)}
+                  actionDisabled={!pdfFile || (!redactHasFinder && manualRects.length === 0)}
                   progress={isProcessing ? progress : null}
                   actionHint={isProcessing && progressLabel ? progressLabel : 'True redaction — every redacted page is flattened, so the text under the box is physically removed'}
                   />

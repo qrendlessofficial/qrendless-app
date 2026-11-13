@@ -6,6 +6,8 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
@@ -89,6 +91,54 @@ interface Thumb {
 // applies them all to the source document in one pass.
 const MAX_THUMBS = 16;
 
+// PDFCraft page_rotate filters (subset: all/even/odd page numbers, orientation:
+// all/landscape/portrait as displayed). Helpers below mirror engine::page_filter.
+function parsePageFilter(input: string, total: number): number[] {
+  const out: number[] = [];
+  for (const part of input.split(',')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const dash = trimmed.indexOf('-');
+    if (dash >= 0) {
+      const a = parseInt(trimmed.slice(0, dash).trim(), 10);
+      const b = parseInt(trimmed.slice(dash + 1).trim(), 10);
+      if (Number.isNaN(a) || Number.isNaN(b) || a < 1 || b < 1 || b < a) continue;
+      for (let p = a; p <= Math.min(b, total); p += 1) out.push(p);
+    } else {
+      const n = parseInt(trimmed, 10);
+      if (!Number.isNaN(n) && n >= 1 && n <= total) out.push(n);
+    }
+  }
+  return out;
+}
+
+// The 1-based pages of `numPages` that pass the range, subset and orientation
+// filters. `landscape` holds one display-orientation flag per page (undefined
+// when unknown — unknown pages pass the orientation test).
+function matchFilterPages(
+  rangeText: string,
+  subset: 'all' | 'even' | 'odd',
+  orientation: 'all' | 'landscape' | 'portrait',
+  numPages: number,
+  landscape: (boolean | undefined)[],
+): number[] {
+  const listed = rangeText.trim()
+    ? parsePageFilter(rangeText, numPages)
+    : Array.from({ length: numPages }, (_, i) => i + 1);
+  return listed.filter((p) => {
+    if (subset === 'even' && p % 2 !== 0) return false;
+    if (subset === 'odd' && p % 2 !== 1) return false;
+    if (orientation !== 'all') {
+      const isLand = landscape[p - 1];
+      if (isLand !== undefined) {
+        if (orientation === 'landscape' && !isLand) return false;
+        if (orientation === 'portrait' && isLand) return false;
+      }
+    }
+    return true;
+  });
+}
+
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfRotatorClient() {
@@ -132,6 +182,13 @@ export default function PdfRotatorClient() {
   // Cache the raw source bytes so per-thumbnail rotate can re-render without
   // re-loading the file from disk on every click.
   const srcBytesRef = useRef<Uint8Array | null>(null);
+  // Display orientation (landscape?) of every page, read once per file with
+  // pdf-lib — powers the PDFCraft page_rotate orientation filter.
+  const pageMetaRef = useRef<(boolean | undefined)[] | null>(null);
+  // PDFCraft page_rotate filter state: page range text, even/odd, landscape/portrait.
+  const [filterRange, setFilterRange] = useState<string>('');
+  const [filterSubset, setFilterSubset] = useState<'all' | 'even' | 'odd'>('all');
+  const [filterOrientation, setFilterOrientation] = useState<'all' | 'landscape' | 'portrait'>('all');
 
   // Auto-close the mobile settings drawer whenever the workspace leaves the file state
   useEffect(() => {
@@ -196,6 +253,10 @@ export default function PdfRotatorClient() {
     setProgressLabel('');
     setPageRotations({});
     srcBytesRef.current = null;
+    pageMetaRef.current = null;
+    setFilterRange('');
+    setFilterSubset('all');
+    setFilterOrientation('all');
     setPdfFile(file);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
@@ -224,6 +285,19 @@ export default function PdfRotatorClient() {
         }
       }
       try { await pdf.cleanup(); } catch { /* ignore */ }
+      // Read each page's display orientation with pdf-lib (width vs height after
+      // the page's own /Rotate) so the landscape/portrait filter can be applied.
+      try {
+        const { PDFDocument } = await import('pdf-lib');
+        const libDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+        pageMetaRef.current = libDoc.getPages().map((p) => {
+          const { width, height } = p.getSize();
+          const rot = ((p.getRotation().angle % 360) + 360) % 360;
+          return rot === 90 || rot === 270 ? height > width : width > height;
+        });
+      } catch {
+        pageMetaRef.current = null;
+      }
     } catch {
       setError('Could not read that PDF. It may be damaged or password-protected.');
       setPdfFile(null);
@@ -344,6 +418,55 @@ export default function PdfRotatorClient() {
     }
   }, [pageRotations, numPages, renderThumb]);
 
+  // ─── Rotate matching pages by a delta (PDFCraft page_rotate parity) ───
+  // Applies the quarter/half turn only to pages passing the range, even/odd and
+  // landscape/portrait filters, exactly like PDFCraft's Rotate Pages dialog.
+  const handleRotateFiltered = useCallback(async (delta: 90 | 180 | 270) => {
+    if (!srcBytesRef.current || !numPages) return;
+    const matches = matchFilterPages(filterRange, filterSubset, filterOrientation, numPages, pageMetaRef.current ?? []);
+    if (matches.length === 0) {
+      setError('No pages match the filters.');
+      return;
+    }
+    setError(null);
+    const targetSet = new Set<number>(matches);
+    const newRotations: Record<number, number> = {};
+    for (let i = 1; i <= numPages; i++) {
+      if (targetSet.has(i)) {
+        newRotations[i] = ((pageRotations[i] || 0) + delta) % 360;
+      } else if (pageRotations[i]) {
+        newRotations[i] = pageRotations[i];
+      }
+    }
+    setPageRotations(newRotations);
+    // Re-render the visible thumbnails that changed, same as handleRotateAll.
+    try {
+      const pdfjsLib = await import('pdfjs-dist');
+      if (pdfjsLib.GlobalWorkerOptions) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      }
+      const buf = srcBytesRef.current;
+      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
+      const pdf = await loadingTask.promise;
+      const total = Math.min(numPages, MAX_THUMBS);
+      for (let i = 1; i <= total; i++) {
+        if (!targetSet.has(i)) continue;
+        const r = (newRotations[i] ?? 0) as 0 | 90 | 180 | 270;
+        const newUrl = await renderThumb(buf, i, r, pdfjsLib, pdf);
+        if (newUrl) {
+          setThumbs((prev) => prev.map((t) => {
+            if (t.pageNum !== i) return t;
+            if (t.url.startsWith('blob:')) URL.revokeObjectURL(t.url);
+            return { ...t, url: newUrl, rotation: r };
+          }));
+        }
+      }
+      try { await pdf.cleanup(); } catch { /* ignore */ }
+    } catch {
+      // ignore render errors — rotation state already updated
+    }
+  }, [filterRange, filterSubset, filterOrientation, numPages, pageRotations, renderThumb]);
+
   // ─── Rotate the PDF (apply per-page rotations to source) ───
   const handleRotate = useCallback(async () => {
     if (!pdfFile || !numPages) return;
@@ -412,6 +535,10 @@ export default function PdfRotatorClient() {
   const handleReset = useCallback(() => {
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+    pageMetaRef.current = null;
+    setFilterRange('');
+    setFilterSubset('all');
+    setFilterOrientation('all');
     setPdfFile(null);
     setNumPages(null);
     setThumbs([]);
@@ -426,6 +553,11 @@ export default function PdfRotatorClient() {
 
   // Count of pages with a queued rotation delta > 0
   const rotatedCount = Object.values(pageRotations).filter((r) => r !== 0).length;
+
+  // Pages matching the PDFCraft page_rotate filters (live, during render).
+  const filteredMatches = numPages
+    ? matchFilterPages(filterRange, filterSubset, filterOrientation, numPages, pageMetaRef.current ?? []).length
+    : 0;
 
   return (
     <ContentPageShell>
@@ -703,7 +835,7 @@ export default function PdfRotatorClient() {
                           type="button"
                           onClick={() => handleRotateAll(270)}
                           disabled={isProcessing || !numPages}
-                          className="group flex w-full items-center justify-between gap-3 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 disabled:opacity-50 disabled:pointer-events-none"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 disabled:opacity-50 disabled:pointer-events-none"
                         >
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-bold uppercase tracking-wide text-foreground">Rotate all 270°</p>
@@ -713,6 +845,93 @@ export default function PdfRotatorClient() {
                             <RotateCw className="h-3.5 w-3.5" />
                           </div>
                         </button>
+
+                        {/* Rotate a range or subset — PDFCraft page_rotate parity:
+                            pages list ("2-8, 11"), even/odd page numbers, landscape/portrait as displayed */}
+                        <div className="py-4 px-3 -mx-1 space-y-2">
+                          <p className="text-sm font-bold uppercase tracking-wide text-foreground">Rotate a range or subset</p>
+                          <div>
+                            <Label htmlFor="rot-filter-range" className="text-[10px] font-semibold">Pages (empty = all pages, e.g. 2-8, 11)</Label>
+                            <Input
+                              id="rot-filter-range"
+                              type="text"
+                              value={filterRange}
+                              onChange={(e) => setFilterRange(e.target.value)}
+                              placeholder={numPages ? `e.g. 2-${Math.min(8, numPages)}` : 'e.g. 2-8, 11'}
+                              className="mt-1 h-8 text-xs tabular-nums"
+                              autoComplete="off"
+                              spellCheck={false}
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <Label htmlFor="rot-filter-subset" className="text-[10px] font-semibold">Page numbers</Label>
+                              <select
+                                id="rot-filter-subset"
+                                value={filterSubset}
+                                onChange={(e) => setFilterSubset(e.target.value === 'even' ? 'even' : e.target.value === 'odd' ? 'odd' : 'all')}
+                                className="mt-1 h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                              >
+                                <option value="all">All</option>
+                                <option value="even">Even</option>
+                                <option value="odd">Odd</option>
+                              </select>
+                            </div>
+                            <div>
+                              <Label htmlFor="rot-filter-orient" className="text-[10px] font-semibold">Orientation</Label>
+                              <select
+                                id="rot-filter-orient"
+                                value={filterOrientation}
+                                onChange={(e) => setFilterOrientation(e.target.value === 'landscape' ? 'landscape' : e.target.value === 'portrait' ? 'portrait' : 'all')}
+                                className="mt-1 h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                              >
+                                <option value="all">All</option>
+                                <option value="landscape">Landscape</option>
+                                <option value="portrait">Portrait</option>
+                              </select>
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-muted-foreground tabular-nums leading-snug">
+                            {numPages
+                              ? `${filteredMatches} of ${numPages} page${numPages === 1 ? '' : 's'} match the filters.`
+                              : 'Load a PDF to use the filters.'}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleRotateFiltered(90)}
+                              disabled={isProcessing || !numPages}
+                              className="h-8 rounded-full text-[11px]"
+                            >
+                              <RotateCw className="h-3 w-3" /> Match 90°
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleRotateFiltered(180)}
+                              disabled={isProcessing || !numPages}
+                              className="h-8 rounded-full text-[11px]"
+                            >
+                              <RotateCw className="h-3 w-3" /> Match 180°
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleRotateFiltered(270)}
+                              disabled={isProcessing || !numPages}
+                              className="h-8 rounded-full text-[11px]"
+                            >
+                              <RotateCw className="h-3 w-3" /> Match 270°
+                            </Button>
+                          </div>
+                          <p className="text-[10px] text-muted-foreground leading-snug">
+                            Turns only the matching pages. Each click adds to that page&apos;s queued rotation — click Rotate PDF to save.
+                          </p>
+                        </div>
                       </div>
                     }
                     actionLabel={`Rotate PDF${rotatedCount > 0 ? ` (${rotatedCount})` : ''}`}

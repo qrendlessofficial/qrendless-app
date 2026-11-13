@@ -7,6 +7,8 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   PdfToolWorkspace,
 } from '@/components/shared/PdfToolWorkspace';
@@ -94,6 +96,34 @@ interface Thumb {
 // Cap how many thumbnails we render (more is slow on big PDFs).
 const MAX_THUMBS = 30;
 
+// PDFCraft page_move / page_reverse take a page list ("1-3, 5"). Parser: single
+// pages and inclusive forward ranges, in the order given; returns the first bad
+// token as `problem` so the UI can name it (CLI page_list behaviour).
+function parseReorderPages(input: string, total: number): { pages: number[]; problem: string | null } {
+  const pages: number[] = [];
+  for (const part of input.split(',')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const dash = trimmed.indexOf('-');
+    if (dash >= 0) {
+      const a = parseInt(trimmed.slice(0, dash).trim(), 10);
+      const b = parseInt(trimmed.slice(dash + 1).trim(), 10);
+      if (Number.isNaN(a) || Number.isNaN(b) || a < 1 || b < 1) {
+        return { pages, problem: `"${trimmed}" is not a valid page range. Use numbers like 1-3, 5.` };
+      }
+      if (b < a) return { pages, problem: `"${trimmed}" ends before it starts. Write the range the other way, like ${b}-${a}.` };
+      if (a > total || b > total) return { pages, problem: `"${trimmed}" is past the end: the PDF has ${total} page${total === 1 ? '' : 's'}.` };
+      for (let p = a; p <= b; p += 1) pages.push(p);
+    } else {
+      const n = parseInt(trimmed, 10);
+      if (Number.isNaN(n) || n < 1) return { pages, problem: `"${trimmed}" is not a valid page number.` };
+      if (n > total) return { pages, problem: `Page ${n} is out of range: the PDF has ${total} page${total === 1 ? '' : 's'}.` };
+      pages.push(n);
+    }
+  }
+  return { pages, problem: null };
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfPageReorderClient() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
@@ -101,6 +131,13 @@ export default function PdfPageReorderClient() {
   const [thumbs, setThumbs] = useState<Thumb[]>([]);
   // order[] holds source page numbers in the user's chosen order (1-based).
   const [order, setOrder] = useState<number[]>([]);
+  // PDFCraft page_move parity: move a typed page list so its first page lands at
+  // a chosen position (1-based, counted before the move).
+  const [moveRange, setMoveRange] = useState<string>('');
+  const [moveTo, setMoveTo] = useState<number>(1);
+  // PDFCraft page_reverse parity: reverse only the listed pages among the
+  // positions they occupy (at least two), leaving every other page in place.
+  const [reverseRange, setReverseRange] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
@@ -284,6 +321,76 @@ export default function PdfPageReorderClient() {
     setError(null);
   }, [numPages]);
 
+  // ─── Move pages to a position (PDFCraft page_move parity) ───
+  // The listed pages keep their own order; the first of them lands at `to`
+  // (1-based, counted before the move, as the page_move tool defines it).
+  const handleMoveToPosition = useCallback(() => {
+    if (!numPages || order.length === 0) return;
+    const text = moveRange.trim();
+    if (!text) {
+      setError('Type the pages to move first, like 3-5 or 7.');
+      return;
+    }
+    const { pages, problem } = parseReorderPages(text, numPages);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    const movingList = Array.from(new Set(pages));
+    if (movingList.length === 0) {
+      setError('That page list matched no pages. Example: 3-5, 7.');
+      return;
+    }
+    const at = Math.min(Math.max(1, Math.round(moveTo)), order.length);
+    const moving = new Set(movingList);
+    const rest = order.filter((p) => !moving.has(p));
+    const moved = order.filter((p) => moving.has(p));
+    const insertAt = Math.min(at - 1, rest.length);
+    const next = [...rest.slice(0, insertAt), ...moved, ...rest.slice(insertAt)];
+    if (next.every((p, i) => p === order[i])) {
+      setError('That move changes nothing — the pages are already there.');
+      return;
+    }
+    setOrder(next);
+    if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+    setResultBlobUrl(null);
+    setResultSize(0);
+    setError(null);
+  }, [numPages, order, moveRange, moveTo]);
+
+  // ─── Reverse only the listed pages (PDFCraft page_reverse parity) ───
+  // The listed pages swap among the positions they occupy; every other page
+  // stays where it is. Fewer than two distinct pages is refused, as in PDFCraft.
+  const handleReverseSubset = useCallback(() => {
+    if (!numPages || order.length === 0) return;
+    const text = reverseRange.trim();
+    if (!text) {
+      setError('Type the pages to reverse first, like 2-5.');
+      return;
+    }
+    const { pages, problem } = parseReorderPages(text, numPages);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    const chosen = new Set(pages);
+    const slots = order.map((p, i) => (chosen.has(p) ? i : -1)).filter((i) => i >= 0);
+    if (slots.length < 2) {
+      setError('Reversing needs at least two pages.');
+      return;
+    }
+    const next = [...order];
+    const values = slots.map((i) => next[i]).reverse();
+    slots.forEach((slot, k) => {
+      next[slot] = values[k];
+    });
+    setOrder(next);
+    if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+    setResultBlobUrl(null);
+    setResultSize(0);
+    setError(null);
+  }, [numPages, order, reverseRange]);
+
   // ─── Reorder: create new PDF with pdf-lib copyPages in user's order ───
   const handleReorder = useCallback(async () => {
     if (!pdfFile || !numPages || order.length === 0) return;
@@ -351,6 +458,9 @@ export default function PdfPageReorderClient() {
     setNumPages(null);
     setThumbs([]);
     setOrder([]);
+    setMoveRange('');
+    setMoveTo(1);
+    setReverseRange('');
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
@@ -639,6 +749,84 @@ export default function PdfPageReorderClient() {
                           <RotateCcw className="h-3.5 w-3.5" />
                         </div>
                       </button>
+
+                      {/* Move pages to a position — PDFCraft page_move parity */}
+                      <div className="py-4 px-3 -mx-1 space-y-2 border-b border-border/70">
+                        <p className="text-sm font-bold uppercase tracking-wide text-foreground">Move pages to a position</p>
+                        <div className="flex items-end gap-2">
+                          <div className="flex-1 min-w-0">
+                            <Label htmlFor="reorder-move-pages" className="text-[10px] font-semibold">Pages (e.g. 3-5, 7)</Label>
+                            <Input
+                              id="reorder-move-pages"
+                              type="text"
+                              value={moveRange}
+                              onChange={(e) => setMoveRange(e.target.value)}
+                              placeholder={numPages ? `e.g. 2-${Math.min(4, numPages)}` : 'e.g. 3-5, 7'}
+                              className="mt-1 h-8 text-xs tabular-nums"
+                              autoComplete="off"
+                              spellCheck={false}
+                            />
+                          </div>
+                          <div className="w-24 shrink-0">
+                            <Label htmlFor="reorder-move-to" className="text-[10px] font-semibold">To position</Label>
+                            <Input
+                              id="reorder-move-to"
+                              type="number"
+                              min={1}
+                              max={numPages || 1}
+                              value={moveTo}
+                              onChange={(e) => setMoveTo(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                              className="mt-1 h-8 text-xs tabular-nums"
+                            />
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 shrink-0 text-[11px]"
+                            onClick={handleMoveToPosition}
+                            disabled={isProcessing || !numPages || order.length === 0}
+                          >
+                            Move
+                          </Button>
+                        </div>
+                        <p className="text-[10px] text-muted-foreground leading-snug">
+                          The moved pages keep their own order. Position 1 puts them at the very front; every other page shifts around them.
+                        </p>
+                      </div>
+
+                      {/* Reverse only some pages — PDFCraft page_reverse parity */}
+                      <div className="py-4 px-3 -mx-1 space-y-2">
+                        <p className="text-sm font-bold uppercase tracking-wide text-foreground">Reverse only some pages</p>
+                        <div className="flex items-end gap-2">
+                          <div className="flex-1 min-w-0">
+                            <Label htmlFor="reorder-reverse-pages" className="text-[10px] font-semibold">Pages to reverse (e.g. 2-5)</Label>
+                            <Input
+                              id="reorder-reverse-pages"
+                              type="text"
+                              value={reverseRange}
+                              onChange={(e) => setReverseRange(e.target.value)}
+                              placeholder={numPages ? `e.g. 2-${Math.min(5, numPages)}` : 'e.g. 2-5'}
+                              className="mt-1 h-8 text-xs tabular-nums"
+                              autoComplete="off"
+                              spellCheck={false}
+                            />
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 shrink-0 text-[11px]"
+                            onClick={handleReverseSubset}
+                            disabled={isProcessing || !numPages || order.length === 0}
+                          >
+                            <FlipHorizontal className="h-3 w-3" /> Reverse
+                          </Button>
+                        </div>
+                        <p className="text-[10px] text-muted-foreground leading-snug">
+                          The listed pages swap among the positions they occupy — every other page stays where it is. Needs at least two pages.
+                        </p>
+                      </div>
                     </div>
                   }
                 />

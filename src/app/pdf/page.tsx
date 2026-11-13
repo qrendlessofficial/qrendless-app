@@ -2,10 +2,10 @@ import type { Metadata } from 'next';
 import PdfHomePageClient from './PdfHomePageClient';
 
 export const metadata: Metadata = {
-  title: 'Free PDF Tools — 40 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
+  title: 'Free PDF Tools — 45 Browser-Based PDF Tools | QREndless', // 57 raw (≤60)
   // P4: description trimmed 160 → 139 chars (≤155 limit).
   description:
-    '40 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
+    '45 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
   keywords: [
     'free pdf tools',
     'online pdf tools',
@@ -28,18 +28,18 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free PDF Tools — 40 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
+    title: 'Free PDF Tools — 45 Browser-Based PDF Tools | QREndless', // 57 raw (≤60)
     description:
-      '40 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
+      '45 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
     url: 'https://qrendless.pro/pdf/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free PDF Tools — 40 Browser-Based PDF Tools | QREndless', // TASK B: 57 raw (≤60)
+    title: 'Free PDF Tools — 45 Browser-Based PDF Tools | QREndless', // 57 raw (≤60)
     description:
-      '40 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
+      '45 free online PDF tools — compress, merge, split, convert, edit, protect, redact. 100% browser-based, no sign-up, no upload, no watermark.',
   },
   robots: { index: true, follow: true },
 };
@@ -50,8 +50,8 @@ const jsonLd = {
   '@type': 'ItemList',
   name: 'Free Online PDF Tools',
   description:
-    '40 free browser-based PDF tools — compress, merge, split, convert, edit, protect, redact. No sign-up, no upload, no watermark.',
-  numberOfItems: 40,
+    '45 free browser-based PDF tools — compress, merge, split, convert, edit, protect, redact. No sign-up, no upload, no watermark.',
+  numberOfItems: 45,
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'PDF Compressor', url: 'https://qrendless.pro/pdf-compressor/' },
     { '@type': 'ListItem', position: 2, name: 'PDF Merger', url: 'https://qrendless.pro/pdf-merger/' },
@@ -93,6 +93,11 @@ const jsonLd = {
     { '@type': 'ListItem', position: 38, name: 'PDF Bookmarks', url: 'https://qrendless.pro/pdf-bookmarks/' },
     { '@type': 'ListItem', position: 39, name: 'Add Image to PDF', url: 'https://qrendless.pro/pdf-add-image/' },
     { '@type': 'ListItem', position: 40, name: 'PDF Form Maker', url: 'https://qrendless.pro/pdf-form-maker/' },
+    { '@type': 'ListItem', position: 41, name: 'PDF to Word', url: 'https://qrendless.pro/pdf-to-word/' },
+    { '@type': 'ListItem', position: 42, name: 'PDF to Text', url: 'https://qrendless.pro/pdf-to-text/' },
+    { '@type': 'ListItem', position: 43, name: 'PDF Bates Numbering', url: 'https://qrendless.pro/pdf-bates-numbering/' },
+    { '@type': 'ListItem', position: 44, name: 'PDF Background', url: 'https://qrendless.pro/pdf-background/' },
+    { '@type': 'ListItem', position: 45, name: 'PDF Sanitize', url: 'https://qrendless.pro/pdf-sanitize/' },
   ],
 };
 

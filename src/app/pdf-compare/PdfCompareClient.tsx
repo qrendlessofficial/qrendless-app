@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
@@ -120,6 +121,147 @@ type DiffType = 'added' | 'removed' | 'unchanged';
 interface DiffLine {
   type: DiffType;
   text: string;
+}
+
+// ─── PDFCraft parity helpers (crates/compare) ────────────────────────────────
+
+// Pair adjacent removed+added line runs the way a unified diff does: a removed
+// line next to an added line is a replacement (PDFCraft Kind::Replaced).
+function countReplaced(diff: DiffLine[]): number {
+  let replaced = 0;
+  let i = 0;
+  while (i < diff.length) {
+    if (diff[i].type === 'unchanged') { i += 1; continue; }
+    let del = 0;
+    while (i < diff.length && diff[i].type === 'removed') { del += 1; i += 1; }
+    let ins = 0;
+    while (i < diff.length && diff[i].type === 'added') { ins += 1; i += 1; }
+    replaced += Math.min(del, ins);
+  }
+  return replaced;
+}
+
+// Visual compare regions (PDFCraft visual_regions): pixels whose channels
+// differ by more than `tolerance` mark 8×8 grid cells; differing cells joined
+// through a one-cell gap become one region box [x0, y0, x1, y1] (y down).
+function visualRegions(
+  a: Uint8ClampedArray,
+  wa: number,
+  ha: number,
+  b: Uint8ClampedArray,
+  wb: number,
+  hb: number,
+  tolerance: number,
+): number[][] {
+  if (wa === 0 || ha === 0 || wb === 0 || hb === 0) return [];
+  const CELL = 8;
+  const gw = Math.ceil(wa / CELL);
+  const gh = Math.ceil(ha / CELL);
+  const grid = new Uint8Array(gw * gh);
+  for (let y = 0; y < ha; y += 1) {
+    const yb = Math.floor((y * hb) / ha);
+    for (let x = 0; x < wa; x += 1) {
+      const xb = Math.floor((x * wb) / wa);
+      const ia = (y * wa + x) * 4;
+      const ib = (yb * wb + xb) * 4;
+      if (
+        Math.abs(a[ia] - b[ib]) > tolerance ||
+        Math.abs(a[ia + 1] - b[ib + 1]) > tolerance ||
+        Math.abs(a[ia + 2] - b[ib + 2]) > tolerance
+      ) {
+        grid[Math.floor(y / CELL) * gw + Math.floor(x / CELL)] = 1;
+      }
+    }
+  }
+  // Connected cells (8-neighbourhood, with a one-cell gap bridged) become one region.
+  const seen = new Uint8Array(grid.length);
+  const out: number[][] = [];
+  for (let start = 0; start < grid.length; start += 1) {
+    if (!grid[start] || seen[start]) continue;
+    let x0 = gw;
+    let y0 = gh;
+    let x1 = 0;
+    let y1 = 0;
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length > 0) {
+      const c = stack.pop() as number;
+      const cx = c % gw;
+      const cy = Math.floor(c / gw);
+      if (cx < x0) x0 = cx;
+      if (cy < y0) y0 = cy;
+      if (cx > x1) x1 = cx;
+      if (cy > y1) y1 = cy;
+      for (let dy = -2; dy <= 2; dy += 1) {
+        for (let dx = -2; dx <= 2; dx += 1) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+          const n = ny * gw + nx;
+          if (grid[n] && !seen[n]) {
+            seen[n] = 1;
+            stack.push(n);
+          }
+        }
+      }
+    }
+    out.push([x0 * CELL, y0 * CELL, Math.min((x1 + 1) * CELL, wa), Math.min((y1 + 1) * CELL, ha)]);
+  }
+  return out;
+}
+
+// PDFCraft-style plain-text compare report.
+function buildTextReport(
+  oldName: string,
+  newName: string,
+  diff: DiffLine[],
+  diffPages: number[],
+  replaced: number,
+): string {
+  const changes = diff.filter((l) => l.type !== 'unchanged').length;
+  const inserted = diff.filter((l) => l.type === 'added').length;
+  const deleted = diff.filter((l) => l.type === 'removed').length;
+  const lines: string[] = [];
+  lines.push('Compare Report');
+  lines.push('');
+  lines.push(`Old file: ${oldName}`);
+  lines.push(`New file: ${newName}`);
+  lines.push('');
+  lines.push(`${changes} changed lines: ${replaced} replaced, ${inserted} inserted, ${deleted} deleted.`);
+  if (changes === 0) {
+    lines.push('');
+    lines.push("The documents' text is identical.");
+  }
+  lines.push('');
+  for (let idx = 0; idx < diff.length; idx += 1) {
+    const line = diff[idx];
+    if (line.type === 'unchanged') continue;
+    const page = diffPages[idx];
+    const sign = line.type === 'added' ? '+' : '-';
+    const kind = line.type === 'added' ? 'Inserted' : 'Deleted';
+    lines.push(`${kind}${page ? ` (page ${page})` : ''}: ${sign}${sign} ${line.text}`);
+  }
+  return lines.join('\n');
+}
+
+// Parse "1-5, 8" into a sorted list of page numbers within 1..max.
+function parsePageList(input: string, max: number): number[] | null {
+  const s = input.trim();
+  if (!s) return null;
+  const out = new Set<number>();
+  for (const part of s.split(',')) {
+    const p = part.trim();
+    if (!p) continue;
+    const m = p.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+    if (!m) return null;
+    const a = parseInt(m[1], 10);
+    const b = m[2] ? parseInt(m[2], 10) : a;
+    const lo = Math.min(a, b);
+    const hi = Math.max(a, b);
+    if (lo < 1 || hi > max) return null;
+    for (let n = lo; n <= hi; n += 1) out.add(n);
+  }
+  return out.size > 0 ? Array.from(out).sort((x, y) => x - y) : null;
 }
 
 function diffLines(a: string[], b: string[]): DiffLine[] {
@@ -242,6 +384,16 @@ export default function PdfCompareClient() {
   const [progressLabel, setProgressLabel] = useState<string>('');
   const [diff, setDiff] = useState<DiffLine[] | null>(null);
   const [counts, setCounts] = useState<{ added: number; removed: number; unchanged: number }>({ added: 0, removed: 0, unchanged: 0 });
+  // PDFCraft parity: compare mode (text or visual), page range, replaced-line
+  // pairing and the per-diff-line page numbers.
+  const [compareMode, setCompareMode] = useState<'text' | 'visual'>('text');
+  const [pages, setPages] = useState('');
+  const [replacedCount, setReplacedCount] = useState<number>(0);
+  const [diffPages, setDiffPages] = useState<number[]>([]);
+  const [txtReportUrl, setTxtReportUrl] = useState<string | null>(null);
+  const [txtReportSize, setTxtReportSize] = useState<number>(0);
+  const [visualResult, setVisualResult] = useState<{ pagesCompared: number; pagesWithDiffs: number; perPage: { page: number; regions: number }[] } | null>(null);
+  const [visualPreview, setVisualPreview] = useState<{ page: number; urlA: string; urlB: string } | null>(null);
   const [totalLinesA, setTotalLinesA] = useState<number>(0);
   const [totalLinesB, setTotalLinesB] = useState<number>(0);
   const [reportBlobUrl, setReportBlobUrl] = useState<string | null>(null);
@@ -283,6 +435,17 @@ export default function PdfCompareClient() {
   }, [hasBothFiles, hasResult]);
 
   useEffect(() => { reportBlobUrlRef.current = reportBlobUrl; }, [reportBlobUrl]);
+  const txtReportUrlRef = useRef<string | null>(null);
+  useEffect(() => { txtReportUrlRef.current = txtReportUrl; }, [txtReportUrl]);
+  const visualPreviewRef = useRef<string[] | null>(null);
+  useEffect(() => {
+    return () => {
+      if (txtReportUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(txtReportUrlRef.current);
+      for (const u of visualPreviewRef.current ?? []) {
+        if (u.startsWith('blob:')) URL.revokeObjectURL(u);
+      }
+    };
+  }, []);
   useEffect(() => {
     return () => {
       if (reportBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(reportBlobUrlRef.current);
@@ -464,8 +627,10 @@ export default function PdfCompareClient() {
     return () => window.removeEventListener('paste', handlePaste);
   }, [fileA, fileB, loadPdfA, loadPdfB]);
 
-  // ─── Compare (pdf.js text extraction + LCS line diff) ───
-  const handleCompare = useCallback(async () => {
+  // ─── Visual compare (PDFCraft compare_visual): render every page of both
+  // files, find pixel-difference regions with tolerance 24 in 8 px cells, and
+  // shade the differences on the modified file's pages. ───
+  const runVisualCompare = useCallback(async () => {
     if (!fileA || !fileB) {
       setError('Please upload both the original and the modified PDF.');
       return;
@@ -483,6 +648,152 @@ export default function PdfCompareClient() {
     setCounts({ added: 0, removed: 0, unchanged: 0 });
     setTotalLinesA(0);
     setTotalLinesB(0);
+    setReplacedCount(0);
+    setDiffPages([]);
+    setVisualResult(null);
+    setVisualPreview(null);
+    if (txtReportUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(txtReportUrlRef.current);
+    setTxtReportUrl(null);
+    setTxtReportSize(0);
+    for (const u of visualPreviewRef.current ?? []) {
+      if (u.startsWith('blob:')) URL.revokeObjectURL(u);
+    }
+    visualPreviewRef.current = [];
+    const TOLERANCE = 24; // PDFCraft compare_visual tolerance
+    const SCALE = 1; // 72 dpi render, like PDFCraft's low-end visual compare
+    try {
+      const pdfjsLib = await import('pdfjs-dist');
+      if (pdfjsLib.GlobalWorkerOptions) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      }
+      setProgress(10);
+      setProgressLabel('Rendering original PDF...');
+      const bufA = await fileA.arrayBuffer();
+      const pdfA = await pdfjsLib.getDocument({ data: new Uint8Array(bufA), disableRange: true, disableStream: true }).promise;
+      setProgress(30);
+      setProgressLabel('Rendering modified PDF...');
+      const bufB = await fileB.arrayBuffer();
+      const pdfB = await pdfjsLib.getDocument({ data: new Uint8Array(bufB), disableRange: true, disableStream: true }).promise;
+      const total = Math.min(pdfA.numPages, pdfB.numPages); // pages present in both, like PDFCraft
+      const scope = pages.trim() ? parsePageList(pages, total) : null;
+      const scopeSet = scope ? new Set(scope) : null;
+      const renderPage = async (doc: PDFDocumentProxy, p: number): Promise<{ data: Uint8ClampedArray; w: number; h: number; canvas: HTMLCanvasElement } | null> => {
+        try {
+          const page = await doc.getPage(p);
+          const viewport = page.getViewport({ scale: SCALE });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.floor(viewport.width));
+          canvas.height = Math.max(1, Math.floor(viewport.height));
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) return null;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+          const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          try { await page.cleanup(); } catch { /* ignore */ }
+          return { data: img.data, w: canvas.width, h: canvas.height, canvas };
+        } catch {
+          return null;
+        }
+      };
+      const perPage: { page: number; regions: number }[] = [];
+      let pagesWithDiffs = 0;
+      let firstDiff: { page: number; urlA: string; urlB: string } | null = null;
+      for (let p = 1; p <= total; p += 1) {
+        if (scopeSet && !scopeSet.has(p)) continue;
+        const ra = await renderPage(pdfA, p);
+        const rb = await renderPage(pdfB, p);
+        if (!ra || !rb) continue; // a page that fails to render is skipped, like PDFCraft
+        const regions = visualRegions(ra.data, ra.w, ra.h, rb.data, rb.w, rb.h, TOLERANCE);
+        perPage.push({ page: p, regions: regions.length });
+        if (regions.length > 0) {
+          pagesWithDiffs += 1;
+          // Shade the differences on the modified file's page (side-by-side
+          // preview of the first differing page only, to bound memory).
+          if (!firstDiff) {
+            const drawBoxes = (src: HTMLCanvasElement, boxes: number[][]): string => {
+              const out = document.createElement('canvas');
+              out.width = src.width;
+              out.height = src.height;
+              const c = out.getContext('2d');
+              if (!c) return '';
+              c.drawImage(src, 0, 0);
+              c.strokeStyle = 'rgba(220, 38, 38, 0.9)';
+              c.lineWidth = Math.max(2, Math.round(src.width / 200));
+              for (const b of boxes) {
+                c.strokeRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
+              }
+              return out.toDataURL('image/png');
+            };
+            const urlA = drawBoxes(ra.canvas, []);
+            const urlB = drawBoxes(rb.canvas, regions);
+            if (urlA && urlB) {
+              const aBlob = await (await fetch(urlA)).blob();
+              const bBlob = await (await fetch(urlB)).blob();
+              const objA = URL.createObjectURL(aBlob);
+              const objB = URL.createObjectURL(bBlob);
+              visualPreviewRef.current?.push(objA, objB);
+              firstDiff = { page: p, urlA: objA, urlB: objB };
+            }
+          }
+        }
+        setProgress(40 + Math.round((p / Math.max(total, 1)) * 55));
+        setProgressLabel(`Comparing page ${p} of ${total}...`);
+      }
+      try { await pdfA.cleanup(); } catch { /* ignore */ }
+      try { await pdfB.cleanup(); } catch { /* ignore */ }
+      setVisualResult({ pagesCompared: perPage.length, pagesWithDiffs, perPage });
+      setVisualPreview(firstDiff);
+      setProgress(100);
+      setProgressLabel(pagesWithDiffs === 0 ? 'No visual differences found.' : `${pagesWithDiffs} page${pagesWithDiffs === 1 ? '' : 's'} with visual differences.`);
+      setHasResult(true);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (/encrypted|password/i.test(message)) {
+        setError('One of the PDFs looks password-protected. Remove the password in your PDF reader first, then try again.');
+      } else {
+        setError(`Could not compare those PDFs: ${message}`);
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [fileA, fileB, pages]);
+
+  // ─── Compare (pdf.js text extraction + LCS line diff; PDFCraft compare_pages
+  // page range and word-level replaced pairing on top) ───
+  const handleCompare = useCallback(async () => {
+    if (compareMode === 'visual') {
+      await runVisualCompare();
+      return;
+    }
+    if (!fileA || !fileB) {
+      setError('Please upload both the original and the modified PDF.');
+      return;
+    }
+    setError(null);
+    setIsProcessing(true);
+    setProgress(0);
+    setProgressLabel('Loading PDFs...');
+    if (reportBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(reportBlobUrlRef.current);
+    reportBlobUrlRef.current = null;
+    setReportBlobUrl(null);
+    setReportSize(0);
+    setHasResult(false);
+    setDiff(null);
+    setCounts({ added: 0, removed: 0, unchanged: 0 });
+    setTotalLinesA(0);
+    setTotalLinesB(0);
+    setReplacedCount(0);
+    setDiffPages([]);
+    setVisualResult(null);
+    setVisualPreview(null);
+    if (txtReportUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(txtReportUrlRef.current);
+    setTxtReportUrl(null);
+    setTxtReportSize(0);
+    for (const u of visualPreviewRef.current ?? []) {
+      if (u.startsWith('blob:')) URL.revokeObjectURL(u);
+    }
+    visualPreviewRef.current = [];
 
     try {
       const pdfjsLib = await import('pdfjs-dist');
@@ -496,13 +807,19 @@ export default function PdfCompareClient() {
       const loadingTaskA = pdfjsLib.getDocument({ data: new Uint8Array(bufA), disableRange: true, disableStream: true });
       const pdfA = await loadingTaskA.promise;
       const allLinesA: string[] = [];
+      const pagesOfA: number[] = [];
       const totalA = pdfA.numPages;
+      const scopeMax = pages.trim() && numPagesB ? Math.max(totalA, numPagesB) : 0;
+      const scopeList = pages.trim() ? parsePageList(pages, Math.max(scopeMax, totalA)) : null;
+      const scopeSet = scopeList ? new Set(scopeList) : null;
       for (let i = 1; i <= totalA; i++) {
+        if (scopeSet && !scopeSet.has(i)) continue; // PDFCraft compare_pages: limit both files to these pages
         const page = await pdfA.getPage(i);
         const textContent = await page.getTextContent();
         const items = (textContent.items as unknown as TextItemLike[]) || [];
         const lines = buildLinesFromItems(items);
         allLinesA.push(...lines);
+        for (let k = 0; k < lines.length; k += 1) pagesOfA.push(i);
         setProgress(Math.round(10 + (i / totalA) * 35));
         try { await page.cleanup(); } catch { /* ignore */ }
       }
@@ -514,13 +831,16 @@ export default function PdfCompareClient() {
       const loadingTaskB = pdfjsLib.getDocument({ data: new Uint8Array(bufB), disableRange: true, disableStream: true });
       const pdfB = await loadingTaskB.promise;
       const allLinesB: string[] = [];
+      const pagesOfB: number[] = [];
       const totalB = pdfB.numPages;
       for (let i = 1; i <= totalB; i++) {
+        if (scopeSet && !scopeSet.has(i)) continue;
         const page = await pdfB.getPage(i);
         const textContent = await page.getTextContent();
         const items = (textContent.items as unknown as TextItemLike[]) || [];
         const lines = buildLinesFromItems(items);
         allLinesB.push(...lines);
+        for (let k = 0; k < lines.length; k += 1) pagesOfB.push(i);
         setProgress(Math.round(45 + (i / totalB) * 35));
         try { await page.cleanup(); } catch { /* ignore */ }
       }
@@ -534,8 +854,27 @@ export default function PdfCompareClient() {
       for (const d of diffResult) {
         c[d.type] += 1;
       }
+      // Per-line page numbers and replaced-line pairing (PDFCraft parity).
+      const linePages: number[] = [];
+      let ai = 0;
+      let bi = 0;
+      for (const d of diffResult) {
+        if (d.type === 'unchanged') {
+          linePages.push(pagesOfA[ai] ?? pagesOfB[bi] ?? 0);
+          ai += 1;
+          bi += 1;
+        } else if (d.type === 'removed') {
+          linePages.push(pagesOfA[ai] ?? 0);
+          ai += 1;
+        } else {
+          linePages.push(pagesOfB[bi] ?? 0);
+          bi += 1;
+        }
+      }
       setDiff(diffResult);
       setCounts(c);
+      setDiffPages(linePages);
+      setReplacedCount(countReplaced(diffResult));
 
       setProgressLabel('Building HTML report...');
       setProgress(95);
@@ -545,6 +884,13 @@ export default function PdfCompareClient() {
       reportBlobUrlRef.current = url;
       setReportBlobUrl(url);
       setReportSize(blob.size);
+      // PDFCraft-style plain-text report, downloadable alongside the HTML one.
+      const txt = buildTextReport(fileA.name, fileB.name, diffResult, linePages, countReplaced(diffResult));
+      const txtBlob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      const txtUrl = URL.createObjectURL(txtBlob);
+      txtReportUrlRef.current = txtUrl;
+      setTxtReportUrl(txtUrl);
+      setTxtReportSize(txtBlob.size);
       setProgress(100);
       setProgressLabel(`Done. ${c.added + c.removed} change${c.added + c.removed === 1 ? '' : 's'} found.`);
       setHasResult(true);
@@ -558,7 +904,7 @@ export default function PdfCompareClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [fileA, fileB]);
+  }, [fileA, fileB, pages, compareMode, runVisualCompare, numPagesB]);
 
   const handleDownload = useCallback(() => {
     if (!reportBlobUrl || !fileA || !fileB) return;
@@ -571,6 +917,19 @@ export default function PdfCompareClient() {
     a.click();
     document.body.removeChild(a);
   }, [reportBlobUrl, fileA, fileB]);
+
+  // ─── Download the PDFCraft-style plain-text report ───
+  const handleDownloadTxt = useCallback(() => {
+    if (!txtReportUrl || !fileA || !fileB) return;
+    const a = document.createElement('a');
+    const baseA = fileA.name.replace(/\.[^.]+$/, '') || 'original';
+    const baseB = fileB.name.replace(/\.[^.]+$/, '') || 'modified';
+    a.href = txtReportUrl;
+    a.download = `compare-${baseA}-vs-${baseB}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }, [txtReportUrl, fileA, fileB]);
 
   const handleReset = useCallback(() => {
     if (reportBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(reportBlobUrlRef.current);
@@ -585,6 +944,11 @@ export default function PdfCompareClient() {
     setCounts({ added: 0, removed: 0, unchanged: 0 });
     setTotalLinesA(0);
     setTotalLinesB(0);
+    setReplacedCount(0);
+    setDiffPages([]);
+    setVisualResult(null);
+    setVisualPreview(null);
+    setPages('');
     setError(null);
     setProgress(0);
     setProgressLabel('');
@@ -604,6 +968,17 @@ export default function PdfCompareClient() {
     setCounts({ added: 0, removed: 0, unchanged: 0 });
     setTotalLinesA(0);
     setTotalLinesB(0);
+    setReplacedCount(0);
+    setDiffPages([]);
+    setVisualResult(null);
+    setVisualPreview(null);
+    if (txtReportUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(txtReportUrlRef.current);
+    setTxtReportUrl(null);
+    setTxtReportSize(0);
+    for (const u of visualPreviewRef.current ?? []) {
+      if (u.startsWith('blob:')) URL.revokeObjectURL(u);
+    }
+    visualPreviewRef.current = [];
     setProgress(0);
     setProgressLabel('');
     setError(null);
@@ -628,6 +1003,10 @@ export default function PdfCompareClient() {
     setCounts({ added: 0, removed: 0, unchanged: 0 });
     setTotalLinesA(0);
     setTotalLinesB(0);
+    setReplacedCount(0);
+    setDiffPages([]);
+    setVisualResult(null);
+    setVisualPreview(null);
     setError(null);
     setProgress(0);
     setProgressLabel('');
@@ -748,15 +1127,19 @@ export default function PdfCompareClient() {
                         <div className="flex-1 min-w-0">
                           <div className="text-xs sm:text-sm font-bold text-foreground">Diff ready!</div>
                           <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                            +{counts.added} added · -{counts.removed} removed · ={counts.unchanged} unchanged · {changePct}% changed
+                            {compareMode === 'visual' && visualResult
+                              ? `${visualResult.pagesCompared} page${visualResult.pagesCompared === 1 ? '' : 's'} compared · ${visualResult.pagesWithDiffs} with visual differences`
+                              : `+${counts.added} added · -${counts.removed} removed · =${counts.unchanged} unchanged · ${changePct}% changed`}
                           </div>
                         </div>
-                        <Button
-                          onClick={handleDownload}
-                          className="rounded-full px-6 py-2.5 h-auto bg-primary hover:bg-primary/90 text-primary-foreground"
-                        >
-                          <Download className="h-4 w-4" /> Download report
-                        </Button>
+                        {compareMode === 'text' && (
+                          <Button
+                            onClick={handleDownload}
+                            className="rounded-full px-6 py-2.5 h-auto bg-primary hover:bg-primary/90 text-primary-foreground"
+                          >
+                            <Download className="h-4 w-4" /> Download report
+                          </Button>
+                        )}
                       </div>
                       <div className="grid grid-cols-3 gap-2 sm:gap-3">
                         <div className="text-center p-2 sm:p-3 rounded-lg bg-primary/10 border border-primary/40">
@@ -777,11 +1160,65 @@ export default function PdfCompareClient() {
                           </div>
                           <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{counts.unchanged}</div>
                         </div>
+                        {compareMode === 'text' && (
+                          <div className="text-center p-2 sm:p-3 rounded-lg bg-amber-500/10 border border-amber-500/40">
+                            <div className="flex items-center justify-center gap-1 text-[10px] text-amber-700 dark:text-amber-300 mb-0.5">
+                              <GitCompareArrows className="h-3 w-3" /> Replaced
+                            </div>
+                            <div className="text-xs sm:text-sm font-bold text-amber-700 dark:text-amber-300 tabular-nums">{replacedCount}</div>
+                          </div>
+                        )}
                       </div>
+                      {compareMode === 'text' && counts.added === 0 && counts.removed === 0 && (
+                        <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 rounded-lg px-3 py-2 text-center">
+                          The documents&rsquo; text is identical.
+                        </p>
+                      )}
                       <p className="text-[10px] sm:text-[11px] text-muted-foreground tabular-nums text-center">
-                        Orig: {totalLinesA} line{totalLinesA === 1 ? '' : 's'} · Mod: {totalLinesB} line{totalLinesB === 1 ? '' : 's'} · Report: {formatBytes(reportSize)}
+                        Orig: {totalLinesA} line{totalLinesA === 1 ? '' : 's'} · Mod: {totalLinesB} line{totalLinesB === 1 ? '' : 's'} · HTML report: {formatBytes(reportSize)}{txtReportUrl ? ` · TXT report: ${formatBytes(txtReportSize)}` : ''}
                       </p>
+                      {/* Visual compare results (PDFCraft visual compare) */}
+                      {compareMode === 'visual' && visualResult && (
+                        <div className="rounded-lg border border-border/40 bg-card p-3 space-y-3">
+                          <div className="flex items-center justify-between flex-wrap gap-2">
+                            <p className="text-xs font-bold text-foreground">
+                              {visualResult.pagesWithDiffs === 0
+                                ? 'No visual differences found.'
+                                : `${visualResult.pagesWithDiffs} page${visualResult.pagesWithDiffs === 1 ? '' : 's'} with visual differences`}
+                            </p>
+                            <p className="text-[10px] text-muted-foreground tabular-nums">{visualResult.pagesCompared} pages compared · tolerance 24 · 72 DPI</p>
+                          </div>
+                          {visualResult.perPage.length > 0 && (
+                            <div className="max-h-40 overflow-y-auto rounded border border-border/40 divide-y divide-border/30">
+                              {visualResult.perPage.map((r) => (
+                                <div key={r.page} className="flex items-center justify-between px-3 py-1.5 text-[11px]">
+                                  <span className="font-semibold text-foreground tabular-nums">Page {r.page}</span>
+                                  <span className={`tabular-nums ${r.regions > 0 ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-muted-foreground'}`}>
+                                    {r.regions} difference region{r.regions === 1 ? '' : 's'}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {visualPreview && (
+                            <div>
+                              <p className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-2">First difference — page {visualPreview.page} (boxes drawn on the modified copy)</p>
+                              <div className="grid grid-cols-2 gap-3">
+                                <figure className="text-center">
+                                  <img src={visualPreview.urlA} alt={`Original page ${visualPreview.page}`} className="w-full border border-border/40 bg-white" />
+                                  <figcaption className="text-[10px] text-muted-foreground mt-1">Original</figcaption>
+                                </figure>
+                                <figure className="text-center">
+                                  <img src={visualPreview.urlB} alt={`Modified page ${visualPreview.page} with differences boxed`} className="w-full border border-border/40 bg-white" />
+                                  <figcaption className="text-[10px] text-muted-foreground mt-1">Modified — differences boxed</figcaption>
+                                </figure>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                       {/* Diff view (compact, scrollable) */}
+                      {compareMode === 'text' && (
                       <div className="rounded-lg border border-border/40 bg-card overflow-hidden">
                         <div className="px-3 py-2 border-b border-border/40 flex items-center gap-3 flex-wrap">
                           <div className="flex items-center gap-1.5 text-[10px] font-semibold text-primary">
@@ -808,6 +1245,9 @@ export default function PdfCompareClient() {
                             return (
                               <div key={i} className={`flex items-start gap-2 px-3 py-0.5 border-b border-border/20 ${bg}`}>
                                 <span className="font-bold w-3 shrink-0 select-none">{sign}</span>
+                                {diffPages[i] ? (
+                                  <span className="shrink-0 text-[9px] font-bold px-1 py-0.5 rounded bg-black/5 dark:bg-white/10 tabular-nums" title={`Page ${diffPages[i]}`}>P{diffPages[i]}</span>
+                                ) : null}
                                 <span className="flex-1 whitespace-pre-wrap break-words leading-relaxed">{line.text}</span>
                               </div>
                             );
@@ -819,6 +1259,7 @@ export default function PdfCompareClient() {
                           )}
                         </div>
                       </div>
+                      )}
                       <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
                         <Button
                           variant="outline"
@@ -827,6 +1268,15 @@ export default function PdfCompareClient() {
                         >
                           <RotateCw className="h-3.5 w-3.5" /> Compare again
                         </Button>
+                        {compareMode === 'text' && txtReportUrl && (
+                          <Button
+                            variant="outline"
+                            onClick={handleDownloadTxt}
+                            className="rounded-full px-5 py-2.5 h-auto"
+                          >
+                            <FileDown className="h-3.5 w-3.5" /> Download report (TXT)
+                          </Button>
+                        )}
                         <Button
                           variant="outline"
                           onClick={handleReset}
@@ -1007,6 +1457,51 @@ export default function PdfCompareClient() {
                     }
                     rightPane={
                       <div className="w-full">
+                        {/* ── COMPARE MODE + PAGES (PDFCraft parity) ── */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <label htmlFor="pc-mode" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+                            Compare mode
+                          </label>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setCompareMode('text')}
+                              className={`px-3 py-2 text-xs font-semibold border transition-colors ${compareMode === 'text' ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 text-muted-foreground hover:bg-muted/50'}`}
+                              aria-pressed={compareMode === 'text'}
+                            >
+                              Text differences
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setCompareMode('visual')}
+                              className={`px-3 py-2 text-xs font-semibold border transition-colors ${compareMode === 'visual' ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 text-muted-foreground hover:bg-muted/50'}`}
+                              aria-pressed={compareMode === 'visual'}
+                            >
+                              Visual (pixel) differences
+                            </button>
+                          </div>
+                          <label htmlFor="pc-pages" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mt-3 mb-1.5">
+                            Pages
+                          </label>
+                          <input
+                            id="pc-pages"
+                            type="text"
+                            value={pages}
+                            onChange={(e) => setPages(e.target.value)}
+                            placeholder="All pages"
+                            className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                            aria-label="Page range to compare, for example 1-5, 8"
+                          />
+                          {pages.trim() && parsePageList(pages, Math.max(numPagesA ?? 1, numPagesB ?? 1)) === null ? (
+                            <p className="text-[11px] text-red-500 mt-1">Enter valid page numbers like 1-3, 5.</p>
+                          ) : (
+                            <p className="text-[11px] text-muted-foreground mt-1">
+                              {compareMode === 'text'
+                                ? 'Only these pages of both PDFs are compared. Leave empty for every page.'
+                                : 'Pages are compared one by one, original against modified, at 72 DPI.'}
+                            </p>
+                          )}
+                        </div>
                         {/* Summary placeholder */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
                           <p className="text-sm font-bold uppercase tracking-wide text-foreground mb-1.5">Diff summary</p>

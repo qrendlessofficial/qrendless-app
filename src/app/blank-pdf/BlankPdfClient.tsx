@@ -31,7 +31,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 
-type PageSizeKey = 'a4' | 'letter' | 'legal' | 'a5' | 'a3';
+type PageSizeKey = 'a4' | 'letter' | 'legal' | 'a5' | 'a3' | 'custom';
 
 const PAGE_SIZES: Record<PageSizeKey, { label: string; w: number; h: number; dims: string }> = {
   a4: { label: 'A4', w: 595.28, h: 841.89, dims: '210 × 297 mm' },
@@ -39,11 +39,13 @@ const PAGE_SIZES: Record<PageSizeKey, { label: string; w: number; h: number; dim
   legal: { label: 'Legal', w: 612, h: 1008, dims: '8.5 × 14 in' },
   a5: { label: 'A5', w: 419.53, h: 595.28, dims: '148 × 210 mm' },
   a3: { label: 'A3', w: 841.89, h: 1190.55, dims: '297 × 420 mm' },
+  // PDFCraft's blank() accepts any page size from 3 to 14400 points.
+  custom: { label: 'Custom', w: 595.28, h: 841.89, dims: 'your own width and height' },
 };
 
 const FEATURE_CARDS = [
-  { icon: Layers, title: '1 to 500 Pages', desc: 'Type any whole number from 1 to 500 and get exactly that many blank pages in one PDF. The live preview updates as you type.', color: 'from-primary-gradient-from to-primary-gradient-to' },
-  { icon: FileText, title: 'Exact Page Sizes', desc: 'A4, Letter, Legal, A5, and A3 at their true PDF sizes — 595.28 × 841.89 points for A4, and so on. What you pick is what you get.', color: 'from-primary to-primary' },
+  { icon: Layers, title: '1 to 10,000 Pages', desc: 'Type any whole number from 1 to 10,000 and get exactly that many blank pages in one PDF. The live preview updates as you type.', color: 'from-primary-gradient-from to-primary-gradient-to' },
+  { icon: FileText, title: 'Exact Page Sizes', desc: 'A4, Letter, Legal, A5, A3, or your own custom size in points — 595.28 × 841.89 points for A4, and so on. What you pick is what you get.', color: 'from-primary to-primary' },
   { icon: Hash, title: 'Optional Page Numbers', desc: 'Tick one box to print a small gray page number at the bottom center of every page — 1, 2, 3, all the way up.', color: 'from-amber-600 to-amber-500' },
   { icon: Shield, title: '100% Private', desc: 'The PDF is built inside your browser with pdf-lib. No upload, no signup, no watermark, no tracking. Free forever.', color: 'from-teal-600 to-teal-500' },
 ];
@@ -58,15 +60,15 @@ const USE_CASES = [
 ];
 
 const HOW_IT_WORKS = [
-  { icon: MousePointerClick, title: '1. Choose How Many Pages', desc: 'Type a number from 1 to 500. The live preview shows your blank pages as you type.' },
-  { icon: Settings2, title: '2. Pick Size and Orientation', desc: 'Choose A4, Letter, Legal, A5, or A3, then portrait or landscape. Add bottom-center page numbers if you want them.' },
+  { icon: MousePointerClick, title: '1. Choose How Many Pages', desc: 'Type a number from 1 to 10,000. The live preview shows your blank pages as you type.' },
+  { icon: Settings2, title: '2. Pick Size and Orientation', desc: 'Choose A4, Letter, Legal, A5, A3, or a custom size in points, then portrait or landscape. Add bottom-center page numbers if you want them.' },
   { icon: FileDown, title: '3. Create and Download', desc: 'Click "Create Blank PDF" and the file is built in your browser in seconds. Click Download to save it.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the blank PDF maker free?', a: 'Yes. 100% free. No signup, no account, no watermark, no limit on how many files you make.' },
   { q: 'What can I use blank PDF pages for?', a: 'Printer tests, notebooks and journals, sketching canvases you import into drawing apps, spare pages for signatures or stamps, or padding a document to a fixed page count.' },
-  { q: 'How many pages can I create at once?', a: 'Up to 500 blank pages in a single PDF. The file is built in seconds because empty pages are tiny — 100 A4 pages are only a few kilobytes.' },
+  { q: 'How many pages can I create at once?', a: 'Up to 10,000 blank pages in a single PDF. The file is built in seconds because empty pages are tiny — 100 A4 pages are only a few kilobytes.' },
   { q: 'Is anything uploaded to a server?', a: 'No. The PDF is built inside your browser with pdf-lib. Nothing is uploaded, nothing is stored, nothing is tracked.' },
 ];
 
@@ -84,6 +86,9 @@ function formatBytes(bytes: number): string {
 export default function BlankPdfClient() {
   const [pagesInput, setPagesInput] = useState('1');
   const [size, setSize] = useState<PageSizeKey>('a4');
+  // Custom page size in points (PDFCraft blank(): 3–14400 pt on each side).
+  const [customW, setCustomW] = useState('595');
+  const [customH, setCustomH] = useState('842');
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>('portrait');
   const [numberPages, setNumberPages] = useState(false);
 
@@ -111,11 +116,19 @@ export default function BlankPdfClient() {
 
   const parsedCount = Number(pagesInput.trim());
   const count = Number.isInteger(parsedCount) ? parsedCount : 0;
-  const countValid = count >= 1 && count <= 500;
+  // PDFCraft creates up to 10,000 blank pages in one document.
+  const countValid = count >= 1 && count <= 10000;
+  const customWNum = Math.round(parseFloat(customW) || 0);
+  const customHNum = Math.round(parseFloat(customH) || 0);
+  const sizeValid = size !== 'custom' || (customWNum >= 3 && customWNum <= 14400 && customHNum >= 3 && customHNum <= 14400);
 
   const meta = PAGE_SIZES[size];
-  const pw = orientation === 'landscape' ? meta.h : meta.w;
-  const ph = orientation === 'landscape' ? meta.w : meta.h;
+  const pw = size === 'custom'
+    ? (orientation === 'landscape' ? customHNum : customWNum)
+    : orientation === 'landscape' ? meta.h : meta.w;
+  const ph = size === 'custom'
+    ? (orientation === 'landscape' ? customWNum : customHNum)
+    : orientation === 'landscape' ? meta.w : meta.h;
 
   useEffect(() => {
     if (hasResult) setSettingsOpen(false);
@@ -138,9 +151,20 @@ export default function BlankPdfClient() {
     setProgress(8);
     try {
       const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+      if (!sizeValid) {
+        setError('Custom page size must be between 3 and 14400 points on each side.');
+        setIsProcessing(false);
+        setProgress(0);
+        closeSettingsNow();
+        return;
+      }
       const m = PAGE_SIZES[size];
-      const w = orientation === 'landscape' ? m.h : m.w;
-      const h = orientation === 'landscape' ? m.w : m.h;
+      const w = size === 'custom'
+        ? (orientation === 'landscape' ? customHNum : customWNum)
+        : orientation === 'landscape' ? m.h : m.w;
+      const h = size === 'custom'
+        ? (orientation === 'landscape' ? customWNum : customHNum)
+        : orientation === 'landscape' ? m.w : m.h;
       setProgress(16);
       const doc = await PDFDocument.create();
       const font = numberPages ? await doc.embedFont(StandardFonts.Helvetica) : null;
@@ -169,7 +193,7 @@ export default function BlankPdfClient() {
       setProgress(0);
       closeSettingsNow();
     }
-  }, [count, countValid, isProcessing, numberPages, orientation, size, closeSettingsNow]);
+  }, [count, countValid, isProcessing, numberPages, orientation, size, sizeValid, customWNum, customHNum, closeSettingsNow]);
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -216,7 +240,7 @@ export default function BlankPdfClient() {
           <PdfToolHero
             icon={<FileText className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="Blank PDF Maker — Create Empty PDF Pages"
-            tagline="Create a PDF with 1 to 500 empty pages. Choose A4, Letter, Legal, A5, or A3, portrait or landscape, with optional bottom-center page numbers. 100% browser-based — no upload, no signup."
+            tagline="Create a PDF with 1 to 10,000 empty pages. Choose A4, Letter, Legal, A5, A3, or a custom size in points, portrait or landscape, with optional bottom-center page numbers. 100% browser-based — no upload, no signup."
           />
         )}
 
@@ -305,10 +329,10 @@ export default function BlankPdfClient() {
                     actionLabel="Create Blank PDF"
                     onAction={handleCreate}
                     isProcessing={isProcessing}
-                    actionDisabled={isProcessing || !countValid}
+                    actionDisabled={isProcessing || !countValid || !sizeValid}
                     actionHint={countValid
                       ? `${count} blank ${meta.label} page${count === 1 ? '' : 's'} · ${orientation === 'landscape' ? 'Landscape' : 'Portrait'} · page numbers ${numberPages ? 'on' : 'off'}.`
-                      : 'Enter a number between 1 and 500 to start.'}
+                      : 'Enter a number between 1 and 10,000 to start.'}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         <div className="max-w-md mx-auto w-full space-y-3 py-4">
@@ -345,7 +369,7 @@ export default function BlankPdfClient() {
                                 <p className="text-[10px] text-muted-foreground text-center mt-0.5">Updates as you change the settings.</p>
                               </>
                             ) : (
-                              <p className="text-[11px] text-muted-foreground text-center py-6">Enter a number between 1 and 500 to see the live preview.</p>
+                              <p className="text-[11px] text-muted-foreground text-center py-6">Enter a number between 1 and 10,000 to see the live preview.</p>
                             )}
                           </div>
                           {/* Privacy note */}
@@ -369,7 +393,7 @@ export default function BlankPdfClient() {
                             type="number"
                             inputMode="numeric"
                             min={1}
-                            max={500}
+                            max={10000}
                             step={1}
                             value={pagesInput}
                             onChange={(e) => setPagesInput(e.target.value)}
@@ -377,9 +401,9 @@ export default function BlankPdfClient() {
                             aria-label="Number of blank pages"
                           />
                           {countValid ? (
-                            <p className="text-[11px] text-muted-foreground mt-1">Any whole number from 1 to 500. The preview updates as you type.</p>
+                            <p className="text-[11px] text-muted-foreground mt-1">Any whole number from 1 to 10,000. The preview updates as you type.</p>
                           ) : (
-                            <p className="text-[11px] text-red-500 mt-1">Enter a number between 1 and 500.</p>
+                            <p className="text-[11px] text-red-500 mt-1">Enter a number between 1 and 10,000.</p>
                           )}
                         </div>
 
@@ -393,6 +417,43 @@ export default function BlankPdfClient() {
                             options={(Object.keys(PAGE_SIZES) as PageSizeKey[]).map((k) => ({ value: k, label: PAGE_SIZES[k].label }))}
                           />
                           <p className="text-[11px] text-muted-foreground mt-1">{meta.label} pages measure {meta.dims}.</p>
+                          {size === 'custom' && (
+                            <div className="mt-2 grid grid-cols-2 gap-2">
+                              <div>
+                                <label htmlFor="bp-custom-w" className="block text-[11px] font-bold text-foreground mb-1">Width (pt)</label>
+                                <NumberInput
+                                  id="bp-custom-w"
+                                  type="number"
+                                  min={3}
+                                  max={14400}
+                                  step={1}
+                                  value={customW}
+                                  onChange={(e) => setCustomW(e.target.value)}
+                                  className="h-10 text-sm"
+                                  aria-label="Custom page width in points"
+                                />
+                              </div>
+                              <div>
+                                <label htmlFor="bp-custom-h" className="block text-[11px] font-bold text-foreground mb-1">Height (pt)</label>
+                                <NumberInput
+                                  id="bp-custom-h"
+                                  type="number"
+                                  min={3}
+                                  max={14400}
+                                  step={1}
+                                  value={customH}
+                                  onChange={(e) => setCustomH(e.target.value)}
+                                  className="h-10 text-sm"
+                                  aria-label="Custom page height in points"
+                                />
+                              </div>
+                              {sizeValid ? (
+                                <p className="col-span-2 text-[11px] text-muted-foreground">Any size from 3 to 14400 points on each side.</p>
+                              ) : (
+                                <p className="col-span-2 text-[11px] text-red-500">Width and height must be between 3 and 14400 points.</p>
+                              )}
+                            </div>
+                          )}
                         </div>
 
                         {/* ORIENTATION */}
@@ -562,7 +623,7 @@ export default function BlankPdfClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to Make Blank Pages?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no watermark. Up to 500 pages, exact sizes, optional page numbers. 100% browser-based.
+              Free, no signup, no watermark. Up to 10,000 pages, exact sizes, optional page numbers. 100% browser-based.
             </p>
             <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
               <FileText className="h-4 w-4" /> Start Now

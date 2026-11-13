@@ -111,6 +111,8 @@ export default function PdfGrayscaleClient() {
   const [resultBytes, setResultBytes] = useState<Uint8Array | null>(null);
   const [resultName, setResultName] = useState('');
   const [resultSize, setResultSize] = useState(0);
+  const [pagesConverted, setPagesConverted] = useState(0);
+  const [pagesAlreadyGray, setPagesAlreadyGray] = useState(0);
   const [pageCount, setPageCount] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -151,6 +153,8 @@ export default function PdfGrayscaleClient() {
     setResultBytes(null);
     setResultSize(0);
     setProgress(0);
+    setPagesConverted(0);
+    setPagesAlreadyGray(0);
   }, []);
 
   const addFiles = useCallback((newFiles: FileList | File[]) => {
@@ -233,6 +237,8 @@ export default function PdfGrayscaleClient() {
     setProgress(5);
     setHasResult(false);
     setResultBytes(null);
+    setPagesConverted(0);
+    setPagesAlreadyGray(0);
     try {
       const pdfjs = await import('pdfjs-dist');
       pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
@@ -267,13 +273,35 @@ export default function PdfGrayscaleClient() {
           const ctx = canvas.getContext('2d', { willReadFrequently: true });
           if (!ctx) throw new Error('Your browser blocked canvas rendering — try Chrome, Edge, or Firefox.');
           await page.render({ canvasContext: ctx, viewport: vp, canvas } as never).promise;
-          // Manual luminance grayscale (reliable across browsers)
+          // Manual luminance grayscale with PDFCraft's Rec. 601 luma weights
+          // (the same standard device formula its Convert Colors and grayscale
+          // printing use). Pages that hold no colour at all are kept untouched,
+          // like PDFCraft's "nothing on those pages needed converting".
           const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const d = imgData.data;
+          let hasColor = false;
           for (let p = 0; p < d.length; p += 4) {
-            const g = Math.round(0.2126 * d[p] + 0.7152 * d[p + 1] + 0.0722 * d[p + 2]);
+            if (Math.abs(d[p] - d[p + 1]) > 2 || Math.abs(d[p + 1] - d[p + 2]) > 2 || Math.abs(d[p] - d[p + 2]) > 2) {
+              hasColor = true;
+              break;
+            }
+          }
+          if (!hasColor) {
+            // Already gray — copy the original vector page through unchanged.
+            const [kept] = await out.copyPages(src, [i]);
+            out.addPage(kept);
+            setPagesAlreadyGray((v) => v + 1);
+            page.cleanup();
+            canvas.width = 0;
+            canvas.height = 0;
+            setProgress(10 + Math.round(((i + 1) / total) * 85));
+            continue;
+          }
+          for (let p = 0; p < d.length; p += 4) {
+            const g = Math.round(0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]);
             d[p] = g; d[p + 1] = g; d[p + 2] = g;
           }
+          setPagesConverted((v) => v + 1);
           ctx.putImageData(imgData, 0, 0);
           const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, format === 'jpeg' ? q.jpeg : undefined));
           if (!blob) throw new Error('Could not encode page ' + pageNo + ' — try the PNG format.');
@@ -396,6 +424,12 @@ export default function PdfGrayscaleClient() {
                         <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{formatBytes(resultSize)}</div>
                       </div>
                     </div>
+                    {(pagesConverted > 0 || pagesAlreadyGray > 0) && (
+                      <p className="text-[10px] sm:text-xs text-muted-foreground text-center">
+                        {pagesConverted} page{pagesConverted === 1 ? '' : 's'} converted to gray
+                        {pagesAlreadyGray > 0 ? ` · ${pagesAlreadyGray} page${pagesAlreadyGray === 1 ? '' : 's'} were already gray and stayed untouched` : ''}
+                      </p>
+                    )}
                     <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
                       <Button variant="outline" onClick={handleReset} className="rounded-full px-5 py-2.5 h-auto">
                         <RotateCw className="h-3.5 w-3.5" /> Start over

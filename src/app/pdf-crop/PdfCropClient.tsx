@@ -285,6 +285,33 @@ function clampNumber(v: number, min: number, max: number): number {
   return v;
 }
 
+// ─── PDFCraft Set Page Boxes helpers ───
+// Units per PDF point (PdfCraft persist/units.rs): pt 1, in 1/72,
+// mm 25.4/72, cm 2.54/72.
+const UNIT_PER_POINT: Record<'mm' | 'cm' | 'in' | 'pt', number> = {
+  pt: 1,
+  in: 1 / 72,
+  mm: 25.4 / 72,
+  cm: 2.54 / 72,
+};
+
+// Decimals worth showing per unit (PDFCraft Unit::decimals): a tenth of a
+// millimetre or point, a hundredth of an inch or centimetre.
+const UNIT_DECIMALS: Record<'mm' | 'cm' | 'in' | 'pt', number> = {
+  pt: 1,
+  mm: 1,
+  in: 2,
+  cm: 2,
+};
+
+const BOX_KINDS: Array<{ id: 'crop' | 'trim' | 'bleed' | 'art' | 'media'; label: string }> = [
+  { id: 'crop', label: 'CropBox' },
+  { id: 'trim', label: 'TrimBox' },
+  { id: 'bleed', label: 'BleedBox' },
+  { id: 'art', label: 'ArtBox' },
+  { id: 'media', label: 'MediaBox' },
+];
+
 type ApplyMode = 'all' | 'specific';
 
 interface PageDims {
@@ -347,6 +374,16 @@ export default function PdfCropClient() {
   // Page selection + processing
   const [applyMode, setApplyMode] = useState<ApplyMode>('all');
   const [pageRange, setPageRange] = useState<string>('');
+  // ─── PDFCraft Set Page Boxes parity ───
+  // Which page box to set: crop by default; also trim, bleed, art and media
+  // (PDFCraft page_set_box `box`, default Crop).
+  const [boxKind, setBoxKind] = useState<'crop' | 'trim' | 'bleed' | 'art' | 'media'>('crop');
+  // How the box is set: by dragging (as before) or by margins typed inward
+  // from the media box in points, inches, millimetres or centimetres
+  // (PDFCraft's units list; margins [left, bottom, right, top]).
+  const [boxMode, setBoxMode] = useState<'drag' | 'margins'>('drag');
+  const [marginUnit, setMarginUnit] = useState<'mm' | 'cm' | 'in' | 'pt'>('in'); // PDFCraft dialog default: Inches
+  const [boxMargins, setBoxMargins] = useState<{ left: number; bottom: number; right: number; top: number }>({ left: 0, bottom: 0, right: 0, top: 0 }); // stored in POINTS
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
   const [progressLabel, setProgressLabel] = useState<string>('');
@@ -488,6 +525,10 @@ export default function PdfCropClient() {
     setIsReading(false);
     setApplyMode('all');
     setPageRange('');
+    setBoxKind('crop');
+    setBoxMode('drag');
+    setMarginUnit('in');
+    setBoxMargins({ left: 0, bottom: 0, right: 0, top: 0 });
     initialCropDoneRef.current = false;
     srcBytesRef.current = null;
     clearPageCache();
@@ -868,7 +909,7 @@ export default function PdfCropClient() {
     setPdfSize(0);
     let appliedCount = 0;
     try {
-      const { PDFDocument } = await import('pdf-lib');
+      const { PDFDocument, PDFName } = await import('pdf-lib');
       const buf = srcBytesRef.current ?? await pdfFile.arrayBuffer();
       setProgressLabel('Reading file...');
       setProgress(20);
@@ -876,6 +917,54 @@ export default function PdfCropClient() {
       if (doc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       const total = doc.getPageCount();
       setProgressLabel('Cropping pages...');
+      // ─── Margins mode (PDFCraft Set Page Boxes): the box is set inward from
+      // each page's media box by [left, bottom, right, top]. All-zero margins
+      // REMOVE the box (reset to its parent box) unless the box is the media
+      // box, which cannot be removed — exactly PdfCraft's dialog behavior.
+      const allZeroMargins = boxMargins.left <= 0 && boxMargins.bottom <= 0 && boxMargins.right <= 0 && boxMargins.top <= 0;
+      const setBox = (page: ReturnType<typeof doc.getPage>, x: number, y: number, w: number, h: number) => {
+        if (boxKind === 'trim') page.setTrimBox(x, y, w, h);
+        else if (boxKind === 'bleed') page.setBleedBox(x, y, w, h);
+        else if (boxKind === 'art') page.setArtBox(x, y, w, h);
+        else if (boxKind === 'media') page.setMediaBox(x, y, w, h);
+        else page.setCropBox(x, y, w, h);
+      };
+      if (boxMode === 'margins') {
+        // Targets: all pages, or the typed range (an empty range means all).
+        const parsed = parsePageRange(pageRange, total);
+        const marginTargets: number[] = applyMode === 'all' || parsed.size === 0
+          ? Array.from({ length: total }, (_, i) => i + 1)
+          : Array.from(parsed);
+        if (boxKind === 'media' && allZeroMargins) {
+          setError('The media box cannot be removed — set margins above zero or pick another box.');
+          setIsProcessing(false);
+          return;
+        }
+        for (const p of marginTargets) {
+          const page = doc.getPage(p - 1);
+          if (allZeroMargins && boxKind !== 'media') {
+            // PDFCraft BoxSpec::Remove: drop the box key so it inherits its
+            // parent box again (crop → media; trim/bleed/art → crop).
+            page.node.delete(PDFName.of(boxKind === 'trim' ? 'TrimBox' : boxKind === 'bleed' ? 'BleedBox' : boxKind === 'art' ? 'ArtBox' : 'CropBox'));
+          } else {
+            const mb = page.getMediaBox();
+            const L = Math.max(0, boxMargins.left);
+            const B = Math.max(0, boxMargins.bottom);
+            const R = Math.max(0, boxMargins.right);
+            const T = Math.max(0, boxMargins.top);
+            const x0 = mb.x + L;
+            const y0 = mb.y + B;
+            const w0 = mb.width - L - R;
+            const h0 = mb.height - B - T;
+            if (w0 < 1 || h0 < 1) {
+              throw new Error(`The margins leave page ${p} smaller than a point — lower them a little.`);
+            }
+            setBox(page, x0, y0, w0, h0);
+          }
+          appliedCount += 1;
+          setProgress(Math.round((p / total) * 90));
+        }
+      } else {
       for (let i = 0; i < total; i++) {
         const p = i + 1;
         if (targetSet.has(p)) {
@@ -892,11 +981,12 @@ export default function PdfCropClient() {
             const y0 = clampNumber(box.y, mb.y, mb.y + mb.height - 1);
             const w0 = clampNumber(minW, 1, mb.x + mb.width - x0);
             const h0 = clampNumber(minH, 1, mb.y + mb.height - y0);
-            page.setCropBox(x0, y0, w0, h0);
+            setBox(page, x0, y0, w0, h0);
             appliedCount++;
           }
         }
         setProgress(Math.round(((i + 1) / total) * 90));
+      }
       }
       if (appliedCount === 0) {
         setError('Draw a crop box on at least one page first — slide to a page and drag the handles.');
@@ -917,7 +1007,7 @@ export default function PdfCropClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, pageCount, cropFrac, pageCrops, applyMode, pageRange]);
+  }, [pdfFile, pageCount, applyMode, pageRange, cropFrac, pageCrops, boxKind, boxMode, boxMargins]);
 
   const handleDownload = useCallback(() => {
     if (!pdfBlobUrl || !pdfFile) return;
@@ -942,6 +1032,10 @@ export default function PdfCropClient() {
     setProgressLabel('');
     setApplyMode('all');
     setPageRange('');
+    setBoxKind('crop');
+    setBoxMode('drag');
+    setMarginUnit('in');
+    setBoxMargins({ left: 0, bottom: 0, right: 0, top: 0 });
     setPageDims([]);
     setPageCount(null);
     setPageNum(1);
@@ -1188,6 +1282,100 @@ export default function PdfCropClient() {
                     }
                     rightPane={
                       <div className="w-full">
+                        {/* ─── PAGE BOX (PDFCraft Set Page Boxes): the box the tool
+                            sets — CropBox by default, plus TrimBox, BleedBox,
+                            ArtBox and MediaBox. ─── */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Page box</span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {BOX_KINDS.map((k) => (
+                              <button
+                                key={k.id}
+                                type="button"
+                                onClick={() => setBoxKind(k.id)}
+                                aria-pressed={boxKind === k.id}
+                                className={`inline-flex h-8 items-center border px-2.5 text-[11px] font-bold transition-colors ${boxKind === k.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'}`}
+                              >
+                                {k.label}
+                              </button>
+                            ))}
+                          </div>
+                          {/* Box mode: drag a rectangle (as before) or type margins
+                              inward from the media box (PDFCraft Set Page Boxes). */}
+                          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setBoxMode('drag')}
+                              aria-pressed={boxMode === 'drag'}
+                              className={`inline-flex h-8 items-center border px-2.5 text-[11px] font-bold transition-colors ${boxMode === 'drag' ? 'border-primary bg-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'}`}
+                            >
+                              Drag on page
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setBoxMode('margins')}
+                              aria-pressed={boxMode === 'margins'}
+                              className={`inline-flex h-8 items-center border px-2.5 text-[11px] font-bold transition-colors ${boxMode === 'margins' ? 'border-primary bg-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'}`}
+                            >
+                              Margins from edge
+                            </button>
+                          </div>
+                          {boxMode === 'margins' && (
+                            <div className="mt-3 space-y-2">
+                              <div className="flex items-center gap-2">
+                                <label htmlFor="crop-unit" className="text-[10px] text-muted-foreground">Units</label>
+                                <select
+                                  id="crop-unit"
+                                  value={marginUnit}
+                                  onChange={(e) => setMarginUnit(e.target.value as 'mm' | 'cm' | 'in' | 'pt')}
+                                  className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                                >
+                                  <option value="mm">mm</option>
+                                  <option value="cm">cm</option>
+                                  <option value="in">in</option>
+                                  <option value="pt">pt</option>
+                                </select>
+                                <button
+                                  type="button"
+                                  onClick={() => setBoxMargins({ left: 0, bottom: 0, right: 0, top: 0 })}
+                                  className="ml-auto inline-flex h-8 items-center border border-border/60 px-2.5 text-[11px] font-bold text-foreground hover:bg-muted"
+                                >
+                                  Set to zero
+                                </button>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2">
+                                {([
+                                  { key: 'top' as const, label: 'Top' },
+                                  { key: 'bottom' as const, label: 'Bottom' },
+                                  { key: 'left' as const, label: 'Left' },
+                                  { key: 'right' as const, label: 'Right' },
+                                ]).map((side) => (
+                                  <div key={side.key}>
+                                    <label htmlFor={`crop-margin-${side.key}`} className="block text-[10px] text-muted-foreground mb-0.5">{side.label}</label>
+                                    <Input
+                                      id={`crop-margin-${side.key}`}
+                                      type="number"
+                                      min={0}
+                                      max={10000}
+                                      step={marginUnit === 'in' || marginUnit === 'cm' ? 0.01 : 0.5}
+                                      value={Number((boxMargins[side.key] * UNIT_PER_POINT[marginUnit]).toFixed(UNIT_DECIMALS[marginUnit]))}
+                                      onChange={(e) => {
+                                        const v = parseFloat(e.target.value);
+                                        const pts = isNaN(v) ? 0 : Math.max(0, Math.min(10000, v)) / UNIT_PER_POINT[marginUnit];
+                                        setBoxMargins((bm) => ({ ...bm, [side.key]: pts }));
+                                      }}
+                                      className="mt-0.5 text-sm h-9 tabular-nums"
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                              <p className="text-[10px] text-muted-foreground leading-snug">
+                                Margins are measured inward from the media box (PDFCraft Set Page Boxes). All four at zero REMOVE the box so it inherits its default again — except the MediaBox, which cannot be removed. The page range below applies here too (empty = every page).
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
                         {/* Crop Size W/H in points — drives the CURRENT page's crop box */}
                         {dispPts && (
                           <div className="border-b border-border/70 py-4 px-3 -mx-1">
@@ -1424,7 +1612,7 @@ export default function PdfCropClient() {
                     actionLabel="Crop PDF"
                     onAction={handleCrop}
                     isProcessing={isProcessing}
-                    actionDisabled={isReading || (applyMode === 'all' ? !hasCrop : (!hasCrop && !hasAnyOwnCrop))}
+                    actionDisabled={isReading || (boxMode === 'drag' && (applyMode === 'all' ? !hasCrop : (!hasCrop && !hasAnyOwnCrop)))}
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : 'Drag the 8 handles to crop the page you are viewing. "All pages" applies it to every page; "Specific pages" uses each page\'s own crop — slide 1-by-1 to set them.'}
                   />

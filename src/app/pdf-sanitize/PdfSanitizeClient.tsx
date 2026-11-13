@@ -43,7 +43,11 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // ─── Data ────────────────────────────────────────────────────────────────────
 
 type Finding = {
-  id: 'metadata' | 'annots' | 'files' | 'js' | 'actions' | 'thumbs';
+  // PDFCraft Hidden categories: metadata, attachments (files), comments
+  // (annots), links-actions-scripts (js/actions/links), bookmarks, form fields
+  // (forms), private data (private) — plus page thumbnails, which QREndless
+  // strips as its own category.
+  id: 'metadata' | 'annots' | 'files' | 'js' | 'actions' | 'thumbs' | 'links' | 'bookmarks' | 'forms' | 'private';
   label: string;
   detail: string;
   count: number;
@@ -153,20 +157,28 @@ export default function PdfSanitizeClient() {
         found.push({ id: 'metadata', label: 'Document metadata', detail: 'Author, title, subject, producer, creator, or keywords are filled in.', count: metaCount });
       }
 
-      // Annotations
+      // Annotations — PDFCraft's Comments category counts comments and markups;
+      // links and form widgets are their own categories.
       let annotCount = 0;
+      let linkCount = 0;
       for (const page of pages) {
-        try {
-          const annots = page.node.lookupMaybe(PDFName.of('Annots'), doc.context.obj.constructor.name === 'function' ? (doc.context.obj([]).constructor as never) : (0 as never));
-          void annots;
-        } catch {
-          // ignore lookup issues
-        }
         try {
           const raw = page.node.get(PDFName.of('Annots'));
           const arr = raw ? doc.context.lookup(raw) : undefined;
           if (arr && typeof (arr as { size?: () => number }).size === 'function') {
-            annotCount += (arr as { size: () => number }).size();
+            const size = (arr as { size: () => number }).size();
+            for (let j = 0; j < size; j += 1) {
+              try {
+                const d = arr.lookup(j, PDFDict);
+                const st = d ? d.get(PDFName.of('Subtype')) : undefined;
+                if (st === PDFName.of('Link')) linkCount += 1;
+                else if (st === PDFName.of('Widget')) {
+                  // form fields are counted by the AcroForm check below
+                } else annotCount += 1;
+              } catch {
+                annotCount += 1; // unreadable annot — treat as markup
+              }
+            }
           }
         } catch {
           // ignore
@@ -174,6 +186,9 @@ export default function PdfSanitizeClient() {
       }
       if (annotCount > 0) {
         found.push({ id: 'annots', label: 'Annotations', detail: 'Comments, highlights, notes, and other markup are present.', count: annotCount });
+      }
+      if (linkCount > 0) {
+        found.push({ id: 'links', label: 'Links', detail: 'Clickable link annotations are present.', count: linkCount });
       }
 
       // Names tree: JavaScript + EmbeddedFiles
@@ -225,6 +240,66 @@ export default function PdfSanitizeClient() {
       }
       if (thumbCount > 0) {
         found.push({ id: 'thumbs', label: 'Page thumbnails', detail: 'Preview images stored inside the document.', count: thumbCount });
+      }
+
+      // Bookmarks (PDFCraft Hidden::Bookmarks)
+      try {
+        if (doc.catalog.get(PDFName.of('Outlines'))) {
+          found.push({ id: 'bookmarks', label: 'Bookmarks', detail: 'The bookmark (outline) tree rides along in the document.', count: 1 });
+        }
+      } catch {
+        // ignore
+      }
+
+      // Form fields (PDFCraft Hidden::FormFields)
+      try {
+        const acro = doc.catalog.lookupMaybe(PDFName.of('AcroForm'), PDFDict);
+        if (acro) {
+          const rawFields = acro.get(PDFName.of('Fields'));
+          const arr = rawFields ? doc.context.lookup(rawFields) : undefined;
+          const n = arr && typeof (arr as { size?: () => number }).size === 'function' ? (arr as { size: () => number }).size() : 0;
+          if (n > 0) {
+            found.push({ id: 'forms', label: 'Form fields', detail: 'Interactive form fields and their values are present.', count: n });
+          }
+        }
+      } catch {
+        // ignore
+      }
+
+      // Private data of other applications (PDFCraft Hidden::PrivateData):
+      // /PieceInfo on the catalog and pages, /OPI and /Alternates on XObjects.
+      let privateCount = 0;
+      try {
+        if (doc.catalog.get(PDFName.of('PieceInfo'))) privateCount += 1;
+      } catch {
+        // ignore
+      }
+      for (const page of pages) {
+        try {
+          if (page.node.get(PDFName.of('PieceInfo'))) privateCount += 1;
+        } catch {
+          // ignore
+        }
+        try {
+          const res = page.node.lookupMaybe(PDFName.of('Resources'), PDFDict);
+          const xo = res ? res.lookupMaybe(PDFName.of('XObject'), PDFDict) : undefined;
+          if (xo) {
+            for (const key of xo.keys()) {
+              try {
+                const xobj = xo.lookup(key, PDFDict);
+                if (!xobj) continue;
+                if (xobj.get(PDFName.of('OPI')) || xobj.get(PDFName.of('Alternates'))) privateCount += 1;
+              } catch {
+                // unreadable xobject — skip
+              }
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
+      if (privateCount > 0) {
+        found.push({ id: 'private', label: 'Private application data', detail: 'PieceInfo, OPI and Alternates entries left by other applications.', count: privateCount });
       }
 
       setFindings(found);
@@ -289,7 +364,7 @@ export default function PdfSanitizeClient() {
       const report: { label: string; removed: boolean; count: number }[] = [];
       let removedCount = 0;
 
-      // Metadata
+      // Metadata (PDFCraft Hidden::Metadata: /Info and XMP metadata streams)
       if (approved.metadata) {
         try {
           doc.setTitle('');
@@ -298,6 +373,18 @@ export default function PdfSanitizeClient() {
           doc.setKeywords([]);
           doc.setProducer('');
           doc.setCreator('');
+          // PDFCraft removes the whole Info dictionary and every XMP stream,
+          // not just the well-known fields.
+          try {
+            delete doc.context.trailerInfo.Info;
+          } catch {
+            // no trailer Info — fine
+          }
+          try {
+            doc.catalog.delete(PDFName.of('Metadata'));
+          } catch {
+            // no XMP — fine
+          }
           const meta = findings.find((f) => f.id === 'metadata');
           report.push({ label: 'Document metadata', removed: true, count: meta?.count ?? 1 });
           removedCount += 1;
@@ -306,14 +393,59 @@ export default function PdfSanitizeClient() {
         }
       }
 
-      // Annotations
-      if (approved.annots) {
+      // Annotations — PDFCraft's Comments category removes comments and markups
+      // while keeping links and form widgets; the links category (below) removes
+      // the links in the same pass over /Annots.
+      if (approved.annots || approved.links) {
         try {
           let cleared = 0;
+          let linksCleared = 0;
           for (const page of pages) {
             try {
-              page.node.set(PDFName.of('Annots'), doc.context.obj([]));
-              cleared += 1;
+              const raw = page.node.get(PDFName.of('Annots'));
+              const arr = raw ? doc.context.lookup(raw) : undefined;
+              if (!arr || typeof (arr as { size?: () => number }).size !== 'function') continue;
+              const size = (arr as { size: () => number }).size();
+              if (size === 0) continue;
+              const kept: unknown[] = [];
+              let changed = false;
+              for (let j = 0; j < size; j += 1) {
+                let st: string | null = null;
+                let obj: unknown = null;
+                try {
+                  obj = arr.get(j);
+                } catch {
+                  continue;
+                }
+                try {
+                  const d = arr.lookup(j, PDFDict);
+                  const stObj = d ? d.get(PDFName.of('Subtype')) : undefined;
+                  st = stObj ? String(stObj.toString()) : null;
+                } catch {
+                  st = null;
+                }
+                const isLink = st === '/Link';
+                const isWidget = st === '/Widget';
+                let drop = false;
+                if (!isWidget) {
+                  if (approved.annots && approved.links) drop = true;
+                  else if (approved.annots && !isLink) drop = true;
+                  else if (approved.links && isLink) drop = true;
+                }
+                if (drop) {
+                  changed = true;
+                  if (isLink) linksCleared += 1;
+                  else cleared += 1;
+                } else {
+                  kept.push(obj);
+                }
+              }
+              if (!changed) continue;
+              if (kept.length === 0) {
+                page.node.delete(PDFName.of('Annots'));
+              } else {
+                page.node.set(PDFName.of('Annots'), doc.context.obj(kept as never[]));
+              }
             } catch {
               // skip page
             }
@@ -321,8 +453,14 @@ export default function PdfSanitizeClient() {
           const f = findings.find((x) => x.id === 'annots');
           report.push({ label: 'Annotations', removed: cleared > 0, count: f?.count ?? 0 });
           if (cleared > 0) removedCount += 1;
+          if (approved.links) {
+            const lf = findings.find((x) => x.id === 'links');
+            report.push({ label: 'Links', removed: linksCleared > 0, count: lf?.count ?? 0 });
+            if (linksCleared > 0) removedCount += 1;
+          }
         } catch {
           report.push({ label: 'Annotations', removed: false, count: 0 });
+          if (approved.links) report.push({ label: 'Links', removed: false, count: 0 });
         }
       }
 
@@ -339,6 +477,13 @@ export default function PdfSanitizeClient() {
             if (approved.files && names.get(PDFName.of('EmbeddedFiles'))) {
               names.delete(PDFName.of('EmbeddedFiles'));
               touched = true;
+            }
+            if (names.keys().length === 0) {
+              try {
+                doc.catalog.delete(PDFName.of('Names'));
+              } catch {
+                // fine
+              }
             }
             if (approved.js) {
               const f = findings.find((x) => x.id === 'js');
@@ -360,13 +505,21 @@ export default function PdfSanitizeClient() {
         }
       }
 
-      // Actions
+      // Actions (PDFCraft Hidden::LinksActionsScripts also takes the open action)
       if (approved.actions) {
         try {
           let cleared = 0;
           try {
             if (doc.catalog.get(PDFName.of('AA'))) {
               doc.catalog.delete(PDFName.of('AA'));
+              cleared += 1;
+            }
+          } catch {
+            // skip
+          }
+          try {
+            if (doc.catalog.get(PDFName.of('OpenAction'))) {
+              doc.catalog.delete(PDFName.of('OpenAction'));
               cleared += 1;
             }
           } catch {
@@ -387,6 +540,179 @@ export default function PdfSanitizeClient() {
           if (cleared > 0) removedCount += 1;
         } catch {
           report.push({ label: 'Automatic actions', removed: false, count: 0 });
+        }
+      }
+
+      // Embedded files: also the /AF associated-files array and the file
+      // attachment annotations (PDFCraft Hidden::Attachments covers both).
+      if (approved.files) {
+        try {
+          let afCleared = 0;
+          try {
+            if (doc.catalog.get(PDFName.of('AF'))) {
+              doc.catalog.delete(PDFName.of('AF'));
+              afCleared += 1;
+            }
+          } catch {
+            // skip
+          }
+          let annotsCleared = 0;
+          for (const page of pages) {
+            try {
+              const raw = page.node.get(PDFName.of('Annots'));
+              const arr = raw ? doc.context.lookup(raw) : undefined;
+              if (!arr || typeof (arr as { size?: () => number }).size !== 'function') continue;
+              const size = (arr as { size: () => number }).size();
+              if (size === 0) continue;
+              const kept: unknown[] = [];
+              let changed = false;
+              for (let j = 0; j < size; j += 1) {
+                let obj: unknown = null;
+                try {
+                  obj = arr.get(j);
+                } catch {
+                  continue;
+                }
+                let isFileAttach = false;
+                try {
+                  const d = arr.lookup(j, PDFDict);
+                  isFileAttach = !!d && d.get(PDFName.of('Subtype')) === PDFName.of('FileAttachment');
+                } catch {
+                  isFileAttach = false;
+                }
+                if (isFileAttach) {
+                  changed = true;
+                  annotsCleared += 1;
+                } else {
+                  kept.push(obj);
+                }
+              }
+              if (!changed) continue;
+              if (kept.length === 0) {
+                page.node.delete(PDFName.of('Annots'));
+              } else {
+                page.node.set(PDFName.of('Annots'), doc.context.obj(kept as never[]));
+              }
+            } catch {
+              // skip page
+            }
+          }
+          if (afCleared > 0 || annotsCleared > 0) removedCount += 1;
+        } catch {
+          // associated files / attachment annotations removal is best-effort
+        }
+      }
+
+      // Bookmarks (PDFCraft Hidden::Bookmarks)
+      if (approved.bookmarks) {
+        try {
+          let cleared = 0;
+          try {
+            if (doc.catalog.get(PDFName.of('Outlines'))) {
+              doc.catalog.delete(PDFName.of('Outlines'));
+              cleared += 1;
+            }
+          } catch {
+            // skip
+          }
+          try {
+            if (doc.catalog.get(PDFName.of('PageMode'))) {
+              doc.catalog.delete(PDFName.of('PageMode'));
+            }
+          } catch {
+            // skip
+          }
+          const f = findings.find((x) => x.id === 'bookmarks');
+          report.push({ label: 'Bookmarks', removed: cleared > 0, count: f?.count ?? 0 });
+          if (cleared > 0) removedCount += 1;
+        } catch {
+          report.push({ label: 'Bookmarks', removed: false, count: 0 });
+        }
+      }
+
+      // Form fields (PDFCraft Hidden::FormFields — flattened, so the answers
+      // stay visible as page content where the browser can flatten them)
+      if (approved.forms) {
+        try {
+          let flattened = false;
+          try {
+            const form = doc.getForm();
+            form.flatten();
+            flattened = true;
+          } catch {
+            flattened = false;
+          }
+          if (!flattened) {
+            // Fallback: drop the AcroForm so no interactive fields remain.
+            try {
+              if (doc.catalog.get(PDFName.of('AcroForm'))) {
+                doc.catalog.delete(PDFName.of('AcroForm'));
+                flattened = true;
+              }
+            } catch {
+              flattened = false;
+            }
+          }
+          const f = findings.find((x) => x.id === 'forms');
+          report.push({ label: 'Form fields', removed: flattened, count: f?.count ?? 0 });
+          if (flattened) removedCount += 1;
+        } catch {
+          report.push({ label: 'Form fields', removed: false, count: 0 });
+        }
+      }
+
+      // Private data of other applications (PDFCraft Hidden::PrivateData):
+      // /PieceInfo everywhere plus /OPI and /Alternates on XObjects.
+      if (approved.private) {
+        try {
+          let cleared = 0;
+          try {
+            if (doc.catalog.get(PDFName.of('PieceInfo'))) {
+              doc.catalog.delete(PDFName.of('PieceInfo'));
+              cleared += 1;
+            }
+          } catch {
+            // skip
+          }
+          for (const page of pages) {
+            try {
+              if (page.node.get(PDFName.of('PieceInfo'))) {
+                page.node.delete(PDFName.of('PieceInfo'));
+                cleared += 1;
+              }
+            } catch {
+              // skip page
+            }
+            try {
+              const res = page.node.lookupMaybe(PDFName.of('Resources'), PDFDict);
+              const xo = res ? res.lookupMaybe(PDFName.of('XObject'), PDFDict) : undefined;
+              if (xo) {
+                for (const key of xo.keys()) {
+                  try {
+                    const xobj = xo.lookup(key, PDFDict);
+                    if (!xobj) continue;
+                    if (xobj.get(PDFName.of('OPI'))) {
+                      xobj.delete(PDFName.of('OPI'));
+                      cleared += 1;
+                    }
+                    if (xobj.get(PDFName.of('Alternates'))) {
+                      xobj.delete(PDFName.of('Alternates'));
+                      cleared += 1;
+                    }
+                  } catch {
+                    // unreadable xobject — skip
+                  }
+                }
+              }
+            } catch {
+              // skip page
+            }
+          }
+          const f = findings.find((x) => x.id === 'private');
+          report.push({ label: 'Private application data', removed: cleared > 0, count: f?.count ?? 0 });
+          if (cleared > 0) removedCount += 1;
+        } catch {
+          report.push({ label: 'Private application data', removed: false, count: 0 });
         }
       }
 

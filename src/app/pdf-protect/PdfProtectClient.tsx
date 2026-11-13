@@ -8,6 +8,7 @@ import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
@@ -36,6 +37,10 @@ import {
   Pencil,
   CheckCircle2,
   RotateCw,
+  Settings2,
+  Layers,
+  BookOpen,
+  SlidersHorizontal,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -87,6 +92,21 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+// Password strength meter (Weak / Medium / Strong), shown under the password field.
+// Purely a hint — it never blocks a password.
+function passwordStrength(pw: string): { label: 'Weak' | 'Medium' | 'Strong'; cls: string } | null {
+  if (!pw) return null;
+  let score = 0;
+  if (pw.length >= 8) score += 1;
+  if (pw.length >= 12) score += 1;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score += 1;
+  if (/\d/.test(pw)) score += 1;
+  if (/[^A-Za-z0-9]/.test(pw)) score += 1;
+  if (score <= 2) return { label: 'Weak', cls: 'text-red-600 dark:text-red-400' };
+  if (score <= 3) return { label: 'Medium', cls: 'text-amber-600 dark:text-amber-400' };
+  return { label: 'Strong', cls: 'text-emerald-600 dark:text-emerald-400' };
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfProtectClient() {
   const [originalFile, setOriginalFile] = useState<File | null>(null);
@@ -95,10 +115,21 @@ export default function PdfProtectClient() {
   const [confirmPassword, setConfirmPassword] = useState<string>('');
   const [ownerPassword, setOwnerPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
-  // Permission flags — enforced for real by the AES-256 security handler.
+  // Permission flags — enforced for real by the security handler.
   const [allowPrinting, setAllowPrinting] = useState<boolean>(true);
   const [allowCopying, setAllowCopying] = useState<boolean>(true);
   const [allowEditing, setAllowEditing] = useState<boolean>(false);
+  // Extra permission toggles (added for parity with desktop tools): printing
+  // quality, form filling, page assembly and screen-reader access. Defaults
+  // keep the exact same effective permissions as before: printing high
+  // resolution, copying, editing off, accessibility on.
+  const [printQuality, setPrintQuality] = useState<'highResolution' | 'lowResolution'>('highResolution');
+  const [allowFillingForms, setAllowFillingForms] = useState<boolean>(false);
+  const [allowAssembly, setAllowAssembly] = useState<boolean>(false);
+  const [allowAccessibility, setAllowAccessibility] = useState<boolean>(true);
+  // Encryption compatibility (cipher strength). AES-256 stays the default;
+  // AES-128 exists only for very old viewers.
+  const [algo, setAlgo] = useState<'AES-256' | 'AES-128'>('AES-256');
   const [resultBytes, setResultBytes] = useState<Uint8Array | null>(null);
   const [resultSize, setResultSize] = useState<number>(0);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -304,15 +335,15 @@ export default function PdfProtectClient() {
         userPassword: password,
         ownerPassword: ownerPassword || password,
         permissions: {
-          printing: allowPrinting ? 'highResolution' : false,
+          printing: allowPrinting ? printQuality : false,
           copying: allowCopying,
           modifying: allowEditing,
           annotating: allowEditing,
-          fillingForms: allowEditing,
-          documentAssembly: allowEditing,
-          contentAccessibility: true,
+          fillingForms: allowFillingForms,
+          documentAssembly: allowAssembly,
+          contentAccessibility: allowAccessibility,
         },
-        algorithm: 'AES-256',
+        algorithm: algo,
       });
       setProgress(75);
 
@@ -348,7 +379,7 @@ export default function PdfProtectClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, password, confirmPassword, ownerPassword, allowPrinting, allowCopying, allowEditing]);
+  }, [originalFile, password, confirmPassword, ownerPassword, allowPrinting, allowCopying, allowEditing, printQuality, allowFillingForms, allowAssembly, allowAccessibility, algo]);
 
   // ─── Download protected PDF ───
   const handleDownload = useCallback(() => {
@@ -622,6 +653,15 @@ export default function PdfProtectClient() {
                             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>
                         </div>
+                        {(() => {
+                          const strength = passwordStrength(password);
+                          if (!strength) return null;
+                          return (
+                            <p className={`mt-1.5 text-[11px] font-semibold ${strength.cls}`} aria-live="polite">
+                              Password strength: {strength.label}
+                            </p>
+                          );
+                        })()}
                       </div>
 
                       {/* Confirm password field — bordered section */}
@@ -680,7 +720,45 @@ export default function PdfProtectClient() {
                             <Checkbox checked={allowEditing} onCheckedChange={(v) => setAllowEditing(v === true)} aria-label="Allow editing" />
                             <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><Pencil className="h-3.5 w-3.5" /> Allow editing</span>
                           </label>
+                          <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
+                            <Checkbox checked={allowFillingForms} onCheckedChange={(v) => setAllowFillingForms(v === true)} aria-label="Allow filling forms" />
+                            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><Settings2 className="h-3.5 w-3.5" /> Allow filling forms</span>
+                          </label>
+                          <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
+                            <Checkbox checked={allowAssembly} onCheckedChange={(v) => setAllowAssembly(v === true)} aria-label="Allow page assembly" />
+                            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><Layers className="h-3.5 w-3.5" /> Allow page assembly</span>
+                          </label>
+                          <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
+                            <Checkbox checked={allowAccessibility} onCheckedChange={(v) => setAllowAccessibility(v === true)} aria-label="Allow screen reader access" />
+                            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><BookOpen className="h-3.5 w-3.5" /> Allow screen reader access</span>
+                          </label>
+                          {allowPrinting && (
+                            <div className="border border-border/40 px-3 py-2">
+                              <label htmlFor="pdf-protect-print-quality" className="text-[11px] font-medium text-muted-foreground block mb-1">Print quality</label>
+                              <Select value={printQuality} onValueChange={(v) => setPrintQuality(v === 'lowResolution' ? 'lowResolution' : 'highResolution')}>
+                                <SelectTrigger id="pdf-protect-print-quality" className="h-8 text-xs w-full"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="highResolution">High resolution printing</SelectItem>
+                                  <SelectItem value="lowResolution">Low resolution printing only</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          )}
                         </div>
+                      </div>
+
+                      {/* Encryption cipher — AES-256 is the strongest and the default; AES-128 exists for very old viewers */}
+                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <label htmlFor="pdf-protect-algo" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
+                          <SlidersHorizontal className="h-3.5 w-3.5" /> Encryption
+                        </label>
+                        <Select value={algo} onValueChange={(v) => setAlgo(v === 'AES-128' ? 'AES-128' : 'AES-256')}>
+                          <SelectTrigger id="pdf-protect-algo" className="h-10 text-sm w-full"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="AES-256">AES-256 (recommended)</SelectItem>
+                            <SelectItem value="AES-128">AES-128 (older viewers)</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
 
                       {/* Error display (when not processing) */}

@@ -125,13 +125,86 @@ function sanitizeWinAnsi(s: string): string {
     .replace(/[^\u0020-\u007E\u00A1-\u00FF]/g, '');
 }
 
-// Expand tokens: {n} {total} {date}
-function expandTokens(text: string, n: number, total: number): string {
-  const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+// Expand tokens: {n} {total} {date} — plus PDFCraft parity tokens {n-of-total}
+// and {n/total}, and a selectable {date} format (PDFCraft's date tokens).
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+// Date formats (PDFCraft token list). The default keeps the tool's original
+// {date} output ("12 Nov 2026") so nothing changes for existing users.
+const DATE_FORMATS: Array<{ id: string; label: string }> = [
+  { id: 'd-mmm-yyyy', label: '12 Nov 2026' },
+  { id: 'm/d/yyyy', label: '11/12/2026' },
+  { id: 'mm/dd/yyyy', label: '11/12/2026 (zero-padded)' },
+  { id: 'd/m/yyyy', label: '12/11/2026' },
+  { id: 'dd/mm/yyyy', label: '12/11/2026 (zero-padded)' },
+  { id: 'yyyy-mm-dd', label: '2026-11-12' },
+  { id: 'yyyy/mm/dd', label: '2026/11/12' },
+  { id: 'yyyy/m/d', label: '2026/11/12 (short)' },
+  { id: 'm/d/yy', label: '11/12/26' },
+  { id: 'dd.mm.yyyy', label: '12.11.2026' },
+  { id: 'd.m.yyyy', label: '12.11.2026 (short)' },
+  { id: 'dd.mm.yy', label: '12.11.26' },
+  { id: 'mmmm d, yyyy', label: 'November 12, 2026' },
+];
+
+function formatDateValue(fmt: string): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  const d = now.getDate();
+  const mm = String(m).padStart(2, '0');
+  const dd = String(d).padStart(2, '0');
+  const yy = String(y % 100).padStart(2, '0');
+  switch (fmt) {
+    case 'm/d/yyyy': return `${m}/${d}/${y}`;
+    case 'mm/dd/yyyy': return `${mm}/${dd}/${y}`;
+    case 'd/m/yyyy': return `${d}/${m}/${y}`;
+    case 'dd/mm/yyyy': return `${dd}/${mm}/${y}`;
+    case 'yyyy-mm-dd': return `${y}-${mm}-${dd}`;
+    case 'yyyy/mm/dd': return `${y}/${mm}/${dd}`;
+    case 'yyyy/m/d': return `${y}/${m}/${d}`;
+    case 'm/d/yy': return `${m}/${d}/${yy}`;
+    case 'dd.mm.yyyy': return `${dd}.${mm}.${y}`;
+    case 'd.m.yyyy': return `${d}.${m}.${y}`;
+    case 'dd.mm.yy': return `${dd}.${mm}.${yy}`;
+    case 'mmmm d, yyyy': return `${MONTH_NAMES[m - 1]} ${d}, ${y}`;
+    case 'd-mmm-yyyy':
+    default: return now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+}
+
+function expandTokens(text: string, n: number, total: number, dateFmt = 'd-mmm-yyyy'): string {
+  const date = formatDateValue(dateFmt);
   return text
+    .replace(/\{n-of-total\}/g, `${n} of ${total}`)
+    .replace(/\{n\/total\}/g, `${n}/${total}`)
     .replace(/\{n\}/g, String(n))
     .replace(/\{total\}/g, String(total))
     .replace(/\{date\}/g, date);
+}
+
+// Parse "1, 3, 5-7" into a Set of 1-based pages (PDFCraft page ranges).
+function parseHfPageRange(input: string, total: number): Set<number> {
+  const out = new Set<number>();
+  if (!input.trim()) return out;
+  for (const part of input.split(',')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const dash = trimmed.indexOf('-');
+    if (dash >= 0) {
+      const a = parseInt(trimmed.slice(0, dash).trim(), 10);
+      const b = parseInt(trimmed.slice(dash + 1).trim(), 10);
+      if (!isNaN(a) && !isNaN(b)) {
+        const lo = Math.max(1, Math.min(a, b));
+        const hi = Math.min(total, Math.max(a, b));
+        for (let p = lo; p <= hi; p++) out.add(p);
+      }
+    } else {
+      const p = parseInt(trimmed, 10);
+      if (!isNaN(p) && p >= 1 && p <= total) out.add(p);
+    }
+  }
+  return out;
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -155,6 +228,24 @@ export default function PdfHeaderFooterClient() {
   const [fontSize, setFontSize] = useState(10);
   const [color, setColor] = useState('#333333');
   const [margin, setMargin] = useState<Margin>('small');
+
+  // ─── PDFCraft parity additions ───
+  // Underline the stamped header/footer text (PDFCraft HeaderFooter.underline).
+  const [underlineText, setUnderlineText] = useState(false);
+  // {n} on the first stamped page (PDFCraft HeaderFooter.start_number).
+  const [startNumber, setStartNumber] = useState(1);
+  // {date} format (PDFCraft date tokens). Default keeps the original output.
+  const [dateFormat, setDateFormat] = useState('d-mmm-yyyy');
+  // Margins: the presets above, or PDFCraft's four per-side margins in points
+  // (default 36 top / 36 bottom / 72 left / 72 right).
+  const [marginMode, setMarginMode] = useState<'preset' | 'custom'>('preset');
+  const [customMargins, setCustomMargins] = useState({ top: 36, bottom: 36, left: 72, right: 72 });
+  // Apply-to-pages (PDFCraft header/footer ranges): all, odd, even, or a range.
+  const [hfScope, setHfScope] = useState<'all' | 'odd' | 'even' | 'range'>('all');
+  const [hfRange, setHfRange] = useState('');
+  // Shrink the page content into the band the header and footer leave free
+  // (PDFCraft HeaderFooter.shrink).
+  const [shrinkPage, setShrinkPage] = useState(false);
 
   // Header & footer slots
   const [slots, setSlots] = useState<Record<SlotKey, string>>({
@@ -356,12 +447,28 @@ export default function PdfHeaderFooterClient() {
   }, [fontDef]);
 
   // ─── View-space anchor for a slot / zone ───────────────────────────────────
-  const anchorFor = useCallback((align: 'left' | 'center' | 'right', vertical: 'top' | 'bottom' | 'middle', W: number, H: number) => {
-    const m = MARGIN_PT[margin];
-    const x = align === 'left' ? m + PAD : align === 'right' ? W - m - PAD : W / 2;
-    const y = vertical === 'top' ? H - m - PAD - fontSize * 0.8 : vertical === 'bottom' ? m + PAD + fontSize * 0.3 : H / 2 + fontSize / 2;
+  // Margins: the preset value, or PDFCraft's per-side margins (top/bottom/
+  // left/right in points) when an override object is passed.
+  const anchorFor = useCallback((align: 'left' | 'center' | 'right', vertical: 'top' | 'bottom' | 'middle', W: number, H: number, mOverride?: { left: number; right: number; top: number; bottom: number }) => {
+    const mv = mOverride ?? { left: MARGIN_PT[margin], right: MARGIN_PT[margin], top: MARGIN_PT[margin], bottom: MARGIN_PT[margin] };
+    const mHoriz = align === 'left' ? mv.left : align === 'right' ? mv.right : Math.min(mv.left, mv.right);
+    const mVert = vertical === 'top' ? mv.top : vertical === 'bottom' ? mv.bottom : Math.min(mv.top, mv.bottom);
+    const x = align === 'left' ? mHoriz + PAD : align === 'right' ? W - mHoriz - PAD : W / 2;
+    const y = vertical === 'top' ? H - mVert - PAD - fontSize * 0.8 : vertical === 'bottom' ? mVert + PAD + fontSize * 0.3 : H / 2 + fontSize / 2;
     return { x, y };
   }, [margin, fontSize]);
+
+  // The margins in points for the current mode (preset or PDFCraft per-side).
+  const marginsFor = useCallback(() => (
+    marginMode === 'custom'
+      ? {
+          left: Math.max(0, customMargins.left),
+          right: Math.max(0, customMargins.right),
+          top: Math.max(0, customMargins.top),
+          bottom: Math.max(0, customMargins.bottom),
+        }
+      : { left: MARGIN_PT[margin], right: MARGIN_PT[margin], top: MARGIN_PT[margin], bottom: MARGIN_PT[margin] }
+  ), [marginMode, customMargins, margin]);
 
   // ─── Engine: header & footer ───────────────────────────────────────────────
   const handleApplyHeaderFooter = useCallback(async () => {
@@ -376,7 +483,7 @@ export default function PdfHeaderFooterClient() {
     setHasResult(false);
     setResultBytes(null);
     try {
-      const { PDFDocument, rgb, degrees, StandardFonts } = await import('pdf-lib');
+      const { PDFDocument, rgb, degrees, StandardFonts, PDFName } = await import('pdf-lib');
       const fontkit = (await import('@pdf-lib/fontkit')).default;
       setProgress(20);
       const bytes = new Uint8Array(await originalFile.arrayBuffer());
@@ -400,17 +507,94 @@ export default function PdfHeaderFooterClient() {
       const textColor = rgb(colorRgb.r, colorRgb.g, colorRgb.b);
       const helvFallback = await pdfDoc.embedFont(StandardFonts.Helvetica).catch(() => null);
 
+      // ─── Apply-to-pages (PDFCraft ranges): all, odd, even, or a typed range.
+      // {n} counts up from the start number across the SELECTED pages (PDFCraft
+      // start_number + index), {total} stays the document's page count.
+      const rangeSet = hfScope === 'range' ? parseHfPageRange(hfRange, total) : null;
+      const wanted: number[] = [];
       for (let i = 0; i < pages.length; i += 1) {
+        const pageNo = i + 1;
+        if (hfScope === 'odd' && pageNo % 2 === 0) continue;
+        if (hfScope === 'even' && pageNo % 2 === 1) continue;
+        if (hfScope === 'range' && rangeSet && !rangeSet.has(pageNo)) continue;
+        wanted.push(i);
+      }
+      const margins = marginsFor();
+
+      for (let k = 0; k < wanted.length; k += 1) {
+        const i = wanted[k];
         const page = pages[i];
         const { width: W, height: H } = page.getSize();
         const rot = norm360(page.getRotation()?.angle ?? 0);
+
+        // ─── Shrink page content (PDFCraft HeaderFooter.shrink) ───
+        // The page's original content is wrapped in q [k 0 0 k tx ty] cm … Q
+        // so it scales evenly into the band the header and footer leave free,
+        // centered across (PDFCraft's shrink_matrix, mapped through the page
+        // view). The stamp text itself is drawn AFTER the wrap, at full size.
+        if (shrinkPage) {
+          const size = fontSize;
+          const lineH = size * 1.2;
+          const linesOf = (t: string) => (t.trim() ? t.split('\n').length : 0);
+          const headerLines = Math.max(linesOf(slots.hLeft), linesOf(slots.hCenter), linesOf(slots.hRight));
+          const footerLines = Math.max(linesOf(slots.fLeft), linesOf(slots.fCenter), linesOf(slots.fRight));
+          const topBand = headerLines > 0 ? margins.top + size + (headerLines - 1) * lineH + size / 2 : 0;
+          const bottomBand = footerLines > 0 ? margins.bottom + size * 0.8 + (footerLines - 1) * lineH + size / 2 : 0;
+          const free = H - topBand - bottomBand;
+          if (!(free >= 1)) {
+            throw new Error('The header and footer margins leave no room for the page content to shrink into.');
+          }
+          const kk = free / H;
+          // View→user affine for this page's rotation.
+          const V: [number, number, number, number, number, number] = rot === 90
+            ? [0, 1, -1, 0, W, 0]
+            : rot === 180
+              ? [-1, 0, 0, -1, W, H]
+              : rot === 270
+                ? [0, -1, 1, 0, 0, H]
+                : [1, 0, 0, 1, 0, 0];
+          const det = V[0] * V[3] - V[1] * V[2];
+          const Vi: [number, number, number, number, number, number] = [
+            V[3] / det, -V[1] / det, -V[2] / det, V[0] / det,
+            (V[2] * V[5] - V[3] * V[4]) / det,
+            (V[1] * V[4] - V[0] * V[5]) / det,
+          ];
+          // Display-space shrink: scale evenly, centered across, bottom on the
+          // footer band (same constants as PDFCraft's shrink_matrix).
+          const D: [number, number, number, number, number, number] = [kk, 0, 0, kk, (W - W * kk) / 2, bottomBand];
+          const compose = (
+            a: [number, number, number, number, number, number],
+            b: [number, number, number, number, number, number],
+          ): [number, number, number, number, number, number] => [
+            a[0] * b[0] + a[2] * b[1],
+            a[1] * b[0] + a[3] * b[1],
+            a[0] * b[2] + a[2] * b[3],
+            a[1] * b[2] + a[3] * b[3],
+            a[0] * b[4] + a[2] * b[5] + a[4],
+            a[1] * b[4] + a[3] * b[5] + a[5],
+          ];
+          const M = compose(V, compose(D, Vi));
+          const num = (v: number) => (Math.abs(v) < 5e-4 ? '0' : String(Math.round(v * 1e4) / 1e4));
+          const openRef = pdfDoc.context.register(pdfDoc.context.flateStream(`q\n${num(M[0])} ${num(M[1])} ${num(M[2])} ${num(M[3])} ${num(M[4])} ${num(M[5])} cm\n`));
+          const closeRef = pdfDoc.context.register(pdfDoc.context.flateStream('Q\n'));
+          const cur = page.node.get(PDFName.of('Contents'));
+          const inner: ReturnType<typeof page.node.get>[] = [];
+          if (cur && (cur as unknown as { size?: () => number }).size) {
+            const arr = cur as unknown as { size: () => number; get: (i: number) => ReturnType<typeof page.node.get> };
+            for (let ci = 0; ci < arr.size(); ci++) inner.push(arr.get(ci));
+          } else if (cur) {
+            inner.push(cur);
+          }
+          page.node.set(PDFName.of('Contents'), pdfDoc.context.obj([openRef, ...inner, closeRef]));
+        }
+
         for (const slot of SLOT_META) {
           const raw = slots[slot.key].trim();
           if (!raw) continue;
-          const text = sanitizeWinAnsi(expandTokens(raw, i + 1, total));
+          const text = sanitizeWinAnsi(expandTokens(raw, startNumber + k, total, dateFormat));
           if (!text) continue;
           const vertical = slot.band === 'header' ? 'top' : 'bottom';
-          const a = anchorFor(slot.align, vertical, W, H);
+          const a = anchorFor(slot.align, vertical, W, H, margins);
           const p = viewToPage(a.x, a.y, rot, W, H);
           let textWidth = 0;
           try { textWidth = fontObj.widthOfTextAtSize(text, fontSize); } catch { textWidth = text.length * fontSize * 0.5; }
@@ -425,8 +609,26 @@ export default function PdfHeaderFooterClient() {
               } catch { /* give up on this slot silently */ }
             }
           }
+          // ─── Underline (PDFCraft HeaderFooter.underline): a thin line under
+          // the text, its length the text's own width. Endpoints are computed
+          // in VIEW space and mapped like every other anchor so rotated pages
+          // underline correctly.
+          if (underlineText) {
+            const startXv = slot.align === 'left' ? a.x : slot.align === 'center' ? a.x - textWidth / 2 : a.x - textWidth;
+            const yV = a.y - fontSize * 0.15;
+            const sp = viewToPage(startXv, yV, rot, W, H);
+            const ep = viewToPage(startXv + textWidth, yV, rot, W, H);
+            try {
+              page.drawLine({
+                start: { x: sp.x, y: sp.y },
+                end: { x: ep.x, y: ep.y },
+                thickness: Math.max(0.4, fontSize * 0.06),
+                color: textColor,
+              });
+            } catch { /* underline is best-effort */ }
+          }
         }
-        setProgress(55 + Math.round(((i + 1) / pages.length) * 40));
+        setProgress(55 + Math.round(((k + 1) / Math.max(1, wanted.length)) * 40));
       }
       const out = await pdfDoc.save({ useObjectStreams: false });
       setProgress(98);
@@ -442,11 +644,23 @@ export default function PdfHeaderFooterClient() {
       setProgress(0);
       closeSettingsNow();
     }
-  }, [originalFile, slots, activeSlotCount, fontSize, embedFont, anchorFor, colorRgb]);
+  }, [originalFile, slots, activeSlotCount, fontSize, embedFont, anchorFor, colorRgb, marginsFor, hfScope, hfRange, startNumber, dateFormat, underlineText, shrinkPage]);
 
   // ─── Engine: Bates numbering (continuous across files) ─────────────────────
   const handleApplyBates = useCallback(async () => {
     if (files.length === 0) return;
+    // PDFCraft Bates validation: the prefix and suffix must be at most 128
+    // characters and cannot contain "#" or ">>" (its template markers).
+    for (const [label, value] of [['Prefix', batesPrefix], ['Suffix', batesSuffix]] as const) {
+      if (value.length > 128) {
+        setError(`${label} is too long — 128 characters at most.`);
+        return;
+      }
+      if (value.includes('#') || value.includes('>>')) {
+        setError(`${label} cannot contain "#" or ">>".`);
+        return;
+      }
+    }
     setError(null);
     setIsProcessing(true);
     setProgress(5);
@@ -585,11 +799,11 @@ export default function PdfHeaderFooterClient() {
       return ctx.measureText(text).width;
     };
     return SLOT_META.filter((s) => slots[s.key].trim()).map((s) => {
-      const text = expandTokens(slots[s.key].trim(), 1, Math.max(1, pageCount || 1));
+      const text = expandTokens(slots[s.key].trim(), startNumber, Math.max(1, pageCount || 1), dateFormat);
       const px = fontSize * scale;
       const w = measure(text, px);
       const vertical = s.band === 'header' ? 'top' : 'bottom';
-      const a = anchorFor(s.align, vertical, Wpt, Hpt);
+      const a = anchorFor(s.align, vertical, Wpt, Hpt, marginsFor());
       const left = s.align === 'left' ? a.x * scale : s.align === 'center' ? a.x * scale - w / 2 : a.x * scale - w;
       const top = (Hpt - a.y) * scale - px;
       return (
@@ -856,6 +1070,8 @@ export default function PdfHeaderFooterClient() {
                               {[
                                 { t: '{n}', d: 'page number' },
                                 { t: '{total}', d: 'total pages' },
+                                { t: '{n-of-total}', d: 'page number of total (PDFCraft <<1 of n>>)' },
+                                { t: '{n/total}', d: 'page number/total (PDFCraft <<1/n>>)' },
                                 { t: '{date}', d: "today's date" },
                               ].map((tk) => (
                                 <button
@@ -962,6 +1178,132 @@ export default function PdfHeaderFooterClient() {
                             </div>
                           </div>
                           <p className="text-[11px] text-muted-foreground">Margin keeps the text clear of the page edge so it never gets cut off in print.</p>
+
+                          {/* ─── Per-side margins (PDFCraft margins [top, bottom,
+                              left, right], default 36 / 36 / 72 / 72 pt) ─── */}
+                          <div>
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="text-xs font-bold text-foreground">Custom margins</span>
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={marginMode === 'custom'}
+                                onClick={() => setMarginMode((m) => (m === 'custom' ? 'preset' : 'custom'))}
+                                className={`keep-rounded relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${marginMode === 'custom' ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+                                aria-label={marginMode === 'custom' ? 'Use preset margins' : 'Use custom per-side margins'}
+                              >
+                                <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${marginMode === 'custom' ? 'translate-x-5' : 'translate-x-1'}`} />
+                              </button>
+                            </div>
+                            {marginMode === 'custom' && (
+                              <div className="grid grid-cols-2 gap-2">
+                                {([
+                                  { key: 'top' as const, label: 'Top (pt)' },
+                                  { key: 'bottom' as const, label: 'Bottom (pt)' },
+                                  { key: 'left' as const, label: 'Left (pt)' },
+                                  { key: 'right' as const, label: 'Right (pt)' },
+                                ]).map((side) => (
+                                  <div key={side.key}>
+                                    <label className="block text-[10px] text-muted-foreground mb-0.5" htmlFor={`hf-margin-${side.key}`}>{side.label}</label>
+                                    <Input
+                                      id={`hf-margin-${side.key}`}
+                                      type="number"
+                                      min={0}
+                                      max={2000}
+                                      value={customMargins[side.key]}
+                                      onChange={(e) => {
+                                        const n = parseFloat(e.target.value);
+                                        if (!isNaN(n) && n >= 0) setCustomMargins((cm) => ({ ...cm, [side.key]: Math.min(2000, n) }));
+                                      }}
+                                      className="h-8 text-sm"
+                                    />
+                                  </div>
+                                ))}
+                                <p className="col-span-2 text-[10px] text-muted-foreground">PDFCraft default: 36 top, 36 bottom, 72 left, 72 right. Overrides the preset above.</p>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* ─── Header/footer page range (PDFCraft ranges) ─── */}
+                          <div>
+                            <label className="block text-xs font-bold text-foreground mb-1" htmlFor="hf-scope">Apply to pages</label>
+                            <select id="hf-scope" value={hfScope} onChange={(e) => setHfScope(e.target.value as 'all' | 'odd' | 'even' | 'range')} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm">
+                              <option value="all">All pages</option>
+                              <option value="odd">Odd pages</option>
+                              <option value="even">Even pages</option>
+                              <option value="range">Custom range</option>
+                            </select>
+                            {hfScope === 'range' && (
+                              <Input
+                                type="text"
+                                value={hfRange}
+                                onChange={(e) => setHfRange(e.target.value)}
+                                placeholder="e.g. 1-3, 5, 8-10"
+                                className="mt-1.5 h-9 text-sm"
+                                aria-label="Pages to stamp"
+                              />
+                            )}
+                            {hfScope !== 'all' && (
+                              <p className="text-[10px] text-muted-foreground mt-1">{'{n}'} counts up across the stamped pages only; {'{total}'} stays the document's page count (PDFCraft behavior).</p>
+                            )}
+                          </div>
+
+                          {/* ─── First page number (PDFCraft start_number) ─── */}
+                          <div>
+                            <label className="block text-xs font-bold text-foreground mb-1" htmlFor="hf-start-number">{'{n}'} starts at</label>
+                            <Input
+                              id="hf-start-number"
+                              type="number"
+                              min={1}
+                              value={startNumber}
+                              onChange={(e) => setStartNumber(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                              className="h-9 text-sm"
+                            />
+                            <p className="text-[11px] text-muted-foreground mt-1">The first stamped page shows this number in {'{n}'}.</p>
+                          </div>
+
+                          {/* ─── Date format for {date} (PDFCraft date tokens) ─── */}
+                          <div>
+                            <label className="block text-xs font-bold text-foreground mb-1" htmlFor="hf-date-format">{'{date}'} format</label>
+                            <select id="hf-date-format" value={dateFormat} onChange={(e) => setDateFormat(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm">
+                              {DATE_FORMATS.map((f) => (
+                                <option key={f.id} value={f.id}>{f.label}</option>
+                              ))}
+                            </select>
+                          </div>
+
+                          {/* ─── Underline (PDFCraft HeaderFooter.underline) ─── */}
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-foreground">Underline text</span>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={underlineText}
+                              onClick={() => setUnderlineText((v) => !v)}
+                              className={`keep-rounded relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${underlineText ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+                              aria-label={underlineText ? 'Disable underline' : 'Enable underline'}
+                            >
+                              <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${underlineText ? 'translate-x-5' : 'translate-x-1'}`} />
+                            </button>
+                          </div>
+
+                          {/* ─── Shrink page content (PDFCraft HeaderFooter.shrink) ─── */}
+                          <div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-bold text-foreground">Shrink page content</span>
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={shrinkPage}
+                                onClick={() => setShrinkPage((v) => !v)}
+                                className={`keep-rounded relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${shrinkPage ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+                                aria-label={shrinkPage ? 'Disable shrink page content' : 'Enable shrink page content'}
+                              >
+                                <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${shrinkPage ? 'translate-x-5' : 'translate-x-1'}`} />
+                              </button>
+                            </div>
+                            <p className="text-[11px] text-muted-foreground mt-1">Scales the page content down into the band the header and footer leave free, so they never cover it (Acrobat's appearance option).</p>
+                          </div>
                         </div>
 
                         <button

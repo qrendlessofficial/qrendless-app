@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
+import { Checkbox } from '@/components/ui/checkbox';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
@@ -325,6 +326,12 @@ export default function PdfSignClient() {
   const [sigTextSize, setSigTextSize] = useState<number>(20);
   const [sigWidthPt, setSigWidthPt] = useState<number>(140);
   const [dateValue, setDateValue] = useState<string>(() => todayIso());
+  // Signature appearance details (Acrobat-style lines drawn under the signature):
+  // reason, location, contact, plus a toggle for the "Reason: " style labels.
+  const [sigReason, setSigReason] = useState('');
+  const [sigLocation, setSigLocation] = useState('');
+  const [sigContact, setSigContact] = useState('');
+  const [showSigLabels, setShowSigLabels] = useState(true);
   const [drawnSig, setDrawnSig] = useState<SigImage | null>(null);
   const [uploadedSig, setUploadedSig] = useState<SigImage | null>(null);
   const [items, setItems] = useState<SignItem[]>([]);
@@ -633,6 +640,24 @@ export default function PdfSignClient() {
     return null;
   }, []);
 
+  // ─── Signature appearance detail lines (drawn under signature placements) ───
+  const signatureDetailLines = useCallback((): string[] => {
+    const lines: string[] = [];
+    const r = sigReason.trim();
+    const l = sigLocation.trim();
+    const c = sigContact.trim();
+    if (showSigLabels) {
+      if (r) lines.push(`Reason: ${r}`);
+      if (l) lines.push(`Location: ${l}`);
+      if (c) lines.push(`Contact: ${c}`);
+    } else {
+      if (r) lines.push(r);
+      if (l) lines.push(l);
+      if (c) lines.push(c);
+    }
+    return lines;
+  }, [sigReason, sigLocation, sigContact, showSigLabels]);
+
   // ─── Overlay: draw the placed items for the current page ───────────────────
   const redrawOverlay = useCallback(() => {
     const overlay = overlayRef.current;
@@ -658,6 +683,18 @@ export default function PdfSignClient() {
           const g = typedGeom(item, pW, pH, textW);
           ctx.fillStyle = item.color;
           ctx.fillText(item.text, g.x * S, (pH - g.baseline) * S);
+          if (item.kind === 'typed') {
+            // Signature appearance detail lines under the typed signature.
+            const details = signatureDetailLines();
+            let dy = g.baseline - item.size * 0.35 - 10;
+            ctx.font = `${Math.max(4, 7 * S)}px Helvetica, Arial, sans-serif`;
+            ctx.textBaseline = 'alphabetic';
+            for (const line of details) {
+              const clean = sanitizeWinAnsi(line);
+              if (clean) ctx.fillText(clean, g.x * S, (pH - Math.max(6, dy)) * S);
+              dy -= 10;
+            }
+          }
           ctx.restore();
           break;
         }
@@ -667,6 +704,21 @@ export default function PdfSignClient() {
           if (!img) break;
           const g = imageGeom(item, pW, pH);
           ctx.drawImage(img, g.x * S, (pH - g.y) * S, g.w * S, g.h * S);
+          if (item.kind === 'image') {
+            // Signature appearance detail lines under the signature image.
+            const details = signatureDetailLines();
+            let dy = g.y - g.h - 10;
+            ctx.save();
+            ctx.font = `${Math.max(4, 7 * S)}px Helvetica, Arial, sans-serif`;
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillStyle = item.color;
+            for (const line of details) {
+              const clean = sanitizeWinAnsi(line);
+              if (clean) ctx.fillText(clean, g.x * S, (pH - Math.max(6, dy)) * S);
+              dy -= 10;
+            }
+            ctx.restore();
+          }
           break;
         }
         case 'check':
@@ -689,7 +741,7 @@ export default function PdfSignClient() {
         }
       }
     }
-  }, [items, pageNum, getImage]);
+  }, [items, pageNum, getImage, signatureDetailLines]);
 
   useEffect(() => {
     redrawOverlay();
@@ -992,6 +1044,7 @@ export default function PdfSignClient() {
       const doc = await PDFDocument.load(srcBytes.slice(), { ignoreEncryption: true });
       if (doc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       const scriptFont = await doc.embedFont(StandardFonts.TimesRomanItalic);
+      const detailFont = await doc.embedFont(StandardFonts.Helvetica);
       const pages = doc.getPages();
       const embeddedCache = new Map<string, Awaited<ReturnType<typeof doc.embedPng>>>();
       let done = 0;
@@ -1012,6 +1065,15 @@ export default function PdfSignClient() {
             const textW = scriptFont.widthOfTextAtSize(text, item.size);
             const g = typedGeom(item, W, H, textW);
             pg.drawText(text, { x: g.x, y: g.baseline, size: item.size, font: scriptFont, color: rgb(ink.r, ink.g, ink.b) });
+            if (item.kind === 'typed') {
+              // Signature appearance detail lines under the typed signature.
+              let dy = g.baseline - item.size * 0.35 - 10;
+              for (const line of signatureDetailLines()) {
+                const clean = sanitizeWinAnsi(line);
+                if (clean) pg.drawText(clean, { x: g.x, y: Math.max(6, dy), size: 7, font: detailFont, color: rgb(ink.r, ink.g, ink.b) });
+                dy -= 10;
+              }
+            }
             break;
           }
           case 'image':
@@ -1026,6 +1088,15 @@ export default function PdfSignClient() {
             }
             const g = imageGeom(item, W, H);
             pg.drawImage(embedded, { x: g.x, y: g.y - g.h, width: g.w, height: g.h });
+            if (item.kind === 'image') {
+              // Signature appearance detail lines under the signature image.
+              let dy = g.y - g.h - 10;
+              for (const line of signatureDetailLines()) {
+                const clean = sanitizeWinAnsi(line);
+                if (clean) pg.drawText(clean, { x: g.x, y: Math.max(6, dy), size: 7, font: detailFont, color: rgb(ink.r, ink.g, ink.b) });
+                dy -= 10;
+              }
+            }
             break;
           }
           case 'check':
@@ -1060,7 +1131,7 @@ export default function PdfSignClient() {
       setProgress(0);
       closeSettingsNow();
     }
-  }, [items, numPages, originalFile]);
+  }, [items, numPages, originalFile, signatureDetailLines]);
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -1088,6 +1159,10 @@ export default function PdfSignClient() {
     setNumPages(0);
     setPageNum(1);
     setItems([]);
+    setSigReason('');
+    setSigLocation('');
+    setSigContact('');
+    setShowSigLabels(true);
     setCanvasError(null);
     setError(null);
     setIsProcessing(false);
@@ -1679,6 +1754,54 @@ export default function PdfSignClient() {
                               aria-label="Typed signature size in points"
                             />
                             <p className="text-[11px] text-muted-foreground mt-1">Bigger looks like a confident signature; smaller fits tight lines.</p>
+                          </div>
+                        )}
+
+                        {/* Signature appearance details (drawn under every signature) */}
+                        {placeKind === 'signature' && (
+                          <div className="rounded-lg border border-border/60 p-3 space-y-2">
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Signature details</div>
+                            <p className="text-[11px] text-muted-foreground leading-snug">Optional lines drawn under every signature you place, like Acrobat's signature appearance.</p>
+                            <div>
+                              <label htmlFor="sig-reason" className="block text-[10px] text-muted-foreground mb-0.5">Reason</label>
+                              <Input
+                                id="sig-reason"
+                                type="text"
+                                value={sigReason}
+                                onChange={(e) => setSigReason(e.target.value)}
+                                placeholder="e.g. I approve this contract"
+                                className="h-9 text-sm"
+                                autoComplete="off"
+                              />
+                            </div>
+                            <div>
+                              <label htmlFor="sig-location" className="block text-[10px] text-muted-foreground mb-0.5">Location</label>
+                              <Input
+                                id="sig-location"
+                                type="text"
+                                value={sigLocation}
+                                onChange={(e) => setSigLocation(e.target.value)}
+                                placeholder="e.g. New York, NY"
+                                className="h-9 text-sm"
+                                autoComplete="off"
+                              />
+                            </div>
+                            <div>
+                              <label htmlFor="sig-contact" className="block text-[10px] text-muted-foreground mb-0.5">Contact</label>
+                              <Input
+                                id="sig-contact"
+                                type="text"
+                                value={sigContact}
+                                onChange={(e) => setSigContact(e.target.value)}
+                                placeholder="e.g. name@example.com"
+                                className="h-9 text-sm"
+                                autoComplete="off"
+                              />
+                            </div>
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <Checkbox checked={showSigLabels} onCheckedChange={(v) => setShowSigLabels(v === true)} aria-label="Show labels before the reason, location, and contact lines" />
+                              <span className="text-xs font-medium text-foreground">Show labels (Reason:, Location:, Contact:)</span>
+                            </label>
                           </div>
                         )}
 

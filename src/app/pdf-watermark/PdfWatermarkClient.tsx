@@ -446,6 +446,26 @@ export default function PdfWatermarkClient() {
   logoWidthRef.current = logoWidth;
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [logoDragOver, setLogoDragOver] = useState<boolean>(false);
+  // ─── PDFCraft parity additions ───
+  // Behind page content (PDFCraft behind: true): the stamp's content stream is
+  // moved in front of the page's existing content streams after drawing, so
+  // the watermark renders underneath the page's own text and images.
+  const [behindPage, setBehindPage] = useState<boolean>(false);
+  // Fit to page (PDFCraft font_size 0): the text size is computed per page so
+  // the widest line spans about half the page diagonal (clamped 6-300 pt)
+  // instead of the fixed slider value.
+  const [fitToPage, setFitToPage] = useState<boolean>(false);
+  // Watermark from a PDF page (PDFCraft file + file_page): a page of an
+  // uploaded PDF is embedded as a picture stamp and sized as a percentage of
+  // the page fit (PDFCraft scale 0.01-1, default 0.5). When set, it is stamped
+  // instead of the text/logo stamp.
+  const [pdfMarkFile, setPdfMarkFile] = useState<File | null>(null);
+  const [pdfMarkPages, setPdfMarkPages] = useState<number>(0);
+  const [pdfMarkPage, setPdfMarkPage] = useState<number>(1);
+  const [pdfMarkScale, setPdfMarkScale] = useState<number>(50);
+  const [pdfMarkBusy, setPdfMarkBusy] = useState<boolean>(false);
+  const [pdfMarkError, setPdfMarkError] = useState<string | null>(null);
+  const pdfMarkInputRef = useRef<HTMLInputElement>(null);
   const [symbolsStripped, setSymbolsStripped] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
@@ -605,6 +625,17 @@ export default function PdfWatermarkClient() {
   const viewHpt = previewDims?.h ?? 842;
   const previewScale = previewBoxW > 0 && viewWpt > 0 ? previewBoxW / viewWpt : 0;
   const previewFontPx = previewScale > 0 ? fontSize * previewScale : 0;
+  // Fit-to-page size in page points (PDFCraft formula: half the page diagonal
+  // divided by the text's width at 1 pt, clamped 6-300). Derived from the live
+  // measurement so the overlay shows the exact size the engine draws.
+  const fitFontSizePt = (() => {
+    if (!fitToPage || !previewDims || !textWpx || previewFontPx <= 0 || previewScale <= 0) return null;
+    const widest1pt = textWpx / (previewFontPx * previewScale);
+    return Math.max(6, Math.min(300, (Math.hypot(viewWpt, viewHpt) * 0.5) / Math.max(0.01, widest1pt)));
+  })();
+  const effFontSize = fitToPage && fitFontSizePt !== null ? fitFontSizePt : fontSize;
+  const effPreviewFontPx = effFontSize * previewScale;
+  const effTextWpx = textWpx !== null && fontSize > 0 ? textWpx * (effFontSize / fontSize) : null;
   const previewLsPx = letterSpacing * previewScale;
   // Logo stamp display size — same pt→px 1:1 scaling as the text stamp, from
   // the shared logoStampDims (width slider + aspect ratio).
@@ -697,10 +728,11 @@ export default function PdfWatermarkClient() {
     return [toDisp(vx, vy)];
   }, [previewDims, previewScale, viewWpt, viewHpt, rotation, mosaic, customPos, position]);
 
-  // Text stamps anchor at baseline-left with the measured pixel width.
+  // Text stamps anchor at baseline-left with the measured pixel width
+  // (scaled to the effective font size when Fit to page is on).
   const computeStampAnchors = (): Array<{ x: number; y: number }> => {
-    if (!previewDims || !textWpx || previewScale <= 0 || previewFontPx <= 0) return [];
-    return computeAnchorsFor(textWpx / previewScale, fontSize);
+    if (!previewDims || !effTextWpx || previewScale <= 0 || effPreviewFontPx <= 0) return [];
+    return computeAnchorsFor(effTextWpx / previewScale, effFontSize);
   };
 
   // Logo stamps anchor at the unrotated logo's bottom-left corner (the
@@ -729,7 +761,7 @@ export default function PdfWatermarkClient() {
     fontFamily: effPreviewCss.fontFamily,
     fontWeight: effPreviewCss.fontWeight,
     fontStyle: effPreviewCss.fontStyle,
-    fontSize: `${previewFontPx}px`,
+    fontSize: `${effPreviewFontPx}px`,
     color,
     opacity: Math.max(0, Math.min(1, opacity / 100)),
     whiteSpace: 'pre',
@@ -739,8 +771,8 @@ export default function PdfWatermarkClient() {
     padding: bgEnabled ? `${Math.max(0, bgPadding) * previewScale}px` : undefined,
     outline: borderEnabled ? `${Math.max(0.5, borderWidth) * previewScale}px solid ${borderColor}` : undefined,
     textDecoration: underline ? 'underline' : undefined,
-    textDecorationThickness: `${Math.max(1, previewFontPx / 18)}px`,
-    textUnderlineOffset: `${previewFontPx * 0.08}px`,
+    textDecorationThickness: `${Math.max(1, effPreviewFontPx / 18)}px`,
+    textUnderlineOffset: `${effPreviewFontPx * 0.08}px`,
   });
 
   // Style for one preview LOGO stamp — mirrors page.drawImage: the image's
@@ -860,6 +892,62 @@ export default function PdfWatermarkClient() {
   const onColorChange = useCallback((v: string) => { setColor(v); clearResult(); }, [clearResult]);
   const onOpacityChange = useCallback((v: number) => { setOpacity(v); clearResult(); }, [clearResult]);
   const onPositionChange = useCallback((v: WmPosition) => { setPosition(v); setCustomPos(null); clearResult(); }, [clearResult]);
+
+  // ─── PDFCraft parity change handlers ───
+  const onBehindPageChange = useCallback((v: boolean) => { setBehindPage(v); clearResult(); }, [clearResult]);
+  const onFitToPageChange = useCallback((v: boolean) => { setFitToPage(v); clearResult(); }, [clearResult]);
+  const onPdfMarkScaleChange = useCallback((v: number) => { setPdfMarkScale(v); clearResult(); }, [clearResult]);
+  const onPdfMarkPageChange = useCallback((v: number) => {
+    const n = Math.max(1, Math.min(pdfMarkPages || 1, Math.round(v)));
+    setPdfMarkPage(n);
+    clearResult();
+  }, [pdfMarkPages, clearResult]);
+  const removePdfMark = useCallback(() => {
+    setPdfMarkFile(null);
+    setPdfMarkPages(0);
+    setPdfMarkPage(1);
+    setPdfMarkError(null);
+    clearResult();
+  }, [clearResult]);
+  // PDF page stamp upload (100% client-side): the picked PDF is read with
+  // pdf-lib to get its page count; the chosen page is embedded into the target
+  // document at apply time with pdf-lib's embedPdf. Nothing is uploaded.
+  const processPdfMarkFile = useCallback(async (file: File) => {
+    setPdfMarkError(null);
+    const looksPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (!looksPdf) {
+      setPdfMarkError('Please pick a PDF file (.pdf).');
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      setPdfMarkError('That PDF is larger than 100 MB. Please pick a smaller file.');
+      return;
+    }
+    setPdfMarkBusy(true);
+    try {
+      const { PDFDocument } = await import('pdf-lib');
+      const buf = await file.arrayBuffer();
+      const doc = await PDFDocument.load(buf, { ignoreEncryption: true });
+      if (doc.isEncrypted) throw new Error('encrypted');
+      const count = doc.getPageCount();
+      if (count < 1) throw new Error('no pages');
+      setPdfMarkFile(file);
+      setPdfMarkPages(count);
+      setPdfMarkPage(1);
+      clearResult();
+    } catch {
+      setPdfMarkFile(null);
+      setPdfMarkPages(0);
+      setPdfMarkError('Could not read that PDF. It may be damaged or password-protected.');
+    } finally {
+      setPdfMarkBusy(false);
+    }
+  }, [clearResult]);
+  const handlePdfMarkInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) void processPdfMarkFile(file);
+    e.target.value = '';
+  }, [processPdfMarkFile]);
 
   // ─── Watermark type + logo image handlers ───
   const onWmModeChange = useCallback((v: 'text' | 'image') => { setWmMode(v); clearResult(); }, [clearResult]);
@@ -1149,7 +1237,7 @@ export default function PdfWatermarkClient() {
     setResultBlobUrl(null);
     setResultSize(0);
     try {
-      const { PDFDocument, StandardFonts, rgb, degrees, TextRenderingMode, pushGraphicsState, popGraphicsState, beginText, endText, setFillingColor, setStrokingColor, setTextRenderingMode, setLineWidth, setFontAndSize, rotateAndSkewTextRadiansAndTranslate, showText, setGraphicsState } = await import('pdf-lib');
+      const { PDFDocument, StandardFonts, rgb, degrees, TextRenderingMode, pushGraphicsState, popGraphicsState, beginText, endText, setFillingColor, setStrokingColor, setTextRenderingMode, setLineWidth, setFontAndSize, rotateAndSkewTextRadiansAndTranslate, showText, setGraphicsState, PDFName, PDFArray } = await import('pdf-lib');
       // @pdf-lib/fontkit is required to embed custom TTF fonts (Dancing Script,
       // Great Vibes, etc). Standard pdf-lib fonts don't need it, but registering
       // it eagerly is harmless and means premium fonts Just Work when picked.
@@ -1225,17 +1313,24 @@ export default function PdfWatermarkClient() {
       const synthBold = usingTtfFont && bold;
       const synthItalic = usingTtfFont && italic;
       const skewDeg = synthItalic ? 12 : 0;
-      const boldStrokeW = Math.max(0.35, fontSize * 0.03);
+      // Fit-to-page (PDFCraft font_size 0): the size is computed PER PAGE so
+      // the text spans about half the page diagonal, clamped 6-300 pt. The
+      // width at 1 pt is measured once here; each page divides its own
+      // diagonal by it (same formula as PdfCraft's add_watermark).
+      let widest1 = 0.01;
+      try { widest1 = Math.max(0.01, fontObj.widthOfTextAtSize(text, 1)); } catch { widest1 = Math.max(0.01, text.length * 0.5); }
+      const fitSizeFor = (vw: number, vh: number) => Math.max(6, Math.min(300, (Math.hypot(vw, vh) * 0.5) / widest1));
+      let boldStrokeW = Math.max(0.35, fontSize * 0.03);
       // Visual bbox extras: the stroke extends past the glyph outline by ~⅔
       // of its width; the 12° slant pushes the ~0.85em ascender sideways by
       // tan(12°). Both keep zone centering + bg/border boxes hugging the text.
-      const boldExtraW = synthBold ? boldStrokeW * 0.66 : 0;
-      const italicExtraW = synthItalic ? fontSize * 0.85 * Math.tan((12 * Math.PI) / 180) : 0;
+      let boldExtraW = synthBold ? boldStrokeW * 0.66 : 0;
+      let italicExtraW = synthItalic ? fontSize * 0.85 * Math.tan((12 * Math.PI) / 180) : 0;
       // Measure text width for positioning (includes letter spacing when set)
-      const baseTextWidth = measureTextTracked(text, fontObj, fontSize, letterSpacing);
-      const textWidth = baseTextWidth + boldExtraW + italicExtraW;
-      const textHeight = fontSize;
-      const margin = Math.max(8, fontSize * 0.3); // breath around the text
+      let baseTextWidth = measureTextTracked(text, fontObj, fontSize, letterSpacing);
+      let textWidth = baseTextWidth + boldExtraW + italicExtraW;
+      let textHeight = fontSize;
+      let margin = Math.max(8, fontSize * 0.3); // breath around the text
 
       // Colors for the optional background box + border
       const bgRgb = hexToRgb(bgColor);
@@ -1248,8 +1343,8 @@ export default function PdfWatermarkClient() {
       const rad = (rotation * Math.PI) / 180;
       const cos = Math.abs(Math.cos(rad));
       const sin = Math.abs(Math.sin(rad));
-      const rotW = textWidth * cos + textHeight * sin;
-      const rotH = textWidth * sin + textHeight * cos;
+      let rotW = textWidth * cos + textHeight * sin;
+      let rotH = textWidth * sin + textHeight * cos;
 
       // ─── Page-rotation compensation (/Rotate 90/180/270) — same-to-same
       // with the Add Text tool. Scanned PDFs and rotated exports commonly
@@ -1283,6 +1378,18 @@ export default function PdfWatermarkClient() {
         // Visible (view) page dimensions — swapped for quarter-turned pages
         const viewW = rot === 90 || rot === 270 ? H : W;
         const viewH = rot === 90 || rot === 270 ? W : H;
+        // Fit-to-page size for THIS page (PDFCraft computes it per page); the
+        // fixed slider value otherwise. All per-page geometry below follows.
+        const sizeNow = fitToPage ? fitSizeFor(viewW, viewH) : fontSize;
+        boldStrokeW = Math.max(0.35, sizeNow * 0.03);
+        boldExtraW = synthBold ? boldStrokeW * 0.66 : 0;
+        italicExtraW = synthItalic ? sizeNow * 0.85 * Math.tan((12 * Math.PI) / 180) : 0;
+        baseTextWidth = measureTextTracked(text, fontObj, sizeNow, letterSpacing);
+        textWidth = baseTextWidth + boldExtraW + italicExtraW;
+        textHeight = sizeNow;
+        margin = Math.max(8, sizeNow * 0.3);
+        rotW = textWidth * cos + textHeight * sin;
+        rotH = textWidth * sin + textHeight * cos;
 
         // Draws one complete stamp (background box + text + underline) with
         // its rotated bounding box anchored at a VIEW-space (vx, vy). Shared
@@ -1296,8 +1403,8 @@ export default function PdfWatermarkClient() {
           // text is drawn from, and inherits the same draw rotation.
           if (bgEnabled || borderEnabled) {
             const pad = Math.max(0, bgPadding);
-            const ascenderH = fontSize * 0.85;
-            const descenderH = fontSize * 0.20;
+            const ascenderH = sizeNow * 0.85;
+            const descenderH = sizeNow * 0.20;
             const rectVX = vx - pad;
             const rectVY = vy - descenderH - pad;
             const rectW = textWidth + pad * 2;
@@ -1344,7 +1451,7 @@ export default function PdfWatermarkClient() {
                 setStrokingColor(textColor),
                 setLineWidth(boldStrokeW),
                 setTextRenderingMode(TextRenderingMode.FillAndOutline),
-                setFontAndSize(fontKey, fontSize),
+                setFontAndSize(fontKey, sizeNow),
                 rotateAndSkewTextRadiansAndTranslate(rotRad, skewRad, 0, anchorP.x + cx, anchorP.y + cy),
                 showText(fontObj.encodeText(chunk)),
                 endText(),
@@ -1362,7 +1469,7 @@ export default function PdfWatermarkClient() {
               for (const ch of Array.from(text)) {
                 pushChunk(ch, dx * cursor, dy * cursor);
                 let w = 0;
-                try { w = fontObj.widthOfTextAtSize(ch, fontSize); } catch { w = ch.length * fontSize * 0.55; }
+                try { w = fontObj.widthOfTextAtSize(ch, sizeNow); } catch { w = ch.length * sizeNow * 0.55; }
                 cursor += w + letterSpacing;
               }
             }
@@ -1379,7 +1486,7 @@ export default function PdfWatermarkClient() {
               {
                 x: anchorP.x,
                 y: anchorP.y,
-                size: fontSize,
+                size: sizeNow,
                 rotateDeg: rotation + rot,
                 degreesFn: degrees,
                 color: textColor,
@@ -1395,9 +1502,9 @@ export default function PdfWatermarkClient() {
           // through the same view→page mapping so rotated pages underline
           // correctly.
           if (underline) {
-            const lineThickness = Math.max(0.5, fontSize / 18);
-            const sp = viewToPage(vx, vy - fontSize * 0.18, rot, W, H);
-            const ep = viewToPage(vx + baseTextWidth, vy - fontSize * 0.18, rot, W, H);
+            const lineThickness = Math.max(0.5, sizeNow / 18);
+            const sp = viewToPage(vx, vy - sizeNow * 0.18, rot, W, H);
+            const ep = viewToPage(vx + baseTextWidth, vy - sizeNow * 0.18, rot, W, H);
             page.drawLine({
               start: { x: sp.x, y: sp.y },
               end: { x: ep.x, y: ep.y },
@@ -1413,8 +1520,8 @@ export default function PdfWatermarkClient() {
           // Tiles step along the PAGE axes with the rotated stamp box
           // (rotW × rotH) as the cell footprint, so rotated stamps never
           // overlap. The grid is centered and kept fully inside the page.
-          const gapX = Math.max(fontSize * 0.6, rotW * 0.55);
-          const gapY = Math.max(fontSize * 0.8, rotH * 0.55);
+          const gapX = Math.max(sizeNow * 0.6, rotW * 0.55);
+          const gapY = Math.max(sizeNow * 0.8, rotH * 0.55);
           let stepX = Math.max(rotW + gapX, 12);
           let stepY = Math.max(rotH + gapY, 12);
           // Tiles that fully fit: floor((span - tile)/step) + 1
@@ -1494,6 +1601,20 @@ export default function PdfWatermarkClient() {
           }
           drawStampAt(vx, vy);
         }
+        // ─── Behind page content (PDFCraft behind: true) ───
+        // pdf-lib appended the stamp into its own content stream at the end of
+        // the page's /Contents array. Moving that stream in front of the
+        // page's original streams renders the watermark UNDER the page's own
+        // text and images — the same result PdfCraft's behind mode produces.
+        if (behindPage) {
+          const contents = page.node.get(PDFName.of('Contents'));
+          if (contents instanceof PDFArray && contents.size() > 1) {
+            const stampRef = contents.get(contents.size() - 1);
+            const rest: ReturnType<typeof contents.get>[] = [];
+            for (let ci = 0; ci < contents.size() - 1; ci++) rest.push(contents.get(ci));
+            page.node.set(PDFName.of('Contents'), pdfDoc.context.obj([stampRef, ...rest]));
+          }
+        }
         if (i % 5 === 0 && i > 0) {
           setProgress(50 + Math.round((i / pages.length) * 30));
         }
@@ -1518,7 +1639,7 @@ export default function PdfWatermarkClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation, mosaic, customPos, fontDef, bold, italic, underline, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, letterSpacing, pageScope, pageRange]);
+  }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation, mosaic, customPos, fontDef, bold, italic, underline, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, letterSpacing, pageScope, pageRange, fitToPage, behindPage]);
 
   // ─── Add LOGO watermark using pdf-lib drawImage (Logo mode) ───
   // Mirrors the text engine's proven placement math — same zone switch, same
@@ -1678,6 +1799,19 @@ export default function PdfWatermarkClient() {
           }
           drawLogoAt(vx, vy);
         }
+        // ─── Behind page content (PDFCraft behind: true) — same reorder as
+        // the text engine: the stamp stream is moved in front of the page's
+        // original content streams so the logo renders underneath them.
+        if (behindPage) {
+          const { PDFName, PDFArray } = await import('pdf-lib');
+          const contents = page.node.get(PDFName.of('Contents'));
+          if (contents instanceof PDFArray && contents.size() > 1) {
+            const stampRef = contents.get(contents.size() - 1);
+            const rest: ReturnType<typeof contents.get>[] = [];
+            for (let ci = 0; ci < contents.size() - 1; ci++) rest.push(contents.get(ci));
+            page.node.set(PDFName.of('Contents'), pdfDoc.context.obj([stampRef, ...rest]));
+          }
+        }
         if (i % 5 === 0 && i > 0) {
           setProgress(50 + Math.round((i / pages.length) * 30));
         }
@@ -1704,13 +1838,174 @@ export default function PdfWatermarkClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, logo, logoWidth, opacity, position, rotation, mosaic, customPos, pageScope, pageRange]);
+  }, [pdfFile, numPages, logo, logoWidth, opacity, position, rotation, mosaic, customPos, pageScope, pageRange, behindPage]);
+
+  // ─── Add PDF-PAGE watermark (PDFCraft file + file_page mode) ───
+  // A page of an uploaded PDF is embedded into the target document with
+  // pdf-lib's embedPdf and drawn like a picture stamp: fitted to the page at
+  // the scale percentage (PDFCraft scale 0.01-1, default 0.5), centered in
+  // the chosen zone (or dragged anywhere / Mosaic), rotated, with opacity,
+  // behind the page content when that toggle is on. 100% browser-based.
+  const handleAddPdfPageWatermark = useCallback(async () => {
+    if (!pdfFile || !numPages || !pdfMarkFile) return;
+    setError(null);
+    setIsProcessing(true);
+    setProgress(0);
+    setProgressLabel('Loading PDF...');
+    if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+    setResultBlobUrl(null);
+    setResultSize(0);
+    try {
+      const { PDFDocument, degrees, PDFName, PDFArray } = await import('pdf-lib');
+      setProgressLabel('Reading file...');
+      setProgress(20);
+      const bytes = await pdfFile.arrayBuffer();
+      const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      if (pdfDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+
+      setProgressLabel('Embedding PDF page...');
+      setProgress(40);
+      const srcBytes = new Uint8Array(await pdfMarkFile.arrayBuffer());
+      const srcIdx = Math.max(0, Math.min((pdfMarkPages || 1) - 1, pdfMarkPage - 1));
+      const [emb] = await pdfDoc.embedPdf(srcBytes, [srcIdx]);
+      const scale = Math.max(0.01, Math.min(1, pdfMarkScale / 100));
+      const op = Math.max(0, Math.min(1, opacity / 100));
+      const rad = (rotation * Math.PI) / 180;
+      const cos = Math.abs(Math.cos(rad));
+      const sin = Math.abs(Math.sin(rad));
+
+      // ─── Page-rotation compensation — identical to the logo engine ───
+      const norm360 = (a: number) => ((Math.round(a || 0) % 360) + 360) % 360;
+      const viewToPage = (vx: number, vy: number, rt: number, W: number, H: number) => {
+        switch (rt) {
+          case 90: return { x: W - vy, y: vx };
+          case 180: return { x: W - vx, y: H - vy };
+          case 270: return { x: vy, y: H - vx };
+          default: return { x: vx, y: vy };
+        }
+      };
+
+      setProgressLabel('Drawing stamp...');
+      setProgress(50);
+      const pages = pdfDoc.getPages();
+      const scope = pageScope === 'custom' ? parseWmPageRange(pageRange, pages.length) : null;
+      for (let i = 0; i < pages.length; i++) {
+        if (scope && !scope.pages.has(i + 1)) continue;
+        const page = pages[i];
+        const { width: W, height: H } = page.getSize();
+        const rot = norm360(page.getRotation()?.angle ?? 0);
+        const viewW = rot === 90 || rot === 270 ? H : W;
+        const viewH = rot === 90 || rot === 270 ? W : H;
+        // PDFCraft picture fit: k = min(page/source) * scale, centered.
+        const k = (Math.min(W / Math.max(0.01, emb.width), H / Math.max(0.01, emb.height))) * scale;
+        const stampW = Math.max(1, emb.width * k);
+        const stampH = Math.max(1, emb.height * k);
+        const stampMargin = Math.max(8, stampH * 0.3);
+        const rotW = stampW * cos + stampH * sin;
+        const rotH = stampW * sin + stampH * cos;
+
+        const drawPageStampAt = (vx: number, vy: number) => {
+          const anchorP = viewToPage(vx, vy, rot, W, H);
+          page.drawPage(emb, {
+            x: anchorP.x,
+            y: anchorP.y,
+            width: stampW,
+            height: stampH,
+            rotate: degrees(rotation + rot),
+            opacity: op,
+          });
+        };
+
+        if (mosaic) {
+          const gapX = Math.max(stampH * 0.6, rotW * 0.55);
+          const gapY = Math.max(stampH * 0.8, rotH * 0.55);
+          let stepX = Math.max(rotW + gapX, 12);
+          let stepY = Math.max(rotH + gapY, 12);
+          const tileCount = (span: number, step: number, tile: number) => Math.max(1, Math.floor((span - tile) / step) + 1);
+          let nX = tileCount(viewW, stepX, rotW);
+          let nY = tileCount(viewH, stepY, rotH);
+          const MAX_TILES = 200;
+          if (nX * nY > MAX_TILES) {
+            const kk = Math.sqrt((nX * nY) / MAX_TILES);
+            stepX *= kk;
+            stepY *= kk;
+            nX = tileCount(viewW, stepX, rotW);
+            nY = tileCount(viewH, stepY, rotH);
+          }
+          const gridW = (nX - 1) * stepX + rotW;
+          const gridH = (nY - 1) * stepY + rotH;
+          const startX = (viewW - gridW) / 2;
+          const startY = (viewH - gridH) / 2;
+          for (let ix = 0; ix < nX; ix++) {
+            for (let iy = 0; iy < nY; iy++) {
+              drawPageStampAt(startX + ix * stepX, startY + iy * stepY);
+            }
+          }
+        } else {
+          let vx: number;
+          let vy: number;
+          if (customPos) {
+            vx = Math.max(0, Math.min(viewW, customPos.x));
+            vy = Math.max(0, Math.min(viewH, customPos.y));
+          } else {
+            switch (position) {
+              case 'top-left': vx = stampMargin; vy = viewH - stampMargin - stampH; break;
+              case 'top-center': vx = (viewW - rotW) / 2; vy = viewH - stampMargin - stampH; break;
+              case 'top-right': vx = viewW - stampMargin - rotW; vy = viewH - stampMargin - stampH; break;
+              case 'right-center': vx = viewW - stampMargin - rotW; vy = (viewH - rotH) / 2; break;
+              case 'bottom-right': vx = viewW - stampMargin - rotW; vy = stampMargin; break;
+              case 'bottom-center': vx = (viewW - rotW) / 2; vy = stampMargin; break;
+              case 'bottom-left': vx = stampMargin; vy = stampMargin; break;
+              case 'left-center': vx = stampMargin; vy = (viewH - rotH) / 2; break;
+              case 'center':
+              default: vx = (viewW - rotW) / 2; vy = (viewH - rotH) / 2; break;
+            }
+          }
+          drawPageStampAt(vx, vy);
+        }
+        // Behind page content — same content-stream reorder as the text engine.
+        if (behindPage) {
+          const contents = page.node.get(PDFName.of('Contents'));
+          if (contents instanceof PDFArray && contents.size() > 1) {
+            const stampRef = contents.get(contents.size() - 1);
+            const rest: ReturnType<typeof contents.get>[] = [];
+            for (let ci = 0; ci < contents.size() - 1; ci++) rest.push(contents.get(ci));
+            page.node.set(PDFName.of('Contents'), pdfDoc.context.obj([stampRef, ...rest]));
+          }
+        }
+        if (i % 5 === 0 && i > 0) {
+          setProgress(50 + Math.round((i / pages.length) * 30));
+        }
+      }
+      setProgressLabel('Saving PDF...');
+      setProgress(85);
+      const outBytes = await pdfDoc.save();
+      const blob = new Blob([outBytes as unknown as BlobPart], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      setResultBlobUrl(url);
+      resultBlobUrlRef.current = url;
+      setResultSize(blob.size);
+      setProgress(100);
+      setProgressLabel('Done!');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Something went wrong while adding the PDF page stamp. Please try again.';
+      if (/encrypted|password/i.test(message)) {
+        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+      } else {
+        setError(`Could not add the PDF page stamp to that PDF: ${message}`);
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [pdfFile, numPages, pdfMarkFile, pdfMarkPages, pdfMarkPage, pdfMarkScale, opacity, position, rotation, mosaic, customPos, pageScope, pageRange, behindPage]);
 
   // Apply dispatches to the right engine for the active watermark type.
+  // A PDF page stamp (PDFCraft file mode) takes precedence when one is set.
   const handleApplyWatermark = useCallback(() => {
-    if (wmMode === 'image') void handleAddLogoWatermark();
+    if (pdfMarkFile) void handleAddPdfPageWatermark();
+    else if (wmMode === 'image') void handleAddLogoWatermark();
     else void handleAddWatermark();
-  }, [wmMode, handleAddLogoWatermark, handleAddWatermark]);
+  }, [pdfMarkFile, wmMode, handleAddPdfPageWatermark, handleAddLogoWatermark, handleAddWatermark]);
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
@@ -2121,6 +2416,100 @@ export default function PdfWatermarkClient() {
                           </p>
                         </div>
 
+                        {/* ─── PDF PAGE STAMP (PDFCraft file + file_page mode) ───
+                            Optional: stamp a page of another PDF as the
+                            watermark picture. When set it overrides the
+                            text/logo stamp on Apply. Sized as a percentage of
+                            the page fit (PDFCraft scale, default 50%). */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">PDF page stamp</span>
+                            {pdfMarkFile && (
+                              <button
+                                type="button"
+                                onClick={removePdfMark}
+                                aria-label="Remove PDF page stamp"
+                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-border/60 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            ref={pdfMarkInputRef}
+                            type="file"
+                            accept="application/pdf,.pdf"
+                            className="hidden"
+                            onChange={handlePdfMarkInput}
+                            aria-label="Upload a PDF page to stamp"
+                          />
+                          {!pdfMarkFile ? (
+                            <button
+                              type="button"
+                              onClick={() => pdfMarkInputRef.current?.click()}
+                              disabled={pdfMarkBusy}
+                              className={`flex w-full flex-col items-center justify-center gap-1 border border-dashed px-3 py-5 text-center transition-colors ${pdfMarkBusy ? 'opacity-60' : 'border-border/70 hover:border-primary/40 hover:bg-muted/40'}`}
+                              aria-label="Upload a PDF and stamp one of its pages as the watermark"
+                            >
+                              {pdfMarkBusy ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <FileText className="h-5 w-5 text-muted-foreground" />}
+                              <span className="text-xs font-bold text-foreground">{pdfMarkBusy ? 'Reading PDF…' : 'Use a PDF page as the stamp'}</span>
+                              <span className="text-[10px] text-muted-foreground">Click to pick a PDF — one of its pages becomes the watermark picture</span>
+                            </button>
+                          ) : (
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-3 border border-border/60 p-2">
+                                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-border/40 bg-muted/40">
+                                  <FileText className="h-4 w-4 text-muted-foreground" />
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate text-xs font-bold text-foreground">{pdfMarkFile.name}</div>
+                                  <div className="text-[10px] text-muted-foreground">{pdfMarkPages} page{pdfMarkPages === 1 ? '' : 's'} · page {pdfMarkPage} is stamped</div>
+                                </div>
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] text-muted-foreground">Page</span>
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  max={Math.max(1, pdfMarkPages)}
+                                  value={pdfMarkPage}
+                                  onChange={(e) => {
+                                    const n = parseInt(e.target.value, 10);
+                                    if (!isNaN(n)) onPdfMarkPageChange(n);
+                                  }}
+                                  className="w-20 text-sm h-8"
+                                  aria-label="Page of the source PDF to stamp"
+                                />
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] text-muted-foreground">Scale</span>
+                                <span className="text-xs font-bold text-primary tabular-nums">{pdfMarkScale}%</span>
+                              </div>
+                              <input
+                                type="range"
+                                min={1}
+                                max={100}
+                                step={1}
+                                value={pdfMarkScale}
+                                onChange={(e) => onPdfMarkScaleChange(parseInt(e.target.value, 10))}
+                                className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
+                                aria-label="Stamp size as a percentage of the page fit"
+                              />
+                              <div className="flex justify-between text-[9px] text-muted-foreground tabular-nums">
+                                <span>1%</span>
+                                <span>50%</span>
+                                <span>100% (fits the page)</span>
+                              </div>
+                            </div>
+                          )}
+                          {pdfMarkError && (
+                            <p className="mt-1.5 text-[10px] text-red-600 dark:text-red-400">{pdfMarkError}</p>
+                          )}
+                          <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
+                            When set, this replaces the text or logo stamp on Apply. Position, rotation, opacity, Mosaic, and page range still apply.
+                          </p>
+                        </div>
+
                         {/* ─── APPLY TO PAGES: every page (default) or a custom range ───
                             Zero-change default: 'all' = previous behavior. Custom
                             range syntax matches Extract Pages: 1-3, 5, 8-10. */}
@@ -2525,6 +2914,23 @@ export default function PdfWatermarkClient() {
                             <span>72 pt</span>
                             <span>144 pt</span>
                           </div>
+                          {/* Fit to page (PDFCraft font_size 0): size is computed
+                              per page so the text spans about half the page
+                              diagonal (clamped 6-300 pt). */}
+                          <div className="mt-2.5 flex items-center gap-2">
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={fitToPage}
+                              onClick={() => onFitToPageChange(!fitToPage)}
+                              className="keep-rounded relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors bg-primary"
+                              aria-label={fitToPage ? 'Disable fit to page size' : 'Enable fit to page size'}
+                            >
+                              <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${fitToPage ? 'translate-x-5' : 'translate-x-1'}`} />
+                            </button>
+                            <span className="text-sm font-bold text-foreground">Fit to page</span>
+                            <span className="text-[10px] text-muted-foreground">{fitToPage ? `Size follows the page (${Math.round(effFontSize)} pt on page 1)` : 'Size the text to about half the page diagonal, per page'}</span>
+                          </div>
                         </div>
 
                         {/* Color — bordered section */}
@@ -2788,6 +3194,30 @@ export default function PdfWatermarkClient() {
                           </div>
                         </div>
 
+                        {/* ─── BEHIND PAGE CONTENT (PDFCraft behind: true) ───
+                            Draws the stamp underneath the page's own text and
+                            images instead of on top. */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Behind page content</span>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={behindPage}
+                              onClick={() => onBehindPageChange(!behindPage)}
+                              className="keep-rounded relative inline-flex h-5 w-9 items-center rounded-full transition-colors bg-primary"
+                              aria-label={behindPage ? 'Disable behind page content' : 'Enable behind page content'}
+                            >
+                              <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${behindPage ? 'translate-x-5' : 'translate-x-1'}`} />
+                            </button>
+                          </div>
+                          <p className="text-[10px] text-muted-foreground leading-snug">
+                            {behindPage
+                              ? 'The stamp is drawn UNDER the page text and images — like a watermark printed on the paper first.'
+                              : 'Off: the stamp is drawn on top of the page content.'}
+                          </p>
+                        </div>
+
                         {/* Layer — informational row (the watermark always draws on top of page content) */}
                         <button
                           type="button"
@@ -2808,7 +3238,7 @@ export default function PdfWatermarkClient() {
                     actionLabel="Add Watermark"
                     onAction={handleApplyWatermark}
                     isProcessing={isProcessing}
-                    actionDisabled={!numPages || (wmMode === 'text' ? !wmText.trim() : !logo) || pageScopeInvalid}
+                    actionDisabled={!numPages || (!pdfMarkFile && (wmMode === 'text' ? !wmText.trim() : !logo)) || pageScopeInvalid}
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : (wmMode === 'image'
                       ? 'The live preview on the left reflects your logo, size, opacity, position, and rotation — drag the logo there to place it anywhere (or use Mosaic tiling). The image is embedded into the PDF right in your browser — nothing is uploaded.'

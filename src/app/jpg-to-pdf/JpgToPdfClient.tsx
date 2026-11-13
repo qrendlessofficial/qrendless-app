@@ -110,6 +110,10 @@ const MARGIN_PTS: Record<'none' | 'small' | 'big', number> = {
 export default function JpgToPdfClient() {
   const [imageItems, setImageItems] = useState<ImageItem[]>([]);
   const [pageSize, setPageSize] = useState<'a4' | 'letter' | 'fit'>('a4');
+  // Added for PDFCraft parity (doc_create from images dpi override): when the
+  // page size is "fit", the page is sized from the image's pixel size at this
+  // resolution. 72 DPI = one point per pixel = the previous behavior.
+  const [fitDpi, setFitDpi] = useState<number>(72);
   const [orientation, setOrientation] = useState<'auto' | 'portrait' | 'landscape'>('auto');
   const [margin, setMargin] = useState<'none' | 'small' | 'big'>('none');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -324,8 +328,11 @@ export default function JpgToPdfClient() {
         let pageW: number;
         let pageH: number;
         if (pageSize === 'fit') {
-          pageW = img.width + marginPt * 2;
-          pageH = img.height + marginPt * 2;
+          // PDFCraft doc_create dpi override: 72 DPI draws one point per pixel;
+          // higher DPI values make a smaller, denser page without resampling.
+          const pxToPt = 72 / Math.min(1200, Math.max(36, fitDpi || 72));
+          pageW = img.width * pxToPt + marginPt * 2;
+          pageH = img.height * pxToPt + marginPt * 2;
         } else {
           const base = PAGE_SIZES[pageSize];
           let usePortrait: boolean;
@@ -370,7 +377,7 @@ export default function JpgToPdfClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [imageItems, pageSize, orientation, margin]);
+  }, [imageItems, pageSize, orientation, margin, fitDpi]);
 
   // ─── Download the PDF ───
   const handleDownload = useCallback(() => {
@@ -730,6 +737,22 @@ export default function JpgToPdfClient() {
                             </button>
                           );
                         })}
+                        {/* Fit-mode resolution (PDFCraft parity — doc_create dpi override, default 72) */}
+                        {pageSize === 'fit' && (
+                          <div className="mt-4 pt-4 border-t border-border/40">
+                            <label htmlFor="jpg-to-pdf-fit-dpi" className="text-xs font-bold uppercase tracking-wide text-foreground block mb-2">Image resolution</label>
+                            <input
+                              id="jpg-to-pdf-fit-dpi"
+                              type="number"
+                              min={36}
+                              max={1200}
+                              value={fitDpi}
+                              onChange={(e) => setFitDpi(Number(e.target.value))}
+                              className="w-full h-9 text-sm border border-border bg-background px-3 focus:outline-none focus:ring-1 focus:ring-primary"
+                            />
+                            <p className="mt-1.5 text-[10px] text-muted-foreground">72 DPI = one point per pixel. Higher DPI makes a smaller page (36-1200).</p>
+                          </div>
+                        )}
                         {/* Orientation — button-row pattern */}
                         <div className="pt-2" />
                         {([

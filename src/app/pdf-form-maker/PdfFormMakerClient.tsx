@@ -38,6 +38,7 @@ import {
   Layers,
   Globe,
   Briefcase,
+  ListOrdered,
 } from '@/components/shared/sprite-icons';
 import type { LucideIcon } from '@/components/shared/sprite-icons';
 
@@ -80,7 +81,7 @@ const FAQ_ITEMS = [
 
 // ─── Types & constants ───────────────────────────────────────────────────────
 
-type FieldType = 'text' | 'checkbox' | 'dropdown' | 'radio';
+type FieldType = 'text' | 'checkbox' | 'dropdown' | 'radio' | 'listbox' | 'button';
 
 type FieldBox = {
   id: number;
@@ -97,8 +98,31 @@ type FieldBox = {
   value: string;
   /** Text fields only. */
   multiline: boolean;
-  /** Dropdown options, one per line. */
+  /** Dropdown and list box options, one per line. */
   options: string[];
+  // PDFCraft parity extras (form_add_field / form_set_props):
+  /** Tooltip (/TU) shown by PDF readers on hover. */
+  tooltip?: string;
+  /** Required flag (must have a value when the form is submitted). */
+  required?: boolean;
+  /** Read-only flag (readers will not let users change the value). */
+  readOnly?: boolean;
+  /** Text fields: maximum number of characters (0/empty = no limit). */
+  maxLength?: number;
+  /** Text fields: text written into the field up front. */
+  defaultValue?: string;
+  /** Text fields: fixed font size in points (empty = auto). */
+  fontSize?: number;
+  /** Text fields: text alignment inside the box. */
+  align?: 'left' | 'center' | 'right';
+  /** Dropdowns: users may type their own value (combo with /Edit). */
+  editable?: boolean;
+  /** List boxes: users may pick several options. */
+  multiSelect?: boolean;
+  /** Checkboxes: ticked when the form is created. */
+  defaultChecked?: boolean;
+  /** Push buttons: label drawn on the button. */
+  caption?: string;
 };
 
 type PdfRect = { x: number; y: number; width: number; height: number };
@@ -106,13 +130,15 @@ type PdfRect = { x: number; y: number; width: number; height: number };
 /** Rects smaller than 8x8 points are treated as accidental clicks. */
 const MIN_FIELD_PTS = 8;
 
-const FIELD_TYPES: FieldType[] = ['text', 'checkbox', 'dropdown', 'radio'];
+const FIELD_TYPES: FieldType[] = ['text', 'checkbox', 'dropdown', 'radio', 'listbox', 'button'];
 
 const FIELD_META: Record<FieldType, { label: string; prefix: string; icon: LucideIcon; hint: string; borderCls: string; chipCls: string; dragCls: string }> = {
   text: { label: 'Text field', prefix: 'TextField', icon: Type, hint: 'Drag on the page to draw a text box people can type in. Font size adjusts automatically.', borderCls: 'border-sky-500', chipCls: 'bg-sky-600', dragCls: 'bg-sky-400/20' },
   checkbox: { label: 'Checkbox', prefix: 'Checkbox', icon: CheckSquare, hint: 'Drag to draw a tick box. People click it later in their PDF reader to check or uncheck it.', borderCls: 'border-emerald-500', chipCls: 'bg-emerald-600', dragCls: 'bg-emerald-400/20' },
   dropdown: { label: 'Dropdown', prefix: 'Dropdown', icon: ChevronDown, hint: 'Drag to draw the dropdown box, then type its choices one per line in the Fields list.', borderCls: 'border-amber-500', chipCls: 'bg-amber-600', dragCls: 'bg-amber-400/20' },
   radio: { label: 'Radio group', prefix: 'RadioGroup', icon: CircleDot, hint: 'Draw one box per choice. Boxes with the same group name work together — pick one.', borderCls: 'border-violet-500', chipCls: 'bg-violet-600', dragCls: 'bg-violet-400/20' },
+  listbox: { label: 'List box', prefix: 'ListBox', icon: ListOrdered, hint: 'Drag to draw the list box, then type its choices one per line in the Fields list. Users can pick one or several.', borderCls: 'border-teal-500', chipCls: 'bg-teal-600', dragCls: 'bg-teal-400/20' },
+  button: { label: 'Push button', prefix: 'Button', icon: MousePointerClick, hint: 'Drag to draw a push button, then type its label in the Fields list.', borderCls: 'border-rose-500', chipCls: 'bg-rose-600', dragCls: 'bg-rose-400/20' },
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -174,6 +200,12 @@ export default function PdfFormMakerClient() {
   const [radioGroupName, setRadioGroupName] = useState('RadioGroup1');
   const [borderColor, setBorderColor] = useState('#111827');
   const [fillColor, setFillColor] = useState('#F3F4F6');
+  // Text field table (PDFCraft form_add_field_table): a grid of text fields.
+  const [tableRows, setTableRows] = useState(3);
+  const [tableCols, setTableCols] = useState(2);
+  const [tableRowGap, setTableRowGap] = useState(6);
+  const [tableColGap, setTableColGap] = useState(6);
+  const [tablePrefix, setTablePrefix] = useState('Field');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [dragRect, setDragRect] = useState<PdfRect | null>(null);
 
@@ -460,6 +492,10 @@ export default function PdfFormMakerClient() {
       multiline: false,
       options: type === 'dropdown' ? ['Option 1', 'Option 2'] : [],
     };
+    // PDFCraft parity (form_add_field): list boxes start with two sample choices,
+    // push buttons get an empty label to type in the Fields list.
+    if (type === 'listbox') box.options = ['Option 1', 'Option 2'];
+    if (type === 'button') box.caption = '';
     setFields((prev) => [...prev, box]);
     setSelectedId(box.id);
     toast.success(type === 'dropdown' ? `${name} added — type its choices in the Fields list.` : `${name} added on page ${pageNum}.`);
@@ -512,6 +548,57 @@ export default function PdfFormMakerClient() {
     setSelectedId(null);
   }, []);
 
+  // ─── Text field table (PDFCraft form_add_field_table parity) ───────────────
+  const addFieldTable = useCallback(() => {
+    if (isRendering || numPages <= 0) {
+      toast.error('Wait for the page preview, then add the table.');
+      return;
+    }
+    const rows = Math.min(20, Math.max(1, Math.floor(tableRows) || 1));
+    const cols = Math.min(10, Math.max(1, Math.floor(tableCols) || 1));
+    const vp = pageVpRef.current;
+    if (vp.width <= 0 || vp.height <= 0) {
+      toast.error('The page preview is not ready yet.');
+      return;
+    }
+    const rg = Math.max(0, Math.floor(tableRowGap) || 0);
+    const cg = Math.max(0, Math.floor(tableColGap) || 0);
+    const margin = 40;
+    const cellW = Math.max(MIN_FIELD_PTS, (vp.width - 2 * margin - (cols - 1) * cg) / cols);
+    const cellH = Math.max(MIN_FIELD_PTS, Math.min(24, (vp.height - 2 * margin - (rows - 1) * rg) / rows));
+    // Field names are fully qualified — dots would create parent fields.
+    let prefix = tablePrefix.trim().replace(/\./g, '') || 'Field';
+    const taken = new Set(fields.map((f) => f.name.trim()));
+    const baseName = prefix;
+    let bump = 0;
+    while (taken.has(`${prefix}_1_1`)) {
+      bump += 1;
+      prefix = `${baseName}${bump}`;
+    }
+    const boxes: FieldBox[] = [];
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        idRef.current += 1;
+        boxes.push({
+          id: idRef.current,
+          page: pageNum,
+          type: 'text',
+          x: margin + c * (cellW + cg),
+          y: Math.max(0, vp.height - margin - cellH - r * (cellH + rg)),
+          w: cellW,
+          h: cellH,
+          name: `${prefix}_${r + 1}_${c + 1}`,
+          value: '',
+          multiline: false,
+          options: [],
+        });
+      }
+    }
+    setFields((prev) => [...prev, ...boxes]);
+    setSelectedId(boxes[boxes.length - 1]?.id ?? null);
+    toast.success(`${rows * cols} text fields added on page ${pageNum}. Rename them in the Fields list.`);
+  }, [isRendering, numPages, tableRows, tableCols, tableRowGap, tableColGap, tablePrefix, fields, pageNum]);
+
   // ─── Build: write real form fields into the PDF with pdf-lib ───────────────
   const handleBuild = useCallback(async () => {
     if (!originalFile) return;
@@ -532,6 +619,13 @@ export default function PdfFormMakerClient() {
     );
     if (badDropdown) {
       toast.error('Type one choice per line — these become the dropdown options.');
+      return;
+    }
+    const badListbox = fields.find(
+      (f) => f.type === 'listbox' && f.options.map((o) => o.trim()).filter(Boolean).length === 0
+    );
+    if (badListbox) {
+      toast.error('Type one choice per line — these become the list box options.');
       return;
     }
     const seenValues = new Map<string, Set<string>>();
@@ -555,7 +649,7 @@ export default function PdfFormMakerClient() {
     setHasResult(false);
     setResultBytes(null);
     try {
-      const { PDFDocument, rgb } = await import('pdf-lib');
+      const { PDFDocument, rgb, TextAlignment, PDFTextField, PDFCheckBox, PDFDropdown, PDFName, PDFString } = await import('pdf-lib');
       setProgress(15);
       const srcBytes = new Uint8Array(await originalFile.arrayBuffer());
       const doc = await PDFDocument.load(srcBytes.slice(), { ignoreEncryption: true });
@@ -602,7 +696,7 @@ export default function PdfFormMakerClient() {
         const rect = fieldRect(f, pgSize.width, pgSize.height);
         if (f.type === 'text') {
           const tf = form.createTextField(f.name.trim());
-          if (f.multiline) tf.setMultiline(true);
+          if (f.multiline) tf.enableMultiline();
           tf.addToPage(pg, rect);
         } else if (f.type === 'checkbox') {
           form.createCheckBox(f.name.trim()).addToPage(pg, rect);
@@ -612,6 +706,17 @@ export default function PdfFormMakerClient() {
           dd.addOptions(opts);
           dd.addToPage(pg, rect);
           try { dd.select(opts[0]); } catch { /* leave unselected */ }
+        } else if (f.type === 'listbox') {
+          // PDFCraft parity (form_add_field type list): a list box with its choices.
+          const opts = Array.from(new Set(f.options.map((o) => o.trim()).filter(Boolean)));
+          const ol = form.createOptionList(f.name.trim());
+          if (opts.length > 0) ol.addOptions(opts);
+          ol.addToPage(pg, rect);
+          if (f.multiSelect) ol.enableMultiselect();
+        } else if (f.type === 'button') {
+          // PDFCraft parity (form_add_field type button): a push button with a caption.
+          const btn = form.createButton(f.name.trim());
+          btn.addToPage(f.caption?.trim() ?? '', pg, rect);
         } else {
           let rg = radioGroups.get(f.name);
           if (!rg) {
@@ -625,6 +730,48 @@ export default function PdfFormMakerClient() {
           }
         }
         setProgress(15 + Math.round(((i + 1) / ordered.length) * 70));
+      }
+
+      // PDFCraft parity (form_set_props): tooltip (/TU), required and read-only on
+      // every field, plus per-type options (default text, max length, font size,
+      // alignment, default checked, editable combo).
+      const findField = (name: string): import('pdf-lib').PDFField | undefined => {
+        try {
+          return form.getFields().find((pf) => {
+            try { return pf.getName() === name; } catch { return false; }
+          });
+        } catch {
+          return undefined;
+        }
+      };
+      const propDone = new Set<string>();
+      for (const fb of ordered) {
+        const key = fb.name.trim();
+        if (!key || propDone.has(key)) continue;
+        propDone.add(key);
+        const pf = findField(key);
+        if (!pf) continue;
+        try { if (fb.required) pf.enableRequired(); } catch { /* flag not written */ }
+        try { if (fb.readOnly) pf.enableReadOnly(); } catch { /* flag not written */ }
+        try {
+          if (fb.tooltip && fb.tooltip.trim()) pf.acroField.dict.set(PDFName.of('TU'), PDFString.of(fb.tooltip.trim()));
+        } catch { /* tooltip not written */ }
+        if (pf instanceof PDFTextField) {
+          try { if (fb.maxLength && fb.maxLength > 0) pf.setMaxLength(Math.floor(fb.maxLength)); } catch { /* no limit written */ }
+          try { if (fb.defaultValue) pf.setText(fb.defaultValue); } catch { /* default text not written */ }
+          try { if (fb.fontSize && fb.fontSize > 0) pf.setFontSize(fb.fontSize); } catch { /* auto size kept */ }
+          try {
+            if (fb.align === 'center') pf.setAlignment(TextAlignment.Center);
+            else if (fb.align === 'right') pf.setAlignment(TextAlignment.Right);
+            else if (fb.align === 'left') pf.setAlignment(TextAlignment.Left);
+          } catch { /* default alignment kept */ }
+        }
+        if (pf instanceof PDFCheckBox) {
+          try { if (fb.defaultChecked) pf.check(); } catch { /* left unticked */ }
+        }
+        if (pf instanceof PDFDropdown) {
+          try { if (fb.editable) pf.enableEditing(); } catch { /* stays a closed list */ }
+        }
       }
 
       setProgress(90);
@@ -679,6 +826,48 @@ export default function PdfFormMakerClient() {
   }, [resetResult]);
 
   const actionDisabled = isProcessing || !originalFile || numPages <= 0 || fields.length === 0;
+
+  // Per-field property rows shared by every field type (PDFCraft form_set_props):
+  // required, read-only and tooltip (/TU).
+  const flagControls = (fb: FieldBox): React.ReactNode => (
+    <div className="space-y-1.5" onClick={(e) => e.stopPropagation()}>
+      <div className="flex items-center gap-3 flex-wrap text-[11px] text-muted-foreground">
+        <label className="flex items-center gap-1.5 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={!!fb.required}
+            onChange={(e) => updateField(fb.id, { required: e.target.checked })}
+            className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+          />
+          Required
+        </label>
+        <label className="flex items-center gap-1.5 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={!!fb.readOnly}
+            onChange={(e) => updateField(fb.id, { readOnly: e.target.checked })}
+            className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+          />
+          Read-only
+        </label>
+      </div>
+      <Input
+        value={fb.tooltip ?? ''}
+        onChange={(e) => updateField(fb.id, { tooltip: e.target.value })}
+        placeholder="Tooltip (hover text in PDF readers)"
+        aria-label={`Tooltip for ${fb.name || 'unnamed field'}`}
+        className="h-7 text-xs"
+      />
+    </div>
+  );
+
+  // A collapsible "More options" block with per-type controls plus the shared flags.
+  const moreOptions = (fb: FieldBox, inner: React.ReactNode): React.ReactNode => (
+    <details className="rounded border border-border/40 bg-muted/20 px-2 py-1" onClick={(e) => e.stopPropagation()}>
+      <summary className="cursor-pointer select-none text-[10px] font-semibold text-muted-foreground">More options</summary>
+      <div className="mt-1.5 space-y-1.5">{inner}{flagControls(fb)}</div>
+    </details>
+  );
 
   // PDF-point rect → % overlay position on the preview (page-fit basis).
   const rectOverlayStyle = (r: PdfRect): React.CSSProperties => {
@@ -1010,6 +1199,81 @@ export default function PdfFormMakerClient() {
                           </div>
                         </div>
 
+                        {/* Text field table (PDFCraft form_add_field_table) */}
+                        <div>
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Text field table</div>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Adds a grid of text fields on the page you are viewing.</p>
+                          <div className="grid grid-cols-2 gap-2">
+                            <label className="block">
+                              <span className="text-[11px] font-semibold text-muted-foreground">Rows</span>
+                              <Input
+                                type="number"
+                                min={1}
+                                max={20}
+                                value={tableRows}
+                                onChange={(e) => setTableRows(Math.max(1, Math.min(20, Math.floor(Number(e.target.value)) || 1)))}
+                                className="mt-1 h-9 text-sm"
+                                aria-label="Table rows"
+                              />
+                            </label>
+                            <label className="block">
+                              <span className="text-[11px] font-semibold text-muted-foreground">Columns</span>
+                              <Input
+                                type="number"
+                                min={1}
+                                max={10}
+                                value={tableCols}
+                                onChange={(e) => setTableCols(Math.max(1, Math.min(10, Math.floor(Number(e.target.value)) || 1)))}
+                                className="mt-1 h-9 text-sm"
+                                aria-label="Table columns"
+                              />
+                            </label>
+                            <label className="block">
+                              <span className="text-[11px] font-semibold text-muted-foreground">Row gap (pt)</span>
+                              <Input
+                                type="number"
+                                min={0}
+                                value={tableRowGap}
+                                onChange={(e) => setTableRowGap(Math.max(0, Math.floor(Number(e.target.value)) || 0))}
+                                className="mt-1 h-9 text-sm"
+                                aria-label="Table row gap in points"
+                              />
+                            </label>
+                            <label className="block">
+                              <span className="text-[11px] font-semibold text-muted-foreground">Column gap (pt)</span>
+                              <Input
+                                type="number"
+                                min={0}
+                                value={tableColGap}
+                                onChange={(e) => setTableColGap(Math.max(0, Math.floor(Number(e.target.value)) || 0))}
+                                className="mt-1 h-9 text-sm"
+                                aria-label="Table column gap in points"
+                              />
+                            </label>
+                          </div>
+                          <label className="block mt-2">
+                            <span className="text-[11px] font-semibold text-muted-foreground">Name prefix</span>
+                            <Input
+                              value={tablePrefix}
+                              onChange={(e) => setTablePrefix(e.target.value)}
+                              placeholder="Field"
+                              className="mt-1 h-9 text-sm"
+                              aria-label="Table name prefix"
+                            />
+                          </label>
+                          <p className="text-[10px] text-muted-foreground mt-1">Names become Prefix_row_column, like Field_1_1.</p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="mt-2 w-full rounded-full px-5 py-2.5 h-auto text-xs sm:text-sm font-bold"
+                            onClick={addFieldTable}
+                            disabled={isProcessing || isRendering || numPages <= 0}
+                          >
+                            <ClipboardList className="h-3.5 w-3.5" /> Add table to page {pageNum}
+                          </Button>
+                        </div>
+
                         {/* Fields list */}
                         <div>
                           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -1101,6 +1365,62 @@ export default function PdfFormMakerClient() {
                                         Multiline (font size adjusts automatically)
                                       </label>
                                     )}
+                                    {f.type === 'text' && moreOptions(f, (
+                                      <>
+                                        <Input
+                                          value={f.defaultValue ?? ''}
+                                          onChange={(e) => updateField(f.id, { defaultValue: e.target.value })}
+                                          placeholder="Default text (written into the field)"
+                                          aria-label={`Default text for ${f.name || 'unnamed field'}`}
+                                          className="h-7 text-xs"
+                                        />
+                                        <div className="grid grid-cols-2 gap-1.5">
+                                          <Input
+                                            type="number"
+                                            min={0}
+                                            value={f.maxLength ?? ''}
+                                            onChange={(e) => updateField(f.id, { maxLength: e.target.value === '' ? undefined : Math.max(0, Math.floor(Number(e.target.value)) || 0) })}
+                                            placeholder="Max length"
+                                            aria-label={`Maximum characters for ${f.name || 'unnamed field'}`}
+                                            className="h-7 text-xs"
+                                          />
+                                          <Input
+                                            type="number"
+                                            min={0}
+                                            step="any"
+                                            value={f.fontSize ?? ''}
+                                            onChange={(e) => updateField(f.id, { fontSize: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })}
+                                            placeholder="Font size (auto)"
+                                            aria-label={`Font size for ${f.name || 'unnamed field'}`}
+                                            className="h-7 text-xs"
+                                          />
+                                        </div>
+                                        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                                          <span className="shrink-0">Align</span>
+                                          <select
+                                            value={f.align ?? 'left'}
+                                            onChange={(e) => updateField(f.id, { align: e.target.value as 'left' | 'center' | 'right' })}
+                                            className="h-7 flex-1 rounded-md border border-input bg-background px-1.5 text-xs"
+                                            aria-label={`Text alignment for ${f.name || 'unnamed field'}`}
+                                          >
+                                            <option value="left">Left</option>
+                                            <option value="center">Center</option>
+                                            <option value="right">Right</option>
+                                          </select>
+                                        </div>
+                                      </>
+                                    ))}
+                                    {f.type === 'checkbox' && moreOptions(f, (
+                                      <label className="flex items-center gap-2 text-[11px] text-muted-foreground cursor-pointer">
+                                        <input
+                                          type="checkbox"
+                                          checked={!!f.defaultChecked}
+                                          onChange={(e) => updateField(f.id, { defaultChecked: e.target.checked })}
+                                          className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+                                        />
+                                        Ticked by default
+                                      </label>
+                                    ))}
                                     {f.type === 'dropdown' && (
                                       <div onClick={(e) => e.stopPropagation()}>
                                         <Textarea
@@ -1113,11 +1433,65 @@ export default function PdfFormMakerClient() {
                                         <p className="text-[10px] text-muted-foreground mt-1">Type one choice per line — these become the dropdown options.</p>
                                       </div>
                                     )}
+                                    {f.type === 'dropdown' && moreOptions(f, (
+                                      <label className="flex items-center gap-2 text-[11px] text-muted-foreground cursor-pointer">
+                                        <input
+                                          type="checkbox"
+                                          checked={!!f.editable}
+                                          onChange={(e) => updateField(f.id, { editable: e.target.checked })}
+                                          className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+                                        />
+                                        Editable — users can type their own value
+                                      </label>
+                                    ))}
+                                    {f.type === 'listbox' && (
+                                      <div onClick={(e) => e.stopPropagation()}>
+                                        <Textarea
+                                          value={f.options.join('\n')}
+                                          onChange={(e) => updateField(f.id, { options: e.target.value.split('\n') })}
+                                          rows={2}
+                                          className="min-h-[48px] text-xs"
+                                          aria-label={`List box options for ${f.name || 'unnamed field'}`}
+                                        />
+                                        <p className="text-[10px] text-muted-foreground mt-1">Type one choice per line — these become the list box options.</p>
+                                      </div>
+                                    )}
+                                    {f.type === 'listbox' && moreOptions(f, (
+                                      <label className="flex items-center gap-2 text-[11px] text-muted-foreground cursor-pointer">
+                                        <input
+                                          type="checkbox"
+                                          checked={!!f.multiSelect}
+                                          onChange={(e) => updateField(f.id, { multiSelect: e.target.checked })}
+                                          className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+                                        />
+                                        Multi-select — users can pick several choices
+                                      </label>
+                                    ))}
+                                    {f.type === 'button' && (
+                                      <div onClick={(e) => e.stopPropagation()}>
+                                        <Input
+                                          value={f.caption ?? ''}
+                                          onChange={(e) => updateField(f.id, { caption: e.target.value })}
+                                          placeholder="Button label (text on the button)"
+                                          aria-label={`Button label for ${f.name || 'unnamed field'}`}
+                                          className="h-7 text-xs"
+                                        />
+                                      </div>
+                                    )}
                                     {f.type === 'radio' && (
                                       <p className="text-[10px] text-muted-foreground">
                                         Group {f.name} · button value {f.value}
                                       </p>
                                     )}
+                                    {f.type === 'radio' && moreOptions(f, (
+                                      <Input
+                                        value={f.value}
+                                        onChange={(e) => updateField(f.id, { value: e.target.value })}
+                                        placeholder="Export value (what this choice submits)"
+                                        aria-label={`Export value for ${f.name || 'unnamed radio button'}`}
+                                        className="h-7 text-xs"
+                                      />
+                                    ))}
                                   </div>
                                 );
                               })}

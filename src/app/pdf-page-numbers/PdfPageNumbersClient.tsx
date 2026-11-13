@@ -96,7 +96,7 @@ function formatBytes(bytes: number): string {
 }
 
 type Position = 'top-left' | 'top-center' | 'top-right' | 'middle-left' | 'middle-center' | 'middle-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
-type NumFormat = 'plain' | 'page' | 'of-n' | 'slash-n' | 'roman-lower' | 'roman-upper' | 'alpha-lower' | 'alpha-upper';
+type NumFormat = 'plain' | 'page' | 'of-n' | 'slash-n' | 'page-of-n' | 'roman-lower' | 'roman-upper' | 'alpha-lower' | 'alpha-upper';
 // Margin presets: distance from page edge to the page number text.
 // None = flush to edge (2 pt), Small = 8 pt, Medium = 28 pt, Large = 56 pt.
 type NumMargin = 'none' | 'small' | 'medium' | 'large';
@@ -126,6 +126,7 @@ const FORMAT_META: Record<NumFormat, { label: string; sample: string }> = {
   page: { label: 'Page 1', sample: 'Page 1' },
   'of-n': { label: '1 of N', sample: '1 of 10' },
   'slash-n': { label: '1/N', sample: '1/10' },
+  'page-of-n': { label: 'Page 1 of N', sample: 'Page 1 of 10' },
   'roman-lower': { label: 'i, ii, iii... (roman)', sample: 'iii' },
   'roman-upper': { label: 'I, II, III... (ROMAN)', sample: 'III' },
   'alpha-lower': { label: 'a, b, c... (letters)', sample: 'c' },
@@ -169,6 +170,7 @@ function formatLabel(display: number, fmt: NumFormat, total: number): string {
     case 'page': return `Page ${display}`;
     case 'of-n': return `${display} of ${total}`;
     case 'slash-n': return `${display}/${total}`;
+    case 'page-of-n': return `Page ${display} of ${total}`;
     case 'roman-lower': return toRomanLower(display);
     case 'roman-upper': return toRomanLower(display).toUpperCase();
     case 'alpha-lower': return toAlphaLower(display);
@@ -278,6 +280,10 @@ export default function PdfPageNumbersClient() {
   const [margin, setMargin] = useState<NumMargin>('medium');
   const [format, setFormat] = useState<NumFormat>('plain');
   const [startPage, setStartPage] = useState<number>(1);
+  // First number shown on the first numbered page (PDFCraft start_number):
+  // 1 counts from 1; 5 makes the first numbered page read "5". Default 1
+  // keeps the existing behavior.
+  const [numberStart, setNumberStart] = useState<number>(1);
   // Optional: number ONLY these pages ("3-8, 10"). Empty = every page from
   // the start page above. Selected pages are numbered 1, 2, 3… in order.
   const [numberPages, setNumberPages] = useState<string>('');
@@ -359,7 +365,7 @@ export default function PdfPageNumbersClient() {
   const totalDisplayPreview = pageCount > 0
     ? (customPreviewList ? customPreviewList.length : pageCount - (startPosForPreview - 1))
     : 10;
-  const previewText = formatLabel(1, format, totalDisplayPreview);
+  const previewText = formatLabel(numberStart, format, totalDisplayPreview);
 
   // Auto-close the mobile settings drawer whenever the workspace leaves the files state
   useEffect(() => {
@@ -683,7 +689,7 @@ export default function PdfPageNumbersClient() {
         // Visible (view) page dimensions — swapped for quarter-turned pages
         const viewW = rot === 90 || rot === 270 ? H : W;
         const viewH = rot === 90 || rot === 270 ? W : H;
-        const display = customList ? customIdx + 1 : numberForDisplay(i);
+        const display = (customList ? customIdx + 1 : numberForDisplay(i)) + numberStart - 1;
         const text = formatLabel(display, format, totalDisplay);
         let textWidth = fontSize; // fallback if the embedded font cannot measure
         try {
@@ -758,7 +764,7 @@ export default function PdfPageNumbersClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, position, fontSize, fontDef, margin, format, startPage, numberPages, mosaic, customPos]);
+  }, [originalFile, position, fontSize, fontDef, margin, format, startPage, numberPages, numberStart, mosaic, customPos]);
 
   // ─── Download numbered PDF ───
   const handleDownload = useCallback(() => {
@@ -1191,6 +1197,26 @@ export default function PdfPageNumbersClient() {
                           <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
                             Numbering starts on this page — pages before it stay clean (skip a cover or title page). Ignored when "Pages to number" below is set.
                           </p>
+                          {/* First number (PDFCraft start_number): the number the
+                              first numbered page shows. Default 1 = unchanged. */}
+                          <div className="mt-3">
+                            <label htmlFor="pn-first-number" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">First number</label>
+                            <Input
+                              id="pn-first-number"
+                              type="number"
+                              min={1}
+                              max={999999}
+                              value={numberStart}
+                              onChange={(e) => setNumberStart(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                              placeholder="1"
+                              autoComplete="off"
+                              className="text-sm h-10 tabular-nums"
+                              aria-label="Number the first numbered page shows"
+                            />
+                            <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
+                              The first numbered page shows this number and the rest count up from it (PDFCraft-style start number).
+                            </p>
+                          </div>
                         </div>
 
                         {/* ─── PAGES TO NUMBER (optional) — number only chosen pages ─── */}

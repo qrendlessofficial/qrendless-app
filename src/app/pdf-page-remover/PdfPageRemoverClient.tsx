@@ -6,6 +6,8 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   PdfToolWorkspace,
 } from '@/components/shared/PdfToolWorkspace';
@@ -92,12 +94,43 @@ interface Thumb {
 // Cap how many thumbnails we render (more is slow on big PDFs).
 const MAX_THUMBS = 30;
 
+// PDFCraft page_delete takes a page list ("1-3, 5") — pages past the thumbnail
+// window can be deleted with it. Parser: single pages and inclusive forward
+// ranges, in the order given; returns the first bad token as `problem`.
+function parseDeleteRange(input: string, total: number): { pages: number[]; problem: string | null } {
+  const pages: number[] = [];
+  for (const part of input.split(',')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const dash = trimmed.indexOf('-');
+    if (dash >= 0) {
+      const a = parseInt(trimmed.slice(0, dash).trim(), 10);
+      const b = parseInt(trimmed.slice(dash + 1).trim(), 10);
+      if (Number.isNaN(a) || Number.isNaN(b) || a < 1 || b < 1) {
+        return { pages, problem: `"${trimmed}" is not a valid page range. Use numbers like 1-3, 5.` };
+      }
+      if (b < a) return { pages, problem: `"${trimmed}" ends before it starts. Write the range the other way, like ${b}-${a}.` };
+      if (a > total || b > total) return { pages, problem: `"${trimmed}" is past the end: the PDF has ${total} page${total === 1 ? '' : 's'}.` };
+      for (let p = a; p <= b; p += 1) pages.push(p);
+    } else {
+      const n = parseInt(trimmed, 10);
+      if (Number.isNaN(n) || n < 1) return { pages, problem: `"${trimmed}" is not a valid page number.` };
+      if (n > total) return { pages, problem: `Page ${n} is out of range: the PDF has ${total} page${total === 1 ? '' : 's'}.` };
+      pages.push(n);
+    }
+  }
+  return { pages, problem: null };
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfPageRemoverClient() {
   const [files, setFiles] = useState<File[]>([]);
   const [numPages, setNumPages] = useState<number | null>(null);
   const [thumbs, setThumbs] = useState<Thumb[]>([]);
   const [removeSet, setRemoveSet] = useState<Set<number>>(new Set());
+  // PDFCraft page_delete parity: a typed page list ("2, 5-8, 40") that can mark
+  // pages past the thumbnail window for removal.
+  const [rangeInput, setRangeInput] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
@@ -171,6 +204,7 @@ export default function PdfPageRemoverClient() {
     setResultSize(0);
     setProgress(0);
     setRemoveSet(new Set());
+    setRangeInput('');
     setFiles([file]);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
@@ -290,7 +324,41 @@ export default function PdfPageRemoverClient() {
 
   const clearSelection = useCallback(() => {
     setRemoveSet(new Set());
+    setRangeInput('');
   }, []);
+
+  // ─── Add a typed page list to the removal set (PDFCraft page_delete parity) ───
+  const applyRangeToSelection = useCallback(() => {
+    if (!numPages) return;
+    const text = rangeInput.trim();
+    if (!text) {
+      setError('Type the pages to remove first, like 2, 5-8, 40.');
+      return;
+    }
+    const { pages, problem } = parseDeleteRange(text, numPages);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    if (pages.length === 0) {
+      setError('That page list matched no pages. Example: 2, 5-8, 40.');
+      return;
+    }
+    if (removeSet.size + new Set(pages.filter((p) => !removeSet.has(p))).size >= numPages) {
+      setError('A PDF must keep at least one page. Remove at least one page from the list, then try again.');
+      return;
+    }
+    setError(null);
+    setRemoveSet((prev) => {
+      const next = new Set(prev);
+      pages.forEach((p) => next.add(p));
+      return next;
+    });
+    if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+    resultBlobUrlRef.current = null;
+    setResultBlobUrl(null);
+    setResultSize(0);
+  }, [numPages, rangeInput, removeSet]);
 
   // ─── Remove pages: use pdf-lib to drop selected indices ───
   const handleRemove = useCallback(async () => {
@@ -361,6 +429,7 @@ export default function PdfPageRemoverClient() {
     setNumPages(null);
     setThumbs([]);
     setRemoveSet(new Set());
+    setRangeInput('');
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
@@ -647,6 +716,36 @@ export default function PdfPageRemoverClient() {
                               <X className="h-3.5 w-3.5" /> Clear ({removeSet.size})
                             </Button>
                           </div>
+                        </div>
+                        {/* Type a page list — PDFCraft page_delete parity: pages past the
+                            thumbnail window can be marked for removal by number */}
+                        <div className="border-t border-border/70 py-4 px-3 -mx-1 space-y-2">
+                          <Label htmlFor="remove-range-input" className="text-[10px] font-semibold">
+                            Pages to remove (e.g. 2, 5-8, 40)
+                          </Label>
+                          <Input
+                            id="remove-range-input"
+                            type="text"
+                            value={rangeInput}
+                            onChange={(e) => setRangeInput(e.target.value)}
+                            placeholder={numPages ? `e.g. 2, 5-${Math.min(8, numPages)}${numPages > MAX_THUMBS ? `, ${MAX_THUMBS + 1}-${numPages}` : ''}` : 'e.g. 2, 5-8, 40'}
+                            className="h-8 text-xs tabular-nums"
+                            autoComplete="off"
+                            spellCheck={false}
+                          />
+                          <p className="text-[10px] text-muted-foreground leading-snug">
+                            Works for pages without a thumbnail too — any page number up to {numPages ?? 'the page count'} can be marked.
+                          </p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={applyRangeToSelection}
+                            disabled={isProcessing || !numPages}
+                            className="rounded-full h-8 text-[11px]"
+                          >
+                            <Check className="h-3.5 w-3.5" /> Add pages to selection
+                          </Button>
                         </div>
                       </div>
                     }

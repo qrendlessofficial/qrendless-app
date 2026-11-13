@@ -344,21 +344,35 @@ export default function TextToPdfClient() {
       const boldFont = await doc.embedFont(StandardFonts[meta.bold]);
 
       // Sanitize + wrap every paragraph; an empty paragraph = one blank line.
-      const clean = sanitizeWinAnsi(text);
+      // Form feeds (\f) start a new page — the PDFCraft create-from-text
+      // convention. Each form-feed section is sanitized on its own and a page
+      // break is inserted between sections.
+      const sections = text.split('\f');
       const lines: string[] = [];
       const blanks: boolean[] = [];
-      for (const para of clean.split('\n')) {
-        if (!para.trim()) {
+      const pageBreaks: boolean[] = [];
+      sections.forEach((section, sectionIdx) => {
+        if (sectionIdx > 0) {
           lines.push('');
           blanks.push(true);
-          continue;
+          pageBreaks.push(true);
         }
-        for (const ln of wrapParagraph(para, bodyFont, fontSize, textWidth)) {
-          lines.push(ln);
-          blanks.push(false);
+        const clean = sanitizeWinAnsi(section);
+        for (const para of clean.split('\n')) {
+          if (!para.trim()) {
+            lines.push('');
+            blanks.push(true);
+            pageBreaks.push(false);
+            continue;
+          }
+          for (const ln of wrapParagraph(para, bodyFont, fontSize, textWidth)) {
+            lines.push(ln);
+            blanks.push(false);
+            pageBreaks.push(false);
+          }
         }
-      }
-      if (lines.length === 0) { lines.push(''); blanks.push(true); }
+      });
+      if (lines.length === 0) { lines.push(''); blanks.push(true); pageBreaks.push(false); }
 
       // Optional title block on the first page (bold, centered, up to 3 lines).
       let titleLines: string[] = [];
@@ -381,8 +395,14 @@ export default function TextToPdfClient() {
         y -= titleSize * 0.6; // gap under the title
       }
 
-      // Draw lines bottom-up; start a new page when the margin is reached.
+      // Draw lines bottom-up; start a new page when the margin is reached or
+      // when the text contains a form feed (PDFCraft create-from-text rule).
       for (let i = 0; i < lines.length; i += 1) {
+        if (pageBreaks[i]) {
+          page = doc.addPage([pw, ph]);
+          y = ph - margin - fontSize * 0.8;
+          continue;
+        }
         if (y < minY) {
           page = doc.addPage([pw, ph]);
           y = ph - margin - fontSize * 0.8;

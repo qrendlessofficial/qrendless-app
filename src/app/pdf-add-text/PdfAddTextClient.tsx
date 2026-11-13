@@ -47,6 +47,7 @@ import {
   Square,
   Sparkles,
   AlignLeft,
+  AlignJustify,
   CircleDot,
   Hash,
   FileUp,
@@ -113,7 +114,47 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
 }
 
 type ApplyMode = 'specific' | 'all';
-type TextAlignment = 'left' | 'center' | 'right';
+type TextAlignment = 'left' | 'center' | 'right' | 'justify';
+
+// PDFCraft parity helpers ───
+
+// PDFCraft page_add_text wraps the text into a box of `width` points (default
+// 200). Greedy word wrap per paragraph; a word wider than the box gets its own
+// row. Each row carries a flag marking the LAST row of its paragraph — justify
+// spreads only the rows before it.
+function wrapTextToWidth(paragraphs: string[], width: number, measure: (s: string) => number): Array<{ text: string; isLast: boolean }> {
+  const out: Array<{ text: string; isLast: boolean }> = [];
+  for (const para of paragraphs) {
+    const words = para.split(' ');
+    const rows: string[] = [];
+    let row = '';
+    for (const word of words) {
+      const candidate = row.length === 0 ? word : `${row} ${word}`;
+      if (row.length > 0 && measure(candidate) > width) {
+        rows.push(row);
+        row = word;
+      } else {
+        row = candidate;
+      }
+    }
+    rows.push(row);
+    rows.forEach((t, i) => out.push({ text: t, isLast: i === rows.length - 1 }));
+  }
+  return out;
+}
+
+// Naive CMYK → RGB for the live preview only — the PDF itself paints with the
+// real DeviceCMYK ink.
+function cmykPreviewCss(v: { c: number; m: number; y: number; k: number }): string {
+  const c01 = Math.max(0, Math.min(1, v.c));
+  const m01 = Math.max(0, Math.min(1, v.m));
+  const y01 = Math.max(0, Math.min(1, v.y));
+  const k01 = Math.max(0, Math.min(1, v.k));
+  const r = Math.round(255 * (1 - c01) * (1 - k01));
+  const g = Math.round(255 * (1 - m01) * (1 - k01));
+  const b = Math.round(255 * (1 - y01) * (1 - k01));
+  return `rgb(${r}, ${g}, ${b})`;
+}
 
 // ─── Quick presets (one-click text + style combos for the most common use cases) ───
 interface Preset {
@@ -270,6 +311,16 @@ export default function PdfAddTextClient() {
   // Letter spacing (tracking) — drawn per character (see pdf-text-tracking);
   // pdf-lib has no charSpacing option, so tracking is implemented glyph-by-glyph.
   const [letterSpacing, setLetterSpacing] = useState<number>(0);
+  // ─── PDFCraft parity additions ───
+  // Wrap the text to a box width (PDFCraft page_add_text `width`, default 200
+  // pt): rows break between words so nothing runs past the box.
+  const [wrapEnabled, setWrapEnabled] = useState<boolean>(false);
+  const [wrapWidth, setWrapWidth] = useState<number>(200);
+  // Print ink (PDFCraft gray / cmyk): paint the text DeviceGray or DeviceCMYK
+  // instead of RGB. Default 'rgb' keeps the existing color picker behavior.
+  const [inkMode, setInkMode] = useState<'rgb' | 'gray' | 'cmyk'>('rgb');
+  const [grayInk, setGrayInk] = useState<number>(0); // 0 = black, 1 = white
+  const [cmykInk, setCmykInk] = useState<{ c: number; m: number; y: number; k: number }>({ c: 0, m: 0, y: 0, k: 1 });
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [isRenderingPreview, setIsRenderingPreview] = useState<boolean>(false);
@@ -461,6 +512,12 @@ export default function PdfAddTextClient() {
   const onBorderWidthChange = useCallback((v: number) => { setBorderWidth(v); clearResult(); }, [clearResult]);
   const onAlignmentChange = useCallback((v: TextAlignment) => { setAlignment(v); clearResult(); }, [clearResult]);
   const onLetterSpacingChange = useCallback((v: number) => { setLetterSpacing(v); clearResult(); }, [clearResult]);
+  // ─── PDFCraft parity change handlers ───
+  const onWrapEnabledChange = useCallback((v: boolean) => { setWrapEnabled(v); clearResult(); }, [clearResult]);
+  const onWrapWidthChange = useCallback((v: number) => { setWrapWidth(v); clearResult(); }, [clearResult]);
+  const onInkModeChange = useCallback((v: 'rgb' | 'gray' | 'cmyk') => { setInkMode(v); clearResult(); }, [clearResult]);
+  const onGrayInkChange = useCallback((v: number) => { setGrayInk(v); clearResult(); }, [clearResult]);
+  const onCmykInkChange = useCallback((v: { c: number; m: number; y: number; k: number }) => { setCmykInk(v); clearResult(); }, [clearResult]);
 
   // ─── Apply a preset (DRAFT, CONFIDENTIAL, PAID, etc.) ───
   const applyPreset = useCallback((preset: Preset) => {
@@ -665,7 +722,7 @@ export default function PdfAddTextClient() {
     setResultSize(0);
     setHasResult(false);
     try {
-      const { PDFDocument, StandardFonts, rgb, degrees } = await import('pdf-lib');
+      const { PDFDocument, StandardFonts, rgb, degrees, grayscale, cmyk } = await import('pdf-lib');
       // @pdf-lib/fontkit is required to embed custom TTF fonts (Dancing Script,
       // Great Vibes, etc). Standard pdf-lib fonts (Helvetica/Times/Courier)
       // don't need it, but registering it eagerly is harmless and means custom
@@ -710,7 +767,18 @@ export default function PdfAddTextClient() {
       const pages = pdfDoc.getPages();
       const op = Math.max(0, Math.min(1, opacity / 100));
       const { r, g, b } = hexToRgb(color);
-      const textColor = rgb(r, g, b);
+      // Print ink (PDFCraft gray / cmyk): paint the text DeviceGray or
+      // DeviceCMYK instead of RGB. 'rgb' (the default) keeps the picker color.
+      const textColor = inkMode === 'gray'
+        ? grayscale(Math.max(0, Math.min(1, grayInk)))
+        : inkMode === 'cmyk'
+          ? cmyk(
+              Math.max(0, Math.min(1, cmykInk.c)),
+              Math.max(0, Math.min(1, cmykInk.m)),
+              Math.max(0, Math.min(1, cmykInk.y)),
+              Math.max(0, Math.min(1, cmykInk.k)),
+            )
+          : rgb(r, g, b);
       const isStandardFont = !!standardEnum || !(fontDef.source === 'custom' && fontDef.ttfFile);
       // Standard fonts (Helvetica/Times/Courier) can only encode the WinAnsi
       // charset — any other character makes drawText throw. Strip unsafe
@@ -725,11 +793,21 @@ export default function PdfAddTextClient() {
       }
       // Split into lines for multi-line support (each line gets its own
       // alignment offset and the background box covers all lines).
-      const lines = safeText.split('\n');
+      const rawLines = safeText.split('\n');
+      // PDFCraft parity: wrap the text to a box width (page_add_text's
+      // `width`, default 200 pt) when enabled. Each row knows whether it is
+      // the LAST row of its paragraph (justify spreads only the rows before
+      // it, like PDFCraft's TextAlign::Justify).
+      const measureRow = (s: string) => measureTextTracked(s, fontObj, fontSize, letterSpacing);
+      const wrapped = wrapEnabled
+        ? wrapTextToWidth(rawLines, Math.max(24, wrapWidth), measureRow)
+        : rawLines.map((t) => ({ text: t, isLast: true }));
+      const lines = wrapped.map((row) => row.text);
+      const lineIsLast = wrapped.map((row) => row.isLast);
       const lineHeight = fontSize * 1.2;
       // Measure each line and find the max width (used for background,
       // border, and underline math). Includes letter spacing when set.
-      const lineWidths = lines.map((line) => measureTextTracked(line, fontObj, fontSize, letterSpacing));
+      const lineWidths = lines.map(measureRow);
       const textWidth = lineWidths.reduce((m, w) => Math.max(m, w), 0);
 
       // Colors for bg + border
@@ -819,21 +897,51 @@ export default function PdfAddTextClient() {
           const lineVX = posX + alignOffset(lw);
           const lineVY = posY - lineIdx * lineHeight;
           const lp = viewToPage(lineVX, lineVY, rot, pgW, pgH);
-          drawTextTracked(
-            (t, o) => page.drawText(t, o as unknown as Parameters<typeof page.drawText>[1]),
-            fontObj,
-            line,
-            {
-              x: lp.x,
-              y: lp.y,
-              size: fontSize,
-              rotateDeg: drawRot,
-              degreesFn: degrees,
-              color: textColor,
-              opacity: op,
-              spacing: letterSpacing,
-            },
-          );
+          if (alignment === 'justify' && wrapEnabled && !lineIsLast[lineIdx] && line.trim().length > 0) {
+            // Justify: spread the extra space between words so the row fills
+            // the wrap width; the last row of each paragraph stays left.
+            const words = line.split(' ').filter((w) => w.length > 0);
+            const extra = Math.max(0, Math.max(24, wrapWidth) - lw);
+            const gaps = Math.max(1, words.length - 1);
+            const per = words.length > 1 ? extra / gaps : 0;
+            const spaceW = measureRow(' ');
+            let cursor = 0;
+            words.forEach((word) => {
+              const wp = viewToPage(lineVX + cursor, lineVY, rot, pgW, pgH);
+              drawTextTracked(
+                (t, o) => page.drawText(t, o as unknown as Parameters<typeof page.drawText>[1]),
+                fontObj,
+                word,
+                {
+                  x: wp.x,
+                  y: wp.y,
+                  size: fontSize,
+                  rotateDeg: drawRot,
+                  degreesFn: degrees,
+                  color: textColor,
+                  opacity: op,
+                  spacing: letterSpacing,
+                },
+              );
+              cursor += measureRow(word) + spaceW + per;
+            });
+          } else {
+            drawTextTracked(
+              (t, o) => page.drawText(t, o as unknown as Parameters<typeof page.drawText>[1]),
+              fontObj,
+              line,
+              {
+                x: lp.x,
+                y: lp.y,
+                size: fontSize,
+                rotateDeg: drawRot,
+                degreesFn: degrees,
+                color: textColor,
+                opacity: op,
+                spacing: letterSpacing,
+              },
+            );
+          }
         });
 
         // ─── 3. Underline (AFTER text so it appears on top of bg + below glyphs visually) ───
@@ -884,7 +992,7 @@ export default function PdfAddTextClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, numPages, text, fontDef, bold, italic, underline, fontSize, color, opacity, rotation, posX, posY, applyMode, selectedPage, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, alignment, letterSpacing]);
+  }, [originalFile, numPages, text, fontDef, bold, italic, underline, fontSize, color, opacity, rotation, posX, posY, applyMode, selectedPage, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, alignment, letterSpacing, wrapEnabled, wrapWidth, inkMode, grayInk, cmykInk]);
 
   // ─── Download the new PDF ───
   const handleDownload = useCallback(() => {
@@ -923,6 +1031,11 @@ export default function PdfAddTextClient() {
     setBorderWidth(1);
     setAlignment('left');
     setLetterSpacing(0);
+    setWrapEnabled(false);
+    setWrapWidth(200);
+    setInkMode('rgb');
+    setGrayInk(0);
+    setCmykInk({ c: 0, m: 0, y: 0, k: 1 });
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
@@ -1312,7 +1425,7 @@ export default function PdfAddTextClient() {
                                     fontWeight: previewCss.fontWeight,
                                     fontStyle: previewCss.fontStyle,
                                     fontSize: `${fontPx}px`,
-                                    color,
+                                    color: inkMode === 'gray' ? `rgb(${Math.round(255 * (1 - Math.max(0, Math.min(1, grayInk))))}, ${Math.round(255 * (1 - Math.max(0, Math.min(1, grayInk))))}, ${Math.round(255 * (1 - Math.max(0, Math.min(1, grayInk))))})` : inkMode === 'cmyk' ? cmykPreviewCss(cmykInk) : color,
                                     opacity: Math.max(0, Math.min(1, opacity / 100)),
                                     cursor: isDraggingText ? 'grabbing' : 'grab',
                                     userSelect: 'none',
@@ -1340,6 +1453,10 @@ export default function PdfAddTextClient() {
                                     zIndex: 6,
                                     touchAction: 'none',
                                     maxWidth: `${disp.width - dispX > 0 ? disp.width - dispX : disp.width}px`,
+                                    // Wrap-to-width preview (PDFCraft page_add_text
+                                    // `width`): the overlay box gets the wrap width
+                                    // and rows break between words, like the PDF.
+                                    ...(wrapEnabled ? { width: `${Math.max(24, wrapWidth) * (disp.height / vp.height)}px`, whiteSpace: 'pre-wrap' as const, textAlign: alignment === 'justify' ? ('justify' as const) : alignment === 'center' ? ('center' as const) : alignment === 'right' ? ('right' as const) : ('left' as const) } : {}),
                                   }}
                                 >
                                   {text}
@@ -1572,6 +1689,19 @@ export default function PdfAddTextClient() {
                               aria-label="Align text right"
                             >
                               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="6" y1="18" x2="21" y2="18"/></svg>
+                            </button>
+                            {/* Justify (PDFCraft TextAlign::Justify): spreads the
+                                words of every wrapped row except the last row of
+                                each paragraph so they fill the wrap width. */}
+                            <button
+                              type="button"
+                              onClick={() => onAlignmentChange('justify')}
+                              className={`inline-flex items-center justify-center h-9 w-9 text-sm border transition-all ${alignment === 'justify' ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'} cursor-pointer`}
+                              aria-pressed={alignment === 'justify'}
+                              title="Justify (with wrap width on)"
+                              aria-label="Justify text"
+                            >
+                              <AlignJustify className="h-4 w-4" />
                             </button>
                           </div>
                           {(!fontDef.supportsBold || !fontDef.supportsItalic) && (
@@ -1825,6 +1955,80 @@ export default function PdfAddTextClient() {
                               aria-label="Type hex color"
                             />
                           </div>
+                          {/* Print ink (PDFCraft gray / cmyk): paint the text
+                              DeviceGray or DeviceCMYK instead of RGB. Default
+                              RGB keeps the picker color exactly as before. */}
+                          <div className="mt-3">
+                            <span className="text-[10px] text-muted-foreground uppercase tracking-wide block mb-1.5">Print ink</span>
+                            <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Print ink">
+                              {([
+                                { id: 'rgb' as const, label: 'RGB' },
+                                { id: 'gray' as const, label: 'Gray' },
+                                { id: 'cmyk' as const, label: 'CMYK' },
+                              ]).map((opt) => {
+                                const active = inkMode === opt.id;
+                                return (
+                                  <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => onInkModeChange(opt.id)}
+                                    aria-pressed={active}
+                                    className={`inline-flex h-9 items-center justify-center border text-xs font-bold transition-all ${active ? 'border-primary bg-primary/5 ring-1 ring-primary/40 text-foreground' : 'border-border/60 text-muted-foreground hover:bg-muted/40'}`}
+                                  >
+                                    {opt.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {inkMode === 'gray' && (
+                              <div className="mt-2 flex items-center justify-between gap-2">
+                                <span className="text-[10px] text-muted-foreground">Gray (0 black – 1 white)</span>
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  max={1}
+                                  step={0.05}
+                                  value={grayInk}
+                                  onChange={(e) => {
+                                    const n = parseFloat(e.target.value);
+                                    if (!isNaN(n) && n >= 0 && n <= 1) onGrayInkChange(n);
+                                  }}
+                                  className="w-24 text-sm h-8"
+                                  aria-label="Gray ink value"
+                                />
+                              </div>
+                            )}
+                            {inkMode === 'cmyk' && (
+                              <div className="mt-2 grid grid-cols-4 gap-1.5">
+                                {([
+                                  { key: 'c' as const, label: 'C' },
+                                  { key: 'm' as const, label: 'M' },
+                                  { key: 'y' as const, label: 'Y' },
+                                  { key: 'k' as const, label: 'K' },
+                                ]).map((ch) => (
+                                  <div key={ch.key}>
+                                    <span className="text-[9px] text-muted-foreground block mb-0.5 text-center">{ch.label}</span>
+                                    <Input
+                                      type="number"
+                                      min={0}
+                                      max={1}
+                                      step={0.05}
+                                      value={cmykInk[ch.key]}
+                                      onChange={(e) => {
+                                        const n = parseFloat(e.target.value);
+                                        if (!isNaN(n) && n >= 0 && n <= 1) onCmykInkChange({ ...cmykInk, [ch.key]: n });
+                                      }}
+                                      className="w-full text-sm h-8"
+                                      aria-label={`CMYK ${ch.label} value`}
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            {inkMode !== 'rgb' && (
+                              <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">The ink replaces the RGB color above in the PDF — used by print files so black can be 100 K.</p>
+                            )}
+                          </div>
                         </div>
                         {/* Font size slider (raw input range) */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="size">
@@ -1865,6 +2069,42 @@ export default function PdfAddTextClient() {
                             <span className="text-muted-foreground">-3pt (tight)</span>
                             <span className="text-muted-foreground">15pt (loose)</span>
                           </div>
+                          {/* Wrap to width (PDFCraft page_add_text `width`):
+                              rows break between words at the box width so
+                              nothing runs past it. */}
+                          <div className="mt-3 flex items-center justify-between">
+                            <span className="text-xs font-bold uppercase tracking-wide text-foreground">Wrap to width</span>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={wrapEnabled}
+                              onClick={() => onWrapEnabledChange(!wrapEnabled)}
+                              className={`keep-rounded relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${wrapEnabled ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+                              aria-label={wrapEnabled ? 'Disable wrap to width' : 'Enable wrap to width'}
+                            >
+                              <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${wrapEnabled ? 'translate-x-5' : 'translate-x-1'}`} />
+                            </button>
+                          </div>
+                          {wrapEnabled && (
+                            <div className="mt-2 flex items-center justify-between gap-2">
+                              <span className="text-[10px] text-muted-foreground">Box width</span>
+                              <Input
+                                type="number"
+                                min={24}
+                                max={2000}
+                                value={wrapWidth}
+                                onChange={(e) => {
+                                  const n = parseInt(e.target.value, 10);
+                                  if (!isNaN(n) && n >= 24 && n <= 2000) onWrapWidthChange(n);
+                                }}
+                                className="w-24 text-sm h-8"
+                                aria-label="Wrap box width in points"
+                              />
+                            </div>
+                          )}
+                          {wrapEnabled && (
+                            <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">Rows break between words at this width — Justify spreads them to fill it.</p>
+                          )}
                         </div>
                         {/* Opacity slider (raw input range) */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="opacity">

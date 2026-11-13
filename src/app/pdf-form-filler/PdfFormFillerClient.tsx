@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
@@ -98,6 +99,15 @@ type FormFieldVM = {
   selected: string[];
   options: string[];
   readOnly: boolean;
+  // PDFCraft parity extras (form_fields): required flag, tooltip (/TU), text max
+  // length, page number, multiline text field, editable combo, typed custom value.
+  required?: boolean;
+  tooltip?: string;
+  maxLength?: number | null;
+  page?: number | null;
+  multiline?: boolean;
+  editable?: boolean;
+  customValue?: string;
 };
 
 const KIND_META: Record<FieldKind, { label: string; cls: string }> = {
@@ -214,7 +224,51 @@ export default function PdfFormFillerClient() {
         }
         return { name, kind: 'unknown' as const, textValue: '', checked: false, selected: [], options: [], readOnly };
       });
-      setFields(vms);
+      // PDFCraft parity (form_fields listing): read each field's required flag, tooltip
+      // (/TU on the field dict or its parents), text max length, multiline flag,
+      // editable-combo flag and the page its first widget sits on.
+      const { PDFName: PName, PDFString: PString, PDFHexString: PHexString, PDFDict: PDict } = await import('pdf-lib');
+      const pageOfRef = new Map<string, number>();
+      try {
+        doc.getPages().forEach((p, i) => pageOfRef.set(p.ref.toString(), i + 1));
+      } catch { /* page numbers stay unknown */ }
+      const tooltipOf = (fld: import('pdf-lib').PDFField): string | undefined => {
+        try {
+          let d: import('pdf-lib').PDFDict = fld.acroField.dict;
+          for (let hop = 0; hop < 8; hop += 1) {
+            const tu = d.lookupMaybe(PName.of('TU'), PString) ?? d.lookupMaybe(PName.of('TU'), PHexString);
+            if (tu) return tu.decodeText();
+            const parent = d.lookupMaybe(PName.of('Parent'), PDict);
+            if (!parent) break;
+            d = parent;
+          }
+        } catch { /* no tooltip */ }
+        return undefined;
+      };
+      const enriched = vms.map((vm, i) => {
+        const f = raw[i];
+        if (!f) return vm;
+        let page: number | null = null;
+        try {
+          const w = f.acroField.getWidgets()[0];
+          const ref = w?.P();
+          if (ref) page = pageOfRef.get(ref.toString()) ?? null;
+        } catch { /* unknown page */ }
+        let required = false;
+        try { required = f.isRequired(); } catch { /* not required */ }
+        const extra: Partial<FormFieldVM> = { required, page };
+        const tip = tooltipOf(f);
+        if (tip && tip.trim()) extra.tooltip = tip.trim();
+        if (f instanceof PDFTextField) {
+          try { extra.maxLength = f.getMaxLength() ?? null; } catch { /* no limit */ }
+          try { extra.multiline = f.isMultiline(); } catch { /* single line */ }
+        }
+        if (f instanceof PDFDropdown) {
+          try { extra.editable = f.isEditable(); } catch { /* closed combo */ }
+        }
+        return { ...vm, ...extra };
+      });
+      setFields(enriched);
       if (vms.length === 0) {
         setFieldError('This PDF has no fillable form fields. Scanned or image-only forms are not interactive — use the Add Text to PDF tool to type on top of them instead.');
       }
@@ -359,6 +413,14 @@ export default function PdfFormFillerClient() {
             if (vm.selected.length > 0) f.select(vm.selected);
             else f.clear();
             applied += 1;
+          }
+          // PDFCraft parity (form_fill): a radio choice can be cleared (Radio(None)),
+          // and an editable combo accepts a typed custom value (combo with /Edit).
+          if (f instanceof PDFRadioGroup && vm.kind === 'radio' && vm.selected.length === 0) {
+            try { f.clear(); applied += 1; } catch { /* keep the current selection */ }
+          }
+          if (f instanceof PDFDropdown && vm.kind === 'dropdown' && vm.customValue && vm.customValue.trim().length > 0) {
+            try { f.select(vm.customValue.trim()); applied += 1; } catch { /* keep the list selection */ }
           }
         } catch {
           // Field exists but value is not a valid option — skip honestly
@@ -599,14 +661,29 @@ export default function PdfFormFillerClient() {
                                     <span className={'inline-flex items-center h-4.5 px-1.5 rounded text-[9px] font-bold uppercase tracking-wide shrink-0 ' + meta.cls}>{meta.label}</span>
                                     <span className="text-[11px] font-semibold text-foreground truncate flex-1" title={f.name}>{f.name}</span>
                                     {disabled && <span className="text-[9px] text-muted-foreground shrink-0">read-only</span>}
+                                    {f.required && !disabled && <span className="text-[9px] font-semibold text-amber-600 dark:text-amber-400 shrink-0">required</span>}
+                                    {typeof f.page === 'number' && f.page > 0 && <span className="text-[9px] font-semibold text-muted-foreground shrink-0">P{f.page}</span>}
                                   </div>
-                                  {f.kind === 'text' && (
+                                  {f.tooltip && <p className="text-[10px] text-muted-foreground leading-snug">{f.tooltip}</p>}
+                                  {f.kind === 'text' && !f.multiline && (
                                     <Input
                                       value={f.textValue}
                                       disabled={disabled}
                                       onChange={(e) => updateField(idx, { textValue: e.target.value })}
                                       placeholder="Type your answer…"
+                                      maxLength={f.maxLength ?? undefined}
                                       className="h-8 text-sm"
+                                    />
+                                  )}
+                                  {f.kind === 'text' && f.multiline && (
+                                    <Textarea
+                                      value={f.textValue}
+                                      disabled={disabled}
+                                      onChange={(e) => updateField(idx, { textValue: e.target.value })}
+                                      placeholder="Type your answer…"
+                                      maxLength={f.maxLength ?? undefined}
+                                      rows={3}
+                                      className="min-h-[64px] text-sm"
                                     />
                                   )}
                                   {f.kind === 'checkbox' && (
@@ -633,6 +710,18 @@ export default function PdfFormFillerClient() {
                                         <option key={o} value={o}>{o}</option>
                                       ))}
                                     </select>
+                                  )}
+                                  {f.kind === 'dropdown' && f.editable && (
+                                    <div className="space-y-1">
+                                      <Input
+                                        value={f.customValue ?? ''}
+                                        disabled={disabled}
+                                        onChange={(e) => updateField(idx, { customValue: e.target.value })}
+                                        placeholder="Or type your own value…"
+                                        className="h-8 text-sm"
+                                      />
+                                      <p className="text-[10px] text-muted-foreground">This dropdown also accepts typed answers. A typed value replaces the picked one.</p>
+                                    </div>
                                   )}
                                   {f.kind === 'optionlist' && (
                                     <div className="max-h-28 overflow-y-auto rounded border border-border/50 p-1.5 space-y-1">

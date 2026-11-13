@@ -91,6 +91,70 @@ function dateToInputValue(d: Date | null | undefined): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+// ─── XMP fallback read (PDFCraft organize/src/xmp.rs parity) ────────────────
+// Files can state Title, Author, Subject, Keywords, Creator or Producer only in
+// their XMP packet (dc:title, dc:creator, dc:description, pdf:Keywords,
+// xmp:CreatorTool, pdf:Producer). Read those when /Info has no value.
+function xmlUnescape(s: string): string {
+  return s
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(parseInt(d, 10)))
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+/** Read one XMP property: attribute form, simple element form, or the first rdf:li inside it. */
+function xmpValue(xmp: string, name: string): string | undefined {
+  const attr = xmp.match(new RegExp(`\\s${name}="([^"]*)"`));
+  if (attr) return xmlUnescape(attr[1]);
+  const open = xmp.match(new RegExp(`<${name}(\\s[^>]*)?/?>`));
+  if (!open || open.index === undefined) return undefined;
+  if (open[0].endsWith('/>')) return '';
+  const start = open.index + open[0].length;
+  const close = xmp.indexOf(`</${name}>`, start);
+  if (close < 0) return undefined;
+  const inner = xmp.slice(start, close);
+  const li = inner.match(/<rdf:li[^>]*>([\s\S]*?)<\/rdf:li>/);
+  const text = li ? li[1] : inner;
+  return xmlUnescape(text.replace(/<[^>]*>/g, '').trim());
+}
+
+/** Decode the document's XMP packet to text, or null when there is none. */
+interface PdfLibCore {
+  PDFDict: typeof import('pdf-lib').PDFDict;
+  PDFName: typeof import('pdf-lib').PDFName;
+  PDFRawStream: typeof import('pdf-lib').PDFRawStream;
+  decodePDFRawStream: typeof import('pdf-lib').decodePDFRawStream;
+}
+
+function readXmpPacket(pdfDoc: import('pdf-lib').PDFDocument, core: PdfLibCore): string | null {
+  try {
+    const root = pdfDoc.context.lookupMaybe(pdfDoc.context.trailerInfo.Root, core.PDFDict);
+    if (!root) return null;
+    const metaObj = root.get(core.PDFName.of('Metadata'));
+    if (!metaObj) return null;
+    const resolved = pdfDoc.context.lookup(metaObj);
+    if (!(resolved instanceof core.PDFRawStream)) return null;
+    const stream = resolved;
+    let bytes: Uint8Array;
+    try {
+      bytes = core.decodePDFRawStream(stream).decode();
+    } catch {
+      bytes = stream.getContents();
+    }
+    // BOM sniffing: XMP packets are UTF-8 or UTF-16.
+    if (bytes.length >= 2 && ((bytes[0] === 0xfe && bytes[1] === 0xff) || (bytes[0] === 0xff && bytes[1] === 0xfe))) {
+      return new TextDecoder('utf-16').decode(bytes);
+    }
+    return new TextDecoder('utf-8').decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
 interface MetaState {
   title: string;
   author: string;
@@ -99,6 +163,8 @@ interface MetaState {
   creator: string;
   producer: string;
   creationDate: string; // datetime-local input value
+  modificationDate: string; // datetime-local input value (PDFCraft ModDate)
+  trapped: string; // '' (not set) | 'True' | 'False' | 'Unknown' (PDFCraft Trapped)
 }
 
 interface ReadOnlyInfo {
@@ -106,7 +172,18 @@ interface ReadOnlyInfo {
   fileSize: number;
   pdfVersion: string;
   isEncrypted: boolean;
+  hasXmp: boolean;
 }
+
+// A custom document property (PDFCraft: /Info entries beyond the standard ones).
+interface CustomProp {
+  name: string;
+  value: string;
+}
+
+// The document-information entries the PDF spec names (ISO 32000-2 table 349).
+// Every other text entry is a custom property, as PDFCraft's STANDARD_INFO_KEYS lists.
+const STANDARD_INFO_KEYS = ['Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer', 'CreationDate', 'ModDate', 'Trapped'];
 
 const EMPTY_META: MetaState = {
   title: '',
@@ -116,6 +193,8 @@ const EMPTY_META: MetaState = {
   creator: '',
   producer: '',
   creationDate: '',
+  modificationDate: '',
+  trapped: '',
 };
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -123,6 +202,10 @@ export default function PdfMetadataClient() {
   const [files, setFiles] = useState<File[]>([]);
   const [meta, setMeta] = useState<MetaState>(EMPTY_META);
   const [readOnly, setReadOnly] = useState<ReadOnlyInfo | null>(null);
+  // Custom document properties (PDFCraft Document Properties ▸ Custom parity).
+  const [custom, setCustom] = useState<CustomProp[]>([]);
+  // When set, Save Metadata deletes every /Info entry (standard, dates and custom).
+  const [wipe, setWipe] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
@@ -190,6 +273,8 @@ export default function PdfMetadataClient() {
     setResultSize(0);
     setMeta(EMPTY_META);
     setReadOnly(null);
+    setCustom([]);
+    setWipe(false);
     setUpdatedOnce(false);
     setPreviewRotation(0);
     setPageCount(null);
@@ -230,6 +315,29 @@ export default function PdfMetadataClient() {
         const isEncrypted = pdfDoc.isEncrypted;
         if (!cancelled) setProgress(75);
 
+        // Read the raw /Info dictionary for Trapped and the custom properties
+        // (PDFCraft reads the same entries; custom ones are /Info entries the spec
+        // does not name, listed as text values only).
+        const { PDFName: PName, PDFString: PString, PDFHexString: PHexString, PDFDict: PDict, PDFRawStream, decodePDFRawStream } = await import('pdf-lib');
+        const infoDict = pdfDoc.context.lookupMaybe(pdfDoc.context.trailerInfo.Info, PDict);
+        let trapped = '';
+        const customProps: CustomProp[] = [];
+        if (infoDict) {
+          const trappedObj = infoDict.get(PName.of('Trapped'));
+          if (trappedObj instanceof PName) {
+            const t = trappedObj.asString();
+            if (t === 'True' || t === 'False' || t === 'Unknown') trapped = t;
+          }
+          for (const [k, v] of infoDict.entries()) {
+            const name = k.asString();
+            if (STANDARD_INFO_KEYS.includes(name)) continue;
+            if (!(v instanceof PString) && !(v instanceof PHexString)) continue;
+            const value = v.decodeText().replace(/^[\0\s]+|[\0\s]+$/g, '');
+            if (!value || customProps.length >= 256) continue;
+            customProps.push({ name, value });
+          }
+        }
+
         const title = (await pdfDoc.getTitle()) ?? '';
         const author = (await pdfDoc.getAuthor()) ?? '';
         const subject = (await pdfDoc.getSubject()) ?? '';
@@ -240,22 +348,42 @@ export default function PdfMetadataClient() {
         const creator = (await pdfDoc.getCreator()) ?? '';
         const producer = (await pdfDoc.getProducer()) ?? '';
         const creation = await pdfDoc.getCreationDate();
+        const modification = await pdfDoc.getModificationDate();
+
+        // PDFCraft parity (organize/src/lib.rs): a file can state Title, Author,
+        // Subject, Keywords, Creator or Producer only in its XMP packet. Read it
+        // when the /Info entry is missing or blank.
+        const xmpPacket = readXmpPacket(pdfDoc, { PDFDict: PDict, PDFName: PName, PDFRawStream, decodePDFRawStream });
+        const fallback = (value: string, name: string): string => {
+          if (value.trim().length > 0) return value;
+          return xmpPacket ? (xmpValue(xmpPacket, name) ?? '') : '';
+        };
+        const xmpTitle = fallback(title, 'dc:title');
+        const xmpAuthor = fallback(author, 'dc:creator');
+        const xmpSubject = fallback(subject, 'dc:description');
+        const xmpKeywords = fallback(keywords, 'pdf:Keywords');
+        const xmpCreator = fallback(creator, 'xmp:CreatorTool');
+        const xmpProducer = fallback(producer, 'pdf:Producer');
 
         if (cancelled) return;
         setMeta({
-          title,
-          author,
-          subject,
-          keywords,
-          creator,
-          producer,
+          title: xmpTitle,
+          author: xmpAuthor,
+          subject: xmpSubject,
+          keywords: xmpKeywords,
+          creator: xmpCreator,
+          producer: xmpProducer,
           creationDate: dateToInputValue(creation ?? null),
+          modificationDate: dateToInputValue(modification ?? null),
+          trapped,
         });
+        setCustom(customProps);
         setReadOnly({
           pageCount: pdfDoc.getPageCount(),
           fileSize: originalFile.size,
           pdfVersion: version,
           isEncrypted,
+          hasXmp: xmpPacket !== null,
         });
         setPageCount(pdfDoc.getPageCount());
         setProgress(100);
@@ -376,7 +504,7 @@ export default function PdfMetadataClient() {
     setResultBlobUrl(null);
     setResultSize(0);
     try {
-      const { PDFDocument, PDFName, PDFDict } = await import('pdf-lib');
+      const { PDFDocument, PDFName, PDFDict, PDFHexString } = await import('pdf-lib');
       setProgress(25);
       const arrayBuffer = await originalFile.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
@@ -412,6 +540,58 @@ export default function PdfMetadataClient() {
         }
       }
 
+      // Modification date (PDFCraft ModDate): same write/clear pattern.
+      if (meta.modificationDate) {
+        const md = new Date(meta.modificationDate);
+        if (!isNaN(md.getTime())) {
+          pdfDoc.setModificationDate(md);
+        }
+      } else {
+        const infoDict = pdfDoc.context.lookupMaybe(pdfDoc.context.trailerInfo.Info, PDFDict);
+        if (infoDict) {
+          infoDict.delete(PDFName.of('ModDate'));
+        }
+      }
+
+      // Trapped (a standard /Info entry holding a name: True, False or Unknown).
+      const infoDictForMeta = pdfDoc.context.lookupMaybe(pdfDoc.context.trailerInfo.Info, PDFDict);
+      if (infoDictForMeta) {
+        if (meta.trapped === 'True' || meta.trapped === 'False' || meta.trapped === 'Unknown') {
+          infoDictForMeta.set(PDFName.of('Trapped'), PDFName.of(meta.trapped));
+        } else {
+          infoDictForMeta.delete(PDFName.of('Trapped'));
+        }
+      }
+
+      // Custom document properties (PDFCraft doc_set_info parity): a name the spec
+      // does not use, checked as PDFCraft checks it; an empty value removes the entry.
+      for (const prop of custom) {
+        const name = prop.name.trim();
+        if (!name) continue; // rows without a name are skipped
+        const bad = name.length > 127 || Array.from(name).some((ch) => /[\s\p{C}]/u.test(ch) || '()<>[]{}/%#'.includes(ch));
+        if (bad || STANDARD_INFO_KEYS.includes(name)) {
+          throw new Error(`"${name}" is not a valid custom property name. Use a unique name of at most 127 characters with no spaces or delimiters like ( ) < > [ ] { } / % #.`);
+        }
+        const infoDict = pdfDoc.context.lookupMaybe(pdfDoc.context.trailerInfo.Info, PDFDict);
+        if (!infoDict) continue;
+        if (prop.value.trim().length > 0) {
+          infoDict.set(PDFName.of(name), PDFHexString.fromText(prop.value.trim()));
+        } else {
+          infoDict.delete(PDFName.of(name));
+        }
+      }
+
+      // Remove every /Info entry (PDFCraft's metadata removal): standard entries,
+      // both dates and every custom property.
+      if (wipe) {
+        const infoDict = pdfDoc.context.lookupMaybe(pdfDoc.context.trailerInfo.Info, PDFDict);
+        if (infoDict) {
+          for (const key of infoDict.keys()) {
+            infoDict.delete(key);
+          }
+        }
+      }
+
       setProgress(75);
       const outBytes = await pdfDoc.save();
       const blob = new Blob([outBytes], { type: 'application/pdf' });
@@ -431,7 +611,7 @@ export default function PdfMetadataClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, meta, isReading]);
+  }, [originalFile, meta, custom, wipe, isReading]);
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
@@ -450,6 +630,8 @@ export default function PdfMetadataClient() {
     setFiles([]);
     setMeta(EMPTY_META);
     setReadOnly(null);
+    setCustom([]);
+    setWipe(false);
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
@@ -465,6 +647,17 @@ export default function PdfMetadataClient() {
   // ─── Remove a single file from the bulk list ───
   const removeFile = useCallback((idx: number) => {
     setFiles((prev) => prev.filter((_, i) => i !== idx));
+  }, []);
+
+  // ─── Custom property rows (PDFCraft Document Properties ▸ Custom parity) ───
+  const updateCustom = useCallback((idx: number, patch: Partial<CustomProp>) => {
+    setCustom((prev) => prev.map((p, i) => (i === idx ? { ...p, ...patch } : p)));
+  }, []);
+  const addCustom = useCallback(() => {
+    setCustom((prev) => [...prev, { name: '', value: '' }]);
+  }, []);
+  const removeCustom = useCallback((idx: number) => {
+    setCustom((prev) => prev.filter((_, i) => i !== idx));
   }, []);
 
   return (
@@ -837,6 +1030,23 @@ export default function PdfMetadataClient() {
                                   </div>
                                 </div>
                               </button>
+                              <button
+                                type="button"
+                                onClick={() => {}}
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                aria-pressed={true}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-bold uppercase tracking-wide text-primary">XMP metadata</p>
+                                  <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Whether the PDF carries an XMP packet (PDFCraft syncs Title, Author, Subject, Keywords, Creator and Producer there too)</p>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                  <span className="text-sm font-bold text-foreground tabular-nums">{readOnly.hasXmp ? 'Yes' : 'No'}</span>
+                                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                  </div>
+                                </div>
+                              </button>
                             </>
                           ) : null}
 
@@ -921,6 +1131,82 @@ export default function PdfMetadataClient() {
                             />
                             <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Clear the field to remove the date from the PDF.</p>
                           </div>
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <label htmlFor="m-modification" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Modification Date (local time)</label>
+                            <Input
+                              id="m-modification"
+                              type="datetime-local"
+                              value={meta.modificationDate}
+                              onChange={(e) => setMeta((m) => ({ ...m, modificationDate: e.target.value }))}
+                              className="text-sm h-10"
+                            />
+                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">When the file was last changed. Clear the field to remove the date from the PDF.</p>
+                          </div>
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <label htmlFor="m-trapped" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Trapped</label>
+                            <select
+                              id="m-trapped"
+                              value={meta.trapped}
+                              onChange={(e) => setMeta((m) => ({ ...m, trapped: e.target.value }))}
+                              className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm"
+                            >
+                              <option value="">Not set</option>
+                              <option value="True">True</option>
+                              <option value="False">False</option>
+                              <option value="Unknown">Unknown</option>
+                            </select>
+                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Tells print shops whether the file is trap-adjusted. Choose Not set to remove the entry.</p>
+                          </div>
+
+                          {/* Custom document properties (PDFCraft Document Properties ▸ Custom parity) */}
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                              <label htmlFor="m-custom-name-0" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Custom properties ({custom.length})</label>
+                              <button
+                                type="button"
+                                onClick={addCustom}
+                                className="text-[11px] text-primary hover:underline underline-offset-2"
+                              >
+                                + Add custom property
+                              </button>
+                            </div>
+                            {custom.length === 0 && (
+                              <p className="text-[10px] text-muted-foreground leading-snug">Any /Info entry beyond Title, Author, Subject, Keywords, Creator, Producer, dates and Trapped is a custom property. Add one with any name — at most 127 characters, no spaces or delimiters like ( ) &lt; &gt; [ ] &#123; &#125; / % #.</p>
+                            )}
+                            <div className="space-y-2">
+                              {custom.map((prop, idx) => (
+                                <div key={idx} className="flex items-start gap-1.5">
+                                  <div className="flex-1 min-w-0 space-y-1.5">
+                                    <Input
+                                      id={`m-custom-name-${idx}`}
+                                      type="text"
+                                      value={prop.name}
+                                      onChange={(e) => updateCustom(idx, { name: e.target.value })}
+                                      placeholder="Name"
+                                      aria-label={`Custom property ${idx + 1} name`}
+                                      className="text-sm h-9"
+                                    />
+                                    <Input
+                                      type="text"
+                                      value={prop.value}
+                                      onChange={(e) => updateCustom(idx, { value: e.target.value })}
+                                      placeholder="Value — clear to remove the property"
+                                      aria-label={`Custom property ${idx + 1} value`}
+                                      className="text-sm h-9"
+                                    />
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeCustom(idx)}
+                                    className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:text-red-600 hover:border-red-300"
+                                    aria-label={`Remove custom property ${prop.name || idx + 1}`}
+                                  >
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
 
                           {/* Success message + Clear all — final section */}
                           {updatedOnce && (
@@ -940,7 +1226,7 @@ export default function PdfMetadataClient() {
                               </div>
                             </div>
                           )}
-                          <div className="py-4 px-3 -mx-1">
+                          <div className="py-4 px-3 -mx-1 space-y-2">
                             <Button
                               type="button"
                               variant="outline"
@@ -950,6 +1236,39 @@ export default function PdfMetadataClient() {
                             >
                               <Pencil className="h-3.5 w-3.5" /> Clear all fields
                             </Button>
+                            {wipe ? (
+                              <div className="space-y-2">
+                                <div className="flex items-start gap-2 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 px-3 py-2">
+                                  <Check className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                                  <p className="text-[11px] text-red-600 dark:text-red-400 leading-snug">
+                                    Every metadata entry — Title, Author, Subject, Keywords, Creator, Producer, both dates, Trapped and all custom properties — will be removed when you click Save Metadata.
+                                  </p>
+                                </div>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="w-full rounded-full px-5 py-2.5 h-auto text-xs sm:text-sm font-bold"
+                                  onClick={() => setWipe(false)}
+                                >
+                                  <Pencil className="h-3.5 w-3.5" /> Keep metadata instead
+                                </Button>
+                              </div>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="w-full rounded-full px-5 py-2.5 h-auto text-xs sm:text-sm font-bold text-red-600 dark:text-red-400 border-red-200 dark:border-red-900 hover:bg-red-50 dark:hover:bg-red-950/30"
+                                onClick={() => {
+                                  setWipe(true);
+                                  setMeta(EMPTY_META);
+                                  setCustom([]);
+                                }}
+                              >
+                                <Pencil className="h-3.5 w-3.5" /> Remove all metadata
+                              </Button>
+                            )}
                           </div>
                         </div>
                       )

@@ -466,7 +466,7 @@ export default function PdfBatesNumberingClient() {
                           <div>
                             <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Digits</div>
                             <div className="flex flex-wrap gap-1.5">
-                              {[2, 4, 6, 8, 10].map((d) => (
+                              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((d) => (
                                 <button
                                   key={d}
                                   type="button"

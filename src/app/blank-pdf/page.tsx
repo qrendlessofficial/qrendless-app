@@ -5,7 +5,7 @@ import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
   title: buildSeoTitle('Free Blank PDF Maker Online — Create Empty PDF Pages'),
-  description: buildSeoDescription('Create a blank PDF with 1 to 500 empty pages. Choose A4, Letter, Legal, A5, or A3, portrait or landscape, optional page numbers. 100% browser-based — no upload, no signup.'),
+  description: buildSeoDescription('Create a blank PDF with 1 to 10,000 empty pages. Choose A4, Letter, Legal, A5, or A3, portrait or landscape, optional page numbers. 100% browser-based — no upload, no signup.'),
   keywords: [
     'blank pdf',
     'empty pdf',
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: buildSeoTitle('Free Blank PDF Maker Online — Create Empty PDF Pages'),
-    description: buildSeoDescription('Create a blank PDF with 1 to 500 empty pages. A4, Letter, Legal, A5, or A3. Portrait or landscape. 100% browser-based, no signup.'),
+    description: buildSeoDescription('Create a blank PDF with 1 to 10,000 empty pages. A4, Letter, Legal, A5, or A3. Portrait or landscape. 100% browser-based, no signup.'),
     url: 'https://qrendless.pro/blank-pdf/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: buildSeoTitle('Free Blank PDF Maker Online — Create Empty PDF Pages'),
-    description: buildSeoDescription('Create a blank PDF with 1 to 500 empty pages. 100% browser-based, no upload, no signup.'),
+    description: buildSeoDescription('Create a blank PDF with 1 to 10,000 empty pages. 100% browser-based, no upload, no signup.'),
     images: ['/og-image.jpg'],
   },
 };
@@ -69,7 +69,7 @@ const softwareSchema = {
   '@type': 'SoftwareApplication',
   name: 'Blank PDF Maker',
   description:
-    'Free online blank PDF maker. Create a PDF with 1 to 500 empty pages at exact sizes — A4, Letter, Legal, A5, or A3 — in portrait or landscape, with optional bottom-center page numbers. 100% browser-based using pdf-lib — no upload, no signup, no watermark.',
+    'Free online blank PDF maker. Create a PDF with 1 to 10,000 empty pages at exact sizes — A4, Letter, Legal, A5, or A3 — in portrait or landscape, with optional bottom-center page numbers. 100% browser-based using pdf-lib — no upload, no signup, no watermark.',
   url: 'https://qrendless.pro/blank-pdf/',
   applicationCategory: 'UtilityApplication',
   operatingSystem: 'Any (Web Browser)',
@@ -81,7 +81,7 @@ const softwareSchema = {
   },
   publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
-    'Create 1 to 500 blank pages in one PDF',
+    'Create 1 to 10,000 blank pages in one PDF',
     'Exact page sizes: A4, Letter, Legal, A5, A3',
     'Portrait or landscape orientation',
     'Optional bottom-center page numbers',
@@ -117,7 +117,7 @@ const faqSchema = {
       name: 'How many pages can I create at once?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Up to 500 blank pages in a single PDF. The file is built in seconds because empty pages are tiny — 100 A4 pages are only a few kilobytes.',
+        text: 'Up to 10,000 blank pages in a single PDF. The file is built in seconds because empty pages are tiny — 100 A4 pages are only a few kilobytes.',
       },
     },
     {
@@ -147,7 +147,7 @@ const imageSchema = {
   url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free Blank PDF Maker — Create Empty PDF Pages',
   description:
-    'Create a blank PDF with 1 to 500 empty pages. A4, Letter, Legal, A5, or A3. Portrait or landscape, optional page numbers. 100% browser-based, no signup.',
+    'Create a blank PDF with 1 to 10,000 empty pages. A4, Letter, Legal, A5, or A3. Portrait or landscape, optional page numbers. 100% browser-based, no signup.',
   width: '1200',
   height: '630',
   license: 'https://qrendless.pro/terms/',

@@ -146,6 +146,24 @@ export default function PdfBackgroundClient() {
   const [opacity, setOpacity] = useState(30);
   const [applyMode, setApplyMode] = useState<'all' | 'specific'>('all');
   const [targetPage, setTargetPage] = useState(1);
+  // ─── PDFCraft parity additions ───
+  // Behind page content (PDFCraft backgrounds always draw behind): the
+  // background's content stream is moved in front of the page's own streams
+  // after drawing, so text and images render on top of it. Default ON for
+  // PDFCraft parity; switch it off to keep the old overlay behavior.
+  const [behindContent, setBehindContent] = useState(true);
+  // Page filter within the chosen pages (PDFCraft page ranges): all, odd,
+  // even, or a typed range like 1-3, 5.
+  const [bgPageFilter, setBgPageFilter] = useState<'all' | 'odd' | 'even' | 'range'>('all');
+  const [bgPageRange, setBgPageRange] = useState('');
+  // Background from a PDF page (PDFCraft file + file_page): one page of an
+  // uploaded PDF becomes the background picture, fitted like an image. When
+  // set it overrides the color/image source.
+  const [pdfBgFile, setPdfBgFile] = useState<File | null>(null);
+  const [pdfBgPages, setPdfBgPages] = useState(0);
+  const [pdfBgPage, setPdfBgPage] = useState(1);
+  const [pdfBgBusy, setPdfBgBusy] = useState(false);
+  const pdfBgInputRef = useRef<HTMLInputElement>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -237,7 +255,40 @@ export default function PdfBackgroundClient() {
     e.target.value = '';
   }, [loadImage]);
 
-  const readyToApply = !!file && (mode === 'color' || !!imagePng);
+  const readyToApply = !!file && (mode === 'color' || !!imagePng || !!pdfBgFile);
+
+  // ─── PDF page background handlers (100% client-side) ───
+  const processPdfBgFile = useCallback(async (f: File) => {
+    setError(null);
+    if (!(f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) {
+      setError('Please pick a PDF file (.pdf).');
+      return;
+    }
+    setPdfBgBusy(true);
+    try {
+      const { PDFDocument } = await import('pdf-lib');
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      const count = doc.getPageCount();
+      if (count < 1) throw new Error('no pages');
+      setPdfBgFile(f);
+      setPdfBgPages(count);
+      setPdfBgPage(1);
+      setResult(null);
+    } catch {
+      setPdfBgFile(null);
+      setPdfBgPages(0);
+      setError('Could not read that PDF. It may be damaged or password-protected.');
+    } finally {
+      setPdfBgBusy(false);
+    }
+  }, []);
+  const removePdfBg = useCallback(() => {
+    setPdfBgFile(null);
+    setPdfBgPages(0);
+    setPdfBgPage(1);
+    setResult(null);
+  }, []);
 
   // ─── Engine: apply background ──────────────────────────────────────────────
   const handleApply = useCallback(async () => {
@@ -247,23 +298,88 @@ export default function PdfBackgroundClient() {
     setProgress(6);
     setResult(null);
     try {
-      const { PDFDocument, rgb } = await import('pdf-lib');
+      const { PDFDocument, rgb, PDFName, PDFArray } = await import('pdf-lib');
       const bytes = new Uint8Array(await file.arrayBuffer());
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
       const pages = pdfDoc.getPages();
       const targets: number[] = applyMode === 'all'
         ? pages.map((_, i) => i)
         : [Math.min(Math.max(1, targetPage), pages.length) - 1];
+      // Page filter (PDFCraft ranges): odd / even / a typed range narrows the
+      // chosen pages further. 'all' keeps exactly the chosen set.
+      const rangeSet = bgPageFilter === 'range'
+        ? (() => {
+            const out = new Set<number>();
+            if (bgPageRange.trim()) {
+              for (const part of bgPageRange.split(',')) {
+                const trimmed = part.trim();
+                if (!trimmed) continue;
+                const dash = trimmed.indexOf('-');
+                if (dash >= 0) {
+                  const a = parseInt(trimmed.slice(0, dash).trim(), 10);
+                  const b = parseInt(trimmed.slice(dash + 1).trim(), 10);
+                  if (!isNaN(a) && !isNaN(b)) {
+                    const lo = Math.max(1, Math.min(a, b));
+                    const hi = Math.min(pages.length, Math.max(a, b));
+                    for (let p = lo; p <= hi; p++) out.add(p);
+                  }
+                } else {
+                  const p = parseInt(trimmed, 10);
+                  if (!isNaN(p) && p >= 1 && p <= pages.length) out.add(p);
+                }
+              }
+            }
+            return out;
+          })()
+        : null;
+      const filtered = targets.filter((idx0) => {
+        const pageNo = idx0 + 1;
+        if (bgPageFilter === 'odd' && pageNo % 2 === 0) return false;
+        if (bgPageFilter === 'even' && pageNo % 2 === 1) return false;
+        if (bgPageFilter === 'range' && rangeSet && !rangeSet.has(pageNo)) return false;
+        return true;
+      });
+
+      // PDF page background (PDFCraft file + file_page): embed the chosen page
+      // of the uploaded PDF as the background picture.
+      let pdfPageBg: Awaited<ReturnType<typeof pdfDoc.embedPdf>>[number] | null = null;
+      if (pdfBgFile) {
+        const srcBytes = new Uint8Array(await pdfBgFile.arrayBuffer());
+        const srcIdx = Math.max(0, Math.min(Math.max(1, pdfBgPages) - 1, pdfBgPage - 1));
+        const [emb] = await pdfDoc.embedPdf(srcBytes, [srcIdx]);
+        pdfPageBg = emb;
+      }
 
       let embedded: Awaited<ReturnType<typeof pdfDoc.embedPng>> | null = null;
-      if (mode === 'image' && imagePng) {
+      if (!pdfPageBg && mode === 'image' && imagePng) {
         embedded = await pdfDoc.embedPng(imagePng.bytes);
       }
 
-      for (let idx = 0; idx < targets.length; idx += 1) {
-        const page = pages[targets[idx]];
+      for (let idx = 0; idx < filtered.length; idx += 1) {
+        const page = pages[filtered[idx]];
         const { width: W, height: H } = page.getSize();
-        if (mode === 'color') {
+        const op = Math.max(0, Math.min(1, opacity / 100));
+        if (pdfPageBg) {
+          let dw: number;
+          let dh: number;
+          if (fit === 'stretch') {
+            dw = W;
+            dh = H;
+          } else {
+            const scale = fit === 'cover'
+              ? Math.max(W / Math.max(0.01, pdfPageBg.width), H / Math.max(0.01, pdfPageBg.height))
+              : Math.min(W / Math.max(0.01, pdfPageBg.width), H / Math.max(0.01, pdfPageBg.height));
+            dw = pdfPageBg.width * scale;
+            dh = pdfPageBg.height * scale;
+          }
+          page.drawPage(pdfPageBg, {
+            x: (W - dw) / 2,
+            y: (H - dh) / 2,
+            width: dw,
+            height: dh,
+            opacity: op,
+          });
+        } else if (mode === 'color' && !pdfBgFile) {
           const { r, g, b } = hexToRgb01(color);
           page.drawRectangle({
             x: 0,
@@ -271,7 +387,7 @@ export default function PdfBackgroundClient() {
             width: W,
             height: H,
             color: rgb(r, g, b),
-            opacity: opacity / 100,
+            opacity: op,
           });
         } else if (embedded) {
           let dw: number;
@@ -291,11 +407,25 @@ export default function PdfBackgroundClient() {
             y: dy,
             width: dw,
             height: dh,
-            opacity: opacity / 100,
+            opacity: op,
           });
         }
+        // ─── Behind page content (PDFCraft backgrounds draw behind) ───
+        // Move the background's content stream (the last one pdf-lib appended)
+        // in front of the page's original content streams so text and images
+        // render on top of it. Pages that paint their own white backdrop (for
+        // example scans) can still hide it, like PDFCraft warns.
+        if (behindContent) {
+          const contents = page.node.get(PDFName.of('Contents'));
+          if (contents instanceof PDFArray && contents.size() > 1) {
+            const bgRef = contents.get(contents.size() - 1);
+            const rest: ReturnType<typeof contents.get>[] = [];
+            for (let ci = 0; ci < contents.size() - 1; ci++) rest.push(contents.get(ci));
+            page.node.set(PDFName.of('Contents'), pdfDoc.context.obj([bgRef, ...rest]));
+          }
+        }
         if (idx % 4 === 0) {
-          setProgress(6 + Math.round(((idx + 1) / targets.length) * 88));
+          setProgress(6 + Math.round(((idx + 1) / Math.max(1, filtered.length)) * 88));
           await new Promise((r) => setTimeout(r, 0));
         }
       }
@@ -314,7 +444,7 @@ export default function PdfBackgroundClient() {
 
       setResult({
         pages: pages.length,
-        stamped: targets.length,
+        stamped: filtered.length,
         mode,
         fileName: file.name,
         inSize: file.size,
@@ -328,7 +458,7 @@ export default function PdfBackgroundClient() {
       setProgress(0);
       closeSettingsNow();
     }
-  }, [isProcessing, readyToApply, file, applyMode, targetPage, mode, imagePng, color, opacity, fit, closeSettingsNow]);
+  }, [isProcessing, readyToApply, file, applyMode, targetPage, mode, imagePng, color, opacity, fit, closeSettingsNow, behindContent, bgPageFilter, bgPageRange, pdfBgFile, pdfBgPages, pdfBgPage]);
 
   const handleReset = useCallback(() => {
     setResult(null);
@@ -337,6 +467,9 @@ export default function PdfBackgroundClient() {
     setPageCount(0);
     setImageFile(null);
     setImagePng(null);
+    setPdfBgFile(null);
+    setPdfBgPages(0);
+    setPdfBgPage(1);
   }, []);
 
   return (
@@ -537,6 +670,45 @@ export default function PdfBackgroundClient() {
                           </div>
                         </div>
 
+                        {/* ─── PDF PAGE BACKGROUND (PDFCraft file + file_page):
+                            one page of an uploaded PDF becomes the background
+                            picture. When set it overrides the color/image. */}
+                        <div>
+                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Background from a PDF page</div>
+                          <p className="text-[11px] text-muted-foreground mb-2">Use a page of another PDF as the background picture.</p>
+                          <input
+                            ref={pdfBgInputRef}
+                            type="file"
+                            accept="application/pdf,.pdf"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) void processPdfBgFile(f);
+                              e.target.value = '';
+                            }}
+                            aria-hidden="true"
+                            tabIndex={-1}
+                          />
+                          {!pdfBgFile ? (
+                            <Button type="button" variant="outline" onClick={() => pdfBgInputRef.current?.click()} disabled={pdfBgBusy} className="w-full min-h-[44px]">
+                              {pdfBgBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} Choose PDF page
+                            </Button>
+                          ) : (
+                            <div className="rounded border border-border/60 p-2 space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-semibold text-foreground truncate">{pdfBgFile.name}</span>
+                                <button type="button" onClick={removePdfBg} className="text-muted-foreground hover:text-red-500 text-[11px] font-semibold" aria-label="Remove PDF page background">Remove</button>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <button type="button" onClick={() => setPdfBgPage((p) => Math.max(1, p - 1))} className="inline-flex h-8 w-8 items-center justify-center rounded border border-border hover:border-primary/50" aria-label="Previous source page">−</button>
+                                <span className="text-[11px] font-semibold tabular-nums flex-1 text-center">Page {Math.min(pdfBgPage, Math.max(1, pdfBgPages))} of {Math.max(1, pdfBgPages)}</span>
+                                <button type="button" onClick={() => setPdfBgPage((p) => Math.min(Math.max(1, pdfBgPages), p + 1))} className="inline-flex h-8 w-8 items-center justify-center rounded border border-border hover:border-primary/50" aria-label="Next source page">+</button>
+                              </div>
+                            </div>
+                          )}
+                          {pdfBgFile && <p className="text-[11px] text-muted-foreground mt-1.5">This replaces the color/image background on Apply. Fit and opacity still apply.</p>}
+                        </div>
+
                         {mode === 'color' ? (
                           <div>
                             <label htmlFor="pdfbg-color" className="block text-xs font-bold uppercase tracking-wide text-foreground mb-1">Color</label>
@@ -591,6 +763,26 @@ export default function PdfBackgroundClient() {
                           </>
                         )}
 
+                        {/* ─── BEHIND PAGE CONTENT (PDFCraft backgrounds draw
+                            behind): on by default — the background sits under
+                            the page's own text and images. */}
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold uppercase tracking-wide text-foreground">Behind page content</span>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={behindContent}
+                              onClick={() => setBehindContent((v) => !v)}
+                              className={`keep-rounded relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${behindContent ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+                              aria-label={behindContent ? 'Draw the background over the content' : 'Draw the background behind the content'}
+                            >
+                              <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${behindContent ? 'translate-x-5' : 'translate-x-1'}`} />
+                            </button>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground mt-1">{behindContent ? 'The background is drawn UNDER the page text and images (PDFCraft style).' : 'The background is drawn over the page content (old overlay behavior).'}</p>
+                        </div>
+
                         {/* APPLY TO */}
                         <div>
                           <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Apply to</div>
@@ -632,6 +824,26 @@ export default function PdfBackgroundClient() {
                               </button>
                             </div>
                           )}
+                          {/* ─── Page filter (PDFCraft ranges): narrows the chosen
+                              pages to odd, even, or a typed range. ─── */}
+                          <div className="mt-3">
+                            <label htmlFor="pdfbg-filter" className="block text-[11px] font-bold uppercase tracking-wide text-foreground mb-1">Page filter</label>
+                            <select id="pdfbg-filter" value={bgPageFilter} onChange={(e) => setBgPageFilter(e.target.value as 'all' | 'odd' | 'even' | 'range')} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm">
+                              <option value="all">All chosen pages</option>
+                              <option value="odd">Odd pages only</option>
+                              <option value="even">Even pages only</option>
+                              <option value="range">Custom range</option>
+                            </select>
+                            {bgPageFilter === 'range' && (
+                              <Input
+                                value={bgPageRange}
+                                onChange={(e) => setBgPageRange(e.target.value)}
+                                placeholder="e.g. 1-3, 5, 8-10"
+                                className="mt-1.5 h-9 text-sm"
+                                aria-label="Pages to fill"
+                              />
+                            )}
+                          </div>
                         </div>
 
                         {/* OPACITY */}

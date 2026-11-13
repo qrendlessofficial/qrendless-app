@@ -109,6 +109,11 @@ export default function PdfToJpgClient() {
   const [format, setFormat] = useState<'jpg' | 'png'>('jpg');
   const [quality, setQuality] = useState<number>(90); // 50-100
   const [scale, setScale] = useState<number>(2); // 1, 2, or 3
+  // Added for PDFCraft parity (doc_export_images): a DPI override (0 = follow
+  // the render scale slider) and a page range ("1-3, 5") limiting which pages
+  // are exported. Defaults keep the exact old behavior.
+  const [dpiOverride, setDpiOverride] = useState<number>(0); // 0 = match render scale
+  const [pageRange, setPageRange] = useState<string>('');
   const [resultImages, setResultImages] = useState<ResultImage[]>([]);
   const [zipBlobUrl, setZipBlobUrl] = useState<string | null>(null);
   const [zipSize, setZipSize] = useState<number>(0);
@@ -309,6 +314,28 @@ export default function PdfToJpgClient() {
       const ext = format === 'jpg' ? 'jpg' : 'png';
       const q = format === 'jpg' ? quality / 100 : undefined;
 
+      // Page range (PDFCraft page_list rules): "1-3, 5" — backwards ranges and
+      // out-of-range pages are refused with a clear error, never clamped.
+      let allowedPages: Set<number> | null = null;
+      const trimmedRange = pageRange.trim();
+      if (trimmedRange) {
+        const parsed = new Set<number>();
+        for (const part of trimmedRange.split(',')) {
+          const chunk = part.trim();
+          if (!chunk) continue;
+          const m = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(chunk);
+          if (!m) throw new Error(`"${chunk}" is not a valid page range. Use numbers and ranges like 1-3, 5.`);
+          const start = Number(m[1]);
+          const end = m[2] ? Number(m[2]) : start;
+          if (end < start) throw new Error(`Range "${chunk}" ends before it starts.`);
+          for (let p = start; p <= end; p += 1) parsed.add(p);
+        }
+        if (parsed.size > 0) allowedPages = parsed;
+      }
+      // DPI override (PDFCraft doc_export_images dpi option): 150 DPI is the
+      // PDFCraft default; 0 keeps the render scale slider in charge.
+      const effectiveScale = dpiOverride > 0 ? dpiOverride / 72 : scale;
+
       const newImages: ResultImage[] = [];
       let globalIdx = 0;
       // Approximate total = sum of per-file page counts (lazily discovered per file)
@@ -320,10 +347,16 @@ export default function PdfToJpgClient() {
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;
         const total = pdf.numPages;
+        if (allowedPages) {
+          for (const p of allowedPages) {
+            if (p > total) throw new Error(`Page ${p} does not exist in "${f.name}" — it has ${total} pages.`);
+          }
+        }
         for (let i = 1; i <= total; i += 1) {
+          if (allowedPages && !allowedPages.has(i)) continue;
           setProgressLabel(`Rendering page ${i} of ${total}...`);
           const page = await pdf.getPage(i);
-          const viewport = page.getViewport({ scale });
+          const viewport = page.getViewport({ scale: effectiveScale });
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.floor(viewport.width));
           canvas.height = Math.max(1, Math.floor(viewport.height));
@@ -369,7 +402,7 @@ export default function PdfToJpgClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [files, format, quality, scale]);
+  }, [files, format, quality, scale, dpiOverride, pageRange]);
 
   // ─── Download the ZIP ───
   const handleDownloadZip = useCallback(() => {
@@ -789,6 +822,45 @@ export default function PdfToJpgClient() {
                             <span className="text-muted-foreground">2x</span>
                             <span className="text-muted-foreground">3x</span>
                           </div>
+                        </div>
+                        {/* Resolution DPI (PDFCraft parity — doc_export_images default 150 DPI) */}
+                        <div className="mt-4 pt-4 border-t border-border/40">
+                          <label htmlFor="pdf-to-jpg-dpi" className="text-xs font-bold uppercase tracking-wide text-foreground block mb-2">Resolution</label>
+                          <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Resolution in DPI">
+                            {([
+                              { value: 0, label: 'Scale' },
+                              { value: 72, label: '72' },
+                              { value: 150, label: '150' },
+                              { value: 300, label: '300' },
+                            ] as const).map((opt) => {
+                              const active = dpiOverride === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  onClick={() => setDpiOverride(opt.value)}
+                                  aria-pressed={active}
+                                  className={`h-8 text-xs font-semibold border transition-colors ${active ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:bg-muted/60'}`}
+                                >
+                                  {opt.value === 0 ? opt.label : `${opt.label} DPI`}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="mt-1.5 text-[10px] text-muted-foreground">{dpiOverride > 0 ? `Fixed ${dpiOverride} DPI (150 DPI is the desktop default)` : 'Follows the render scale slider'}</p>
+                        </div>
+                        {/* Pages to export (PDFCraft parity — page range with strict rules) */}
+                        <div className="mt-4 pt-4 border-t border-border/40">
+                          <label htmlFor="pdf-to-jpg-pages" className="text-xs font-bold uppercase tracking-wide text-foreground block mb-2">Pages to export</label>
+                          <input
+                            id="pdf-to-jpg-pages"
+                            type="text"
+                            value={pageRange}
+                            onChange={(e) => setPageRange(e.target.value)}
+                            placeholder="All pages — or 1-3, 5"
+                            className="w-full h-9 text-sm border border-border bg-background px-3 focus:outline-none focus:ring-1 focus:ring-primary"
+                          />
+                          <p className="mt-1.5 text-[10px] text-muted-foreground">Leave empty for every page.</p>
                         </div>
                       </div>
                     }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import JSZip from 'jszip';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -96,12 +96,49 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-type SplitMode = 'ranges' | 'individual' | 'every' | 'size' | 'select' | 'smart';
+type SplitMode = 'ranges' | 'individual' | 'every' | 'size' | 'select' | 'smart' | 'bookmarks';
 
 interface SplitResult {
   name: string;
   size: number;
   pageCount: number;
+}
+
+// PDFCraft doc_split (bookmarks: true): top-level bookmarks become split points,
+// (first page of each part, its bookmark's title). Bookmarks without a page are
+// dropped, the points are sorted by page and repeated pages collapse.
+interface BookmarkSplitPoint {
+  title: string;
+  page: number; // 0-based source page index
+}
+
+// PDFCraft names bookmark parts <stem>-<title>.pdf where the title keeps only
+// alphanumeric characters and " -_.()," — everything else becomes an underscore.
+function sanitizeBookmarkTitle(title: string): string {
+  const safe = title
+    .split('')
+    .map((c) => (/[A-Za-z0-9 \-_.,()]/.test(c) ? c : '_'))
+    .join('')
+    .trim();
+  return (safe || 'part').slice(0, 80);
+}
+
+// The page groups (0-based, contiguous) that split BEFORE each cut index.
+// Mirrors pdfcraft_organize::split_ranges: cuts outside (0, page_count) are
+// ignored, sorted and de-duplicated; with no valid cuts there is one part.
+function buildGroupsFromCuts(cuts: number[], pageCount: number): number[][] {
+  const valid = Array.from(new Set(cuts.filter((c) => c > 0 && c < pageCount))).sort((a, b) => a - b);
+  const groups: number[][] = [];
+  let start = 0;
+  for (const cut of [...valid, pageCount]) {
+    if (cut > start) {
+      const group: number[] = [];
+      for (let p = start; p < cut; p += 1) group.push(p);
+      groups.push(group);
+      start = cut;
+    }
+  }
+  return groups;
 }
 
 /**
@@ -284,6 +321,8 @@ export default function PdfSplitterClient() {
   const [allowCompression, setAllowCompression] = useState<boolean>(true);
   const [addFrom, setAddFrom] = useState<number>(1);
   const [addTo, setAddTo] = useState<number>(1);
+  // PDFCraft doc_split bookmarks: true — top-level bookmarks as split points.
+  const [bookmarkSplits, setBookmarkSplits] = useState<BookmarkSplitPoint[]>([]);
   const [splitResults, setSplitResults] = useState<SplitResult[]>([]);
   const [zipBytes, setZipBytes] = useState<Blob | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -470,6 +509,63 @@ export default function PdfSplitterClient() {
     return () => { cancelled = true; };
   }, [files]);
 
+  // ─── Read top-level bookmarks as split points (PDFCraft doc_split bookmarks: true) ───
+  // pdf.js resolves each outline entry's destination to a page index; bookmarks
+  // without a page are dropped, the rest are sorted by page and collapsed (the
+  // same rules PdfCraft's bookmark_splits applies).
+  useEffect(() => {
+    if (!originalFile || pageCount <= 0) {
+      setBookmarkSplits([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const buf = await originalFile.arrayBuffer();
+        const loadingTask = pdfjs.getDocument({ data: new Uint8Array(buf.slice(0)), disableRange: true, disableStream: true });
+        const doc = await loadingTask.promise;
+        const outline = await doc.getOutline();
+        const points: BookmarkSplitPoint[] = [];
+        for (const item of outline ?? []) {
+          try {
+            const raw: unknown = item.dest;
+            let destArr: unknown[] | null = null;
+            if (typeof raw === 'string') {
+              const named = await doc.getDestination(raw);
+              if (Array.isArray(named)) destArr = named as unknown[];
+            } else if (Array.isArray(raw)) {
+              destArr = raw as unknown[];
+            }
+            if (destArr && destArr.length > 0 && destArr[0]) {
+              const ref = destArr[0] as unknown as Parameters<typeof doc.getPageIndex>[0];
+              const pageIndex = await doc.getPageIndex(ref);
+              if (pageIndex >= 0 && pageIndex < pageCount) {
+                points.push({ title: item.title || 'Untitled', page: pageIndex });
+              }
+            }
+          } catch {
+            // A bookmark with no usable page is dropped, as in PDFCraft.
+          }
+        }
+        try { await loadingTask.destroy(); } catch { /* ignore */ }
+        if (cancelled) return;
+        points.sort((a, b) => a.page - b.page);
+        setBookmarkSplits(points.filter((p, i) => i === 0 || p.page !== points[i - 1].page));
+      } catch {
+        if (!cancelled) setBookmarkSplits([]);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [originalFile, pageCount]);
+
+  // The page groups a bookmarks split would create (same maths as handleSplit).
+  const bookmarkGroups = useMemo(
+    () => (pageCount > 0 ? buildGroupsFromCuts(bookmarkSplits.map((b) => b.page), pageCount) : []),
+    [bookmarkSplits, pageCount],
+  );
+
   // ─── Computed splits preview (depends on mode, ranges, everyN, pageCount) ───
   // For 'size' mode we don't compute the actual splits here (expensive — we
   // would need to render each single-page PDF). Instead we show a rough
@@ -493,7 +589,9 @@ export default function PdfSplitterClient() {
             ? (mergeExtracted
                 ? (sortedSelectedPages.length > 0 ? [sortedSelectedPages] : [])
                 : sortedSelectedPages.map((p) => [p]))
-            : [] // 'size' and 'smart' — no free preview (smart needs text analysis)
+            : mode === 'bookmarks'
+              ? bookmarkGroups
+              : [] // 'size' and 'smart' — no free preview (smart needs text analysis)
     : [];
 
   // Rough chunk count for 'size' mode (estimate only).
@@ -605,6 +703,14 @@ export default function PdfSplitterClient() {
           setIsProcessing(false);
           return;
         }
+      } else if (mode === 'bookmarks') {
+        // PDFCraft doc_split bookmarks: true — split at the top-level bookmarks.
+        if (bookmarkSplits.length === 0) {
+          setError('This PDF has no top-level bookmarks to split at. Try Custom ranges or Fixed (every N pages) instead.');
+          setIsProcessing(false);
+          return;
+        }
+        groups = bookmarkGroups;
       } else {
         // mode === 'size' — pre-compute each single-page PDF's byte size,
         // then greedily chunk by accumulated size.
@@ -653,7 +759,12 @@ export default function PdfSplitterClient() {
         // Build a clean file name based on the actual page numbers (1-based)
         const humanPages = group.map((p) => p + 1);
         let nameSuffix: string;
-        if (group.length === 1) {
+        if (mode === 'bookmarks') {
+          // PDFCraft names bookmark parts after the bookmark that starts them:
+          // <stem>-<title>.pdf; a part before the first bookmark stays <stem>-partN.
+          const startBookmark = bookmarkSplits.find((b) => b.page === group[0]);
+          nameSuffix = startBookmark ? sanitizeBookmarkTitle(startBookmark.title) : `part${g + 1}`;
+        } else if (group.length === 1) {
           nameSuffix = `page-${humanPages[0]}`;
         } else {
           const first = humanPages[0];
@@ -700,7 +811,7 @@ export default function PdfSplitterClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, pageCount, mode, rangesInput, everyN, sizeKB, mergeAllRanges, selectedPages, mergeExtracted, allowCompression]);
+  }, [originalFile, pageCount, mode, rangesInput, everyN, sizeKB, mergeAllRanges, selectedPages, mergeExtracted, allowCompression, bookmarkSplits, bookmarkGroups]);
 
   // ─── Download ZIP ───
   const handleDownload = useCallback(() => {
@@ -1041,7 +1152,7 @@ export default function PdfSplitterClient() {
                             so the Pages tab always opens the extract options. */}
                         <div className="grid grid-cols-3 gap-2">
                           <PdfModeTab
-                            active={mode === 'ranges' || mode === 'every' || mode === 'smart'}
+                            active={mode === 'ranges' || mode === 'every' || mode === 'smart' || mode === 'bookmarks'}
                             onClick={() => setMode('ranges')}
                             icon={<Columns2 className="h-full w-full" />}
                             label="Range"
@@ -1060,15 +1171,16 @@ export default function PdfSplitterClient() {
                           />
                         </div>
 
-                        {mode === 'ranges' || mode === 'every' || mode === 'smart' ? (
+                        {mode === 'ranges' || mode === 'every' || mode === 'smart' || mode === 'bookmarks' ? (
                           <>
-                            <PdfPillSelect<'custom' | 'fixed' | 'smart'>
-                              value={mode === 'every' ? 'fixed' : mode === 'smart' ? 'smart' : 'custom'}
-                              onChange={(v) => setMode(v === 'fixed' ? 'every' : v === 'smart' ? 'smart' : 'ranges')}
+                            <PdfPillSelect<'custom' | 'fixed' | 'smart' | 'bookmarks'>
+                              value={mode === 'every' ? 'fixed' : mode === 'smart' ? 'smart' : mode === 'bookmarks' ? 'bookmarks' : 'custom'}
+                              onChange={(v) => setMode(v === 'fixed' ? 'every' : v === 'smart' ? 'smart' : v === 'bookmarks' ? 'bookmarks' : 'ranges')}
                               options={[
                                 { value: 'custom', label: 'Custom', icon: <Columns2 className="h-3 w-3" /> },
                                 { value: 'fixed', label: 'Fixed', icon: <Layers className="h-3 w-3" /> },
                                 { value: 'smart', label: 'Smart', icon: <Zap className="h-3 w-3" /> },
+                                { value: 'bookmarks', label: 'Bookmarks', icon: <BookOpen className="h-3 w-3" /> },
                               ]}
                             />
 
@@ -1171,6 +1283,33 @@ export default function PdfSplitterClient() {
                                 <p className="text-[10px] text-muted-foreground leading-relaxed mt-1">
                                   Finds natural split points for you: repeating first-line headers (invoice or receipt batches), chapter / section headings, and blank separator pages. A new file starts at each one. Runs 100% locally in your browser — nothing is uploaded.
                                 </p>
+                              </div>
+                            )}
+
+                            {mode === 'bookmarks' && (
+                              <div className="p-2.5 rounded-lg bg-muted/30 border border-border/40">
+                                <p className="text-[11px] font-semibold text-foreground">Split at top-level bookmarks</p>
+                                <p className="text-[10px] text-muted-foreground leading-relaxed mt-1">
+                                  A new file starts at each top-level bookmark, and each file is named after its bookmark. Repeated titles get -2, -3 so nothing is overwritten. The part before the first bookmark keeps a part number.
+                                </p>
+                                {bookmarkSplits.length === 0 ? (
+                                  <p className="text-[10px] text-amber-700 dark:text-amber-300 leading-relaxed mt-1.5">
+                                    No top-level bookmarks were found in this PDF (or they are still being read). Splitting here would stop — use Custom ranges or Fixed instead.
+                                  </p>
+                                ) : (
+                                  <ul className="mt-1.5 max-h-40 overflow-y-auto space-y-0.5">
+                                    {bookmarkSplits.map((b, i) => (
+                                      <li key={`${b.page}-${i}`} className="text-[10px] text-muted-foreground tabular-nums leading-snug truncate" title={b.title}>
+                                        Page {b.page + 1} — {b.title}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+                                {mobileRangePreviewCount > 0 && (
+                                  <div className="mt-2 text-[10px] font-semibold text-muted-foreground">
+                                    Preview — {mobileRangePreviewCount} split{mobileRangePreviewCount === 1 ? '' : 's'} will be created
+                                  </div>
+                                )}
                               </div>
                             )}
                           </>

@@ -7,6 +7,8 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
@@ -148,13 +150,23 @@ export default function PdfOrganizerClient() {
   };
   const fileInputRef = useRef<HTMLInputElement>(null);
   const insertInputRef = useRef<HTMLInputElement>(null);
+  // Per-card "insert a PDF file here" (PDFCraft page_insert_file parity): the
+  // anchor card is remembered while the hidden input is used.
+  const insertAnchorIdRef = useRef<string | null>(null);
+  const anchorInsertInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
   const thumbUrlsRef = useRef<string[]>([]);
   const srcBytesRef = useRef<Uint8Array | null>(null);
   const dragIdRef = useRef<string | null>(null);
+  // Cached pdf-lib load of the source file (used for blank-page neighbour sizes).
+  const libDocPromiseRef = useRef<Promise<import('pdf-lib').PDFDocument> | null>(null);
 
   const originalFile = files[0] ?? null;
   const originalSize = files.reduce((s, f) => s + f.size, 0);
+  // PDFCraft insert_blank sizes a new blank page to the neighbouring page by
+  // default; the toggle turns that off in favour of the A4 pages this tool made
+  // before the behaviour existed.
+  const [blankMatchNeighbour, setBlankMatchNeighbour] = useState<boolean>(true);
 
   // Output page count: source and blank pages count one each; an inserted
   // file card contributes every page of that file.
@@ -234,6 +246,7 @@ export default function PdfOrganizerClient() {
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     resultBlobUrlRef.current = null;
     setFiles([file]);
+    libDocPromiseRef.current = null;
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
       try {
@@ -398,6 +411,37 @@ export default function PdfOrganizerClient() {
     }
   }, [renderThumb]);
 
+  // ─── Rotate one page the other way (PDFCraft parity: negative degrees, −90°) ───
+  const handleRotatePageCounter = useCallback(async (id: string) => {
+    if (!srcBytesRef.current) return;
+    let newRot: 0 | 90 | 180 | 270 = 0;
+    let srcIndex = -1;
+    let prevUrl: string | null | undefined;
+    setPages((prev) => prev.map((p) => {
+      if (p.id !== id) return p;
+      newRot = ((p.addedRotation + 270) % 360) as 0 | 90 | 180 | 270;
+      srcIndex = p.srcIndex;
+      prevUrl = p.thumbUrl;
+      return { ...p, addedRotation: newRot };
+    }));
+    if (srcIndex < 0) return;
+    try {
+      const pdfjsLib = await import('pdfjs-dist');
+      if (pdfjsLib.GlobalWorkerOptions) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      }
+      const buf = srcBytesRef.current;
+      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
+      const pdf = await loadingTask.promise;
+      const newUrl = await renderThumb(buf, srcIndex, newRot, pdfjsLib, pdf);
+      try { await pdf.cleanup(); } catch { /* ignore */ }
+      setPages((prev) => prev.map((p) => (p.id === id ? { ...p, thumbUrl: newUrl ?? p.thumbUrl } : p)));
+      if (prevUrl?.startsWith('blob:')) URL.revokeObjectURL(prevUrl);
+    } catch {
+      // ignore render errors — rotation state already updated
+    }
+  }, [renderThumb]);
+
   // ─── Soft-delete one page (greyed out + Undo) ───
   const handleDeletePage = useCallback((id: string) => {
     setPages((prev) => prev.map((p) => (p.id === id ? { ...p, deleted: true } : p)));
@@ -465,17 +509,87 @@ export default function PdfOrganizerClient() {
     }
   }, []);
 
-  const handleInsertBlankAfter = useCallback((id: string) => {
+  // Same placeholder art, at the neighbour page's aspect ratio.
+  const makeBlankThumbUrlSized = useCallback((w: number, h: number): string | null => {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w * 0.4));
+      canvas.height = Math.max(1, Math.round(h * 0.4));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+      ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+      return canvas.toDataURL('image/png');
+    } catch {
+      return null;
+    }
+  }, []);
+
+  // Cached pdf-lib document of the source file — page sizes for blank pages.
+  const getSourceLibDoc = useCallback((): Promise<import('pdf-lib').PDFDocument> | null => {
+    const bytes = srcBytesRef.current;
+    if (!bytes) return null;
+    if (!libDocPromiseRef.current) {
+      libDocPromiseRef.current = import('pdf-lib').then(({ PDFDocument }) =>
+        PDFDocument.load(new Uint8Array(bytes.slice()), { ignoreEncryption: true }),
+      );
+    }
+    return libDocPromiseRef.current;
+  }, []);
+
+  const handleInsertBlankAfter = useCallback(async (id: string) => {
     if (!srcBytesRef.current) return;
+    // PDFCraft insert_blank defaults the size to the neighbouring page (the one
+    // before the insertion point, else the first page). When the toggle is off,
+    // or the size cannot be read, the tool falls back to A4 as it always did.
+    let w = BLANK_W;
+    let h = BLANK_H;
+    if (blankMatchNeighbour) {
+      try {
+        const libDoc = await getSourceLibDoc();
+        if (libDoc) {
+          const n = libDoc.getPageCount();
+          const at = pages.findIndex((p) => p.id === id);
+          let neighbour: PageEntry | undefined;
+          for (let i = at; i >= 0 && !neighbour; i -= 1) {
+            const p = pages[i];
+            if (p.blank && p.blankW && p.blankH) neighbour = p;
+            else if (p.srcIndex >= 0) neighbour = p;
+          }
+          if (!neighbour) {
+            for (let i = at + 1; i < pages.length && !neighbour; i += 1) {
+              const p = pages[i];
+              if (p.blank && p.blankW && p.blankH) neighbour = p;
+              else if (p.srcIndex >= 0) neighbour = p;
+            }
+          }
+          if (neighbour) {
+            if (neighbour.blank && neighbour.blankW && neighbour.blankH) {
+              w = neighbour.blankW;
+              h = neighbour.blankH;
+            } else if (neighbour.srcIndex >= 0 && n > 0) {
+              const size = libDoc.getPage(Math.min(neighbour.srcIndex, n - 1)).getSize();
+              w = size.width;
+              h = size.height;
+            }
+          }
+        }
+      } catch {
+        // keep the A4 fallback
+      }
+    }
+    const thumbUrl = w === BLANK_W && h === BLANK_H ? makeBlankThumbUrl() : makeBlankThumbUrlSized(w, h);
     const blank: PageEntry = {
       id: `blank-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       srcIndex: -1,
       addedRotation: 0,
-      thumbUrl: makeBlankThumbUrl(),
+      thumbUrl,
       deleted: false,
       blank: true,
-      blankW: BLANK_W,
-      blankH: BLANK_H,
+      blankW: w,
+      blankH: h,
     };
     setPages((prev) => {
       const at = prev.findIndex((p) => p.id === id);
@@ -484,7 +598,7 @@ export default function PdfOrganizerClient() {
       next.splice(insertAt, 0, blank);
       return next;
     });
-  }, [makeBlankThumbUrl]);
+  }, [pages, blankMatchNeighbour, getSourceLibDoc, makeBlankThumbUrl, makeBlankThumbUrlSized]);
 
   // ─── Reverse the current page order (cards simply re-render in new order) ──
   const handleReverseOrder = useCallback(() => {
@@ -536,6 +650,65 @@ export default function PdfOrganizerClient() {
     setPages((prev) => prev.filter((p) => p.id !== id));
   }, []);
 
+  // ─── Insert a PDF file right after a chosen card (PDFCraft page_insert_file parity) ───
+  // The toolbar button appends at the end; this one opens the same picker and
+  // drops the picked file's pages after the card that was clicked.
+  const handleInsertAtAnchorClick = useCallback((id: string) => {
+    insertAnchorIdRef.current = id;
+    anchorInsertInputRef.current?.click();
+  }, []);
+
+  const handleInsertAnchorFileInput = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setIsInsertingFile(true);
+    try {
+      const { PDFDocument } = await import('pdf-lib');
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const doc = await PDFDocument.load(new Uint8Array(bytes), { ignoreEncryption: true });
+      const insertedPageCount = doc.getPageCount();
+      if (insertedPageCount <= 0) throw new Error('That PDF has no pages.');
+      const entry: PageEntry = {
+        id: `ins-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        srcIndex: -1,
+        addedRotation: 0,
+        thumbUrl: null,
+        deleted: false,
+        inserted: true,
+        fileName: file.name,
+        bytes,
+        pageCount: insertedPageCount,
+      };
+      const anchorId = insertAnchorIdRef.current;
+      insertAnchorIdRef.current = null;
+      setPages((prev) => {
+        const at = anchorId ? prev.findIndex((p) => p.id === anchorId) : -1;
+        const insertAt = at === -1 ? prev.length : at + 1;
+        const next = [...prev];
+        next.splice(insertAt, 0, entry);
+        return next;
+      });
+    } catch {
+      insertAnchorIdRef.current = null;
+      setError('This PDF could not be read — it may be damaged or password-protected.');
+      toast.error('This PDF could not be read — it may be damaged or password-protected.');
+    } finally {
+      setIsInsertingFile(false);
+    }
+  }, []);
+
+  // ─── Quick selection actions (PDFCraft organize select: odd/even pages) ───
+  const handleMarkOddPages = useCallback(() => {
+    setPages((prev) => prev.map((p, i) => (p.inserted ? p : { ...p, deleted: (i + 1) % 2 === 1 ? true : p.deleted })));
+  }, []);
+  const handleMarkEvenPages = useCallback(() => {
+    setPages((prev) => prev.map((p, i) => (p.inserted ? p : { ...p, deleted: (i + 1) % 2 === 0 ? true : p.deleted })));
+  }, []);
+  const handleUnmarkAll = useCallback(() => {
+    setPages((prev) => prev.map((p) => ({ ...p, deleted: false })));
+  }, []);
+
   // ─── Reset ───
   const handleReset = useCallback(() => {
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
@@ -552,6 +725,7 @@ export default function PdfOrganizerClient() {
     setIsProcessing(false);
     setIsReading(false);
     srcBytesRef.current = null;
+    libDocPromiseRef.current = null;
   }, []);
 
   // ─── Reset just the page-level changes (keep the file loaded) ───
@@ -853,6 +1027,16 @@ export default function PdfOrganizerClient() {
                     aria-hidden="true"
                     tabIndex={-1}
                   />
+                  {/* Persistent input for per-card "Insert a PDF file here" (PDFCraft page_insert_file parity) */}
+                  <input
+                    ref={anchorInsertInputRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={handleInsertAnchorFileInput}
+                    className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
                   <PdfToolWorkspace
                     title="Organize PDF"
                     icon={<LayoutGrid className="h-5 w-5" />}
@@ -988,7 +1172,16 @@ export default function PdfOrganizerClient() {
                                   </div>
                                   {/* Bottom-right: Rotate-90 (RotateCw) — hidden when soft-deleted; rotation is meaningless on blank pages */}
                                   {!entry.deleted && !entry.blank && (
-                                    <div className="absolute bottom-1 right-1 z-10">
+                                    <div className="absolute bottom-1 right-1 z-10 flex gap-1">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); void handleRotatePageCounter(entry.id); }}
+                                        className="inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm hover:bg-primary/15 hover:text-primary text-foreground text-[10px] font-semibold transition-colors active:scale-90 shadow-sm border border-border/40"
+                                        aria-label={`Rotate page ${i + 1} 90 degrees counter-clockwise`}
+                                        title="Rotate 90° counter-clockwise"
+                                      >
+                                        <RotateCcw className="h-3.5 w-3.5" />
+                                      </button>
                                       <button
                                         type="button"
                                         onClick={(e) => { e.stopPropagation(); handleRotatePage(entry.id); }}
@@ -1022,6 +1215,16 @@ export default function PdfOrganizerClient() {
                                         title="Insert A4 blank page after this one"
                                       >
                                         <Plus className="h-3.5 w-3.5" />
+                                      </button>
+                                      {/* Insert a whole PDF file after this card (PDFCraft page_insert_file at a gap) */}
+                                      <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); handleInsertAtAnchorClick(entry.id); }}
+                                        className="inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm hover:bg-primary/15 hover:text-primary text-foreground text-[10px] font-semibold transition-colors active:scale-90 shadow-sm border border-border/40"
+                                        aria-label={`Insert a PDF file after page ${i + 1}`}
+                                        title="Insert a PDF file after this page"
+                                      >
+                                        <FileInput className="h-3.5 w-3.5" />
                                       </button>
                                     </div>
                                   )}
@@ -1149,7 +1352,63 @@ export default function PdfOrganizerClient() {
                             {isInsertingFile ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileInput className="h-3.5 w-3.5" />} Insert from file
                           </Button>
                           <p className="text-[10px] sm:text-xs text-muted-foreground leading-snug">
-                            Pick a PDF — its pages are added where you drop the card in the sequence.
+                            Pick a PDF — its pages are added where you drop the card in the sequence. Use the file button on any card to insert the new PDF right after that page.
+                          </p>
+                        </div>
+                        {/* Blank page size — PDFCraft insert_blank defaults to the neighbouring page */}
+                        <div className="border-t border-border/70 py-4 px-3 -mx-1 space-y-2">
+                          <div className="flex items-start gap-2">
+                            <Checkbox
+                              id="organizer-blank-neighbour"
+                              checked={blankMatchNeighbour}
+                              onCheckedChange={(v) => setBlankMatchNeighbour(v === true)}
+                              className="mt-0.5"
+                            />
+                            <Label htmlFor="organizer-blank-neighbour" className="text-[11px] font-normal leading-snug">
+                              New blank pages match the size of the page before them
+                            </Label>
+                          </div>
+                          <p className="text-[10px] text-muted-foreground leading-snug">
+                            On (default): a new blank page uses the neighbouring page&apos;s size, like PDFCraft&apos;s Insert blank page. Off: blank pages are A4 portrait.
+                          </p>
+                        </div>
+                        {/* Quick selection actions — PDFCraft organize select (odd/even) + delete */}
+                        <div className="border-t border-border/70 py-4 px-3 -mx-1 space-y-2">
+                          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Quick select</p>
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={handleMarkOddPages}
+                              disabled={isProcessing || pages.length === 0}
+                              className="rounded-full h-8 text-[11px]"
+                            >
+                              <Trash2 className="h-3 w-3" /> Mark odd pages
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={handleMarkEvenPages}
+                              disabled={isProcessing || pages.length === 0}
+                              className="rounded-full h-8 text-[11px]"
+                            >
+                              <Trash2 className="h-3 w-3" /> Mark even pages
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={handleUnmarkAll}
+                              disabled={isProcessing}
+                              className="rounded-full h-8 text-[11px]"
+                            >
+                              <RotateCcw className="h-3 w-3" /> Undo all marks
+                            </Button>
+                          </div>
+                          <p className="text-[10px] text-muted-foreground leading-snug">
+                            Marks pages 1, 3, 5 … or 2, 4, 6 … for deletion by their current position. Undo any card one by one, or undo all marks here.
                           </p>
                         </div>
                         {/* Reset all changes — outline action */}

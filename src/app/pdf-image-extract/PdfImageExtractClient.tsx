@@ -121,6 +121,10 @@ export default function PdfImageExtractClient() {
   // Settings
   const [format, setFormat] = useState<'png' | 'jpeg'>('png');
   const [skipTiny, setSkipTiny] = useState(true);
+  // Adjustable threshold for the skip-tiny filter (PDFCraft export.all_images
+  // min_size: skip images with fewer pixels on their shorter side; 64 keeps the
+  // previous behaviour, 0 keeps everything).
+  const [minSize, setMinSize] = useState<number>(64);
   const [dedupe, setDedupe] = useState(true);
   const [pages, setPages] = useState('');
 
@@ -330,7 +334,7 @@ export default function PdfImageExtractClient() {
               // arg IS the image object
               const w = (arg as { width?: number }).width ?? 0;
               const h = (arg as { height?: number }).height ?? 0;
-              if (skipTiny && (w < 64 || h < 64)) continue;
+              if (skipTiny && (w < minSize || h < minSize)) continue;
               const dec = await decodeToBlob(arg as never);
               if (!dec?.blob) continue;
               const name = `page-${pageNo}-img-${found.length + 1}.${ext}`;
@@ -354,7 +358,7 @@ export default function PdfImageExtractClient() {
               });
               const w = img?.width ?? 0;
               const h = img?.height ?? 0;
-              if (skipTiny && (w < 64 || h < 64)) continue;
+              if (skipTiny && (w < minSize || h < minSize)) continue;
               const dec = await decodeToBlob(img);
               if (!dec?.blob) continue;
               const name = `page-${pageNo}-img-${found.length + 1}.${ext}`;
@@ -394,7 +398,7 @@ export default function PdfImageExtractClient() {
       setProgress(0);
       closeSettingsNow();
     }
-  }, [originalFile, format, skipTiny, dedupe, pages, results]);
+  }, [originalFile, format, skipTiny, minSize, dedupe, pages, results]);
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -590,6 +594,23 @@ export default function PdfImageExtractClient() {
                             <span className="block text-[11px] text-muted-foreground mt-0.5">Ignores icons, bullets, and decorations under 64 px.</span>
                           </span>
                         </label>
+
+                        {/* Adjustable minimum size (PDFCraft min_size) */}
+                        <div className={skipTiny ? '' : 'opacity-50 pointer-events-none'}>
+                          <label className="block text-xs font-bold text-foreground mb-1" htmlFor="ie-minsize">Minimum size (px)</label>
+                          <input
+                            id="ie-minsize"
+                            type="number"
+                            min={0}
+                            max={10000}
+                            value={minSize}
+                            onChange={(e) => setMinSize(Math.min(10000, Math.max(0, Number(e.target.value) || 0)))}
+                            disabled={!skipTiny}
+                            className="h-9 w-28 rounded-md border border-input bg-background px-2 text-sm tabular-nums disabled:cursor-not-allowed"
+                            aria-label="Minimum image size in pixels, 0 keeps every image"
+                          />
+                          <p className="text-[11px] text-muted-foreground mt-1">Images smaller than this on either side are skipped. Set 0 to keep every image.</p>
+                        </div>
 
                         <label className="flex items-start gap-2 text-xs text-foreground cursor-pointer">
                           <input type="checkbox" checked={dedupe} onChange={(e) => setDedupe(e.target.checked)} className="h-4 w-4 mt-0.5 accent-[hsl(var(--primary))]" />

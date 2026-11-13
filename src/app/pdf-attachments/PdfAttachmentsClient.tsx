@@ -76,11 +76,18 @@ interface AttachmentEntry {
   name: string;
   size: number;
   bytes: Uint8Array | null;
+  // PDFCraft parity: where the attachment lives. Document = /Names /EmbeddedFiles
+  // tree; annotation = a FileAttachment comment on a page.
+  source?: 'document' | 'annotation';
+  description?: string;
 }
 
 interface QueuedFile {
   id: number;
   file: File;
+  // PDFCraft attachment_add parity: optional custom name and description.
+  customName?: string;
+  description?: string;
 }
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -131,7 +138,7 @@ async function listAttachmentsWithPdfLib(bytes: Uint8Array): Promise<AttachmentE
   const out: AttachmentEntry[] = [];
   try {
     const mod = await import('pdf-lib');
-    const { PDFDocument, PDFName, PDFDict, PDFArray, PDFRawStream, PDFString, PDFHexString, decodePDFRawStream } = mod;
+    const { PDFDocument, PDFName, PDFDict, PDFArray, PDFRawStream, PDFStream, PDFString, PDFHexString, decodePDFRawStream } = mod;
     const src = await PDFDocument.load(bytes.slice(), { ignoreEncryption: true, throwOnInvalidObject: false });
     const namesDict = src.catalog.lookupMaybe(PDFName.of('Names'), PDFDict);
     const efRoot = namesDict ? namesDict.lookupMaybe(PDFName.of('EmbeddedFiles'), PDFDict) : undefined;
@@ -181,7 +188,15 @@ async function listAttachmentsWithPdfLib(bytes: Uint8Array): Promise<AttachmentE
               } catch {
                 content = null;
               }
-              out.push({ name, size: content ? content.length : 0, bytes: content });
+              // /Desc on the Filespec (shown by the reader's attachments panel)
+              let description: string | undefined;
+              try {
+                const descObj = spec.get(PDFName.of('Desc'));
+                if (descObj instanceof PDFString || descObj instanceof PDFHexString) description = descObj.decodeText();
+              } catch {
+                description = undefined;
+              }
+              out.push({ name, size: content ? content.length : 0, bytes: content, source: 'document', description });
             } catch {
               // unreadable spec — skip
             }
@@ -202,6 +217,49 @@ async function listAttachmentsWithPdfLib(bytes: Uint8Array): Promise<AttachmentE
       }
     };
     visit(efRoot);
+    // PDFCraft parity: FileAttachment annotations — comments that hold a file.
+    try {
+      const pages = src.getPages();
+      for (const page of pages) {
+        const annots = page.node.lookupMaybe(PDFName.of('Annots'), PDFArray);
+        if (!annots) continue;
+        for (let j = 0; j < annots.size(); j += 1) {
+          try {
+            const d = annots.lookup(j, PDFDict);
+            if (!d) continue;
+            const st = d.get(PDFName.of('Subtype'));
+            if (st !== PDFName.of('FileAttachment')) continue;
+            const fs = d.lookupMaybe(PDFName.of('FS'), PDFDict);
+            const nm = fs ? fs.get(PDFName.of('UF')) ?? fs.get(PDFName.of('F')) : undefined;
+            const name = nm ? decodeName(nm) : 'attachment';
+            let content: Uint8Array | null = null;
+            let description: string | undefined;
+            if (fs) {
+              try {
+                const ef = fs.lookupMaybe(PDFName.of('EF'), PDFDict);
+                const stream = ef
+                  ? ef.lookupMaybe(PDFName.of('UF'), PDFStream) ?? ef.lookupMaybe(PDFName.of('F'), PDFStream)
+                  : undefined;
+                content = stream ? readStreamBytes(stream) : null;
+              } catch {
+                content = null;
+              }
+              try {
+                const descObj = fs.get(PDFName.of('Desc'));
+                if (descObj instanceof PDFString || descObj instanceof PDFHexString) description = descObj.decodeText();
+              } catch {
+                description = undefined;
+              }
+            }
+            out.push({ name, size: content ? content.length : 0, bytes: content, source: 'annotation', description });
+          } catch {
+            // unreadable attachment annotation — skip
+          }
+        }
+      }
+    } catch {
+      // annotation attachment scan failed — document-level list still returned
+    }
   } catch {
     // whole fallback failed — return whatever was collected (likely empty)
   }
@@ -226,6 +284,9 @@ export default function PdfAttachmentsClient() {
   const [listing, setListing] = useState(false);
   const [pendingAdds, setPendingAdds] = useState<QueuedFile[]>([]);
   const [removeAll, setRemoveAll] = useState(false);
+  // PDFCraft parity: remove single attachments by name and edit their description.
+  const [removeSelected, setRemoveSelected] = useState<Record<string, boolean>>({});
+  const [descEdits, setDescEdits] = useState<Record<string, string>>({});
 
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -276,6 +337,8 @@ export default function PdfAttachmentsClient() {
     setAttachments([]);
     setPendingAdds([]);
     setRemoveAll(false);
+    setRemoveSelected({});
+    setDescEdits({});
     setListing(true);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
@@ -314,6 +377,7 @@ export default function PdfAttachmentsClient() {
                 name: att.filename || att.rawFilename || id,
                 size: content ? content.length : 0,
                 bytes: content,
+                source: 'document',
               });
             }
           }
@@ -323,6 +387,12 @@ export default function PdfAttachmentsClient() {
         task.destroy();
         if (list.length === 0) {
           list.push(...(await listAttachmentsWithPdfLib(bytes)));
+        } else {
+          // Merge FileAttachment annotation attachments the primary lister does not report.
+          const known = new Set(list.map((a) => `${a.source ?? 'document'}:${a.name}`));
+          for (const att of await listAttachmentsWithPdfLib(bytes)) {
+            if (!known.has(`${att.source ?? 'document'}:${att.name}`)) list.push(att);
+          }
         }
         setAttachments(list);
       } catch (err) {
@@ -431,7 +501,9 @@ export default function PdfAttachmentsClient() {
   }, []);
 
   // ─── Save PDF: strip (optional), then attach queued files ──────────────────
-  const hasChanges = pendingAdds.length > 0 || removeAll;
+  const individualRemovals = Object.values(removeSelected).some(Boolean);
+  const descriptionEdits = Object.entries(descEdits).filter(([, v]) => v.trim().length > 0);
+  const hasChanges = pendingAdds.length > 0 || removeAll || individualRemovals || descriptionEdits.length > 0;
   const actionDisabled = isProcessing || !originalFile || pageCount <= 0 || !hasChanges;
 
   const handleSave = useCallback(async () => {
@@ -440,10 +512,25 @@ export default function PdfAttachmentsClient() {
     setIsProcessing(true);
     setHasResult(false);
     try {
-      const { PDFDocument, PDFName, PDFDict } = await import('pdf-lib');
+      const { PDFDocument, PDFName, PDFDict, PDFArray, PDFString, PDFHexString } = await import('pdf-lib');
       const src = await PDFDocument.load(fileBytesRef.current.slice(), { ignoreEncryption: true });
       if (src.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       const catalog = src.catalog;
+      const descEntries = Object.entries(descEdits).filter(([, v]) => v.trim().length > 0);
+
+      const specName = (spec: PDFDict): string => {
+        try {
+          const nm = spec.get(PDFName.of('UF')) ?? spec.get(PDFName.of('F'));
+          if (nm instanceof PDFString || nm instanceof PDFHexString) return nm.decodeText();
+        } catch {
+          // fall through
+        }
+        try {
+          return String((spec.get(PDFName.of('UF')) ?? spec.get(PDFName.of('F')))?.toString?.() ?? '');
+        } catch {
+          return '';
+        }
+      };
 
       // 1) Removals — delete /EmbeddedFiles from the /Names tree and drop /AF
       if (removeAll) {
@@ -461,14 +548,147 @@ export default function PdfAttachmentsClient() {
         } catch {
           // no /AF key — fine
         }
+      } else if (individualRemovals || descEntries.length > 0) {
+        // PDFCraft parity: remove single attachments by name, and edit a
+        // Filespec's /Desc, by walking the /EmbeddedFiles name tree in place.
+        const removeSet = new Set(Object.keys(removeSelected).filter((k) => removeSelected[k]));
+        const descMap = new Map(descEntries);
+        try {
+          const namesDict = catalog.lookupMaybe(PDFName.of('Names'), PDFDict);
+          const efRoot = namesDict ? namesDict.lookupMaybe(PDFName.of('EmbeddedFiles'), PDFDict) : undefined;
+          if (efRoot) {
+            // Collect [Names array, pair index, filespec] over the whole tree.
+            const entries: Array<{ arr: (typeof PDFArray.prototype) | null; index: number; spec: PDFDict }> = [];
+            const walk = (node: PDFDict | undefined) => {
+              if (!node) return;
+              try {
+                const pairs = node.lookupMaybe(PDFName.of('Names'), PDFArray);
+                if (pairs) {
+                  for (let i = 0; i + 1 < pairs.size(); i += 2) {
+                    try {
+                      const spec = pairs.lookup(i + 1, PDFDict);
+                      if (spec) entries.push({ arr: pairs, index: i, spec });
+                    } catch {
+                      // unreadable spec — skip
+                    }
+                  }
+                }
+                const kids = node.lookupMaybe(PDFName.of('Kids'), PDFArray);
+                if (kids) {
+                  for (let i = 0; i < kids.size(); i += 1) {
+                    try {
+                      walk(kids.lookup(i, PDFDict));
+                    } catch {
+                      // broken kid — skip
+                    }
+                  }
+                }
+              } catch {
+                // malformed node — skip
+              }
+            };
+            walk(efRoot);
+            // Description edits write /Desc on the Filespec.
+            for (const e of entries) {
+              const name = specName(e.spec);
+              const desc = descMap.get(name);
+              if (desc !== undefined) {
+                try {
+                  e.spec.set(PDFName.of('Desc'), PDFString.of(desc.trim()));
+                } catch {
+                  // unwritable spec — skip
+                }
+              }
+            }
+            // Remove the chosen pairs (right to left so indexes stay stable).
+            for (let i = entries.length - 1; i >= 0; i -= 1) {
+              const e = entries[i];
+              if (!removeSet.has(specName(e.spec))) continue;
+              try {
+                e.arr?.remove(e.index);
+                e.arr?.remove(e.index);
+              } catch {
+                // already gone — skip
+              }
+            }
+          }
+        } catch {
+          // no /Names tree — nothing to remove
+        }
+        // Associated files (/AF array of Filespec refs) follow the same names.
+        try {
+          const af = catalog.lookupMaybe(PDFName.of('AF'), PDFArray);
+          if (af) {
+            for (let i = af.size() - 1; i >= 0; i -= 1) {
+              try {
+                const spec = af.lookup(i, PDFDict);
+                if (spec && removeSet.has(specName(spec))) af.remove(i);
+              } catch {
+                // unreadable entry — skip
+              }
+            }
+            if (af.size() === 0) catalog.delete(PDFName.of('AF'));
+          }
+        } catch {
+          // no /AF key — fine
+        }
+      }
+
+      // 1b) FileAttachment annotations (comments holding a file) go when their
+      // file is removed — or all of them with "remove all" (PDFCraft's
+      // Attachments category includes annotation attachments).
+      try {
+        const removeSetAll = removeAll;
+        const removeSet = new Set(Object.keys(removeSelected).filter((k) => removeSelected[k]));
+        if (removeSetAll || removeSet.size > 0) {
+          for (const page of src.getPages()) {
+            const annots = page.node.lookupMaybe(PDFName.of('Annots'), PDFArray);
+            if (!annots || annots.size() === 0) continue;
+            const kept: unknown[] = [];
+            let changed = false;
+            for (let j = 0; j < annots.size(); j += 1) {
+              let drop = false;
+              try {
+                const d = annots.lookup(j, PDFDict);
+                if (d && d.get(PDFName.of('Subtype')) === PDFName.of('FileAttachment')) {
+                  if (removeSetAll) {
+                    drop = true;
+                  } else {
+                    const fs = d.lookupMaybe(PDFName.of('FS'), PDFDict);
+                    if (fs) {
+                      const nm = fs.get(PDFName.of('UF')) ?? fs.get(PDFName.of('F'));
+                      const name = nm instanceof PDFString ? nm.decodeText() : String(nm?.toString?.() ?? '');
+                      drop = removeSet.has(name);
+                    }
+                  }
+                }
+              } catch {
+                // unreadable annot — keep as is
+              }
+              if (drop) changed = true;
+              else kept.push(annots.get(j));
+            }
+            if (!changed) continue;
+            if (kept.length === 0) {
+              page.node.delete(PDFName.of('Annots'));
+            } else {
+              const arr = PDFArray.withContext(src.context);
+              for (const obj of kept) arr.push(obj as never);
+              page.node.set(PDFName.of('Annots'), arr);
+            }
+          }
+        }
+      } catch {
+        // annotation removal is best-effort
       }
 
       // 2) Adds — embed every queued file
       for (const q of pendingAdds) {
         const bytes = new Uint8Array(await q.file.arrayBuffer());
-        await src.attach(bytes, q.file.name, {
-          mimeType: guessMime(q.file.name),
-          description: 'Attached with QREndless',
+        const attachName = q.customName?.trim() || q.file.name;
+        await src.attach(bytes, attachName, {
+          mimeType: guessMime(attachName),
+          description: q.description?.trim() || 'Attached with QREndless',
           creationDate: new Date(),
           modificationDate: new Date(),
         });
@@ -485,7 +705,7 @@ export default function PdfAttachmentsClient() {
       setIsProcessing(false);
       closeSettingsNow();
     }
-  }, [originalFile, pageCount, removeAll, pendingAdds]);
+  }, [originalFile, pageCount, removeAll, pendingAdds, removeSelected, descEdits, individualRemovals]);
 
   // ─── Download result ───────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -516,6 +736,8 @@ export default function PdfAttachmentsClient() {
     setAttachments([]);
     setPendingAdds([]);
     setRemoveAll(false);
+    setRemoveSelected({});
+    setDescEdits({});
   }, [resetResult]);
 
   const readableCount = attachments.filter((a) => a.bytes).length;
@@ -704,26 +926,52 @@ export default function PdfAttachmentsClient() {
                             ) : (
                               <div className="max-h-72 overflow-y-auto divide-y divide-border/60">
                                 {attachments.map((a, i) => (
-                                  <div key={`${a.name}-${i}`} className="flex items-center gap-2 py-2">
-                                    <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
-                                    <div className="min-w-0 flex-1">
-                                      <div className="text-xs font-semibold text-foreground truncate" title={a.name}>{a.name}</div>
-                                      <div className="text-[10px] text-muted-foreground">
-                                        {a.bytes ? formatBytes(a.size) : 'size unknown — not readable'}
+                                  <div key={`${a.name}-${i}`} className="py-2">
+                                    <div className="flex items-center gap-2">
+                                      <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+                                      <div className="min-w-0 flex-1">
+                                        <div className="text-xs font-semibold text-foreground truncate" title={a.name}>{a.name}</div>
+                                        <div className="text-[10px] text-muted-foreground">
+                                          {a.bytes ? formatBytes(a.size) : 'size unknown — not readable'}
+                                          {a.source === 'annotation' ? ' · page comment attachment' : ''}
+                                          {a.description ? ` · ${a.description}` : ''}
+                                        </div>
                                       </div>
+                                      {/* PDFCraft parity: delete this one attachment */}
+                                      <label className="flex items-center gap-1.5 shrink-0 cursor-pointer">
+                                        <input
+                                          type="checkbox"
+                                          checked={!!removeSelected[a.name]}
+                                          disabled={removeAll}
+                                          onChange={(e) => setRemoveSelected((prev) => ({ ...prev, [a.name]: e.target.checked }))}
+                                          className="h-4 w-4 accent-[var(--primary)]"
+                                          aria-label={`Remove ${a.name} when saving`}
+                                        />
+                                        <span className="text-[10px] text-muted-foreground">Remove</span>
+                                      </label>
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-9 px-3 text-xs gap-1.5 shrink-0"
+                                        disabled={!a.bytes}
+                                        onClick={() => downloadAttachment(a)}
+                                        aria-label={`Download ${a.name}`}
+                                      >
+                                        <FileDown className="h-3.5 w-3.5" />
+                                        Download
+                                      </Button>
                                     </div>
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      size="sm"
-                                      className="h-9 px-3 text-xs gap-1.5 shrink-0"
-                                      disabled={!a.bytes}
-                                      onClick={() => downloadAttachment(a)}
-                                      aria-label={`Download ${a.name}`}
-                                    >
-                                      <FileDown className="h-3.5 w-3.5" />
-                                      Download
-                                    </Button>
+                                    {/* PDFCraft parity: attachment_edit — change the description */}
+                                    <input
+                                      type="text"
+                                      value={descEdits[a.name] ?? a.description ?? ''}
+                                      disabled={removeAll || !!removeSelected[a.name]}
+                                      onChange={(e) => setDescEdits((prev) => ({ ...prev, [a.name]: e.target.value }))}
+                                      placeholder="Description shown in the reader's attachments panel (optional)"
+                                      className="mt-1.5 h-8 w-full rounded border border-border/60 bg-background px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+                                      aria-label={`Description for ${a.name}`}
+                                    />
                                   </div>
                                 ))}
                               </div>
@@ -746,20 +994,45 @@ export default function PdfAttachmentsClient() {
                               </div>
                               <div className="max-h-56 overflow-y-auto divide-y divide-border/60">
                                 {pendingAdds.map((q) => (
-                                  <div key={q.id} className="flex items-center gap-2 py-2">
-                                    <Plus className="h-4 w-4 text-primary shrink-0" />
-                                    <div className="min-w-0 flex-1">
-                                      <div className="text-xs font-semibold text-foreground truncate" title={q.file.name}>{q.file.name}</div>
-                                      <div className="text-[10px] text-muted-foreground">{formatBytes(q.file.size)}</div>
+                                  <div key={q.id} className="py-2">
+                                    <div className="flex items-center gap-2">
+                                      <Plus className="h-4 w-4 text-primary shrink-0" />
+                                      <div className="min-w-0 flex-1">
+                                        <div className="text-xs font-semibold text-foreground truncate" title={q.customName?.trim() || q.file.name}>{q.customName?.trim() || q.file.name}</div>
+                                        <div className="text-[10px] text-muted-foreground">{formatBytes(q.file.size)}</div>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => setPendingAdds((prev) => prev.filter((x) => x.id !== q.id))}
+                                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors"
+                                        aria-label={`Remove ${q.file.name} from the queue`}
+                                      >
+                                        <Trash2 className="h-4 w-4" />
+                                      </button>
                                     </div>
-                                    <button
-                                      type="button"
-                                      onClick={() => setPendingAdds((prev) => prev.filter((x) => x.id !== q.id))}
-                                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                                      aria-label={`Remove ${q.file.name} from the queue`}
-                                    >
-                                      <Trash2 className="h-4 w-4" />
-                                    </button>
+                                    {/* PDFCraft attachment_add parity: custom name and description */}
+                                    <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                                      <input
+                                        type="text"
+                                        value={q.customName ?? ''}
+                                        onChange={(e) =>
+                                          setPendingAdds((prev) => prev.map((x) => (x.id === q.id ? { ...x, customName: e.target.value } : x)))
+                                        }
+                                        placeholder={`Name in the PDF (${q.file.name})`}
+                                        className="h-8 rounded border border-border/60 bg-background px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+                                        aria-label={`Attachment name for ${q.file.name}`}
+                                      />
+                                      <input
+                                        type="text"
+                                        value={q.description ?? ''}
+                                        onChange={(e) =>
+                                          setPendingAdds((prev) => prev.map((x) => (x.id === q.id ? { ...x, description: e.target.value } : x)))
+                                        }
+                                        placeholder="Description (optional)"
+                                        className="h-8 rounded border border-border/60 bg-background px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+                                        aria-label={`Description for ${q.file.name}`}
+                                      />
+                                    </div>
                                   </div>
                                 ))}
                               </div>

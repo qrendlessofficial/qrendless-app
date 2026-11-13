@@ -33,6 +33,8 @@ import {
   Pencil,
   FileText,
   Layers,
+  FolderOpen,
+  Search,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -84,9 +86,36 @@ interface BookmarkRow {
   title: string;
   page: number | null;
   level: 0 | 1;
+  // PDFCraft bookmark_set_style / OutlineNode parity: colour, bold, italic and
+  // whether a parent row shows its children open in the reader.
+  color?: string | null;
+  bold?: boolean;
+  italic?: boolean;
+  open?: boolean;
 }
 
+// PDFCraft bookmark colour swatches (plus "none" = the reader's default black).
+const ROW_COLORS: Array<{ hex: string | null; name: string }> = [
+  { hex: null, name: 'Default' },
+  { hex: '#E32222', name: 'Red' },
+  { hex: '#FF8A00', name: 'Orange' },
+  { hex: '#2E9E5C', name: 'Green' },
+  { hex: '#0078D6', name: 'Blue' },
+  { hex: '#8A3FD1', name: 'Purple' },
+];
+
 const MAX_ROWS = 200;
+
+// '#RRGGBB' ↔ [r, g, b] in 0–1 (PDFCraft bookmark colours are stored 0–1).
+function hexToRgbArr(hex: string): [number, number, number] {
+  const m = hex.replace('#', '').match(/.{2}/g);
+  if (!m || m.length < 3) return [0, 0, 0];
+  return [parseInt(m[0], 16) / 255, parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255];
+}
+function rgbArrToHex(c: number[]): string {
+  const b = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255);
+  return `#${[b(c[0]), b(c[1]), b(c[2])].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
 
 type PdfjsDoc = import('pdfjs-dist').PDFDocumentProxy;
 
@@ -130,6 +159,12 @@ export default function PdfBookmarksClient() {
   // Inline rename
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingValue, setEditingValue] = useState('');
+
+  // PDFCraft parity: how a bookmark's page opens (its destination view) and the
+  // JSON import file input (bookmark_export / bookmark_import).
+  const [destView, setDestView] = useState<'fit' | 'fit_width' | 'fit_height' | 'fit_visible' | 'inherit' | 'actual'>('fit');
+  const [busyOutline, setBusyOutline] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -362,6 +397,147 @@ export default function PdfBookmarksClient() {
     markDirty();
   }, [markDirty]);
 
+  // ─── PDFCraft bookmark_set_style / expand-collapse parity ──────────────────
+  const updateRow = useCallback((id: number, patch: Partial<Pick<BookmarkRow, 'color' | 'bold' | 'italic' | 'open'>>) => {
+    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+    markDirty();
+  }, [markDirty]);
+
+  // ─── PDFCraft bookmark_export / bookmark_import (JSON) ─────────────────────
+  const exportBookmarksJson = useCallback(() => {
+    // Nested nodes, matching PDFCraft's portable bookmark file shape.
+    const nodes: Array<Record<string, unknown>> = [];
+    let cur: Record<string, unknown> | null = null;
+    for (const r of rows) {
+      const node: Record<string, unknown> = { title: r.title, page: r.page ?? null, open: r.open !== false };
+      if (r.color) node.color = hexToRgbArr(r.color);
+      if (r.bold) node.bold = true;
+      if (r.italic) node.italic = true;
+      if (r.level === 0) {
+        nodes.push(node);
+        cur = node;
+      } else if (cur) {
+        const kids = (cur.children as Array<Record<string, unknown>>) ?? [];
+        kids.push(node);
+        cur.children = kids;
+      } else {
+        nodes.push(node);
+      }
+    }
+    const payload = JSON.stringify({ bookmarks: nodes }, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(originalFile?.name ?? 'bookmarks').replace(/\.pdf$/i, '')}-bookmarks.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }, [rows, originalFile]);
+
+  const importBookmarksJson = useCallback(async (file: File) => {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as { bookmarks?: unknown };
+      const list = Array.isArray(parsed.bookmarks) ? parsed.bookmarks : Array.isArray(parsed) ? parsed : null;
+      if (!list) throw new Error('no bookmarks list');
+      const out: BookmarkRow[] = [];
+      const walk = (items: unknown[], level: 0 | 1) => {
+        for (const item of items) {
+          if (out.length >= MAX_ROWS) return;
+          if (!item || typeof item !== 'object') continue;
+          const o = item as Record<string, unknown>;
+          const title = typeof o.title === 'string' && o.title.trim() ? o.title : 'Untitled';
+          const pageRaw = typeof o.page === 'number' ? o.page : null;
+          const page = pageRaw !== null && pageRaw >= 1 ? Math.floor(pageRaw) : null;
+          const color = Array.isArray(o.color) && o.color.length === 3 ? rgbArrToHex(o.color as number[]) : null;
+          out.push({
+            id: idRef.current++,
+            title,
+            page,
+            level,
+            color,
+            bold: o.bold === true,
+            italic: o.italic === true,
+            open: o.open !== false,
+          });
+          if (level === 0 && Array.isArray(o.children)) walk(o.children, 1);
+        }
+      };
+      walk(list, 0);
+      if (out.length === 0) throw new Error('empty bookmark file');
+      setRows(out);
+      markDirty();
+    } catch {
+      setError('That file is not a bookmark JSON file. Export one first to see the shape.');
+    }
+  }, [markDirty]);
+
+  // ─── PDFCraft bookmark_from_text_styles: propose bookmarks from headings ───
+  const findHeadingBookmarks = useCallback(async () => {
+    if (!originalFile || pageCount <= 0) return;
+    setBusyOutline(true);
+    setError(null);
+    try {
+      const pdfjsLib = await import('pdfjs-dist');
+      if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      const buf = new Uint8Array(await originalFile.arrayBuffer());
+      const task = pdfjsLib.getDocument({ data: buf, disableRange: true, disableStream: true });
+      const doc = await task.promise;
+      // Body size = the most common font size across sampled pages.
+      const sizes = new Map<number, number>();
+      const samplePages = Math.min(doc.numPages, 40);
+      const perPageHeadings: Array<{ page: number; title: string; size: number }> = [];
+      for (let p = 1; p <= samplePages; p += 1) {
+        const page = await doc.getPage(p);
+        const tc = await page.getTextContent();
+        const items = (tc.items as unknown as Array<{ str?: string; transform?: number[] }>) || [];
+        for (const it of items) {
+          const s = (it.str || '').trim();
+          if (!s) continue;
+          const tr = it.transform || [1, 0, 0, 1, 0, 0];
+          const size = Math.round(Math.hypot(tr[2] ?? 0, tr[3] ?? 0));
+          if (size <= 0 || size > 400) continue;
+          sizes.set(size, (sizes.get(size) ?? 0) + s.length);
+          if (s.length >= 3 && s.length <= 120) perPageHeadings.push({ page: p, title: s.slice(0, 90), size });
+        }
+        try { await page.cleanup(); } catch { /* ignore */ }
+      }
+      await task.destroy();
+      let bodySize = 0;
+      let best = -1;
+      for (const [size, weight] of sizes) {
+        if (weight > best) {
+          best = weight;
+          bodySize = size;
+        }
+      }
+      const threshold = bodySize > 0 ? bodySize * 1.35 : 0;
+      const picked = threshold > 0 ? perPageHeadings.filter((h) => h.size >= threshold) : [];
+      if (picked.length === 0) {
+        setError('No larger heading text was found. This PDF may use images or uniform text.');
+        return;
+      }
+      setRows((prev) => {
+        const room = Math.max(0, MAX_ROWS - prev.length);
+        const additions = picked.slice(0, room).map((h) => ({
+          id: idRef.current++,
+          title: h.title,
+          page: h.page,
+          level: 0 as const,
+          open: true,
+        }));
+        return [...prev, ...additions];
+      });
+      markDirty();
+    } catch {
+      setError('Could not read the text styles. Try a different PDF.');
+    } finally {
+      setBusyOutline(false);
+    }
+  }, [originalFile, pageCount, markDirty]);
+
   // ─── Save PDF: write a fresh /Outlines tree (pdf-lib low-level) ────────────
   const actionDisabled = isProcessing || !originalFile || pageCount <= 0 || (!dirty && rows.length === 0);
 
@@ -371,7 +547,7 @@ export default function PdfBookmarksClient() {
     setIsProcessing(true);
     setHasResult(false);
     try {
-      const { PDFDocument, PDFName, PDFArray, PDFDict, PDFNumber, PDFHexString } = await import('pdf-lib');
+      const { PDFDocument, PDFName, PDFArray, PDFDict, PDFNumber, PDFHexString, PDFNull } = await import('pdf-lib');
       const src = await PDFDocument.load(fileBytesRef.current.slice(), { ignoreEncryption: true });
       if (src.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       const ctx = src.context;
@@ -389,6 +565,11 @@ export default function PdfBookmarksClient() {
           title: r.title.trim() || 'Untitled',
           page: r.page && r.page >= 1 && r.page <= pageRefs.length ? Math.floor(r.page) : 1,
           level: (r.level === 1 ? 1 : 0) as 0 | 1,
+          // PDFCraft parity: carried through to /C, /F and the open/closed /Count.
+          color: r.color ?? null,
+          bold: r.bold === true,
+          italic: r.italic === true,
+          open: r.open !== false,
         }));
         // The first entry must be a top-level item for a valid tree.
         if (normalized[0].level === 1) normalized[0].level = 0;
@@ -397,13 +578,51 @@ export default function PdfBookmarksClient() {
         outlinesDict.set(PDFName.of('Type'), PDFName.of('Outlines'));
         const outlinesRef = ctx.register(outlinesDict);
 
+        // Where a bookmark's page opens (PDFCraft LinkZoom/destination parity).
+        const pushDest = (d: (typeof PDFArray.prototype), targetPage: number) => {
+          const ref = pageRefs[targetPage - 1];
+          d.push(ref);
+          if (destView === 'fit_width') {
+            d.push(PDFName.of('FitH'));
+            d.push(PDFNull);
+          } else if (destView === 'fit_height') {
+            d.push(PDFName.of('FitV'));
+            d.push(PDFNull);
+          } else if (destView === 'fit_visible') {
+            d.push(PDFName.of('FitB'));
+          } else if (destView === 'inherit') {
+            d.push(PDFName.of('XYZ'));
+            d.push(PDFNull);
+            d.push(PDFNull);
+            d.push(PDFNull);
+          } else if (destView === 'actual') {
+            d.push(PDFName.of('XYZ'));
+            d.push(PDFNull);
+            d.push(PDFNull);
+            d.push(PDFNumber.of(1));
+          } else {
+            d.push(PDFName.of('Fit'));
+          }
+        };
+
         const made = normalized.map((n) => {
           const d = PDFDict.withContext(ctx);
           d.set(PDFName.of('Title'), PDFHexString.fromText(n.title));
           const dest = PDFArray.withContext(ctx);
-          dest.push(pageRefs[n.page - 1]);
-          dest.push(PDFName.of('Fit'));
+          pushDest(dest, n.page);
           d.set(PDFName.of('Dest'), dest);
+          // PDFCraft bookmark_set_style parity: colour (/C) and bold/italic (/F flags:
+          // 1 = italic, 2 = bold).
+          if (n.color) {
+            const [r, g, b] = hexToRgbArr(n.color);
+            const cArr = PDFArray.withContext(ctx);
+            cArr.push(PDFNumber.of(r));
+            cArr.push(PDFNumber.of(g));
+            cArr.push(PDFNumber.of(b));
+            d.set(PDFName.of('C'), cArr);
+          }
+          const fFlags = (n.italic ? 1 : 0) + (n.bold ? 2 : 0);
+          if (fFlags !== 0) d.set(PDFName.of('F'), PDFNumber.of(fFlags));
           return { dict: d, ref: ctx.register(d) };
         });
 
@@ -440,10 +659,14 @@ export default function PdfBookmarksClient() {
         outlinesDict.set(PDFName.of('Last'), made[tops[tops.length - 1]].ref);
         outlinesDict.set(PDFName.of('Count'), PDFNumber.of(tops.length));
 
-        // Parents with children get an open /Count.
+        // Parents with children get an open (positive) or closed (negative) /Count,
+        // as PDFCraft's OutlineNode `open` flag writes it.
         tops.forEach((t) => {
           const kidsCount = parentIdx.filter((p) => p === t).length;
-          if (kidsCount > 0) made[t].dict.set(PDFName.of('Count'), PDFNumber.of(kidsCount));
+          if (kidsCount > 0) {
+            const open = normalized[t].open !== false;
+            made[t].dict.set(PDFName.of('Count'), PDFNumber.of(open ? kidsCount : -kidsCount));
+          }
         });
 
         // Replaces any existing outline key.
@@ -461,7 +684,7 @@ export default function PdfBookmarksClient() {
       setIsProcessing(false);
       closeSettingsNow();
     }
-  }, [originalFile, pageCount, rows]);
+  }, [originalFile, pageCount, rows, destView]);
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -811,6 +1034,63 @@ export default function PdfBookmarksClient() {
                                             </SelectContent>
                                           </Select>
                                         </div>
+                                        {/* PDFCraft bookmark_set_style parity: colour, bold, italic, open */}
+                                        <div className="flex items-center gap-1 flex-wrap">
+                                          {ROW_COLORS.map((c) => (
+                                            <button
+                                              key={c.name}
+                                              type="button"
+                                              onClick={() => updateRow(row.id, { color: c.hex })}
+                                              className={
+                                                'inline-flex h-6 w-6 items-center justify-center rounded-full border transition-transform ' +
+                                                ((row.color ?? null) === c.hex ? 'border-primary scale-110' : 'border-border/60 hover:scale-105')
+                                              }
+                                              style={{ backgroundColor: c.hex ?? '#111827', opacity: c.hex ? 1 : 0.55 }}
+                                              aria-label={`${c.name} colour for ${row.title}`}
+                                              aria-pressed={(row.color ?? null) === c.hex}
+                                            >
+                                              {!c.hex && <span className="text-[8px] font-bold text-white">A</span>}
+                                            </button>
+                                          ))}
+                                          <button
+                                            type="button"
+                                            onClick={() => updateRow(row.id, { bold: !row.bold })}
+                                            className={
+                                              'inline-flex h-6 w-6 items-center justify-center rounded border text-[10px] font-black transition-colors ' +
+                                              (row.bold ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:text-foreground')
+                                            }
+                                            aria-pressed={!!row.bold}
+                                            aria-label={`Bold ${row.title}`}
+                                          >
+                                            B
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => updateRow(row.id, { italic: !row.italic })}
+                                            className={
+                                              'inline-flex h-6 w-6 items-center justify-center rounded border text-[10px] italic font-serif transition-colors ' +
+                                              (row.italic ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:text-foreground')
+                                            }
+                                            aria-pressed={!!row.italic}
+                                            aria-label={`Italic ${row.title}`}
+                                          >
+                                            I
+                                          </button>
+                                          {row.level === 0 && (
+                                            <button
+                                              type="button"
+                                              onClick={() => updateRow(row.id, { open: row.open === false })}
+                                              className={
+                                                'inline-flex h-6 items-center gap-1 rounded border px-1.5 text-[9px] font-bold transition-colors ' +
+                                                (row.open === false ? 'border-border text-muted-foreground hover:text-foreground' : 'border-primary/60 bg-primary/5 text-primary')
+                                              }
+                                              aria-pressed={row.open !== false}
+                                              aria-label={`Children of ${row.title} open in the reader`}
+                                            >
+                                              {row.open === false ? 'closed' : 'open'}
+                                            </button>
+                                          )}
+                                        </div>
                                         <div className="flex items-center gap-1 ml-auto">
                                           <button
                                             type="button"
@@ -885,6 +1165,70 @@ export default function PdfBookmarksClient() {
                             aria-label="Add bookmark"
                           >
                             <Plus className="h-4 w-4" /> Add bookmark
+                          </Button>
+                        </div>
+
+                        {/* PDFCraft parity: destination view, JSON import/export, headings */}
+                        <div>
+                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Destination when clicked</div>
+                          <Select value={destView} onValueChange={(v) => setDestView(v as typeof destView)}>
+                            <SelectTrigger className="h-9 text-xs" aria-label="Where a bookmark's page opens">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="fit">Fit whole page</SelectItem>
+                              <SelectItem value="fit_width">Fit width</SelectItem>
+                              <SelectItem value="fit_height">Fit height</SelectItem>
+                              <SelectItem value="fit_visible">Fit visible content</SelectItem>
+                              <SelectItem value="inherit">Keep the reader zoom</SelectItem>
+                              <SelectItem value="actual">100% actual size</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div>
+                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Import / Export</div>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
+                            Save the list as a JSON file or load one back — the same file shape PDFCraft writes.
+                          </p>
+                          <input
+                            ref={importInputRef}
+                            type="file"
+                            accept="application/json,.json"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) importBookmarksJson(f);
+                              e.target.value = '';
+                            }}
+                            className="hidden"
+                            aria-hidden="true"
+                            tabIndex={-1}
+                          />
+                          <div className="grid grid-cols-2 gap-2">
+                            <Button type="button" variant="outline" className="h-10 rounded-xl gap-1.5" onClick={exportBookmarksJson} aria-label="Export bookmarks to a JSON file">
+                              <FileDown className="h-4 w-4" /> Export JSON
+                            </Button>
+                            <Button type="button" variant="outline" className="h-10 rounded-xl gap-1.5" onClick={() => importInputRef.current?.click()} aria-label="Import bookmarks from a JSON file">
+                              <FolderOpen className="h-4 w-4" /> Import JSON
+                            </Button>
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Auto-bookmarks</div>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
+                            Reads the text styles and adds a bookmark for every heading larger than the body text — a starting point you can trim.
+                          </p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="w-full h-10 rounded-xl gap-1.5"
+                            onClick={findHeadingBookmarks}
+                            disabled={busyOutline}
+                            aria-label="Add bookmarks from heading text styles"
+                          >
+                            {busyOutline ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                            {busyOutline ? 'Reading text styles…' : 'Find headings'}
                           </Button>
                         </div>
 

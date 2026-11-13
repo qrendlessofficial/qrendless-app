@@ -167,6 +167,11 @@ export default function PdfExtractPagesClient() {
   const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
   // Output mode: one combined PDF (default) or one PDF per page zipped (PDFCraft parity)
   const [outputMode, setOutputMode] = useState<'single' | 'separate'>('single');
+  // PDFCraft page_extract delete: true — also remove the extracted pages from the
+  // source and offer the trimmed source as a second download.
+  const [deleteAfter, setDeleteAfter] = useState<boolean>(false);
+  const [trimmedUrl, setTrimmedUrl] = useState<string | null>(null);
+  const [trimmedSize, setTrimmedSize] = useState<number>(0);
   // Instant drawer response: flip the drawer DOM synchronously in the tap frame.
   // React's async commit (measured ~40ms desktop dev; 100-300ms on phones) must
   // never delay the first animation frame. State stays the source of truth — the
@@ -191,6 +196,7 @@ export default function PdfExtractPagesClient() {
   const resultBlobUrlRef = useRef<string | null>(null);
   const thumbUrlsRef = useRef<string[]>([]);
   const zipBlobUrlRef = useRef<string | null>(null);
+  const trimmedUrlRef = useRef<string | null>(null);
 
   const originalFile = files[0] ?? null;
   const originalSize = files.reduce((s, f) => s + f.size, 0);
@@ -207,6 +213,7 @@ export default function PdfExtractPagesClient() {
       if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
       thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
       if (zipBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(zipBlobUrlRef.current);
+      if (trimmedUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(trimmedUrlRef.current);
     };
   }, []);
 
@@ -230,6 +237,13 @@ export default function PdfExtractPagesClient() {
     setPageRange('');
     setIsReading(false);
     setOutputMode('single');
+    setDeleteAfter(false);
+    setTrimmedUrl(null);
+    setTrimmedSize(0);
+    if (trimmedUrlRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(trimmedUrlRef.current);
+      trimmedUrlRef.current = null;
+    }
     if (zipBlobUrlRef.current?.startsWith('blob:')) {
       URL.revokeObjectURL(zipBlobUrlRef.current);
       zipBlobUrlRef.current = null;
@@ -422,6 +436,12 @@ export default function PdfExtractPagesClient() {
     setResultSize(0);
     setResultPageCount(0);
     setError(null);
+    if (trimmedUrlRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(trimmedUrlRef.current);
+      trimmedUrlRef.current = null;
+    }
+    setTrimmedUrl(null);
+    setTrimmedSize(0);
   }, []);
 
   const onRangeChange = useCallback((v: string) => { setPageRange(v); clearResult(); }, [clearResult]);
@@ -454,6 +474,11 @@ export default function PdfExtractPagesClient() {
       setError('Click page thumbnails or type the page numbers you want. Example: 1, 3, 5-7');
       return;
     }
+    // PDFCraft refuses a delete that would leave the source without pages.
+    if (deleteAfter && ordered.length >= pageCount) {
+      setError('Deleting these pages would leave the source PDF with no pages. Uncheck "Delete extracted pages from the source" or pick fewer pages.');
+      return;
+    }
     setError(null);
     setIsProcessing(true);
     setProgress(0);
@@ -461,9 +486,13 @@ export default function PdfExtractPagesClient() {
     if (zipBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(zipBlobUrlRef.current);
     resultBlobUrlRef.current = null;
     zipBlobUrlRef.current = null;
+    if (trimmedUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(trimmedUrlRef.current);
+    trimmedUrlRef.current = null;
     setResultBlobUrl(null);
     setResultSize(0);
     setResultPageCount(0);
+    setTrimmedUrl(null);
+    setTrimmedSize(0);
     try {
       const { PDFDocument } = await import('pdf-lib');
       setProgress(20);
@@ -480,7 +509,8 @@ export default function PdfExtractPagesClient() {
           const [copied] = await one.copyPages(src, [ordered[i] - 1]);
           one.addPage(copied);
           const pageBytes = await one.save();
-          zip.file(`${baseName}-page-${ordered[i]}.pdf`, pageBytes);
+          // PDFCraft names each separate file <stem>-page<n>.pdf (n = the source page).
+          zip.file(`${baseName}-page${ordered[i]}.pdf`, pageBytes);
           setProgress(20 + Math.round(((i + 1) / ordered.length) * 70));
         }
         const zipBlob = await zip.generateAsync({ type: 'blob' });
@@ -510,6 +540,20 @@ export default function PdfExtractPagesClient() {
         setResultPageCount(pages.length);
         setProgress(100);
       }
+      // ── PDFCraft page_extract delete: true — a trimmed copy of the source ──
+      if (deleteAfter) {
+        setProgress(90);
+        const trimmedDoc = await PDFDocument.load(new Uint8Array(bytes.slice(0)), { ignoreEncryption: true });
+        for (const pageNum of [...ordered].sort((a, b) => b - a)) {
+          trimmedDoc.removePage(pageNum - 1);
+        }
+        const trimmedBytes = await trimmedDoc.save();
+        const trimmedBlob = new Blob([trimmedBytes], { type: 'application/pdf' });
+        const tUrl = URL.createObjectURL(trimmedBlob);
+        trimmedUrlRef.current = tUrl;
+        setTrimmedUrl(tUrl);
+        setTrimmedSize(trimmedBlob.size);
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong while extracting pages. Please try again.';
       if (/encrypted|password/i.test(message)) {
@@ -520,7 +564,17 @@ export default function PdfExtractPagesClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, pageCount, pageRange, outputMode]);
+  }, [originalFile, pageCount, pageRange, outputMode, deleteAfter]);
+
+  // ─── Download the trimmed source (delete-after extraction) ───
+  const handleDownloadTrimmed = useCallback(() => {
+    if (!trimmedUrl || !originalFile) return;
+    const link = document.createElement('a');
+    const baseName = originalFile.name.replace(/\.[^.]+$/, '') || 'pdf';
+    link.download = `${baseName}-pages-removed.pdf`;
+    link.href = trimmedUrl;
+    link.click();
+  }, [trimmedUrl, originalFile]);
 
   // ─── Download the result (single PDF or ZIP of separate files) ───
   const handleDownload = useCallback(() => {
@@ -554,6 +608,13 @@ export default function PdfExtractPagesClient() {
     setThumbs([]);
     setIsGeneratingThumbs(false);
     setOutputMode('single');
+    setDeleteAfter(false);
+    setTrimmedUrl(null);
+    setTrimmedSize(0);
+    if (trimmedUrlRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(trimmedUrlRef.current);
+      trimmedUrlRef.current = null;
+    }
   }, []);
 
   // ─── Remove a single file from the bulk list ───
@@ -625,6 +686,15 @@ export default function PdfExtractPagesClient() {
                         >
                           <Download className="h-4 w-4" /> Download
                         </Button>
+                        {trimmedUrl && (
+                          <Button
+                            onClick={handleDownloadTrimmed}
+                            variant="outline"
+                            className="rounded-full px-5 py-2.5 h-auto"
+                          >
+                            <Download className="h-3.5 w-3.5" /> Download trimmed source ({formatBytes(trimmedSize)})
+                          </Button>
+                        )}
                       </div>
                       <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
                         <Button
@@ -942,6 +1012,26 @@ export default function PdfExtractPagesClient() {
                                 )}
                               </span>
                             </button>
+                          </div>
+                        </div>
+                        {/* Delete after extract — PDFCraft page_extract delete: true */}
+                        <div className="py-4 px-3 -mx-1 space-y-2">
+                          <div className="flex items-start gap-2">
+                            <input
+                              id="extract-delete-after"
+                              type="checkbox"
+                              checked={deleteAfter}
+                              onChange={(e) => { setDeleteAfter(e.target.checked); clearResult(); }}
+                              className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                            />
+                            <div className="min-w-0">
+                              <label htmlFor="extract-delete-after" className="text-[11px] font-semibold text-foreground leading-snug block">
+                                Delete extracted pages from the source
+                              </label>
+                              <p className="mt-0.5 text-[10px] text-muted-foreground leading-snug">
+                                You get a second download: the source PDF with the extracted pages removed. The source file on your device is never changed.
+                              </p>
+                            </div>
                           </div>
                         </div>
                       </div>

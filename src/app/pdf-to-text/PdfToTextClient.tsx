@@ -110,7 +110,7 @@ export default function PdfToTextClient() {
   const [file, setFile] = useState<File | null>(null);
   const [pageCount, setPageCount] = useState(0);
   const [pageMarkers, setPageMarkers] = useState(true);
-  const [separator, setSeparator] = useState<'blank' | 'none' | 'dashed'>('blank');
+  const [separator, setSeparator] = useState<'blank' | 'none' | 'dashed' | 'formfeed'>('blank');
 
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -217,7 +217,9 @@ export default function PdfToTextClient() {
         if (p % 3 === 0) await new Promise((r) => setTimeout(r, 0));
       }
 
-      const sep = separator === 'none' ? '' : separator === 'blank' ? '\n\n' : '\n\n--------\n\n';
+      // 'formfeed' matches PDFCraft doc_export_text: pages separated by a single
+      // form-feed control character (many text tools treat it as a page break).
+      const sep = separator === 'none' ? '' : separator === 'blank' ? '\n\n' : separator === 'formfeed' ? '\f' : '\n\n--------\n\n';
       let out = '';
       pageTexts.forEach((t, i) => {
         if (i > 0 && sep) out += sep;
@@ -484,6 +486,7 @@ export default function PdfToTextClient() {
                             {([
                               { id: 'blank', label: 'Blank line' },
                               { id: 'dashed', label: 'Dashed line' },
+                              { id: 'formfeed', label: 'Form feed' },
                               { id: 'none', label: 'None' },
                             ] as const).map((opt) => (
                               <button

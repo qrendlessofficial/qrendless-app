@@ -90,6 +90,22 @@ function bookletSequence(numPages: number): number[] {
   return seq; // pairs: [padded-1, 0], [1, padded-2], ...
 }
 
+// Per-sheet booklet layout (PDFCraft sheets.rs Layout::Booklet): sheet k of
+// n4/4 carries front (n4-1-2k | 2k) and back (2k+1 | n4-2-2k), pages padded to
+// a multiple of 4 with blanks. Indices >= pageCount render as blank cells.
+function bookletSheets(numPages: number): Array<{ front: [number, number]; back: [number, number] }> {
+  const padded = Math.ceil(numPages / 4) * 4;
+  const at = (i: number): number => (i >= 0 && i < padded ? i : -1);
+  const out: Array<{ front: [number, number]; back: [number, number] }> = [];
+  for (let k = 0; k < padded / 4; k += 1) {
+    out.push({
+      front: [at(padded - 1 - 2 * k), at(2 * k)],
+      back: [at(2 * k + 1), at(padded - 2 - 2 * k)],
+    });
+  }
+  return out;
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfBookletClient() {
   const [files, setFiles] = useState<File[]>([]);
@@ -110,6 +126,11 @@ export default function PdfBookletClient() {
   const [nup, setNup] = useState<'2' | '4'>('2');
   const [sheet, setSheet] = useState<'auto' | 'a4' | 'letter'>('auto');
   const [marginPt, setMarginPt] = useState(18);
+  // Booklet options (PDFCraft parity: BookletSubset both/front/back, Binding left/right,
+  // creep in points shifting each inner sheet toward the fold, max 10 pt)
+  const [bookletSubset, setBookletSubset] = useState<'both' | 'front' | 'back'>('both');
+  const [binding, setBinding] = useState<'left' | 'right'>('left');
+  const [creep, setCreep] = useState(0);
 
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -129,7 +150,9 @@ export default function PdfBookletClient() {
   const rows = mode === 'booklet' ? 1 : parseInt(nup, 10) === 4 ? 2 : 1;
   const perSheet = mode === 'booklet' ? 2 : parseInt(nup, 10);
   const padded = pageCount > 0 ? Math.ceil(pageCount / 4) * 4 : 0;
-  const estSheets = pageCount > 0 ? Math.ceil((mode === 'booklet' ? padded : pageCount) / perSheet) : 0;
+  // Booklet sides: both = 2 faces per signature sheet, front or back = 1.
+  const bookletFaces = mode === 'booklet' ? (bookletSubset === 'both' ? 2 : 1) : 0;
+  const estSheets = pageCount > 0 ? Math.ceil((mode === 'booklet' ? (padded / 2) * (bookletFaces / 2) : pageCount) / perSheet) : 0;
 
   // Sheet 1 arrangement mock (for booklet)
   const sheet1Mock = (() => {
@@ -262,9 +285,22 @@ export default function PdfBookletClient() {
       // Build the placement sequence: for each output sheet, list of source page indices (0-based) or -1 for blank
       const cells: number[][] = [];
       if (mode === 'booklet') {
-        const seq = bookletSequence(pageCount);
-        for (let i = 0; i < seq.length; i += 2) {
-          cells.push([seq[i], seq[i + 1]]);
+        // PDFCraft Layout::Booklet: sheet k carries front (n4-1-2k | 2k) and back
+        // (2k+1 | n4-2-2k); subset front/back keeps one face, binding right swaps sides.
+        for (const sh of bookletSheets(pageCount)) {
+          const sides: Array<[number, number]> = [];
+          if (bookletSubset !== 'back') sides.push(sh.front);
+          if (bookletSubset !== 'front') sides.push(sh.back);
+          for (const side of sides) {
+            let l = side[0];
+            let r = side[1];
+            if (binding === 'right') {
+              const t = l;
+              l = r;
+              r = t;
+            }
+            cells.push([l, r]);
+          }
         }
       } else {
         const n = parseInt(nup, 10);
@@ -298,6 +334,11 @@ export default function PdfBookletClient() {
       const embedByIndex = new Map<number, (typeof embedded)[number]>();
       needed.forEach((srcIdx, k) => embedByIndex.set(srcIdx, embedded[k]));
 
+      // PDFCraft creep support: inner sheets shift toward the fold and are clipped
+      // there, so the margins match after folding. Needs raw content operators.
+      const useCreep = mode === 'booklet' && creep > 0;
+      const { PDFOperator } = await import('pdf-lib');
+
       for (let s = 0; s < cells.length; s += 1) {
         const page = out.addPage([sheetW, sheetH]);
         const row = cells[s];
@@ -305,6 +346,9 @@ export default function PdfBookletClient() {
         const innerH = sheetH - (rows + 1) * gap;
         const cellW = innerW / cols;
         const cellH = innerH / rows;
+        // Signature sheet index for creep: faces of one signature share it.
+        const signatureK = mode === 'booklet' ? Math.floor(s / Math.max(1, bookletFaces)) : 0;
+        const foldX = gap + cellW + gap / 2;
         for (let c = 0; c < row.length; c += 1) {
           const srcIdx = row[c];
           if (srcIdx < 0 || srcIdx >= pageCount) continue;
@@ -318,7 +362,33 @@ export default function PdfBookletClient() {
           const r = Math.floor(c / cols);
           const x = gap + col * (cellW + gap) + (cellW - dw) / 2;
           const y = sheetH - gap - r * (cellH + gap) - cellH + (cellH - dh) / 2;
-          page.drawPage(ep, { x, y, width: dw, height: dh });
+          if (useCreep && mode === 'booklet' && cols === 2) {
+            // PDFCraft sheets.rs creep_toward_fold: shift toward the fold by
+            // creep * k, left cell rightward and right cell leftward, clipped at the fold.
+            const toward = col === 0 ? 1 : -1;
+            const shift = toward * creep * signatureK;
+            const cellX0 = gap + col * (cellW + gap);
+            const cellX1 = cellX0 + cellW;
+            const clipX0 = col === 0 ? cellX0 : Math.min(cellX1, foldX);
+            const clipX1 = col === 0 ? Math.max(cellX0, foldX) : cellX1;
+            const clipY0 = sheetH - gap - cellH;
+            const key = page.node.newXObject('BookletPage', ep.ref);
+            const sx = dw / ep.width;
+            const sy = dh / ep.height;
+            const tx = x + shift;
+            const ty = y;
+            page.pushOperators(
+              PDFOperator.of('q'),
+              PDFOperator.of('re', [String(clipX0), String(clipY0), String(Math.max(0, clipX1 - clipX0)), String(cellH)]),
+              PDFOperator.of('W'),
+              PDFOperator.of('n'),
+              PDFOperator.of('cm', [String(sx), '0', '0', String(sy), String(tx), String(ty)]),
+              PDFOperator.of('Do', [String(key)]),
+              PDFOperator.of('Q')
+            );
+          } else {
+            page.drawPage(ep, { x, y, width: dw, height: dh });
+          }
         }
         setProgress(20 + Math.round(((s + 1) / cells.length) * 75));
       }
@@ -337,7 +407,7 @@ export default function PdfBookletClient() {
       setProgress(0);
       closeSettingsNow();
     }
-  }, [originalFile, pageCount, mode, nup, sheet, marginPt]);
+  }, [originalFile, pageCount, mode, nup, sheet, marginPt, bookletSubset, binding, creep, bookletFaces, cols, rows]);
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -582,6 +652,41 @@ export default function PdfBookletClient() {
                               ]}
                             />
                           </div>
+                        )}
+
+                        {mode === 'booklet' && (
+                          <>
+                            <div>
+                              <div className="text-xs font-bold text-foreground mb-1">Booklet sides</div>
+                              <PdfPillSelect<'both' | 'front' | 'back'>
+                                value={bookletSubset}
+                                onChange={(v) => setBookletSubset(v)}
+                                options={[
+                                  { value: 'both', label: 'Both sides (print double-sided)' },
+                                  { value: 'front', label: 'Front sides only' },
+                                  { value: 'back', label: 'Back sides only' },
+                                ]}
+                              />
+                              <p className="text-[11px] text-muted-foreground mt-1">Front or back only prints one pass for manual double-sided printing.</p>
+                            </div>
+                            <div>
+                              <div className="text-xs font-bold text-foreground mb-1">Binding</div>
+                              <PdfPillSelect<'left' | 'right'>
+                                value={binding}
+                                onChange={(v) => setBinding(v)}
+                                options={[
+                                  { value: 'left', label: 'Left (Western books)' },
+                                  { value: 'right', label: 'Right (RTL books)' },
+                                ]}
+                              />
+                              <p className="text-[11px] text-muted-foreground mt-1">Right binding mirrors the spread so the fold sits on the right.</p>
+                            </div>
+                            <div>
+                              <label className="block text-xs font-bold text-foreground mb-1" htmlFor="bk-creep">Creep — {creep} pt per sheet</label>
+                              <input id="bk-creep" type="range" min={0} max={10} step={0.5} value={creep} onChange={(e) => setCreep(parseFloat(e.target.value) || 0)} className="w-full accent-[var(--primary)]" />
+                              <p className="text-[11px] text-muted-foreground mt-1">Pushes inner sheets toward the fold so margins match after folding. 0 is fine for thin booklets.</p>
+                            </div>
+                          </>
                         )}
 
                         <div>

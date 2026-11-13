@@ -24,6 +24,8 @@ import {
   MousePointerClick,
   Settings2,
   RotateCw,
+  RotateCcw,
+  Contrast,
   FileText,
   ChevronUp,
   ChevronDown,
@@ -82,6 +84,80 @@ const MAX_MATCHES = 500;
 // Characters of context shown around a match in the results list.
 const SNIPPET_PAD = 36;
 
+// PDFCraft "reading colours" (Acrobat's Replace Document Colors) modes: solid
+// text and line art are remapped for readability while rendering. Display only.
+type ReadingMode = 'off' | 'black-on-white' | 'white-on-black' | 'yellow-on-black' | 'green-on-black' | 'custom';
+
+const READING_PRESETS: Record<Exclude<ReadingMode, 'off' | 'custom'>, { text: string; background: string; label: string }> = {
+  'black-on-white': { text: '#000000', background: '#ffffff', label: 'Black on white' },
+  'white-on-black': { text: '#ffffff', background: '#000000', label: 'White on black' },
+  'yellow-on-black': { text: '#ffff00', background: '#000000', label: 'Yellow on black' },
+  'green-on-black': { text: '#00ff00', background: '#000000', label: 'Green on black' },
+};
+
+// Character classes for whole-word matching (letters, digits, underscore).
+const WORD_CHAR = /[\p{L}\p{N}_]/u;
+
+// Find every index of `needle` in `hay`, honouring case folding and, when
+// wholeWords is set, requiring a word break on both sides (PDFCraft "Whole
+// words only").
+function findNeedleIndices(hay: string, needle: string, caseSensitive: boolean, wholeWords: boolean): number[] {
+  const out: number[] = [];
+  let idx = hay.indexOf(needle);
+  while (idx !== -1 && out.length < 2000) {
+    if (wholeWords) {
+      const before = idx > 0 ? hay[idx - 1] : '';
+      const after = idx + needle.length < hay.length ? hay[idx + needle.length] : '';
+      const bounded = (!before || !WORD_CHAR.test(before)) && (!after || !WORD_CHAR.test(after));
+      if (bounded) out.push(idx);
+    } else {
+      out.push(idx);
+    }
+    idx = hay.indexOf(needle, idx + Math.max(needle.length, 1));
+  }
+  void caseSensitive;
+  return out;
+}
+
+// Remap the rendered page pixels toward the reading colours: dark paints move
+// toward the text colour, light paints toward the background (PDFCraft's
+// reading colours mapping, applied here as a canvas post-process).
+function applyReadingColors(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  textHex: string,
+  bgHex: string,
+  onlyBlack: boolean,
+): void {
+  const parse = (hex: string): [number, number, number] => {
+    const clean = hex.replace('#', '');
+    return [
+      parseInt(clean.slice(0, 2), 16) || 0,
+      parseInt(clean.slice(2, 4), 16) || 0,
+      parseInt(clean.slice(4, 6), 16) || 0,
+    ];
+  };
+  const [tr, tg, tb] = parse(textHex);
+  const [br, bg, bb] = parse(bgHex);
+  let img: ImageData;
+  try {
+    img = ctx.getImageData(0, 0, width, height);
+  } catch {
+    return;
+  }
+  const d = img.data;
+  for (let p = 0; p < d.length; p += 4) {
+    const lum = (0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]) / 255;
+    if (onlyBlack && lum > 0.35) continue; // only near-black paints are mapped
+    const k = 1 - lum;
+    d[p] = Math.round(br + (tr - br) * k);
+    d[p + 1] = Math.round(bg + (tg - bg) * k);
+    d[p + 2] = Math.round(bb + (tb - bb) * k);
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfViewerClient() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
@@ -98,6 +174,15 @@ export default function PdfViewerClient() {
   const [scanProgress, setScanProgress] = useState<{ scanned: number; total: number } | null>(null);
   const [activeMatch, setActiveMatch] = useState<number>(-1); // index into matches
   const [caseSensitive, setCaseSensitive] = useState<boolean>(false);
+  const [wholeWords, setWholeWords] = useState<boolean>(false); // PDFCraft "Whole words only"
+
+  // PDFCraft viewer parity: view rotation, fit mode and reading colours.
+  const [viewRotation, setViewRotation] = useState<number>(0); // 0 | 90 | 180 | 270 (clockwise)
+  const [fitMode, setFitMode] = useState<'width' | 'page'>('width');
+  const [readingMode, setReadingMode] = useState<ReadingMode>('off');
+  const [readingOnlyBlack, setReadingOnlyBlack] = useState<boolean>(false);
+  const [customText, setCustomText] = useState<string>('#000000');
+  const [customBg, setCustomBg] = useState<string>('#ffffff');
 
   // Thumbnails (right pane)
   const [thumbs, setThumbs] = useState<PageThumb[]>([]);
@@ -134,6 +219,10 @@ export default function PdfViewerClient() {
     setActiveMatch(-1);
     setPageNum(1);
     setZoom(1);
+    setViewRotation(0);
+    setFitMode('width');
+    setReadingMode('off');
+    setWholeWords(false);
     setThumbs([]);
     setThumbLimit(0);
     setPageHighlights([]);
@@ -182,13 +271,18 @@ export default function PdfViewerClient() {
         if (cancelled || seq !== renderSeqRef.current) return;
 
         const base = page.getViewport({ scale: 1 });
-        const rot = ((page.rotate ?? 0) % 360 + 360) % 360;
+        const pageRot = ((page.rotate ?? 0) % 360 + 360) % 360;
+        const totalRot = ((pageRot + viewRotation) % 360 + 360) % 360;
 
-        // Fit the width of the page box, times zoom, times devicePixelRatio for crispness
+        // Fit the width (or the whole page) of the page box, times zoom, times devicePixelRatio for crispness
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const cssW = Math.max(220, Math.min(box.clientWidth || 640, 900)) * zoom;
+        const boxW = Math.max(220, Math.min(box.clientWidth || 640, 900));
+        const boxH = Math.max(220, box.clientHeight || 640);
+        const aspect = totalRot === 90 || totalRot === 270 ? base.height / base.width : base.width / base.height;
+        const fitW = fitMode === 'page' ? Math.min(boxW, boxH * aspect) : boxW;
+        const cssW = fitW * zoom;
         const scale = (cssW * dpr) / base.width;
-        const viewport = page.getViewport({ scale });
+        const viewport = page.getViewport({ scale, rotation: totalRot });
         canvas.width = Math.max(1, Math.floor(viewport.width));
         canvas.height = Math.max(1, Math.floor(viewport.height));
         canvas.style.width = `${Math.round(viewport.width / dpr)}px`;
@@ -200,11 +294,19 @@ export default function PdfViewerClient() {
         await page.render({ canvasContext: ctx, viewport, canvas }).promise;
         if (cancelled || seq !== renderSeqRef.current) return;
 
-        // ── Search highlight overlays for the current page (rotation-0 pages;
+        // Reading colours (PDFCraft reading.rs): remap solid text and line art
+        // for readability. Display only — the file itself is never changed.
+        if (readingMode !== 'off') {
+          const preset = readingMode !== 'custom' ? READING_PRESETS[readingMode] : null;
+          applyReadingColors(ctx, canvas.width, canvas.height, preset ? preset.text : customText, preset ? preset.background : customBg, readingOnlyBlack);
+          if (cancelled || seq !== renderSeqRef.current) return;
+        }
+
+        // ── Search highlight overlays for the current page (unrotated views;
         // rotated pages still search + jump — highlights are just not drawn).
         const q = query.trim();
         const highlights: Array<{ left: number; top: number; width: number; height: number; active: boolean }> = [];
-        if (q && rot === 0) {
+        if (q && totalRot === 0) {
           const needle = caseSensitive ? q : q.toLowerCase();
           const tc = await page.getTextContent();
           for (const item of tc.items) {
@@ -212,8 +314,8 @@ export default function PdfViewerClient() {
             const str = it.str ?? '';
             if (!str || !it.transform || it.width == null || it.height == null) continue;
             const hay = caseSensitive ? str : str.toLowerCase();
-            let idx = hay.indexOf(needle);
-            while (idx !== -1) {
+            const idxs = findNeedleIndices(hay, needle, caseSensitive, wholeWords);
+            for (const idx of idxs) {
               const fracStart = idx / str.length;
               const fracLen = needle.length / str.length;
               const x = it.transform[4] + fracStart * it.width;
@@ -226,7 +328,6 @@ export default function PdfViewerClient() {
                 height: (h / base.height) * 100,
                 active: false,
               });
-              idx = hay.indexOf(needle, idx + needle.length);
               if (highlights.length > 400) break;
             }
             if (highlights.length > 400) break;
@@ -241,7 +342,7 @@ export default function PdfViewerClient() {
       }
     })();
     return () => { cancelled = true; };
-  }, [pdfFile, numPages, pageNum, zoom, query, caseSensitive]);
+  }, [pdfFile, numPages, pageNum, zoom, query, caseSensitive, wholeWords, viewRotation, fitMode, readingMode, readingOnlyBlack, customText, customBg]);
 
   // Re-render on container resize (keeps fit-width correct)
   useEffect(() => {
@@ -303,14 +404,13 @@ export default function PdfViewerClient() {
               }
             }
             const hay = caseSensitive ? flat : flat.toLowerCase();
-            let idx = hay.indexOf(needle);
-            while (idx !== -1 && found.length < MAX_MATCHES) {
+            for (const idx of findNeedleIndices(hay, needle, caseSensitive, wholeWords)) {
+              if (found.length >= MAX_MATCHES) break;
               const start = Math.max(0, idx - SNIPPET_PAD);
               const end = Math.min(flat.length, idx + needle.length + SNIPPET_PAD);
               const snippet = `${start > 0 ? '…' : ''}${flat.slice(start, end).replace(/\s+/g, ' ').trim()}${end < flat.length ? '…' : ''}`;
               found.push({ page: p, snippet });
               pagesHit.add(p);
-              idx = hay.indexOf(needle, idx + needle.length);
             }
             try { await page.cleanup(); } catch { /* ignore */ }
             if (found.length >= MAX_MATCHES) break;
@@ -337,7 +437,7 @@ export default function PdfViewerClient() {
         }
       })();
     }, 250);
-  }, [query, pdfFile, numPages, caseSensitive]);
+  }, [query, pdfFile, numPages, caseSensitive, wholeWords]);
 
   // ─── Thumbnails (lazy batches, same pattern as PDF Organizer) ───
   const renderMoreThumbs = useCallback(async () => {
@@ -425,6 +525,10 @@ export default function PdfViewerClient() {
     setNumPages(null);
     setPageNum(1);
     setZoom(1);
+    setViewRotation(0);
+    setFitMode('width');
+    setReadingMode('off');
+    setWholeWords(false);
     setQuery('');
     setMatches([]);
     setMatchPages(0);
@@ -638,12 +742,42 @@ export default function PdfViewerClient() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => setZoom(1)}
-                            className="inline-flex items-center gap-1 rounded-md border border-white/30 bg-white/10 px-2 py-1.5 text-[10px] font-semibold text-white hover:bg-white/20 transition-colors"
-                            aria-label="Reset zoom to fit width"
+                            onClick={() => { setZoom(1); setFitMode('width'); }}
+                            className={`inline-flex items-center gap-1 rounded-md border border-white/30 px-2 py-1.5 text-[10px] font-semibold text-white transition-colors ${fitMode === 'width' ? 'bg-white/25' : 'bg-white/10 hover:bg-white/20'}`}
+                            aria-label="Fit page width"
+                            aria-pressed={fitMode === 'width'}
                           >
                             Fit
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => { setZoom(1); setFitMode('page'); }}
+                            className={`inline-flex items-center gap-1 rounded-md border border-white/30 px-2 py-1.5 text-[10px] font-semibold text-white transition-colors ${fitMode === 'page' ? 'bg-white/25' : 'bg-white/10 hover:bg-white/20'}`}
+                            aria-label="Fit whole page"
+                            aria-pressed={fitMode === 'page'}
+                          >
+                            Page
+                          </button>
+                          <span className="w-px h-5 bg-white/25 mx-1" aria-hidden="true" />
+                          <button
+                            type="button"
+                            onClick={() => setViewRotation((r) => ((r + 270) % 360))}
+                            className="inline-flex items-center justify-center h-7 w-7 rounded-md border border-white/30 bg-white/10 text-white hover:bg-white/20 transition-colors"
+                            aria-label="Rotate view counter-clockwise"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setViewRotation((r) => ((r + 90) % 360))}
+                            className="inline-flex items-center justify-center h-7 w-7 rounded-md border border-white/30 bg-white/10 text-white hover:bg-white/20 transition-colors"
+                            aria-label="Rotate view clockwise"
+                          >
+                            <RotateCw className="h-3.5 w-3.5" />
+                          </button>
+                          {viewRotation !== 0 && (
+                            <span className="text-[10px] font-semibold text-white/90 tabular-nums" aria-label="Current view rotation">{viewRotation}°</span>
+                          )}
                           {isRendering && (
                             <span className="inline-flex items-center gap-1 text-[10px] text-white/80">
                               <Loader2 className="h-3 w-3 animate-spin" /> Rendering…
@@ -739,6 +873,63 @@ export default function PdfViewerClient() {
                             />
                             Case-sensitive
                           </label>
+                          <label className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground cursor-pointer w-fit">
+                            <input
+                              type="checkbox"
+                              checked={wholeWords}
+                              onChange={(e) => setWholeWords(e.target.checked)}
+                              className="h-3 w-3"
+                              aria-label="Whole words only"
+                            />
+                            Whole words only
+                          </label>
+                        </div>
+
+                        {/* ── READING COLORS (PDFCraft "Replace Document Colors") ── */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <label htmlFor="pdf-viewer-reading" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
+                            <Contrast className="inline h-3 w-3 mr-1 -mt-0.5" aria-hidden="true" />
+                            Reading colors
+                          </label>
+                          <select
+                            id="pdf-viewer-reading"
+                            value={readingMode}
+                            onChange={(e) => setReadingMode(e.target.value as ReadingMode)}
+                            className="w-full h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground"
+                            aria-label="Reading colors mode"
+                          >
+                            <option value="off">Off (original colors)</option>
+                            <option value="black-on-white">Black on white</option>
+                            <option value="white-on-black">White on black</option>
+                            <option value="yellow-on-black">Yellow on black</option>
+                            <option value="green-on-black">Green on black</option>
+                            <option value="custom">Custom colors</option>
+                          </select>
+                          {readingMode === 'custom' && (
+                            <div className="mt-2 flex items-center gap-3 flex-wrap">
+                              <label className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                                Text
+                                <input type="color" value={customText} onChange={(e) => setCustomText(e.target.value)} className="h-7 w-9 cursor-pointer rounded border border-border bg-background p-0.5" aria-label="Custom text color" />
+                              </label>
+                              <label className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                                Background
+                                <input type="color" value={customBg} onChange={(e) => setCustomBg(e.target.value)} className="h-7 w-9 cursor-pointer rounded border border-border bg-background p-0.5" aria-label="Custom background color" />
+                              </label>
+                            </div>
+                          )}
+                          {readingMode !== 'off' && (
+                            <label className="mt-2 flex items-center gap-2 text-[10px] text-muted-foreground cursor-pointer w-fit">
+                              <input
+                                type="checkbox"
+                                checked={readingOnlyBlack}
+                                onChange={(e) => setReadingOnlyBlack(e.target.checked)}
+                                className="h-3 w-3"
+                                aria-label="Only remap near-black text"
+                              />
+                              Only remap near-black text
+                            </label>
+                          )}
+                          <p className="mt-1 text-[10px] text-muted-foreground leading-snug">Changes how the page is displayed for easier reading. Your file is never modified.</p>
                         </div>
 
                         {/* ── MATCH RESULTS LIST ── */}

@@ -86,7 +86,9 @@ interface Pt {
   y: number;
 }
 
-type MarkType = 'highlight' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'pen' | 'note' | 'strike' | 'squiggly';
+// PDFCraft comment types parity: underline (Markup::Underline), free text box
+// (FreeText), polygon/polyline (Polygon / PolyLine) and rubber stamps (Stamp).
+type MarkType = 'highlight' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'pen' | 'note' | 'strike' | 'squiggly' | 'underline' | 'textbox' | 'polygon' | 'polyline' | 'stamp';
 
 interface AnnotMark {
   id: number;
@@ -106,10 +108,17 @@ interface AnnotMark {
   x2: number;
   y2: number;
   points: Pt[];
+  // PDFCraft Style::fill parity: interior colour for rectangles, ellipses,
+  // polygons, text boxes and stamps; null = no fill.
+  fill?: string | null;
+  // PDFCraft /LE parity: the line-ending style at each end of a line, arrow
+  // or polyline.
+  endStart?: LineEndingKind;
+  endEnd?: LineEndingKind;
 }
 
 interface DraftShape {
-  type: Exclude<MarkType, 'note'>;
+  type: Exclude<MarkType, 'note' | 'textbox' | 'stamp' | 'polygon' | 'polyline'>;
   start: Pt;
   current: Pt;
   points: Pt[];
@@ -119,7 +128,43 @@ interface NoteDraft {
   x: number;
   y: number;
   text: string;
+  // PDFCraft parity: the click can open a sticky note or a free text box.
+  kind?: 'note' | 'textbox';
 }
+
+// PDFCraft LineEnding parity (ISO 32000-2 Table 217): the ten styles a line,
+// arrow or polyline can put at each end.
+const LINE_ENDINGS = ['none', 'open', 'closed', 'square', 'circle', 'diamond', 'butt', 'slash', 'ropen', 'rclosed'] as const;
+type LineEndingKind = (typeof LINE_ENDINGS)[number];
+const ENDING_LABELS: Record<LineEndingKind, string> = {
+  none: 'None',
+  open: 'Open arrow',
+  closed: 'Closed arrow',
+  square: 'Square',
+  circle: 'Circle',
+  diamond: 'Diamond',
+  butt: 'Butt',
+  slash: 'Slash',
+  ropen: 'Reverse open',
+  rclosed: 'Reverse closed',
+};
+
+// PDFCraft's standard business stamps (StampKind::ALL, StandardBusiness group):
+// label and the colour StampKind::color() gives each.
+const STAMPS: Array<{ label: string; color: string }> = [
+  { label: 'APPROVED', color: '#215F21' },
+  { label: 'COMPLETED', color: '#215F21' },
+  { label: 'CONFIDENTIAL', color: '#CC1919' },
+  { label: 'DRAFT', color: '#1A4CB3' },
+  { label: 'FINAL', color: '#215F21' },
+  { label: 'FOR COMMENT', color: '#1A4CB3' },
+  { label: 'FOR PUBLIC RELEASE', color: '#1A4CB3' },
+  { label: 'INFORMATION ONLY', color: '#1A4CB3' },
+  { label: 'NOT APPROVED', color: '#CC1919' },
+  { label: 'NOT FOR PUBLIC RELEASE', color: '#CC1919' },
+  { label: 'PRELIMINARY RESULTS', color: '#1A4CB3' },
+  { label: 'VOID', color: '#CC1919' },
+];
 
 const MAX_MARKS = 500;
 
@@ -133,6 +178,12 @@ const TOOL_META: { value: MarkType; label: string; icon: LucideIcon; hint: strin
   { value: 'arrow', label: 'Arrow', icon: ArrowRight, hint: 'Drag to draw a line with an arrowhead at the end.' },
   { value: 'pen', label: 'Pen', icon: PenTool, hint: 'Press and drag to sketch freehand ink.' },
   { value: 'note', label: 'Note', icon: StickyNote, hint: 'Click where the note goes, then type the text.' },
+  // PDFCraft comment tool parity
+  { value: 'underline', label: 'Underline', icon: Minus, hint: 'Drag over text to draw a line under it.' },
+  { value: 'textbox', label: 'Text box', icon: Type, hint: 'Click where the text box goes, then type the text.' },
+  { value: 'polygon', label: 'Polygon', icon: Square, hint: 'Click each corner, then click Finish shape (or the first point) to close it.' },
+  { value: 'polyline', label: 'Connected lines', icon: Spline, hint: 'Click each vertex, then click Finish shape to end the line.' },
+  { value: 'stamp', label: 'Stamp', icon: CheckCircle2, hint: 'Click where the stamp goes. Pick the wording below.' },
 ];
 
 const COLORS: { hex: string; name: string; check: string }[] = [
@@ -141,6 +192,12 @@ const COLORS: { hex: string; name: string; check: string }[] = [
   { hex: '#22C55E', name: 'Green', check: '#FFFFFF' },
   { hex: '#3B82F6', name: 'Blue', check: '#FFFFFF' },
   { hex: '#111827', name: 'Black', check: '#FFFFFF' },
+  // PDFCraft named-colour palette parity
+  { hex: '#FF8A00', name: 'Orange', check: '#FFFFFF' },
+  { hex: '#8A3FD1', name: 'Purple', check: '#FFFFFF' },
+  { hex: '#FF5FA2', name: 'Pink', check: '#FFFFFF' },
+  { hex: '#808080', name: 'Gray', check: '#FFFFFF' },
+  { hex: '#FFFFFF', name: 'White', check: '#111827' },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -196,7 +253,7 @@ function wrapPdfText(text: string, measure: (s: string) => number, maxW: number)
   return out;
 }
 
-function draftToMark(d: DraftShape, page: number, color: string, width: number, opacity: number, fontSize: number, id: number): AnnotMark {
+function draftToMark(d: DraftShape, page: number, color: string, width: number, opacity: number, fontSize: number, id: number, fill: string | null = null): AnnotMark {
   const base: AnnotMark = {
     id,
     page,
@@ -215,8 +272,9 @@ function draftToMark(d: DraftShape, page: number, color: string, width: number, 
     x2: 0,
     y2: 0,
     points: [],
+    fill,
   };
-  if (d.type === 'highlight' || d.type === 'rect' || d.type === 'ellipse' || d.type === 'strike' || d.type === 'squiggly') {
+  if (d.type === 'highlight' || d.type === 'rect' || d.type === 'ellipse' || d.type === 'strike' || d.type === 'squiggly' || d.type === 'underline') {
     base.x = Math.min(d.start.x, d.current.x);
     base.y = Math.min(d.start.y, d.current.y);
     base.w = Math.abs(d.current.x - d.start.x);
@@ -243,6 +301,161 @@ function arrowHeadLines(x1: number, y1: number, x2: number, y2: number, width: n
     });
   }
   return out;
+}
+
+// PDFCraft line-ending parity: geometry of one /LE style at a line's tip,
+// pointing from `from` toward the tip. Shared by the canvas preview and the
+// pdf-lib output. `fillPoly`/`circle` are filled shapes; `lines` are strokes.
+type EndingGeometry = {
+  lines: Array<{ a: Pt; b: Pt }>;
+  fillPoly: Pt[] | null;
+  circle: { x: number; y: number; r: number } | null;
+};
+function endingGeometry(kind: LineEndingKind, from: Pt, tip: Pt, width: number): EndingGeometry {
+  if (kind === 'none') return { lines: [], fillPoly: null, circle: null };
+  const ang = Math.atan2(tip.y - from.y, tip.x - from.x);
+  const head = Math.max(8, width * 3.5);
+  const dir = { x: Math.cos(ang), y: Math.sin(ang) };
+  const perp = { x: -dir.y, y: dir.x };
+  const back = (d: number): Pt => ({ x: tip.x - dir.x * d, y: tip.y - dir.y * d });
+  const side = (d: number): Pt => ({ x: tip.x + perp.x * d, y: tip.y + perp.y * d });
+  switch (kind) {
+    case 'open':
+      return { lines: arrowHeadLines(from.x, from.y, tip.x, tip.y, width), fillPoly: null, circle: null };
+    case 'ropen': {
+      const base = back(head);
+      const off = 0.44;
+      const len = head * 1.25;
+      return {
+        lines: [
+          { a: tip, b: { x: base.x + Math.cos(ang + Math.PI - off) * len, y: base.y + Math.sin(ang + Math.PI - off) * len } },
+          { a: tip, b: { x: base.x + Math.cos(ang + Math.PI + off) * len, y: base.y + Math.sin(ang + Math.PI + off) * len } },
+        ],
+        fillPoly: null,
+        circle: null,
+      };
+    }
+    case 'closed':
+      return { lines: [], fillPoly: [tip, { x: back(head).x + perp.x * head * 0.5, y: back(head).y + perp.y * head * 0.5 }, { x: back(head).x - perp.x * head * 0.5, y: back(head).y - perp.y * head * 0.5 }], circle: null };
+    case 'rclosed': {
+      const tipB = back(head * 1.6);
+      const baseB = { x: tipB.x - dir.x * head, y: tipB.y - dir.y * head };
+      return {
+        lines: [],
+        fillPoly: [tipB, { x: baseB.x + perp.x * head * 0.5, y: baseB.y + perp.y * head * 0.5 }, { x: baseB.x - perp.x * head * 0.5, y: baseB.y - perp.y * head * 0.5 }],
+        circle: null,
+      };
+    }
+    case 'square': {
+      const s = head * 0.7;
+      const d = { x: Math.cos(ang), y: Math.sin(ang) };
+      const p = { x: -d.y, y: d.x };
+      const c = back(s / 2);
+      return {
+        lines: [],
+        fillPoly: [
+          { x: c.x + d.x * (s / 2) + p.x * (s / 2), y: c.y + d.y * (s / 2) + p.y * (s / 2) },
+          { x: c.x + d.x * (s / 2) - p.x * (s / 2), y: c.y + d.y * (s / 2) - p.y * (s / 2) },
+          { x: c.x - d.x * (s / 2) - p.x * (s / 2), y: c.y - d.y * (s / 2) - p.y * (s / 2) },
+          { x: c.x - d.x * (s / 2) + p.x * (s / 2), y: c.y - d.y * (s / 2) + p.y * (s / 2) },
+        ],
+        circle: null,
+      };
+    }
+    case 'circle':
+      return { lines: [], fillPoly: null, circle: { x: back(head * 0.45).x, y: back(head * 0.45).y, r: Math.max(2, head * 0.45) } };
+    case 'diamond': {
+      const c = back(head * 0.5);
+      return {
+        lines: [],
+        fillPoly: [
+          { x: c.x + dir.x * head * 0.55, y: c.y + dir.y * head * 0.55 },
+          { x: c.x + perp.x * head * 0.35, y: c.y + perp.y * head * 0.35 },
+          { x: c.x - dir.x * head * 0.55, y: c.y - dir.y * head * 0.55 },
+          { x: c.x - perp.x * head * 0.35, y: c.y - perp.y * head * 0.35 },
+        ],
+        circle: null,
+      };
+    }
+    case 'butt': {
+      const w2 = Math.max(2, width * 2);
+      return { lines: [{ a: side(w2), b: side(-w2) }], fillPoly: null, circle: null };
+    }
+    case 'slash': {
+      const w2 = Math.max(2, width * 2);
+      const a1 = { x: tip.x - perp.x * w2 - dir.x * w2, y: tip.y - perp.y * w2 - dir.y * w2 };
+      const a2 = { x: tip.x + perp.x * w2 + dir.x * w2, y: tip.y + perp.y * w2 + dir.y * w2 };
+      return { lines: [{ a: a1, b: a2 }], fillPoly: null, circle: null };
+    }
+    default:
+      return { lines: [], fillPoly: null, circle: null };
+  }
+}
+
+// Draw one ending (preview or output share this through their callers).
+function drawEnding(ctx: CanvasRenderingContext2D, g: EndingGeometry, color: string, S: number, pH: number) {
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  for (const seg of g.lines) {
+    ctx.beginPath();
+    ctx.moveTo(seg.a.x * S, (pH - seg.a.y) * S);
+    ctx.lineTo(seg.b.x * S, (pH - seg.b.y) * S);
+    ctx.stroke();
+  }
+  if (g.fillPoly) {
+    ctx.beginPath();
+    g.fillPoly.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x * S, (pH - p.y) * S) : ctx.lineTo(p.x * S, (pH - p.y) * S)));
+    ctx.closePath();
+    ctx.fill();
+  }
+  if (g.circle) {
+    ctx.beginPath();
+    ctx.arc(g.circle.x * S, (pH - g.circle.y) * S, g.circle.r * S, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// A stamp's box (PDFCraft StampKind::size(): label width at 16 pt * 1.12 + 24,
+// at least 80 pt wide, 30 pt tall).
+function stampBox(label: string, x: number, y: number, measure: (s: string) => number, W: number, H: number): { x: number; y: number; w: number; h: number } {
+  const w = Math.max(80, measure(label) * 1.12 + 24);
+  const h = 30;
+  return {
+    x: clampv(x - w / 2, 0, Math.max(0, W - w)),
+    y: clampv(y - h / 2, 0, Math.max(0, H - h)),
+    w: Math.min(w, W),
+    h: Math.min(h, H),
+  };
+}
+
+// pdf-lib page subset the ending painter needs (structural, so the real
+// PDFPage from the dynamic import fits without a static import).
+type RgbLike = { r: number; g: number; b: number };
+type RgbFn = (r: number, g: number, b: number) => RgbLike;
+type EndPage = {
+  drawLine: (o: { start: Pt; end: Pt; thickness: number; color: RgbLike; opacity?: number; lineCap?: number }) => void;
+  drawCircle: (o: { x: number; y: number; size: number; color: RgbLike; opacity?: number }) => void;
+  drawSvgPath: (path: string, o: { x: number; y: number; color?: RgbLike; borderColor?: RgbLike; borderWidth?: number; opacity?: number; borderOpacity?: number }) => void;
+};
+
+// Draw one /LE ending into the PDF output (mirrors endingGeometry above).
+function applyEnding(pg: EndPage, kind: LineEndingKind, from: Pt, tip: Pt, width: number, opacity: number, col: RgbLike, rgb: RgbFn, H: number) {
+  const g = endingGeometry(kind, from, tip, width);
+  for (const seg of g.lines) {
+    pg.drawLine({ start: seg.a, end: seg.b, thickness: Math.max(0.5, width), color: col, opacity, lineCap: 1 });
+  }
+  if (g.fillPoly) {
+    // SVG y runs down from the anchor at the page's top-left, so a PDF point
+    // (px, py) is written as (px, H - py) with the anchor at (0, H).
+    const path =
+      g.fillPoly
+        .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(2)} ${(H - p.y).toFixed(2)}`)
+        .join(' ') + ' Z';
+    pg.drawSvgPath(path, { x: 0, y: H, color: rgb(col.r, col.g, col.b), opacity });
+  }
+  if (g.circle) {
+    pg.drawCircle({ x: g.circle.x, y: g.circle.y, size: g.circle.r * 2, color: rgb(col.r, col.g, col.b), opacity });
+  }
 }
 
 function penSegments(pts: Pt[]): Array<{ a: Pt; b: Pt }> {
@@ -309,12 +522,28 @@ function drawMarkPreview(ctx: CanvasRenderingContext2D, m: AnnotMark, S: number,
       break;
     }
     case 'rect': {
+      if (m.fill) {
+        ctx.globalAlpha = m.opacity;
+        ctx.fillStyle = m.fill;
+        ctx.fillRect(X(m.x), Y(m.y + m.h), Math.max(1, m.w * S), Math.max(1, m.h * S));
+        ctx.globalAlpha = 1;
+      }
+      ctx.globalAlpha = m.opacity;
       ctx.strokeStyle = m.color;
       ctx.lineWidth = Math.max(1, m.width * S);
       ctx.strokeRect(X(m.x), Y(m.y + m.h), Math.max(1, m.w * S), Math.max(1, m.h * S));
       break;
     }
     case 'ellipse': {
+      if (m.fill) {
+        ctx.globalAlpha = m.opacity;
+        ctx.fillStyle = m.fill;
+        ctx.beginPath();
+        ctx.ellipse(X(m.x + m.w / 2), Y(m.y + m.h / 2), Math.max(1, (m.w / 2) * S), Math.max(1, (m.h / 2) * S), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.globalAlpha = m.opacity;
       ctx.strokeStyle = m.color;
       ctx.lineWidth = Math.max(1, m.width * S);
       ctx.beginPath();
@@ -323,12 +552,15 @@ function drawMarkPreview(ctx: CanvasRenderingContext2D, m: AnnotMark, S: number,
       break;
     }
     case 'line': {
+      ctx.globalAlpha = m.opacity;
       ctx.strokeStyle = m.color;
       ctx.lineWidth = Math.max(1, m.width * S);
       ctx.beginPath();
       ctx.moveTo(X(m.x1), Y(m.y1));
       ctx.lineTo(X(m.x2), Y(m.y2));
       ctx.stroke();
+      drawEnding(ctx, endingGeometry(m.endStart ?? 'none', { x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }, m.width), m.color, S, pH);
+      drawEnding(ctx, endingGeometry(m.endEnd ?? 'none', { x: m.x2, y: m.y2 }, { x: m.x1, y: m.y1 }, m.width), m.color, S, pH);
       break;
     }
     case 'strike': {
@@ -354,18 +586,15 @@ function drawMarkPreview(ctx: CanvasRenderingContext2D, m: AnnotMark, S: number,
       break;
     }
     case 'arrow': {
+      ctx.globalAlpha = m.opacity;
       ctx.strokeStyle = m.color;
       ctx.lineWidth = Math.max(1, m.width * S);
       ctx.beginPath();
       ctx.moveTo(X(m.x1), Y(m.y1));
       ctx.lineTo(X(m.x2), Y(m.y2));
       ctx.stroke();
-      for (const seg of arrowHeadLines(m.x1, m.y1, m.x2, m.y2, m.width)) {
-        ctx.beginPath();
-        ctx.moveTo(X(seg.a.x), Y(seg.a.y));
-        ctx.lineTo(X(seg.b.x), Y(seg.b.y));
-        ctx.stroke();
-      }
+      drawEnding(ctx, endingGeometry(m.endStart ?? 'none', { x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }, m.width), m.color, S, pH);
+      drawEnding(ctx, endingGeometry(m.endEnd ?? 'none', { x: m.x2, y: m.y2 }, { x: m.x1, y: m.y1 }, m.width), m.color, S, pH);
       break;
     }
     case 'pen': {
@@ -400,6 +629,102 @@ function drawMarkPreview(ctx: CanvasRenderingContext2D, m: AnnotMark, S: number,
         const baseline = clampv(lay.ny - m.fontSize * 0.85 - i * m.fontSize * 1.3, m.fontSize * 0.6, pH - 2);
         ctx.fillText(line, X(lay.tx), Y(baseline));
       });
+      break;
+    }
+    // PDFCraft comment parity cases
+    case 'underline': {
+      // Line along the bottom edge of the marked rect.
+      ctx.globalAlpha = m.opacity;
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = Math.max(1, m.width * S);
+      ctx.beginPath();
+      ctx.moveTo(X(m.x), Y(m.y));
+      ctx.lineTo(X(m.x + m.w), Y(m.y));
+      ctx.stroke();
+      break;
+    }
+    case 'textbox': {
+      const clean = sanitizeWinAnsi(m.text);
+      if (m.fill) {
+        ctx.globalAlpha = m.opacity;
+        ctx.fillStyle = m.fill;
+        ctx.fillRect(X(m.x), Y(m.y + m.h), Math.max(1, m.w * S), Math.max(1, m.h * S));
+        ctx.globalAlpha = 1;
+      }
+      ctx.globalAlpha = m.opacity;
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = Math.max(1, m.width * S);
+      ctx.strokeRect(X(m.x), Y(m.y + m.h), Math.max(1, m.w * S), Math.max(1, m.h * S));
+      ctx.globalAlpha = 1;
+      if (clean) {
+        ctx.font = `${Math.max(6, m.fontSize * S)}px Helvetica, Arial, sans-serif`;
+        ctx.fillStyle = m.color;
+        ctx.textBaseline = 'alphabetic';
+        const lines = wrapPdfText(clean, (t) => ctx.measureText(t).width / S, Math.max(20, m.w - 8));
+        lines.forEach((line, i) => {
+          const baseline = clampv(m.y + m.h - m.fontSize * 0.9 - i * m.fontSize * 1.25, m.fontSize * 0.6, m.y + m.h - 2);
+          ctx.fillText(line, X(m.x + 4), Y(baseline));
+        });
+      }
+      break;
+    }
+    case 'polygon': {
+      if (m.points.length >= 2) {
+        if (m.fill) {
+          ctx.globalAlpha = m.opacity;
+          ctx.fillStyle = m.fill;
+          ctx.beginPath();
+          m.points.forEach((p, i) => (i === 0 ? ctx.moveTo(X(p.x), Y(p.y)) : ctx.lineTo(X(p.x), Y(p.y))));
+          ctx.closePath();
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+        ctx.globalAlpha = m.opacity;
+        ctx.strokeStyle = m.color;
+        ctx.lineWidth = Math.max(1, m.width * S);
+        ctx.beginPath();
+        m.points.forEach((p, i) => (i === 0 ? ctx.moveTo(X(p.x), Y(p.y)) : ctx.lineTo(X(p.x), Y(p.y))));
+        ctx.closePath();
+        ctx.stroke();
+      }
+      break;
+    }
+    case 'polyline': {
+      ctx.globalAlpha = m.opacity;
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = Math.max(1, m.width * S);
+      ctx.beginPath();
+      m.points.forEach((p, i) => (i === 0 ? ctx.moveTo(X(p.x), Y(p.y)) : ctx.lineTo(X(p.x), Y(p.y))));
+      ctx.stroke();
+      if (m.points.length >= 2) {
+        const first = m.points[0];
+        const last = m.points[m.points.length - 1];
+        drawEnding(ctx, endingGeometry(m.endStart ?? 'none', m.points[1] ?? last, first, m.width), m.color, S, pH);
+        drawEnding(ctx, endingGeometry(m.endEnd ?? 'none', m.points[m.points.length - 2] ?? first, last, m.width), m.color, S, pH);
+      }
+      break;
+    }
+    case 'stamp': {
+      const label = sanitizeWinAnsi(m.text).toUpperCase() || 'APPROVED';
+      ctx.font = 'bold 16px Helvetica, Arial, sans-serif';
+      const measure = (t: string) => ctx.measureText(t).width / S;
+      const box = stampBox(label, m.x, m.y, measure, pW, pH);
+      if (m.fill) {
+        ctx.globalAlpha = m.opacity;
+        ctx.fillStyle = m.fill;
+        ctx.fillRect(X(box.x), Y(box.y + box.h), box.w * S, box.h * S);
+        ctx.globalAlpha = 1;
+      }
+      ctx.globalAlpha = m.opacity;
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = Math.max(1, 1.5 * S);
+      ctx.strokeRect(X(box.x), Y(box.y + box.h), box.w * S, box.h * S);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = m.color;
+      ctx.font = 'bold 16px Helvetica, Arial, sans-serif';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(label).width;
+      ctx.fillText(label, X(box.x + Math.max(0, (box.w - tw / S) / 2)), Y(box.y + box.h / 2));
       break;
     }
   }
@@ -456,6 +781,15 @@ export default function PdfAnnotateClient() {
   const [highlightOpacity, setHighlightOpacity] = useState<number>(35);
   const [noteFontSize, setNoteFontSize] = useState<number>(12);
   const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null);
+  // PDFCraft parity: fill colour for shapes (Style::fill), stroke opacity
+  // (Style::opacity), line endings (/LE) and the stamp palette (StampKind).
+  const [fillColor, setFillColor] = useState<string | 'none'>('none');
+  const [lineOpacity, setLineOpacity] = useState<number>(100);
+  const [endStart, setEndStart] = useState<LineEndingKind>('none');
+  const [endEnd, setEndEnd] = useState<LineEndingKind>('none');
+  const [stampIdx, setStampIdx] = useState<number>(0);
+  const [polyDraft, setPolyDraft] = useState<Pt[] | null>(null);
+  const polyDraftRef = useRef<Pt[] | null>(null);
 
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -586,6 +920,8 @@ export default function PdfAnnotateClient() {
     if (!numPages) return;
     setNoteDraft(null);
     draftRef.current = null;
+    polyDraftRef.current = null;
+    setPolyDraft(null);
     setPageNum(Math.min(Math.max(1, n), numPages));
   }, [numPages]);
 
@@ -687,17 +1023,52 @@ export default function PdfAnnotateClient() {
     }
     const d = draftRef.current;
     if (d) {
-      const temp = draftToMark(d, pageNum, color, strokeW, highlightOpacity / 100, noteFontSize, 0);
+      const temp = draftToMark(d, pageNum, color, strokeW, lineOpacity / 100, noteFontSize, 0, fillColor === 'none' ? null : fillColor);
       drawMarkPreview(ctx, temp, S, vp.height, vp.width);
+    }
+    // PDFCraft polygon/polyline parity: live vertex preview while clicking.
+    const poly = polyDraftRef.current;
+    if (poly && poly.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = Math.max(1, strokeW * S);
+      ctx.setLineDash([4 * S, 3 * S]);
+      ctx.beginPath();
+      poly.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x * S, (vp.height - p.y) * S) : ctx.lineTo(p.x * S, (vp.height - p.y) * S)));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (const p of poly) {
+        ctx.beginPath();
+        ctx.arc(p.x * S, (vp.height - p.y) * S, Math.max(2, 2.5 * S), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
     if (noteDraft) {
       drawPendingNote(ctx, noteDraft, color, noteFontSize, S, vp.height, vp.width);
     }
-  }, [marks, pageNum, color, strokeW, highlightOpacity, noteFontSize, noteDraft]);
+  }, [marks, pageNum, color, strokeW, highlightOpacity, noteFontSize, noteDraft, lineOpacity, fillColor]);
 
   useEffect(() => {
     redrawOverlay();
   }, [redrawOverlay, renderTick]);
+
+  // PDFCraft per-tool defaults (Style::default_for): the Arrow tool starts with
+  // an open arrow at its end; a plain line or a polyline starts bare.
+  useEffect(() => {
+    if (tool === 'arrow') {
+      setEndStart('none');
+      setEndEnd('open');
+    } else if (tool === 'line' || tool === 'polyline') {
+      setEndStart('none');
+      setEndEnd('none');
+    }
+    if (tool !== 'polygon' && tool !== 'polyline') {
+      polyDraftRef.current = null;
+      setPolyDraft(null);
+    }
+  }, [tool]);
 
   // ─── Pointer drawing on the overlay canvas ─────────────────────────────────
   const clientToPdf = useCallback((clientX: number, clientY: number): Pt | null => {
@@ -720,20 +1091,73 @@ export default function PdfAnnotateClient() {
       setNoteDraft({ x: pt.x, y: pt.y, text: '' });
       return;
     }
+    // PDFCraft comment parity tools
+    if (tool === 'textbox') {
+      setNoteDraft({ x: pt.x, y: pt.y, text: '', kind: 'textbox' });
+      return;
+    }
+    if (tool === 'stamp') {
+      if (marks.length >= MAX_MARKS) {
+        setCanvasError('Too many marks on this PDF. Apply or remove some first.');
+        return;
+      }
+      const stamp = STAMPS[stampIdx] ?? STAMPS[0];
+      setCanvasError(null);
+      setMarks((prev) => [
+        ...prev,
+        {
+          id: nextMarkId(),
+          page: pageNum,
+          type: 'stamp',
+          color: stamp.color,
+          width: 1.5,
+          opacity: lineOpacity / 100,
+          fontSize: 16,
+          text: stamp.label,
+          x: pt.x,
+          y: pt.y,
+          w: 0,
+          h: 0,
+          x1: 0,
+          y1: 0,
+          x2: 0,
+          y2: 0,
+          points: [],
+          fill: fillColor === 'none' ? null : fillColor,
+        },
+      ]);
+      return;
+    }
+    if (tool === 'polygon' || tool === 'polyline') {
+      const cur = polyDraftRef.current ?? [];
+      const next = [...cur, pt];
+      polyDraftRef.current = next;
+      setPolyDraft(next);
+      redrawOverlay();
+      return;
+    }
     try { overlay.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     draftRef.current = { type: tool, start: pt, current: pt, points: tool === 'pen' ? [pt] : [] };
     redrawOverlay();
-  }, [clientToPdf, isProcessing, isRendering, noteFontSize, redrawOverlay, strokeW, tool]);
+  }, [clientToPdf, isProcessing, isRendering, noteFontSize, redrawOverlay, strokeW, tool, marks.length, stampIdx, lineOpacity, fillColor, pageNum]);
 
   const handleOverlayPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const d = draftRef.current;
     if (!d) return;
     const pt = clientToPdf(e.clientX, e.clientY);
     if (!pt) return;
-    d.current = pt;
+    // PDFCraft ortho parity: Shift holds the line level or plumb with its start.
+    if (e.shiftKey && (d.type === 'line' || d.type === 'arrow' || d.type === 'pen')) {
+      const ref = d.type === 'pen' ? d.points[d.points.length - 1] ?? d.start : d.start;
+      const dx = Math.abs(pt.x - ref.x);
+      const dy = Math.abs(pt.y - ref.y);
+      d.current = dx >= dy ? { x: pt.x, y: ref.y } : { x: ref.x, y: pt.y };
+    } else {
+      d.current = pt;
+    }
     if (d.type === 'pen') {
       const last = d.points[d.points.length - 1];
-      if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) > 0.8) d.points.push(pt);
+      if (!last || Math.hypot(d.current.x - last.x, d.current.y - last.y) > 0.8) d.points.push(d.current);
     }
     redrawOverlay();
   }, [clientToPdf, redrawOverlay]);
@@ -749,18 +1173,73 @@ export default function PdfAnnotateClient() {
       redrawOverlay();
       return;
     }
-    const mark = draftToMark(d, pageNum, color, strokeW, highlightOpacity / 100, noteFontSize, nextMarkId());
+    const mark = draftToMark(d, pageNum, color, strokeW, lineOpacity / 100, noteFontSize, nextMarkId(), fillColor === 'none' ? null : fillColor);
+    // PDFCraft /LE parity: the chosen endings ride on line, arrow and polyline marks.
+    if (mark.type === 'line' || mark.type === 'arrow') {
+      mark.endStart = endStart;
+      mark.endEnd = endEnd;
+    }
     if ((mark.type === 'line' || mark.type === 'arrow') && Math.hypot(mark.x2 - mark.x1, mark.y2 - mark.y1) < 2) {
       redrawOverlay();
       return;
     }
-    if ((mark.type === 'highlight' || mark.type === 'rect' || mark.type === 'ellipse' || mark.type === 'strike' || mark.type === 'squiggly') && mark.w < 1 && mark.h < 1) {
+    if ((mark.type === 'highlight' || mark.type === 'rect' || mark.type === 'ellipse' || mark.type === 'strike' || mark.type === 'squiggly' || mark.type === 'underline') && mark.w < 1 && mark.h < 1) {
       redrawOverlay();
       return;
     }
     setCanvasError(null);
     setMarks((prev) => [...prev, mark]);
-  }, [clientToPdf, color, highlightOpacity, marks.length, noteFontSize, pageNum, redrawOverlay, strokeW]);
+  }, [clientToPdf, color, highlightOpacity, marks.length, noteFontSize, pageNum, redrawOverlay, strokeW, lineOpacity, fillColor, endStart, endEnd]);
+
+  // ─── Polygon / polyline commit (PDFCraft Polygon / PolyLine tools) ─────────
+  const finishPoly = useCallback(() => {
+    const pts = polyDraftRef.current;
+    polyDraftRef.current = null;
+    setPolyDraft(null);
+    if (!pts) return;
+    const need = tool === 'polygon' ? 3 : 2;
+    if (pts.length < need) {
+      redrawOverlay();
+      return;
+    }
+    if (marks.length >= MAX_MARKS) {
+      setCanvasError('Too many marks on this PDF. Apply or remove some first.');
+      redrawOverlay();
+      return;
+    }
+    setCanvasError(null);
+    setMarks((prev) => [
+      ...prev,
+      {
+        id: nextMarkId(),
+        page: pageNum,
+        type: tool === 'polygon' ? 'polygon' : 'polyline',
+        color,
+        width: strokeW,
+        opacity: lineOpacity / 100,
+        fontSize: noteFontSize,
+        text: '',
+        x: 0,
+        y: 0,
+        w: 0,
+        h: 0,
+        x1: 0,
+        y1: 0,
+        x2: 0,
+        y2: 0,
+        points: pts,
+        fill: fillColor === 'none' ? null : fillColor,
+        endStart: tool === 'polyline' ? endStart : 'none',
+        endEnd: tool === 'polyline' ? endEnd : 'none',
+      },
+    ]);
+  }, [tool, marks.length, pageNum, color, strokeW, lineOpacity, fillColor, endStart, endEnd, noteFontSize, redrawOverlay]);
+
+  const cancelPoly = useCallback(() => {
+    polyDraftRef.current = null;
+    setPolyDraft(null);
+    redrawOverlay();
+  }, [redrawOverlay]);
 
   // ─── Sticky note inline input ──────────────────────────────────────────────
   const commitNote = useCallback(() => {
@@ -773,6 +1252,33 @@ export default function PdfAnnotateClient() {
       return;
     }
     setCanvasError(null);
+    // PDFCraft parity: a text box (FreeText) wraps its text in a bordered box.
+    if (noteDraft.kind === 'textbox') {
+      setMarks((prev) => [
+        ...prev,
+        {
+          id: nextMarkId(),
+          page: pageNum,
+          type: 'textbox',
+          color,
+          width: strokeW,
+          opacity: lineOpacity / 100,
+          fontSize: noteFontSize,
+          text,
+          x: noteDraft.x,
+          y: noteDraft.y - 30,
+          w: 180,
+          h: 40,
+          x1: 0,
+          y1: 0,
+          x2: 0,
+          y2: 0,
+          points: [],
+          fill: fillColor === 'none' ? null : fillColor,
+        },
+      ]);
+      return;
+    }
     setMarks((prev) => [
       ...prev,
       {
@@ -795,7 +1301,7 @@ export default function PdfAnnotateClient() {
         points: [],
       },
     ]);
-  }, [color, marks.length, noteDraft, noteFontSize, pageNum, strokeW]);
+  }, [color, marks.length, noteDraft, noteFontSize, pageNum, strokeW, lineOpacity, fillColor]);
 
   // ─── Undo / clear (per page) ───────────────────────────────────────────────
   const undoLast = useCallback(() => {
@@ -815,6 +1321,8 @@ export default function PdfAnnotateClient() {
   const clearPage = useCallback(() => {
     setMarks((prev) => prev.filter((m) => m.page !== pageNum));
     setNoteDraft(null);
+    polyDraftRef.current = null;
+    setPolyDraft(null);
     setCanvasError(null);
   }, [pageNum]);
 
@@ -833,6 +1341,7 @@ export default function PdfAnnotateClient() {
       const doc = await PDFDocument.load(srcBytes.slice(), { ignoreEncryption: true });
       if (doc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       const font = await doc.embedFont(StandardFonts.Helvetica);
+      const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
       const pages = doc.getPages();
 
       const byPage = new Map<number, AnnotMark[]>();
@@ -862,6 +1371,7 @@ export default function PdfAnnotateClient() {
               break;
             }
             case 'rect': {
+              const fillCol = m.fill ? hexToRgb(m.fill) : null;
               pg.drawRectangle({
                 x: clampv(m.x, 0, W),
                 y: clampv(m.y, 0, H),
@@ -869,11 +1379,13 @@ export default function PdfAnnotateClient() {
                 height: Math.max(1, m.h),
                 borderColor: rgb(col.r, col.g, col.b),
                 borderWidth: Math.max(0.5, m.width),
-                borderOpacity: 1,
+                borderOpacity: m.opacity,
+                ...(fillCol ? { color: rgb(fillCol.r, fillCol.g, fillCol.b), opacity: m.opacity } : {}),
               });
               break;
             }
             case 'ellipse': {
+              const fillCol = m.fill ? hexToRgb(m.fill) : null;
               pg.drawEllipse({
                 x: clampv(m.x + m.w / 2, 0, W),
                 y: clampv(m.y + m.h / 2, 0, H),
@@ -881,18 +1393,25 @@ export default function PdfAnnotateClient() {
                 yScale: Math.max(1, m.h / 2),
                 borderColor: rgb(col.r, col.g, col.b),
                 borderWidth: Math.max(0.5, m.width),
-                borderOpacity: 1,
+                borderOpacity: m.opacity,
+                ...(fillCol ? { color: rgb(fillCol.r, fillCol.g, fillCol.b), opacity: m.opacity } : {}),
               });
               break;
             }
             case 'line': {
+              // PDFCraft /LE parity: both ends take their chosen ending.
+              const from = { x: m.x1, y: m.y1 };
+              const to = { x: m.x2, y: m.y2 };
               pg.drawLine({
-                start: { x: m.x1, y: m.y1 },
-                end: { x: m.x2, y: m.y2 },
+                start: from,
+                end: to,
                 thickness: Math.max(0.5, m.width),
                 color: rgb(col.r, col.g, col.b),
+                opacity: m.opacity,
                 lineCap: LineCapStyle.Round,
               });
+              applyEnding(pg, m.endStart ?? 'none', from, to, m.width, m.opacity, col, rgb, H);
+              applyEnding(pg, m.endEnd ?? 'none', to, from, m.width, m.opacity, col, rgb, H);
               break;
             }
             case 'strike': {
@@ -921,22 +1440,18 @@ export default function PdfAnnotateClient() {
               break;
             }
             case 'arrow': {
+              const from = { x: m.x1, y: m.y1 };
+              const to = { x: m.x2, y: m.y2 };
               pg.drawLine({
-                start: { x: m.x1, y: m.y1 },
-                end: { x: m.x2, y: m.y2 },
+                start: from,
+                end: to,
                 thickness: Math.max(0.5, m.width),
                 color: rgb(col.r, col.g, col.b),
+                opacity: m.opacity,
                 lineCap: LineCapStyle.Round,
               });
-              for (const seg of arrowHeadLines(m.x1, m.y1, m.x2, m.y2, m.width)) {
-                pg.drawLine({
-                  start: { x: seg.a.x, y: seg.a.y },
-                  end: { x: seg.b.x, y: seg.b.y },
-                  thickness: Math.max(0.5, m.width),
-                  color: rgb(col.r, col.g, col.b),
-                  lineCap: LineCapStyle.Round,
-                });
-              }
+              applyEnding(pg, m.endStart ?? 'none', from, to, m.width, m.opacity, col, rgb, H);
+              applyEnding(pg, m.endEnd ?? 'none', to, from, m.width, m.opacity, col, rgb, H);
               break;
             }
             case 'pen': {
@@ -983,6 +1498,110 @@ export default function PdfAnnotateClient() {
                   opacity: 0.95,
                 });
               }
+              break;
+            }
+            // PDFCraft comment parity cases in the flattened output
+            case 'underline': {
+              // Single line along the bottom edge of the marked rect.
+              pg.drawLine({
+                start: { x: clampv(m.x, 0, W), y: clampv(m.y, 0, H) },
+                end: { x: clampv(m.x + Math.max(1, m.w), 0, W), y: clampv(m.y, 0, H) },
+                thickness: Math.max(0.5, m.width),
+                color: rgb(col.r, col.g, col.b),
+                opacity: m.opacity,
+                lineCap: LineCapStyle.Round,
+              });
+              break;
+            }
+            case 'textbox': {
+              const clean = sanitizeWinAnsi(m.text).trim();
+              const fillCol = m.fill ? hexToRgb(m.fill) : null;
+              const bx = clampv(m.x, 0, Math.max(0, W - 12));
+              const by = clampv(m.y, 0, Math.max(0, H - 12));
+              const bw = Math.min(Math.max(20, m.w), W - bx);
+              const bh = Math.min(Math.max(14, m.h), H - by);
+              pg.drawRectangle({
+                x: bx,
+                y: by,
+                width: bw,
+                height: bh,
+                borderColor: rgb(col.r, col.g, col.b),
+                borderWidth: Math.max(0.5, m.width),
+                borderOpacity: m.opacity,
+                ...(fillCol ? { color: rgb(fillCol.r, fillCol.g, fillCol.b), opacity: m.opacity } : {}),
+              });
+              if (clean) {
+                const lines = wrapPdfText(clean, (t) => font.widthOfTextAtSize(t, m.fontSize), Math.max(20, bw - 8));
+                lines.forEach((line, i) => {
+                  if (!line) return;
+                  const baseline = clampv(by + bh - m.fontSize * 0.9 - i * m.fontSize * 1.25, m.fontSize * 0.6, by + bh - 2);
+                  pg.drawText(line, { x: bx + 4, y: baseline, size: m.fontSize, font, color: rgb(col.r, col.g, col.b), opacity: m.opacity });
+                });
+              }
+              break;
+            }
+            case 'polygon': {
+              const fillCol = m.fill ? hexToRgb(m.fill) : null;
+              if (m.points.length >= 2) {
+                // One SVG path fills and strokes the closed polygon in PDF space
+                // (drawSvgPath runs y down from the anchor at (0, H)).
+                const path =
+                  m.points
+                    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${clampv(p.x, 0, W).toFixed(2)} ${(H - clampv(p.y, 0, H)).toFixed(2)}`)
+                    .join(' ') + ' Z';
+                pg.drawSvgPath(path, {
+                  x: 0,
+                  y: H,
+                  ...(fillCol ? { color: rgb(fillCol.r, fillCol.g, fillCol.b), opacity: m.opacity } : {}),
+                  borderColor: rgb(col.r, col.g, col.b),
+                  borderWidth: Math.max(0.5, m.width),
+                  borderOpacity: m.opacity,
+                });
+              }
+              break;
+            }
+            case 'polyline': {
+              for (const seg of penSegments(m.points)) {
+                pg.drawLine({
+                  start: { x: seg.a.x, y: seg.a.y },
+                  end: { x: seg.b.x, y: seg.b.y },
+                  thickness: Math.max(0.5, m.width),
+                  color: rgb(col.r, col.g, col.b),
+                  opacity: m.opacity,
+                  lineCap: LineCapStyle.Round,
+                });
+              }
+              if (m.points.length >= 2) {
+                applyEnding(pg, m.endStart ?? 'none', m.points[1] ?? m.points[0], m.points[0], m.width, m.opacity, col, rgb, H);
+                applyEnding(pg, m.endEnd ?? 'none', m.points[m.points.length - 2] ?? m.points[0], m.points[m.points.length - 1], m.width, m.opacity, col, rgb, H);
+              }
+              break;
+            }
+            case 'stamp': {
+              // PDFCraft Stamp parity: a bordered box with the stamp's wording,
+              // sized like StampKind::size() (label at 16 pt bold).
+              const label = sanitizeWinAnsi(m.text).toUpperCase() || 'APPROVED';
+              const box = stampBox(label, clampv(m.x, 0, W), clampv(m.y, 0, H), (t) => fontBold.widthOfTextAtSize(t, 16), W, H);
+              const fillCol = m.fill ? hexToRgb(m.fill) : null;
+              pg.drawRectangle({
+                x: box.x,
+                y: box.y,
+                width: box.w,
+                height: box.h,
+                borderColor: rgb(col.r, col.g, col.b),
+                borderWidth: 1.5,
+                borderOpacity: m.opacity,
+                ...(fillCol ? { color: rgb(fillCol.r, fillCol.g, fillCol.b), opacity: m.opacity } : {}),
+              });
+              const tw = fontBold.widthOfTextAtSize(label, 16);
+              pg.drawText(label, {
+                x: box.x + Math.max(0, (box.w - tw) / 2),
+                y: box.y + box.h / 2 - 6,
+                size: 16,
+                font: fontBold,
+                color: rgb(col.r, col.g, col.b),
+                opacity: m.opacity,
+              });
               break;
             }
           }
@@ -1242,6 +1861,27 @@ export default function PdfAnnotateClient() {
                           >
                             <Trash2 className="h-3.5 w-3.5" /> Clear
                           </button>
+                          {/* PDFCraft Polygon / PolyLine parity: finish or cancel a multi-click shape */}
+                          {polyDraft && polyDraft.length > 0 && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={finishPoly}
+                                className={navBtnCls + ' !bg-emerald-600/80 hover:!bg-emerald-600'}
+                                aria-label="Finish the shape you are drawing"
+                              >
+                                <Check className="h-3.5 w-3.5" /> Finish shape
+                              </button>
+                              <button
+                                type="button"
+                                onClick={cancelPoly}
+                                className={navBtnCls}
+                                aria-label="Cancel the shape you are drawing"
+                              >
+                                <X className="h-3.5 w-3.5" /> Cancel
+                              </button>
+                            </>
+                          )}
                           {isRendering && (
                             <span className="inline-flex items-center gap-1 text-[10px] text-white/80">
                               <Loader2 className="h-3 w-3 animate-spin" /> Rendering…
@@ -1363,6 +2003,44 @@ export default function PdfAnnotateClient() {
                           </div>
                         </div>
 
+                        {/* Shape fill — PDFCraft Style::fill parity */}
+                        <div>
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Shape fill</div>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Interior color for rectangles, ellipses, polygons, text boxes, and stamps. None keeps them see-through.</p>
+                          <div className="flex items-center gap-2" role="radiogroup" aria-label="Shape fill color">
+                            <button
+                              type="button"
+                              role="radio"
+                              aria-checked={fillColor === 'none'}
+                              onClick={() => setFillColor('none')}
+                              className={
+                                'inline-flex h-11 w-11 items-center justify-center rounded-full border-2 bg-background text-[9px] font-bold text-muted-foreground transition-transform ' +
+                                (fillColor === 'none' ? 'border-primary scale-110 shadow-sm' : 'border-border/60 hover:scale-105')
+                              }
+                              aria-label="No fill"
+                            >
+                              None
+                            </button>
+                            {COLORS.map((c) => (
+                              <button
+                                key={`fill-${c.hex}`}
+                                type="button"
+                                role="radio"
+                                aria-checked={fillColor === c.hex}
+                                aria-label={`${c.name} fill`}
+                                onClick={() => setFillColor(c.hex)}
+                                className={
+                                  'inline-flex h-11 w-11 items-center justify-center rounded-full border-2 transition-transform ' +
+                                  (fillColor === c.hex ? 'border-primary scale-110 shadow-sm' : 'border-border/60 hover:scale-105')
+                                }
+                                style={{ backgroundColor: c.hex }}
+                              >
+                                {fillColor === c.hex && <Check className="h-4 w-4" style={{ color: c.check }} />}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
                         {/* Stroke width */}
                         <div>
                           <div className="flex items-center justify-between">
@@ -1379,6 +2057,89 @@ export default function PdfAnnotateClient() {
                             aria-label="Stroke width in points"
                           />
                           <p className="text-[11px] text-muted-foreground mt-1">Outlines, lines, arrows, and pen ink use this width.</p>
+                        </div>
+
+                        {/* Line endings — PDFCraft /LE parity */}
+                        {(tool === 'line' || tool === 'arrow' || tool === 'polyline') && (
+                          <div>
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Line endings</div>
+                            <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">The style drawn at each end of the line.</p>
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <label htmlFor="end-start" className="text-[10px] font-bold text-muted-foreground block mb-1">Start end</label>
+                                <select
+                                  id="end-start"
+                                  value={endStart}
+                                  onChange={(e) => setEndStart(e.target.value as LineEndingKind)}
+                                  className="h-9 w-full rounded border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+                                  aria-label="Line ending at the start"
+                                >
+                                  {LINE_ENDINGS.map((k) => (
+                                    <option key={k} value={k}>{ENDING_LABELS[k]}</option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div>
+                                <label htmlFor="end-end" className="text-[10px] font-bold text-muted-foreground block mb-1">End end</label>
+                                <select
+                                  id="end-end"
+                                  value={endEnd}
+                                  onChange={(e) => setEndEnd(e.target.value as LineEndingKind)}
+                                  className="h-9 w-full rounded border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+                                  aria-label="Line ending at the end"
+                                >
+                                  {LINE_ENDINGS.map((k) => (
+                                    <option key={k} value={k}>{ENDING_LABELS[k]}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+                            <p className="text-[11px] text-muted-foreground mt-1">Hold Shift while drawing to keep the line level or plumb.</p>
+                          </div>
+                        )}
+
+                        {/* Stamp wording — PDFCraft stamp palette parity */}
+                        {tool === 'stamp' && (
+                          <div>
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Stamp wording</div>
+                            <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">The standard business stamps, colored green for approval, red for refusal, blue for the rest.</p>
+                            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Stamp wording">
+                              {STAMPS.map((s, i) => (
+                                <button
+                                  key={s.label}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={stampIdx === i}
+                                  onClick={() => setStampIdx(i)}
+                                  className={
+                                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[10px] font-bold transition-colors ' +
+                                    (stampIdx === i ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-background text-muted-foreground hover:bg-muted/50')
+                                  }
+                                  style={stampIdx === i ? { borderColor: s.color, color: s.color } : undefined}
+                                >
+                                  {s.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Line opacity — PDFCraft Style::opacity parity */}
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Line opacity</div>
+                            <span className="text-[11px] font-bold text-primary tabular-nums">{lineOpacity}%</span>
+                          </div>
+                          <Slider
+                            value={[lineOpacity]}
+                            min={10}
+                            max={100}
+                            step={5}
+                            onValueChange={(v) => setLineOpacity(v[0] ?? 100)}
+                            className="mt-2.5"
+                            aria-label="Line opacity in percent"
+                          />
+                          <p className="text-[11px] text-muted-foreground mt-1">How see-through outlines, lines, ink, and fills are. 100% is solid.</p>
                         </div>
 
                         {/* Highlight opacity */}

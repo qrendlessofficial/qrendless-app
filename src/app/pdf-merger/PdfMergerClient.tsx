@@ -134,6 +134,66 @@ interface PdfQueueItem {
   pageCount: number | null;
 }
 
+// PDFCraft doc_combine parity: the combined file gets one top-level bookmark per
+// source file, pointing at the first page that file contributed (bookmark title
+// = the file's name without its .pdf extension). Implemented with pdf-lib's
+// low-level object API because there is no high-level outlines API.
+async function addPerFileBookmarks(
+  merged: import('pdf-lib').PDFDocument,
+  entries: { title: string; pageIndex: number }[],
+): Promise<void> {
+  if (entries.length === 0 || merged.getPageCount() === 0) return;
+  const { PDFName, PDFHexString, PDFNull } = await import('pdf-lib');
+  const context = merged.context;
+  const outlinesRef = context.nextRef();
+  const itemRefs = entries.map(() => context.nextRef());
+  entries.forEach((entry, i) => {
+    const pageRef = merged.getPage(entry.pageIndex).ref;
+    const dest = context.obj([pageRef, PDFName.of('XYZ'), PDFNull, PDFNull, PDFNull]);
+    const dict = context.obj({
+      Title: PDFHexString.fromText(entry.title),
+      Parent: outlinesRef,
+      Dest: dest,
+    });
+    if (i > 0) dict.set(PDFName.of('Prev'), itemRefs[i - 1]);
+    if (i < entries.length - 1) dict.set(PDFName.of('Next'), itemRefs[i + 1]);
+    context.assign(itemRefs[i], dict);
+  });
+  const outlinesDict = context.obj({
+    Type: PDFName.of('Outlines'),
+    First: itemRefs[0],
+    Last: itemRefs[itemRefs.length - 1],
+    Count: entries.length,
+  });
+  context.assign(outlinesRef, outlinesDict);
+  merged.catalog.set(PDFName.of('Outlines'), outlinesRef);
+}
+
+// PDFCraft parity (CLI page_list): a range that ends before it starts is refused
+// instead of silently swapped, and a page past the end is refused too. Returns
+// the first problem found, or null when the text parses cleanly.
+function validatePageRange(input: string, total: number): string | null {
+  for (const part of input.split(',')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const dash = trimmed.indexOf('-');
+    if (dash >= 0) {
+      const a = parseInt(trimmed.slice(0, dash).trim(), 10);
+      const b = parseInt(trimmed.slice(dash + 1).trim(), 10);
+      if (Number.isNaN(a) || Number.isNaN(b) || a < 1 || b < 1) {
+        return `"${trimmed}" is not a valid page range. Use numbers like 1-3, 5.`;
+      }
+      if (b < a) return `"${trimmed}" ends before it starts. Write the range the other way, like ${b}-${a}.`;
+      if (a > total || b > total) return `"${trimmed}" is past the end: this file has ${total} page${total === 1 ? '' : 's'}.`;
+    } else {
+      const n = parseInt(trimmed, 10);
+      if (Number.isNaN(n) || n < 1) return `"${trimmed}" is not a valid page number.`;
+      if (n > total) return `Page ${n} is out of range: this file has ${total} page${total === 1 ? '' : 's'}.`;
+    }
+  }
+  return null;
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfMergerClient() {
   const [items, setItems] = useState<PdfQueueItem[]>([]);
@@ -171,6 +231,9 @@ export default function PdfMergerClient() {
   // Per-file page ranges (PDFCraft Combine-dialog parity): keyed by item id.
   // Empty string = include every page of that file.
   const [pageRanges, setPageRanges] = useState<Record<string, string>>({});
+  // PDFCraft doc_combine always adds one bookmark per file. Kept as a toggle
+  // (default on) so the behaviour can be turned off for plain concatenation.
+  const [addBookmarks, setAddBookmarks] = useState<boolean>(true);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const idCounterRef = useRef<number>(0);
@@ -387,6 +450,17 @@ export default function PdfMergerClient() {
     setItems((prev) => [...prev].sort((a, b) => a.name.localeCompare(b.name)));
   }, []);
 
+  // ─── More sort orders (PDFCraft Combine tab parity: sort by pages, size, modified) ───
+  const handleSortByPages = useCallback(() => {
+    setItems((prev) => [...prev].sort((a, b) => (a.pageCount ?? Number.MAX_SAFE_INTEGER) - (b.pageCount ?? Number.MAX_SAFE_INTEGER)));
+  }, []);
+  const handleSortBySize = useCallback(() => {
+    setItems((prev) => [...prev].sort((a, b) => a.size - b.size));
+  }, []);
+  const handleSortByDate = useCallback(() => {
+    setItems((prev) => [...prev].sort((a, b) => a.file.lastModified - b.file.lastModified));
+  }, []);
+
   // ─── Merge PDFs ───
   const handleMerge = useCallback(async () => {
     if (items.length < 2) {
@@ -403,6 +477,8 @@ export default function PdfMergerClient() {
       const { PDFDocument, degrees } = await import('pdf-lib');
       const merged = await PDFDocument.create();
       const total = items.length;
+      // PDFCraft doc_combine parity: one bookmark per file at its first page.
+      const bookmarkEntries: { title: string; pageIndex: number }[] = [];
       for (let i = 0; i < total; i += 1) {
         const item = items[i];
         const cardRotation = ((rotations[i] ?? 0) % 360 + 360) % 360; // card rotate buttons bake into the output
@@ -413,6 +489,15 @@ export default function PdfMergerClient() {
           if (src.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
           // Per-file page range: empty → all pages; typed → only those pages.
           const rangeText = (pageRanges[item.id] ?? '').trim();
+          if (rangeText) {
+            // PDFCraft refuses bad ranges with a clear message before doing work.
+            const problem = validatePageRange(rangeText, src.getPageCount());
+            if (problem) {
+              setError(`${item.name}: ${problem}`);
+              setIsProcessing(false);
+              return;
+            }
+          }
           let pageIndices: number[] = src.getPageIndices();
           if (rangeText) {
             const parsed = parsePageRangeIndices(rangeText, src.getPageCount());
@@ -424,6 +509,9 @@ export default function PdfMergerClient() {
             pageIndices = parsed;
           }
           const pages = await merged.copyPages(src, pageIndices);
+          if (pages.length > 0) {
+            bookmarkEntries.push({ title: item.name.replace(/\.pdf$/i, ''), pageIndex: merged.getPageCount() });
+          }
           for (const page of pages) {
             if (cardRotation !== 0) {
               page.setRotation(degrees((page.getRotation().angle + cardRotation) % 360));
@@ -446,6 +534,15 @@ export default function PdfMergerClient() {
           await new Promise<void>((resolve) => setTimeout(resolve, 0));
         }
       }
+      // One bookmark per source file (PDFCraft doc_combine parity) — best effort,
+      // a failure to write outlines must not lose the merged pages.
+      if (addBookmarks && bookmarkEntries.length > 0) {
+        try {
+          await addPerFileBookmarks(merged, bookmarkEntries);
+        } catch {
+          /* outlines are best effort */
+        }
+      }
       const outBytes = await merged.save({ useObjectStreams: true, addDefaultPage: false });
       const outBuf = outBytes.slice().buffer;
       const blob = new Blob([outBuf], { type: 'application/pdf' });
@@ -459,7 +556,7 @@ export default function PdfMergerClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [items, rotations, pageRanges]);
+  }, [items, rotations, pageRanges, addBookmarks]);
 
   // ─── Download merged PDF ───
   const handleDownload = useCallback(() => {
@@ -802,6 +899,30 @@ export default function PdfMergerClient() {
                         subtitle="One click re-numbers every card alphabetically by file name."
                         selected={false}
                         onClick={handleSortAZ}
+                      />
+                      <PdfOptionItem
+                        title="Sort by page count (fewest first)"
+                        subtitle="One click re-numbers every card by page count, smallest first. Files with an unknown page count go last."
+                        selected={false}
+                        onClick={handleSortByPages}
+                      />
+                      <PdfOptionItem
+                        title="Sort by file size (smallest first)"
+                        subtitle="One click re-numbers every card by file size, smallest first."
+                        selected={false}
+                        onClick={handleSortBySize}
+                      />
+                      <PdfOptionItem
+                        title="Sort by date modified (oldest first)"
+                        subtitle="One click re-numbers every card by the date each file was last modified, oldest first."
+                        selected={false}
+                        onClick={handleSortByDate}
+                      />
+                      <PdfOptionItem
+                        title="Add a bookmark per file"
+                        subtitle="The merged PDF gets one bookmark per source file, pointing at the first page of that file — the same Combine Files behaviour as PDFCraft. Click to turn off for a plain concatenation."
+                        selected={addBookmarks}
+                        onClick={() => setAddBookmarks((v) => !v)}
                       />
                     </PdfOptionList>
                   }

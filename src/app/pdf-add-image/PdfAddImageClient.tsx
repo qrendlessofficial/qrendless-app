@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
@@ -98,6 +99,71 @@ interface Placement {
   widthFrac: number;  // image width as fraction of page width
   opacity: number;    // 0..1
   rotation: number;   // degrees, clockwise
+  // PDFCraft parity (content_update on an AddedImage): flips mirror the
+  // picture inside its box; crop trims each side by a fraction (0..0.95,
+  // left+right ≤ 0.95, bottom+top ≤ 0.95) as a clipping rect around the
+  // unchanged pixels.
+  flipH: boolean;
+  flipV: boolean;
+  crop: { left: number; bottom: number; right: number; top: number };
+}
+
+// Crop helper type (PDFCraft crop order: left, bottom, right, top fractions).
+type CropFrac = Placement['crop'];
+
+// Build the flipped variant of a normalized PNG (PDFCraft flip_h / flip_v):
+// the pixels are mirrored inside the same box, so rotation and opacity are
+// unaffected. 100% client-side via canvas; returns the original bytes when
+// no flip is requested or decoding fails.
+async function buildFlippedPng(img: PdfImage, flipH: boolean, flipV: boolean): Promise<Uint8Array> {
+  if (!flipH && !flipV) return img.pngBytes;
+  const blob = new Blob([img.pngBytes as unknown as BlobPart], { type: 'image/png' });
+  let source: ImageBitmap | HTMLImageElement;
+  try {
+    source = await createImageBitmap(blob);
+  } catch {
+    const url = URL.createObjectURL(blob);
+    try {
+      source = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error('decode'));
+        im.src = url;
+      });
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+  }
+  const w = img.w;
+  const h = img.h;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return img.pngBytes;
+  ctx.save();
+  ctx.translate(flipH ? w : 0, flipV ? h : 0);
+  ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+  ctx.drawImage(source as CanvasImageSource, 0, 0, w, h);
+  ctx.restore();
+  if ('close' in source && typeof source.close === 'function') source.close();
+  const dataUrl = canvas.toDataURL('image/png');
+  const bin = atob(dataUrl.split(',')[1] ?? '');
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+// The clipping rectangle a crop produces inside the drawn box, with the crop
+// sides mirrored for flips (the pixels are already mirrored, so the visible
+// region keeps the user's side).
+function effectiveCrop(crop: CropFrac, flipH: boolean, flipV: boolean): CropFrac {
+  return {
+    left: flipH ? crop.right : crop.left,
+    right: flipH ? crop.left : crop.right,
+    bottom: flipV ? crop.top : crop.bottom,
+    top: flipV ? crop.bottom : crop.top,
+  };
 }
 
 type ApplyMode = 'specific' | 'all';
@@ -189,6 +255,14 @@ export default function PdfAddImageClient() {
   const [sizePct, setSizePct] = useState(30);
   const [opacityPct, setOpacityPct] = useState(100);
   const [rotationDeg, setRotationDeg] = useState(0);
+  // ─── PDFCraft parity additions (content_update flips + crop) ───
+  const [flipHorizontal, setFlipHorizontal] = useState(false);
+  const [flipVertical, setFlipVertical] = useState(false);
+  // Crop side trims in percent (0..95; left+right and bottom+top ≤ 95).
+  const [cropLeftPct, setCropLeftPct] = useState(0);
+  const [cropBottomPct, setCropBottomPct] = useState(0);
+  const [cropRightPct, setCropRightPct] = useState(0);
+  const [cropTopPct, setCropTopPct] = useState(0);
   const [applyMode, setApplyMode] = useState<ApplyMode>('specific');
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -450,6 +524,9 @@ export default function PdfAddImageClient() {
       widthFrac: sizePct / 100,
       opacity: opacityPct / 100,
       rotation: rotationDeg,
+      flipH: flipHorizontal,
+      flipV: flipVertical,
+      crop: { left: cropLeftPct / 100, bottom: cropBottomPct / 100, right: cropRightPct / 100, top: cropTopPct / 100 },
     };
     if (applyMode === 'all') {
       const all: Placement[] = [];
@@ -460,7 +537,7 @@ export default function PdfAddImageClient() {
     } else {
       setPlacements((prev) => [...prev, base]);
     }
-  }, [activeImage, applyMode, isProcessing, isRendering, numPages, opacityPct, placements.length, pageNum, rotationDeg, sizePct]);
+  }, [activeImage, applyMode, isProcessing, isRendering, numPages, opacityPct, placements.length, pageNum, rotationDeg, sizePct, flipHorizontal, flipVertical, cropLeftPct, cropBottomPct, cropRightPct, cropTopPct]);
 
   // ─── Remove helpers ────────────────────────────────────────────────────────
   const undoLast = useCallback(() => {
@@ -502,21 +579,28 @@ export default function PdfAddImageClient() {
     setHasResult(false);
     setResultBytes(null);
     try {
-      const { PDFDocument, degrees } = await import('pdf-lib');
+      const { PDFDocument, degrees, pushGraphicsState, popGraphicsState, moveTo, lineTo, closePath, clip, endPath } = await import('pdf-lib');
       setProgress(10);
       const srcBytes = new Uint8Array(await originalFile.arrayBuffer());
       const doc = await PDFDocument.load(srcBytes.slice(), { ignoreEncryption: true });
       if (doc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       const pages = doc.getPages();
 
-      // Embed every used image once.
-      const usedImageIds = Array.from(new Set(placements.map((p) => p.imageId)));
-      const embedded = new Map<number, Awaited<ReturnType<typeof doc.embedPng>>>();
-      for (const img of images) {
-        if (!usedImageIds.includes(img.id)) continue;
-        const emb = await doc.embedPng(img.pngBytes);
-        embedded.set(img.id, emb);
-      }
+      // Embed every used image variant once (PDFCraft parity: flips are baked
+      // into the picture variant — the box, rotation, opacity, and crop stay
+      // geometric). Keyed by image + flip combination so placements share.
+      const variantCache = new Map<string, Awaited<ReturnType<typeof doc.embedPng>>>();
+      const getVariant = async (pl: Placement) => {
+        const img = images.find((im) => im.id === pl.imageId);
+        if (!img) return null;
+        const key = `${pl.imageId}|${pl.flipH ? 1 : 0}|${pl.flipV ? 1 : 0}`;
+        const cached = variantCache.get(key);
+        if (cached) return cached;
+        const bytes = await buildFlippedPng(img, pl.flipH, pl.flipV);
+        const emb = await doc.embedPng(bytes);
+        variantCache.set(key, emb);
+        return emb;
+      };
 
       const byPage = new Map<number, Placement[]>();
       for (const p of placements) {
@@ -531,22 +615,69 @@ export default function PdfAddImageClient() {
         const pg = pages[pageNo - 1];
         const { width: W, height: H } = pg.getSize();
         for (const pl of byPage.get(pageNo) ?? []) {
-          const emb = embedded.get(pl.imageId);
-          const img = images.find((im) => im.id === pl.imageId);
-          if (!emb || !img) continue;
+          const emb = await getVariant(pl);
+          if (!emb) continue;
           const drawW = Math.max(1, pl.widthFrac * W);
-          const aspect = img.h > 0 && img.w > 0 ? img.h / img.w : 1;
-          const drawH = Math.max(1, drawW * aspect);
+          const img = images.find((im) => im.id === pl.imageId);
+          const ratio = img && img.w > 0 ? img.h / img.w : 1;
+          const drawH = Math.max(1, drawW * ratio);
           const x = clampv(pl.xFrac * W, 0, W);
           const y = clampv(H - pl.yFrac * H - drawH, 0, Math.max(0, H - drawH));
-          pg.drawImage(emb, {
-            x,
-            y,
-            width: drawW,
-            height: drawH,
-            opacity: clampv(pl.opacity, 0, 1),
-            rotate: degrees(pl.rotation),
-          });
+          const op = clampv(pl.opacity, 0, 1);
+          // PDFCraft crop: clip around the unchanged pixels — the visible
+          // sub-rect of the box, rotated with the picture around the same
+          // anchor pdf-lib rotates the image about.
+          const ec = effectiveCrop(pl.crop, pl.flipH, pl.flipV);
+          const hasCrop = ec.left > 0.0001 || ec.right > 0.0001 || ec.bottom > 0.0001 || ec.top > 0.0001;
+          if (hasCrop) {
+            const subW = drawW * Math.max(0, 1 - ec.left - ec.right);
+            const subH = drawH * Math.max(0, 1 - ec.bottom - ec.top);
+            const vx0 = x + drawW * ec.left;
+            const vy0 = y + drawH * ec.bottom;
+            const rotRad = (pl.rotation * Math.PI) / 180;
+            const cosR = Math.cos(rotRad);
+            const sinR = Math.sin(rotRad);
+            const corners: Array<[number, number]> = (
+              [
+                [vx0, vy0],
+                [vx0 + subW, vy0],
+                [vx0 + subW, vy0 + subH],
+                [vx0, vy0 + subH],
+              ] as Array<[number, number]>
+            ).map(([cx, cy]) => {
+              const dx = cx - x;
+              const dy = cy - y;
+              return [x + dx * cosR - dy * sinR, y + dx * sinR + dy * cosR] as [number, number];
+            });
+            pg.pushOperators(
+              pushGraphicsState(),
+              moveTo(corners[0][0], corners[0][1]),
+              lineTo(corners[1][0], corners[1][1]),
+              lineTo(corners[2][0], corners[2][1]),
+              lineTo(corners[3][0], corners[3][1]),
+              closePath(),
+              clip(),
+              endPath(),
+            );
+            pg.drawImage(emb, {
+              x,
+              y,
+              width: drawW,
+              height: drawH,
+              opacity: op,
+              rotate: degrees(pl.rotation),
+            });
+            pg.pushOperators(popGraphicsState());
+          } else {
+            pg.drawImage(emb, {
+              x,
+              y,
+              width: drawW,
+              height: drawH,
+              opacity: op,
+              rotate: degrees(pl.rotation),
+            });
+          }
         }
         setProgress(10 + Math.round(((idx + 1) / Math.max(1, pageNos.length)) * 85));
       }
@@ -594,6 +725,12 @@ export default function PdfAddImageClient() {
     setImages([]);
     setActiveImageId(null);
     setPlacements([]);
+    setFlipHorizontal(false);
+    setFlipVertical(false);
+    setCropLeftPct(0);
+    setCropBottomPct(0);
+    setCropRightPct(0);
+    setCropTopPct(0);
     setCanvasError(null);
     setError(null);
     setIsProcessing(false);
@@ -846,6 +983,9 @@ export default function PdfAddImageClient() {
                                     widthFrac: sizePct / 100,
                                     opacity: opacityPct / 100,
                                     rotation: rotationDeg,
+                                    flipH: flipHorizontal,
+                                    flipV: flipVertical,
+                                    crop: { left: cropLeftPct / 100, bottom: cropBottomPct / 100, right: cropRightPct / 100, top: cropTopPct / 100 },
                                   };
                                   setCanvasError(null);
                                   if (applyMode === 'all') {
@@ -875,8 +1015,13 @@ export default function PdfAddImageClient() {
                                       top: `${pl.yFrac * 100}%`,
                                       width: `${pl.widthFrac * 100}%`,
                                       opacity: pl.opacity,
-                                      transform: `rotate(${pl.rotation}deg)`,
+                                      transform: `rotate(${pl.rotation}deg)${pl.flipH ? ' translateX(-100%) scaleX(-1)' : ''}${pl.flipV ? ' translateY(-100%) scaleY(-1)' : ''}`,
                                       transformOrigin: 'top left',
+                                      // PDFCraft crop preview: clip the visible region inside
+                                      // the unchanged box (top right bottom left insets).
+                                      clipPath: (pl.crop.left > 0.0001 || pl.crop.right > 0.0001 || pl.crop.bottom > 0.0001 || pl.crop.top > 0.0001)
+                                        ? `inset(${pl.crop.top * 100}% ${pl.crop.right * 100}% ${pl.crop.bottom * 100}% ${pl.crop.left * 100}%)`
+                                        : undefined,
                                     }}
                                   />
                                 );
@@ -1015,6 +1160,71 @@ export default function PdfAddImageClient() {
                             aria-label="Image rotation in degrees"
                           />
                           <p className="text-[11px] text-muted-foreground mt-1">Tilt stamps and seals to match the page.</p>
+                        </div>
+
+                        {/* ─── Flip (PDFCraft content_update flip_h / flip_v) ─── */}
+                        <div>
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Flip</div>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Mirror the picture inside its box — the next click uses the flipped image.</p>
+                          <div className="flex gap-1.5">
+                            <button
+                              type="button"
+                              aria-pressed={flipHorizontal}
+                              onClick={() => setFlipHorizontal((v) => !v)}
+                              className={
+                                'inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition-colors ' +
+                                (flipHorizontal
+                                  ? 'border-primary bg-primary/5 text-primary shadow-sm'
+                                  : 'border-border bg-background text-muted-foreground hover:bg-muted/50')
+                              }
+                            >
+                              ↔ Flip horizontal
+                            </button>
+                            <button
+                              type="button"
+                              aria-pressed={flipVertical}
+                              onClick={() => setFlipVertical((v) => !v)}
+                              className={
+                                'inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition-colors ' +
+                                (flipVertical
+                                  ? 'border-primary bg-primary/5 text-primary shadow-sm'
+                                  : 'border-border bg-background text-muted-foreground hover:bg-muted/50')
+                              }
+                            >
+                              ↕ Flip vertical
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* ─── Crop (PDFCraft content_update crop fractions) ─── */}
+                        <div>
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Crop picture</div>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Trim each side by a percent of the picture. The pixels stay in place — the rest is clipped away.</p>
+                          <div className="grid grid-cols-2 gap-2">
+                            {([
+                              { label: 'Left', value: cropLeftPct, set: setCropLeftPct, other: cropRightPct },
+                              { label: 'Bottom', value: cropBottomPct, set: setCropBottomPct, other: cropTopPct },
+                              { label: 'Right', value: cropRightPct, set: setCropRightPct, other: cropLeftPct },
+                              { label: 'Top', value: cropTopPct, set: setCropTopPct, other: cropBottomPct },
+                            ]).map((side) => (
+                              <div key={side.label} className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] text-muted-foreground">{side.label}</span>
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  max={Math.max(0, 95 - side.other)}
+                                  value={side.value}
+                                  onChange={(e) => {
+                                    const n = parseInt(e.target.value, 10);
+                                    if (!isNaN(n)) side.set(Math.max(0, Math.min(95, Math.min(n, 95 - side.other))));
+                                  }}
+                                  className="w-20 text-sm h-8"
+                                  aria-label={`Crop ${side.label.toLowerCase()} side in percent`}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground mt-1">Left + right, and bottom + top, together trim at most 95%.</p>
                         </div>
 
                         {/* Place on */}
