@@ -224,24 +224,16 @@ function networkFirstPage(req, event, isFlight, isPack) {
     } catch (e) {}
     var fresh = null;
     try {
-      /* Pack fetches ALWAYS await the full network - they are explicit
-         "save this page" intent, so a slow response must still be
-         stored (the 3.5s race would silently skip the pack put).
-         Browsing keeps the race: never stall UX on a slow first paint. */
-      if (cached && !isPack) {
-        /* Slow-network guard: if a saved copy exists, give the
-           network 3.5s, else serve the copy. No copy -> keep
-           waiting for the network (never fake an offline page
-           on a slow first visit). */
-        fresh = await Promise.race([
-          fetch(req),
-          new Promise(function (resolve) {
-            setTimeout(function () { resolve(null); }, 3500);
-          })
-        ]);
-      } else {
-        fresh = await fetch(req);
-      }
+      /* V6 CORRECTNESS FIX (owner report: new tools intermittently showed
+         the OLD version). Previously a saved copy + slow network let a
+         3.5s timeout race serve the stale copy silently - version
+         visibility then depended on network speed, flipping between
+         builds. Now: HTML is ALWAYS fully network-first online. The
+         cached copy is used only when the network actually fails
+         (offline / dead signal), never on slowness. Correct version is
+         guaranteed on every visit; offline fallback still works.
+         Pack fetches also always await the full network (unchanged). */
+      fresh = await fetch(req).catch(function () { return null; });
     } catch (e) {}
     if (fresh && fresh.ok && fresh.type !== 'opaqueredirect') {
       var name = isPack ? PACK_PAGES : (curPages || 'qre-pages-tmp');
