@@ -364,17 +364,37 @@ export default async function RootLayout({
             Publisher ID: ca-pub-2238618379690676 (QREndless AdSense account).
             This loader tag is what AdSense's site verifier crawls for — it must
             exist in the raw HTML of every page (static, NOT consent-gated),
-            which is why it lives in the layout <head> as a plain async script
-            (id="adsense-loader" — the ONLY ad loader on any page; FIX2 removed
-            the dormant second-loader component). GDPR is respected via Consent
-            Mode v2 + the Google CMP (fundingchoicesmessages) for EEA/UK.
+            which is why it lives in the layout <head> (id="adsense-loader" —
+            the ONLY ad loader on any page; FIX2 removed the dormant
+            second-loader component). GDPR is respected via Consent Mode v2 +
+            the Google CMP (fundingchoicesmessages) for EEA/UK.
             CSP: pagead2.googlesyndication.com is already allow-listed in
-            script-src/img-src/connect-src/frame-src of the Cloudflare _headers. */}
+            script-src/img-src/connect-src/frame-src of the Cloudflare _headers.
+
+            v52 HYDRATION-SAFETY FIX (critical): the plain <script async src>
+            tag made the AdSense loader execute DURING React hydration. The
+            loader immediately injects a second script (pagead/managed/js/
+            adsense/…/show_ads…) at the top of <head>, shifting every sibling
+            one position. React's hydration walk then hit attribute mismatches
+            and ABORTED for the entire app ("This won't be patched up") — every
+            button, tab and file-upload on every tool page stayed dead static
+            HTML (server DOM without React fibers). It was a race: fast devices
+            sometimes won (page worked), slow devices / cold caches lost (page
+            silently dead — "sometimes shows, sometimes doesn't").
+
+            Fix: keep the loader tag in the raw HTML (the inline bootstrap
+            contains the full adsbygoogle.js?client=ca-pub-… URL string, so
+            source-based site verification still matches), but actually fetch
+            the loader only AFTER the load event + idle — i.e. strictly after
+            React hydration finished. Injections then land post-hydration and
+            are invisible to React. Consent ordering is preserved (the consent
+            default script above still runs first; the real gtag/adsbygoogle
+            requests now happen later, which is GDPR-safer, not worse). */}
         <script
           id="adsense-loader"
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2238618379690676"
-          crossOrigin="anonymous"
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var PUB='ca-pub-2238618379690676';var SRC='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+PUB;function go(){if(window.__qreAdsenseLoaded)return;window.__qreAdsenseLoaded=true;var s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src=SRC;document.head.appendChild(s);}function schedule(){if('requestIdleCallback' in window){requestIdleCallback(go,{timeout:4000})}else{setTimeout(go,0)}}if(document.readyState==='complete'){schedule()}else{window.addEventListener('load',function(){schedule()},{once:true})}})();`,
+          }}
         />
         {/* ─── WebSite JSON-LD + SearchAction — Google Sitelinks Searchbox ─── */}
         {/* This is THE #1 missing schema ilovepdf and smallpdf both have. */}
