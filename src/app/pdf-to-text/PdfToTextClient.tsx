@@ -548,7 +548,7 @@ export default function PdfToTextClient() {
             <button
               type="button"
               onClick={closeSettingsNow}
-              className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 dark:bg-slate-800/95 text-slate-700 dark:text-slate-200 shadow-lg border border-slate-200 dark:border-slate-700"
+              className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-card/95 dark:bg-slate-800/95 text-foreground dark:text-slate-200 shadow-lg border border-border dark:border-slate-700"
               style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
               aria-label="Close settings panel"
             >
@@ -559,7 +559,7 @@ export default function PdfToTextClient() {
               onClick={openSettingsNow}
               aria-expanded={settingsOpen}
               aria-label="Open settings panel"
-              className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-xl active:scale-95 transition-transform"
+              className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-signal pl-4 pr-5 text-sm font-bold text-signal-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.5)] active:scale-95 transition-transform"
             >
               <Settings2 className="h-4 w-4" />
               Settings

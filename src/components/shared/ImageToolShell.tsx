@@ -187,21 +187,28 @@ export default function ImageToolShell({
             </div>
 
             <div className="max-w-3xl mx-auto">
+              {/* UI REDESIGN 2026 — same handlers/ref/contract; dashed workshop
+                  dropzone with dot-grid texture, hard-shadow icon tile & button,
+                  mono format chips and a kbd paste hint. */}
               <div
                 onDrop={onDrop}
                 onDragOver={onDragOver}
                 onDragLeave={onDragLeave}
                 onClick={() => fileInputRef.current?.click()}
-                className="group relative cursor-pointer rounded-2xl border-2 transition-all p-8 sm:p-14 text-center bg-white dark:bg-background shadow-sm hover:shadow-lg border-border hover:border-primary/50"
+                className="group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-border bg-card p-8 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--primary)_35%,transparent)] sm:p-12"
+                style={{
+                  backgroundImage: 'radial-gradient(color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px)',
+                  backgroundSize: '18px 18px',
+                }}
                 role="button"
                 tabIndex={0}
                 aria-label="Upload image: click, drag and drop, or paste from clipboard"
               >
                 <input ref={fileInputRef} type="file" accept={accept} multiple={multiple} onChange={onFileInput} className="hidden" />
 
-                {/* Premium custom image icon (self-contained SVG with blue circle bg) */}
-                <div className="inline-flex items-center justify-center mb-4 transition-transform group-hover:scale-105">
-                  <svg viewBox="0 0 64 64" className="h-14 w-14 sm:h-16 sm:w-16 drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+                {/* Icon tile — brand image mark mounted on a hard-shadow tile */}
+                <div className="inline-flex items-center justify-center rounded-xl border-2 border-foreground/80 bg-background p-3 shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] transition-transform duration-200 group-hover:scale-105 group-hover:rotate-2">
+                  <svg viewBox="0 0 64 64" className="h-12 w-12 sm:h-14 sm:w-14" xmlns="http://www.w3.org/2000/svg">
                     <style>{`.s0{fill:#2c37c9}.s1{opacity:0.2}.s2{fill:#bb3053}.s3{fill:#1faaf4}.s4{fill:#FFFFFF}.s5{fill:#4F5D73}.s6{fill:#F5CF87}`}</style>
                     <g><circle className="s0" cx="32" cy="32" r="32"/></g>
                     <g className="s1">
@@ -219,24 +226,34 @@ export default function ImageToolShell({
                   </svg>
                 </div>
 
-                <h3 className="text-base sm:text-lg font-bold text-foreground mb-1.5">
+                <h3 className="mt-3.5 mb-2 text-lg font-bold leading-snug text-foreground sm:text-xl">
                   {dropzoneLabel}
                 </h3>
-                <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto mb-4 leading-relaxed">
+                <p className="mx-auto mb-4 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
                   Your image never leaves your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac).
                 </p>
 
-                {/* Format badges */}
-                <div className="flex flex-wrap justify-center gap-1.5 mb-4">
+                {/* Format chips — mono, uppercase, workshop-label style */}
+                <div className="mb-4 flex flex-wrap items-center justify-center gap-1.5">
                   {['JPG', 'PNG', 'WebP', 'GIF', 'BMP'].map((fmt) => (
-                    <span key={fmt} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-muted/60 text-muted-foreground border border-border/40">
+                    <span
+                      key={fmt}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-colors group-hover:border-primary/40 group-hover:text-foreground"
+                    >
+                      <span className="h-1 w-1 rounded-full bg-signal" />
                       {fmt}
                     </span>
                   ))}
+                  <span className="ml-1 hidden items-center gap-1 font-mono text-[10px] text-muted-foreground sm:inline-flex">
+                    or paste
+                    <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-foreground">
+                      Ctrl V
+                    </kbd>
+                  </span>
                 </div>
 
-                {/* Browse button (visual only — entire box is clickable) */}
-                <span className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs sm:text-sm font-bold shadow-sm transition-transform group-hover:scale-105">
+                {/* Browse button — signature hard shadow + lift (visual only, whole box clickable) */}
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] sm:text-sm">
                   <FileImage className="h-4 w-4" />
                   Browse Image
                 </span>

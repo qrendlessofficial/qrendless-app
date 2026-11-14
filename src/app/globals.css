@@ -18,8 +18,12 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* ─── UI Redesign 2026: type system ───
+     Display: Bricolage Grotesque (headings) · Body: IBM Plex Sans · Mono: JetBrains Mono.
+     next/font variables are wired in src/app/layout.tsx (--ff-display / --ff-body / --ff-mono). */
+  --font-sans: var(--ff-body);
+  --font-display: var(--ff-display);
+  --font-mono: var(--ff-mono);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -39,6 +43,9 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  /* ─── UI Redesign 2026: signal accent (energy orange — brand indigo's complement) ─── */
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -46,56 +53,60 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  /* ─── Light Mode: Pure Indigo #2224d4 (oklch 0.42 0.251 269) ─── */
-  --background: oklch(0.995 0.002 269);
-  --foreground: oklch(0.14 0.015 269);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.14 0.015 269);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.14 0.015 269);
+  --radius: 0.5rem;
+  /* ─── Light Mode: Indigo ink on blueprint paper (brand #2224d4 kept as primary) ─── */
+  --background: oklch(0.984 0.004 269);
+  --foreground: oklch(0.16 0.03 269);
+  --card: oklch(0.997 0.002 269);
+  --card-foreground: oklch(0.16 0.03 269);
+  --popover: oklch(0.997 0.002 269);
+  --popover-foreground: oklch(0.16 0.03 269);
   --primary: oklch(0.42 0.251 269);
   --primary-foreground: oklch(0.99 0 0);
   --primary-gradient-from: oklch(0.42 0.251 269);
   --primary-gradient-via: oklch(0.42 0.251 269);
   --primary-gradient-to: oklch(0.42 0.251 269);
-  --secondary: oklch(0.965 0.01 269);
-  --secondary-foreground: oklch(0.20 0.02 269);
-  --muted: oklch(0.965 0.008 269);
-  --muted-foreground: oklch(0.45 0.03 269);
-  --accent: oklch(0.955 0.02 269);
-  --accent-foreground: oklch(0.20 0.02 269);
+  --secondary: oklch(0.96 0.012 269);
+  --secondary-foreground: oklch(0.20 0.025 269);
+  --muted: oklch(0.96 0.01 269);
+  --muted-foreground: oklch(0.47 0.03 269);
+  --accent: oklch(0.94 0.025 269);
+  --accent-foreground: oklch(0.20 0.025 269);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.915 0.012 269);
-  --input: oklch(0.915 0.012 269);
+  --border: oklch(0.9 0.015 269);
+  --input: oklch(0.9 0.015 269);
   --ring: oklch(0.42 0.251 269);
+  --signal: oklch(0.63 0.21 40);
+  --signal-foreground: oklch(0.99 0 0);
   --header-height: 57px; /* h-14 (56px) + 1px border-b */
 }
 
 .dark {
-  /* ─── Dark Mode: Lighter Indigo for text/icon visibility (oklch 0.65 0.20 269 ≈ #818cf8) ─── */
+  /* ─── Dark Mode: Deep indigo-navy surfaces (brand indigo stays recognisable) ─── */
   /* Gradient colors stay dark for hero/CTA sections that use text-white */
-  --background: oklch(0.13 0.015 269);
-  --foreground: oklch(0.96 0.01 269);
-  --card: oklch(0.18 0.02 269);
-  --card-foreground: oklch(0.96 0.01 269);
-  --popover: oklch(0.18 0.02 269);
-  --popover-foreground: oklch(0.96 0.01 269);
-  --primary: oklch(0.65 0.20 269);
-  --primary-foreground: oklch(0.13 0.015 269);
+  --background: oklch(0.15 0.025 269);
+  --foreground: oklch(0.965 0.008 269);
+  --card: oklch(0.19 0.03 269);
+  --card-foreground: oklch(0.965 0.008 269);
+  --popover: oklch(0.19 0.03 269);
+  --popover-foreground: oklch(0.965 0.008 269);
+  --primary: oklch(0.68 0.19 269);
+  --primary-foreground: oklch(0.15 0.025 269);
   --primary-gradient-from: oklch(0.42 0.251 269);
   --primary-gradient-via: oklch(0.42 0.251 269);
   --primary-gradient-to: oklch(0.42 0.251 269);
-  --secondary: oklch(0.24 0.02 269);
-  --secondary-foreground: oklch(0.96 0.01 269);
-  --muted: oklch(0.24 0.02 269);
-  --muted-foreground: oklch(0.70 0.02 269);
-  --accent: oklch(0.26 0.03 269);
-  --accent-foreground: oklch(0.96 0.01 269);
+  --secondary: oklch(0.25 0.03 269);
+  --secondary-foreground: oklch(0.965 0.008 269);
+  --muted: oklch(0.25 0.03 269);
+  --muted-foreground: oklch(0.72 0.02 269);
+  --accent: oklch(0.27 0.035 269);
+  --accent-foreground: oklch(0.965 0.008 269);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.65 0.20 269);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.68 0.19 269);
+  --signal: oklch(0.7 0.17 45);
+  --signal-foreground: oklch(0.15 0.025 269);
   --header-height: 57px;
 }
 
@@ -117,6 +128,30 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* ─── UI Redesign 2026: ambient blueprint texture ───
+       Faint indigo drafting-grid + two soft glows. Opaque section backgrounds
+       (bg-background/bg-card) still paint over it, so it only breathes in the
+       gaps, edges and transparent zones — zero layout impact. */
+    background-image:
+      radial-gradient(1100px 480px at 88% -6%, color-mix(in oklab, var(--primary) 7%, transparent), transparent 62%),
+      radial-gradient(900px 460px at -8% 4%, color-mix(in oklab, var(--signal) 5%, transparent), transparent 55%),
+      linear-gradient(color-mix(in oklab, var(--primary) 4.5%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in oklab, var(--primary) 4.5%, transparent) 1px, transparent 1px);
+    background-size: auto, auto, 28px 28px, 28px 28px;
+    background-attachment: fixed;
+  }
+  /* ─── UI Redesign 2026: display face for all headings (biggest single upgrade) ─── */
+  h1, h2, h3, h4 {
+    font-family: var(--ff-display);
+    letter-spacing: -0.02em;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   /* Scrollbars hidden globally — iOS-style, appear only while actively scrolling via overlay */
   /* All scrollable containers still scroll, but no persistent scrollbar bar is shown */
@@ -571,7 +606,7 @@ body:has([data-scroll-root]) {
 
   /* Code — subtle inline highlight */
   & code {
-    font-family: var(--font-geist-mono), monospace;
+    font-family: var(--ff-mono), monospace;
     font-size: 0.875rem;
     background: oklch(0.42 0.251 269 / 8%);
     color: var(--primary);
@@ -767,4 +802,257 @@ html {
   .text-\[11px\] {
     font-size: 12px !important;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   UI REDESIGN 2026 — Design-system extensions (presentation only)
+   ═══════════════════════════════════════════════════════════════════════════
+   Everything below is ADDITIVE. No rule above was removed. These layers give
+   the existing 120+ tool pages a alive, crafted feel without touching a
+   single route, component prop, or line of logic:
+     · global card hover-lift        ([data-slot="card"])
+     · button press feedback         ([data-slot="button"])
+     · load-in reveal for SEO blocks (.qrendlesspro-tool-page sections)
+     · ambient / shadow / pulse utilities (.qre-*) for opt-in use
+   ═══════════════════════════════════════════════════════════════════════ */
+
+@layer components {
+  /* Cards lift on hover — every shadcn Card across the site (tool grids,
+     related tools, dashboards). Pointer devices only; motion-safe only. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    [data-slot="card"] {
+      transition:
+        transform 0.22s cubic-bezier(0.22, 0.61, 0.36, 1),
+        box-shadow 0.22s cubic-bezier(0.22, 0.61, 0.36, 1),
+        border-color 0.22s ease;
+    }
+    [data-slot="card"]:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+      box-shadow:
+        0 1px 2px color-mix(in oklab, var(--primary) 8%, transparent),
+        0 8px 24px -8px color-mix(in oklab, var(--primary) 18%, transparent);
+    }
+    /* Buttons: tactile press + primary hover deepen */
+    [data-slot="button"] {
+      transition:
+        transform 0.12s ease,
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.18s ease,
+        color 0.18s ease,
+        opacity 0.18s ease;
+    }
+    [data-slot="button"]:active {
+      transform: translateY(1px) scale(0.995);
+    }
+  }
+
+  /* Hard offset shadow — the redesign's signature. Opt-in via class. */
+  .qre-hard {
+    box-shadow: 3px 3px 0 0 color-mix(in oklab, var(--foreground) 85%, transparent);
+  }
+  .qre-hard-sm {
+    box-shadow: 2px 2px 0 0 color-mix(in oklab, var(--foreground) 85%, transparent);
+  }
+  @media (hover: hover) {
+    .qre-lift:hover {
+      transform: translateY(-2px);
+      box-shadow: 5px 5px 0 0 color-mix(in oklab, var(--foreground) 85%, transparent);
+    }
+    .qre-lift {
+      transition: transform 0.2s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+  }
+
+  /* Pulsing "live" dot — status indicators, trust bars */
+  .qre-live-dot {
+    position: relative;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .qre-live-dot::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      animation: qre-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+      background: currentColor;
+    }
+  }
+
+  /* Scroll reveal — pair with a tiny IntersectionObserver, or use the
+     .qre-rv-auto load-in below for above-the-fold blocks. */
+  .qre-rv {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.6s cubic-bezier(0.22, 0.61, 0.36, 1), transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .qre-rv.qre-in {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Load-in reveal for the SEO content blocks rendered by ToolSeoContent on
+   every tool landing page — one gentle cascade as the page arrives. */
+@keyframes qre-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes qre-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  80%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@keyframes qre-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qrendlesspro-tool-page section,
+  .qrendlesspro-features li,
+  .qrendlesspro-usecases li,
+  .qrendlesspro-faq-item,
+  .qrendlesspro-block {
+    animation: qre-fade-up 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+  .qrendlesspro-features li:nth-child(2), .qrendlesspro-usecases li:nth-child(2) { animation-delay: 60ms; }
+  .qrendlesspro-features li:nth-child(3), .qrendlesspro-usecases li:nth-child(3) { animation-delay: 120ms; }
+  .qrendlesspro-features li:nth-child(4), .qrendlesspro-usecases li:nth-child(4) { animation-delay: 180ms; }
+  .qrendlesspro-features li:nth-child(5), .qrendlesspro-usecases li:nth-child(5) { animation-delay: 240ms; }
+  .qrendlesspro-features li:nth-child(6), .qrendlesspro-usecases li:nth-child(6) { animation-delay: 300ms; }
+  .qre-pop {
+    animation: qre-pop 0.22s ease-out both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qre-rv {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   UI REDESIGN 2026 — GLOBAL DROPZONE AUTO-UPGRADE (fixes ALL legacy upload
+   boxes in one rule — no per-file edits, zero logic/icon changes)
+   ═══════════════════════════════════════════════════════════════════════════
+   Covers 2 legacy families detected in the repo:
+     FAMILY 1 — "gold-standard box" (Image Resizer pattern):
+                .cursor-pointer.rounded-2xl.border-2 … sm:p-14 … hover:shadow-lg
+                → image-resizer, image-cropper, image-flipper, image-rotator…
+     FAMILY 3 — compact dashed boxes (hash-generator, barcode-scanner,
+                barcode-verifier, base64, …): .border-2.border-dashed.cursor-pointer
+   Safety:
+     · Unlayered ON PURPOSE — must win over Tailwind utilities.
+     · :not() guards skip every drag-over state (border-primary / border-signal)
+       and the kit's own redesigned shells (sm:p-12 boxes).
+     · Styles the BOX ELEMENT ONLY — descendant SVG icons, badges and buttons'
+       own classes are untouched (button just gains the signature hard shadow).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* FAMILY 1 — gold-standard large boxes → Blueprint Bench */
+.cursor-pointer.rounded-2xl.border-2[class*="sm:p-14"]:not([class*="border-primary"]):not([class*="border-signal"]) {
+  border-style: dashed;
+  background-color: var(--card); /* also fixes hard-coded bg-white in dark mode */
+  background-image: radial-gradient(color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
+    border-color 0.2s ease;
+}
+@media (hover: hover) {
+  .cursor-pointer.rounded-2xl.border-2[class*="sm:p-14"]:not([class*="border-primary"]):not([class*="border-signal"]):hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
+    box-shadow: 0 10px 30px -12px color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+}
+/* Browse button inside legacy boxes gains the signature hard shadow */
+.cursor-pointer.rounded-2xl.border-2[class*="sm:p-14"] span.bg-primary {
+  box-shadow: 3px 3px 0 0 color-mix(in oklab, var(--foreground) 80%, transparent);
+}
+
+/* FAMILY 3 — compact already-dashed boxes → dot-grid texture + indigo hover */
+.cursor-pointer.border-2[class*="border-dashed"]:not([class*="sm:p-12"]):not([class*="sm:p-14"]):not([class*="rounded-2xl"]):not([class*="border-primary"]):not([class*="border-signal"]) {
+  background-image: radial-gradient(color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
+    border-color 0.2s ease;
+}
+@media (hover: hover) {
+  .cursor-pointer.border-2[class*="border-dashed"]:not([class*="sm:p-12"]):not([class*="sm:p-14"]):not([class*="rounded-2xl"]):not([class*="border-primary"]):not([class*="border-signal"]):hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
+    box-shadow: 0 8px 22px -10px color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   UI REDESIGN 2026 — FEEDBACK POLISH (Area 8)
+   ═══════════════════════════════════════════════════════════════════════════
+   Sonner toasts (used site-wide via <Toaster richColors>) get the Blueprint
+   Bench treatment: thick ink border + hard shadow + body face. richColors
+   sets inline colors, so !important is required to win the cascade. */
+:where([data-sonner-toaster]) {
+  --offset: 20px;
+}
+:where([data-sonner-toast]) {
+  border-radius: 8px !important;
+  border: 2px solid var(--foreground) !important;
+  background: var(--card) !important;
+  color: var(--foreground) !important;
+  font-family: var(--ff-body) !important;
+  box-shadow: 4px 4px 0 0 color-mix(in oklab, var(--foreground) 85%, transparent) !important;
+}
+:where([data-sonner-toast]) [data-title] {
+  font-weight: 700;
+}
+:where([data-sonner-toast][data-type="success"]) {
+  border-color: oklch(0.55 0.15 155) !important;
+}
+:where([data-sonner-toast][data-type="success"]) [data-icon] {
+  color: oklch(0.55 0.15 155);
+}
+:where([data-sonner-toast][data-type="error"]) {
+  border-color: var(--destructive) !important;
+}
+:where([data-sonner-toast][data-type="error"]) [data-icon] {
+  color: var(--destructive);
+}
+/* Success flash — apply `qre-flash-ok` briefly after processing completes */
+@keyframes qre-flash-ok {
+  0% { outline: 3px solid color-mix(in oklab, oklch(0.55 0.15 155) 80%, transparent); outline-offset: 3px; }
+  100% { outline: 3px solid transparent; outline-offset: 3px; }
+}
+.qre-flash-ok {
+  animation: qre-flash-ok 0.9s ease-out both;
+}
+
+/* Overlay drop areas (QR scanner / decoder / bulk / expiry checker):
+   dot-grid texture on the translucent pre-upload veil. */
+.cursor-pointer.border-2[class*="border-dashed"][class*="inset-0"]:not([class*="border-signal"]) {
+  background-image: radial-gradient(color-mix(in oklab, var(--primary) 8%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
 }

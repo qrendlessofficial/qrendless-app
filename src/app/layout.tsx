@@ -1,5 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+// ─── UI Redesign 2026: type system ─────────────────────────────────────────────
+// Geist (sans+mono) replaced with a distinctive three-face system:
+//   · Bricolage Grotesque → display/headings   (wired to Tailwind --font-display)
+//   · IBM Plex Sans       → body/UI            (wired to Tailwind --font-sans)
+//   · JetBrains Mono      → code/labels/values (wired to Tailwind --font-mono)
+// next/font still self-hosts + subsets everything (zero external requests,
+// same CLS behaviour as before). Variable names changed from --font-geist-*
+// to --ff-* — the ONLY other reference lived in globals.css (updated in sync).
+import { Bricolage_Grotesque, IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
 // headers() removed — not available in static export mode.
 // Security headers are set via Cloudflare Pages _headers file instead.
@@ -13,17 +21,28 @@ import { StoragePersistenceInit } from "@/components/shared/StoragePersistencePr
 import { PWAAnalyticsInit } from "@/components/shared/PWAAnalyticsInit";
 import { GoogleAnalytics } from "@/components/shared/GoogleAnalytics";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const plexSans = IBM_Plex_Sans({
+  variable: "--ff-body",
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
   display: "swap",
-  fallback: ["'Geist Sans Fallback'", "Arial", "sans-serif"],
+  fallback: ["system-ui", "Arial", "sans-serif"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// Variable fonts — NO static weight arrays (webpack font-loader on CI runners
+// fails to parse variable-font weight slices; next/font handles the axis).
+const bricolage = Bricolage_Grotesque({
+  variable: "--ff-display",
   subsets: ["latin"],
   display: "swap",
+  fallback: ["'IBM Plex Sans'", "system-ui", "sans-serif"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--ff-mono",
+  subsets: ["latin"],
+  display: "swap",
+  fallback: ["ui-monospace", "monospace"],
 });
 
 
@@ -534,7 +553,7 @@ export default async function RootLayout({
             the correct current page name and URL. */}
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
+        className={`${plexSans.variable} ${bricolage.variable} ${jetbrainsMono.variable} antialiased bg-background text-foreground`}
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <StoragePersistenceInit />

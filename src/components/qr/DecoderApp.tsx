@@ -498,8 +498,8 @@ function UploadZone() {
           rounded-2xl border-2 border-dashed
           ${processing ? 'pointer-events-none cursor-wait' : ''}
           ${dragActive
-            ? 'border-primary bg-primary/5 dark:bg-primary/10 scale-[1.005]'
-            : 'border-muted-foreground/25 bg-muted/20 hover:border-primary/60 hover:bg-primary/5 dark:bg-muted/10 dark:hover:border-primary/40 dark:hover:bg-primary/5'
+            ? 'border-solid border-signal bg-signal/10 dark:bg-signal/15 scale-[1.01] shadow-[4px_4px_0_0_color-mix(in_oklab,var(--signal)_30%,transparent)]'
+            : 'border-border bg-card/50 hover:border-primary/60 hover:bg-primary/5 dark:bg-card/30 dark:hover:border-primary/40 dark:hover:bg-primary/5'
           }
         `}
         role="button"

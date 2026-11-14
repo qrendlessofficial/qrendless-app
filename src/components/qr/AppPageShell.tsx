@@ -292,7 +292,7 @@ function CategoryDropdown({ label, icon: Icon, items, currentPath }: { label: st
       <DropdownMenuTrigger asChild>
         <button
           className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
-            isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+            isActive ? 'bg-primary text-primary-foreground shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_70%,transparent)]' : 'text-muted-foreground hover:text-foreground hover:bg-accent'
           }`}
         >
           <Icon className="h-3.5 w-3.5" />
@@ -755,7 +755,7 @@ function AppHeader() {
 
   return (
     <Fragment>
-    <header className="shrink-0 w-full bg-background/95 border-b border-border/40 z-50 pt-[max(0px,env(safe-area-inset-top))]" style={{ contain: 'style paint' }}>
+    <header className="shrink-0 w-full bg-background/95 backdrop-blur-sm border-b-2 border-foreground/70 z-50 pt-[max(0px,env(safe-area-inset-top))]" style={{ contain: 'style paint' }}>
       <div className="flex h-14 sm:h-14 w-full items-center px-2 sm:px-4 lg:px-6 xl:px-8 gap-1 sm:gap-3">
         {/* Brand / Home link — v16: instant nav (setMode + router.push) instead of
             full-page reload. Same pattern as tool clicks: sync state first for
@@ -791,10 +791,10 @@ function AppHeader() {
           }}
           className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-[0.97] transition-transform duration-100 touch-manipulation min-h-[44px] sm:min-h-[36px] no-underline"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-sm shadow-primary/20">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]">
             <QrCode className="h-4 w-4 text-primary-foreground" />
           </div>
-          <span className="text-xs sm:text-sm font-bold tracking-[-0.03em] text-foreground leading-none">QREndless</span>
+          <span className="font-display text-xs sm:text-sm font-bold tracking-[-0.03em] text-foreground leading-none">QREndless</span>
         </a>
 
         {/* ── Desktop navigation: QR quick tools + category dropdowns ── */}
@@ -804,7 +804,7 @@ function AppHeader() {
             <DropdownMenuTrigger asChild>
               <button className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
                 ['single','customize','bulk','scanner','converter','decoder','expiry'].includes(mode)
-                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  ? 'bg-primary text-primary-foreground shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_70%,transparent)]'
                   : 'text-muted-foreground hover:text-foreground hover:bg-accent'
               }`}>
                 <QrCode className="h-3.5 w-3.5" />

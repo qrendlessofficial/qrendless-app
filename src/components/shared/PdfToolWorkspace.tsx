@@ -217,7 +217,7 @@ export function PdfToolWorkspace({
             type="button"
             onClick={onAction}
             disabled={isProcessing || actionDisabled}
-            className="h-12 rounded-xl bg-white pl-5 pr-4 text-sm font-bold text-primary border border-border/60 shadow-xl hover:bg-white/95 disabled:opacity-60 active:scale-95 transition-transform gap-2"
+            className="h-12 rounded-xl bg-card pl-5 pr-4 text-sm font-bold text-foreground border border-border/80 shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_70%,transparent)] hover:bg-card/95 hover:shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_70%,transparent)] disabled:opacity-60 active:scale-95 transition-all gap-2"
             aria-label={actionLabel}
           >
             {isProcessing ? (
@@ -260,9 +260,9 @@ export function PdfFileCard({
   return (
     // ilovepdf pattern: larger white card, A4 portrait aspect, soft shadow, no visible border.
     // Remove X hidden by default — appears on hover (top-right corner).
-    <div className="group/card relative rounded-2xl bg-white dark:bg-slate-900 shadow-[0_10px_40px_rgba(0,0,0,0.10)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.4)] transition-shadow hover:shadow-[0_15px_50px_rgba(0,0,0,0.15)] overflow-hidden w-full max-w-[300px]">
+    <div className="group/card relative rounded-2xl bg-card dark:bg-slate-900 shadow-[4px_4px_0_0_rgba(25,28,35,0.18)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.4)] transition-shadow hover:shadow-[6px_6px_0_0_rgba(25,28,35,0.24)] overflow-hidden w-full max-w-[300px]">
       {/* Thumbnail area — A4 portrait aspect (1:1.414) */}
-      <div className="aspect-[1/1.414] bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-4 relative">
+      <div className="aspect-[1/1.414] bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-4 relative">
         {thumbnail ?? (
           // Default thumbnail: a stylized PDF page with text lines (ilovepdf-style placeholder)
           <div className="w-full h-full max-w-[160px] mx-auto bg-white dark:bg-slate-700 rounded shadow-sm border border-slate-200 dark:border-slate-600 p-3 flex flex-col gap-1.5">
@@ -282,7 +282,7 @@ export function PdfFileCard({
           <button
             type="button"
             onClick={onRemove}
-            className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+            className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
             aria-label={`Remove ${filename}`}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

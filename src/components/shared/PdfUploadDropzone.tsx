@@ -2,22 +2,16 @@
 
 /**
  * PdfUploadDropzone — shared upload dropzone for ALL PDF tool pages.
- *
- * BOX SIZE matches Image Resizer EXACTLY (measured: 343×342px on 375px viewport):
- *   - Wrapper: max-w-3xl mx-auto
- *   - Box: group relative cursor-pointer rounded-2xl border-2
- *     p-8 sm:p-14 bg-white dark:bg-background shadow-sm hover:shadow-lg
- *     border-border hover:border-primary/50
- *
- * INTERNAL STRUCTURE matches Image Resizer (same height):
- *   - Icon container: mb-4 transition-transform group-hover:scale-105 (dragOver: scale-110)
- *   - Spinner: h-12 w-12 sm:h-14 sm:w-14
- *   - Icon SVG: h-14 w-14 sm:h-16 sm:w-16 drop-shadow-md (PDF logo — NOT changed, only size)
- *   - Title: text-base sm:text-lg font-bold mb-1.5
- *   - Subtitle: max-w-md mx-auto mb-4 leading-relaxed
- *   - Format badge: PDF pill
- *   - Button: span with bg-primary (matches image resizer browse button)
- *   - Error: mt-4
+ * ─────────────────────────────────────────────────────────────────────────────
+ * UI REDESIGN 2026 — SAME prop contract as before (drop-in replacement).
+ * Only presentation changed:
+ *   · dashed border + card surface (was solid border on flat white)
+ *   · PDF logo sits in a hard-shadow icon tile; tile flips to signal on dragOver
+ *   · dragOver: signal-colored fill + solid border + slight scale (clear "release" cue)
+ *   · mono uppercase format chips + kbd-styled paste hint
+ *   · browse button gets the signature hard shadow + hover lift
+ *   · error state uses destructive tokens (works in dark mode automatically)
+ * Local input ref behaviour, keyboard support and aria are UNCHANGED.
  */
 
 import { useRef, type ChangeEvent, type DragEvent, type RefObject } from 'react';
@@ -66,14 +60,14 @@ export default function PdfUploadDropzone({
     const el = localInputRef.current ?? fileInputRef.current;
     el?.click();
   };
+
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="mx-auto max-w-3xl">
       <div
         onDrop={onDrop}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onClick={openPicker}
-        className={`group relative cursor-pointer rounded-2xl border-2 transition-all p-8 sm:p-14 text-center bg-white dark:bg-background shadow-sm hover:shadow-lg ${dragOver ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border hover:border-primary/50'}`}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
@@ -83,6 +77,17 @@ export default function PdfUploadDropzone({
           }
         }}
         aria-label={ariaLabel}
+        className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 p-8 text-center transition-all duration-200 sm:p-12 ${
+          dragOver
+            ? 'scale-[1.01] border-solid border-signal bg-signal/5 shadow-[6px_6px_0_0_color-mix(in_oklab,var(--signal)_35%,transparent)]'
+            : 'border-dashed border-border bg-card hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--primary)_35%,transparent)]'
+        }`}
+        style={{
+          backgroundImage: dragOver
+            ? undefined
+            : 'radial-gradient(color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px)',
+          backgroundSize: '18px 18px',
+        }}
       >
         <input
           ref={localInputRef}
@@ -93,14 +98,20 @@ export default function PdfUploadDropzone({
           className="hidden"
         />
 
-        {/* Icon container — matches image resizer (mb-4, hover scale, dragOver scale) */}
-        <div className={`inline-flex items-center justify-center mb-4 transition-transform group-hover:scale-105 ${dragOver ? 'scale-110' : ''}`}>
+        {/* Icon tile — hard shadow, flips to signal while dragging */}
+        <div
+          className={`inline-flex items-center justify-center rounded-xl border-2 p-3 transition-all duration-200 group-hover:scale-105 ${
+            dragOver
+              ? 'scale-110 rotate-3 border-signal bg-signal/10 shadow-[3px_3px_0_0_color-mix(in_oklab,var(--signal)_45%,transparent)]'
+              : 'border-foreground/80 bg-background shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]'
+          }`}
+        >
           {isProcessing ? (
-            <Loader2 className="h-12 w-12 sm:h-14 sm:w-14 animate-spin text-primary" />
+            <Loader2 className="h-12 w-12 animate-spin text-primary sm:h-14 sm:w-14" />
           ) : (
             <svg
               viewBox="0 0 512 512"
-              className="h-14 w-14 sm:h-16 sm:w-16 drop-shadow-md"
+              className="h-12 w-12 sm:h-14 sm:w-14"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
@@ -118,33 +129,41 @@ export default function PdfUploadDropzone({
           )}
         </div>
 
-        {/* Title — matches image resizer (text-base sm:text-lg, mb-1.5) */}
-        <h3 className="text-base sm:text-lg font-bold text-foreground mb-1.5">
-          {dragOver ? 'Drop your PDF here' : 'Click to upload, or drag & drop'}
+        <h3 className="mt-3.5 mb-2 text-lg font-bold leading-snug text-foreground sm:text-xl">
+          {dragOver ? 'Release to drop your PDF' : 'Click to upload, or drag & drop'}
         </h3>
 
-        {/* Subtitle — matches image resizer (max-w-md, mx-auto, mb-4, leading-relaxed) */}
-        <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto mb-4 leading-relaxed">
+        <p className="mx-auto mb-4 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
           {subtitle}
         </p>
 
-        {/* Format badge — PDF pill (matches image resizer badge style) */}
-        <div className="flex flex-wrap justify-center gap-1.5 mb-4">
+        {/* Format chips — mono, uppercase, workshop-label style */}
+        <div className="mb-4 flex flex-wrap items-center justify-center gap-1.5">
           {formatBadges.map((badge) => (
-            <span key={badge} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-muted/60 text-muted-foreground border border-border/40">
+            <span
+              key={badge}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-colors group-hover:border-primary/40 group-hover:text-foreground"
+            >
+              <span className="h-1 w-1 rounded-full bg-signal" />
               {badge}
             </span>
           ))}
+          <span className="ml-1 hidden items-center gap-1 font-mono text-[10px] text-muted-foreground sm:inline-flex">
+            or paste
+            <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-foreground">
+              Ctrl V
+            </kbd>
+          </span>
         </div>
 
-        {/* Browse button — matches image resizer (span with bg-primary) */}
-        <span className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs sm:text-sm font-bold shadow-sm transition-transform group-hover:scale-105">
+        {/* Browse button — signature hard shadow + lift */}
+        <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]">
           <FileText className="h-4 w-4" />
           {buttonLabel}
         </span>
 
         {error && (
-          <div className="mt-4 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+          <div className="mt-4 inline-block rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-medium text-destructive">
             {error}
           </div>
         )}

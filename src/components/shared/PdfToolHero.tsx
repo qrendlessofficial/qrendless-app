@@ -2,25 +2,15 @@
 
 /**
  * PdfToolHero — unified hero section for ALL PDF tool pages.
- *
- * Matches the site-wide gold-standard hero (same as
- * shared/ToolHero.tsx — kept as a separate component so PDF pages can pass
- * a rendered Lucide icon element):
- *   - big bold title (text-2xl sm:text-3xl font-bold tracking-tight)
- *   - muted tagline (text-[13px] sm:text-sm text-muted-foreground)
- *
- * (The old uppercase badge line — icon + "Free · Private · No Upload" —
- *  was removed; icon/badge props are still accepted but ignored.)
- *
- * Usage:
- *   <PdfToolHero
- *     icon={<Layers className="h-5 w-5 sm:h-6 sm:w-6" />}
- *     title="Merge PDF"
- *     tagline="Combine PDFs in the order you want..."
- *   />
- *
- * The whole section is wrapped so the parent can conditionally mount it
- * (e.g. `{!originalFile && <PdfToolHero ... />}`).
+ * ─────────────────────────────────────────────────────────────────────────────
+ * UI REDESIGN 2026 — same prop contract (icon/badge still accepted & ignored,
+ * per the original removal decision — the badge line is NOT re-added).
+ * Presentation upgrades only:
+ *   · ambient indigo glow behind the block
+ *   · H1 tighter tracking + bigger display size (display face via global h1 rule)
+ *   · relaxed tagline leading, wider measure
+ *   · signature indigo→signal rule closing the hero
+ *   · thin border-b separates hero from workspace
  */
 
 import type { ReactNode } from 'react';
@@ -38,15 +28,30 @@ type PdfToolHeroProps = {
 
 export default function PdfToolHero({ title, tagline }: PdfToolHeroProps) {
   return (
-    <section className="bg-background">
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-        <div className="text-center max-w-3xl mx-auto">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
+    <section className="relative overflow-hidden border-b border-border bg-background">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(620px 200px at 50% -40%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%)',
+        }}
+      />
+      <div className="relative px-4 py-8 sm:px-6 sm:py-10 lg:px-8 xl:px-12 2xl:px-16">
+        <div className="mx-auto max-w-3xl text-center">
+          <h1 className="mb-2 text-[26px] font-bold leading-[1.12] tracking-[-0.025em] text-foreground sm:text-4xl sm:leading-[1.1]">
             {title}
           </h1>
-          <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
+          <p className="mx-auto max-w-xl text-[13.5px] leading-relaxed text-muted-foreground sm:text-[15px]">
             {tagline}
           </p>
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-5 h-0.5 w-16 rounded-full"
+            style={{
+              background: 'linear-gradient(90deg, var(--primary), var(--signal))',
+            }}
+          />
         </div>
       </div>
     </section>

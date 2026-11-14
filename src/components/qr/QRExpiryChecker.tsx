@@ -461,8 +461,8 @@ export default function QRExpiryChecker() {
                 border-2 border-dashed
                 ${isBusy ? 'pointer-events-none cursor-wait border-primary/30 bg-primary/5' : ''}
                 ${dragActive
-                  ? 'border-primary bg-primary/5 dark:bg-primary/10'
-                  : 'border-muted-foreground/25 bg-muted/20 hover:border-primary/60 hover:bg-primary/5 dark:bg-muted/10 dark:hover:border-primary/40 dark:hover:bg-primary/5'
+                  ? 'border-solid border-signal bg-signal/10 dark:bg-signal/15'
+                  : 'border-border bg-card/50 hover:border-primary/60 hover:bg-primary/5 dark:bg-card/30 dark:hover:border-primary/40 dark:hover:bg-primary/5'
                 }
               `}
               role="button"

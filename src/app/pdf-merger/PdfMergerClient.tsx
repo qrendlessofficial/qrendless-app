@@ -730,8 +730,8 @@ export default function PdfMergerClient() {
                       {items.length === 1 ? (
                         /* ── SINGLE FILE: centered card + rotate + add more (like compressor) ── */
                         <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
-                          <div className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-[0_8px_30px_rgba(34,36,212,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-indigo-100 dark:border-slate-700">
-                            <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
+                          <div className="group/card relative rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-border dark:border-slate-700 transition-shadow hover:shadow-[5px_5px_0_0_rgba(25,28,35,0.3)]">
+                            <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
                               <canvas
                                 data-file-idx={0}
                                 className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
@@ -750,7 +750,7 @@ export default function PdfMergerClient() {
                               <button
                                 type="button"
                                 onClick={() => removeItem(items[0].id)}
-                                className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                                className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
                                 aria-label={`Remove ${items[0].name}`}
                               >
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
@@ -770,7 +770,7 @@ export default function PdfMergerClient() {
                                 onChange={(e) => setPageRangeFor(items[0].id, e.target.value)}
                                 placeholder={items[0].pageCount ? `All pages · e.g. 1-${Math.min(3, items[0].pageCount)}` : 'All pages · e.g. 1-3, 5'}
                                 aria-label={`Pages of ${items[0].name} to include`}
-                                className="w-full h-7 rounded-none border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 text-[11px] tabular-nums text-slate-700 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-primary"
+                                className="w-full h-7 rounded-none border border-slate-200 dark:border-slate-700 bg-muted/60 dark:bg-slate-800 px-2 text-[11px] tabular-nums text-foreground dark:text-slate-200 placeholder:text-muted-foreground dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-primary"
                               />
                               <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">Pages to include from this file — leave empty for all.</p>
                             </div>
@@ -810,9 +810,9 @@ export default function PdfMergerClient() {
                               key={item.id}
                               value={item}
                               as="div"
-                              className="group/card relative rounded-none bg-white dark:bg-slate-900 shadow-md overflow-hidden border border-indigo-100 dark:border-slate-700 flex flex-col cursor-grab active:cursor-grabbing"
+                              className="group/card relative rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-md overflow-hidden border border-border dark:border-slate-700 flex flex-col cursor-grab active:cursor-grabbing transition-shadow hover:shadow-[5px_5px_0_0_rgba(25,28,35,0.3)]"
                             >
-                              <div className="relative bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                              <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                                 <canvas
                                   data-file-idx={idx}
                                   className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600 pointer-events-none"
@@ -831,7 +831,7 @@ export default function PdfMergerClient() {
                                   <button
                                     type="button"
                                     onClick={() => setRotations((prev) => ({ ...prev, [idx]: ((prev[idx] ?? 0) + 90) % 360 }))}
-                                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-primary"
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 hover:bg-white hover:text-primary"
                                     aria-label={`Rotate ${item.name}`}
                                   >
                                     <RotateCw className="h-3 w-3" />
@@ -839,7 +839,7 @@ export default function PdfMergerClient() {
                                   <button
                                     type="button"
                                     onClick={() => removeItem(item.id)}
-                                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-white hover:text-red-500"
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 hover:bg-white hover:text-red-500"
                                     aria-label={`Remove ${item.name}`}
                                   >
                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
@@ -858,7 +858,7 @@ export default function PdfMergerClient() {
                                   onChange={(e) => setPageRangeFor(item.id, e.target.value)}
                                   placeholder={item.pageCount ? `All pages · e.g. 1-${Math.min(3, item.pageCount)}` : 'All pages · e.g. 1-3, 5'}
                                   aria-label={`Pages of ${item.name} to include`}
-                                  className="w-full h-6 rounded-none border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-1.5 text-[10px] tabular-nums text-slate-700 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-primary"
+                                  className="w-full h-6 rounded-none border border-slate-200 dark:border-slate-700 bg-muted/60 dark:bg-slate-800 px-1.5 text-[10px] tabular-nums text-foreground dark:text-slate-200 placeholder:text-muted-foreground dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-primary"
                                 />
                               </div>
                             </Reorder.Item>
@@ -948,7 +948,7 @@ export default function PdfMergerClient() {
                     ref={closeBtnRef}
                     type="button"
                     onClick={closeSettingsNow}
-                    className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 dark:bg-slate-800/95 text-slate-700 dark:text-slate-200 shadow-lg border border-slate-200 dark:border-slate-700"
+                    className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-card/95 dark:bg-slate-800/95 text-foreground dark:text-slate-200 shadow-lg border border-border dark:border-slate-700"
                     style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
                     aria-label="Close settings panel"
                   >
@@ -959,7 +959,7 @@ export default function PdfMergerClient() {
                     onClick={openSettingsNow}
                     aria-expanded={settingsOpen}
                     aria-label="Open settings panel"
-                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-xl active:scale-95 transition-transform"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-signal pl-4 pr-5 text-sm font-bold text-signal-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.5)] active:scale-95 transition-transform"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
                     Settings
@@ -969,7 +969,7 @@ export default function PdfMergerClient() {
 
               {/* Result card */}
               {hasResult && (
-                <Card className="border-primary/40 bg-primary/5 dark:bg-primary/10">
+                <Card className="qre-flash-ok border-primary/40 bg-primary/5 dark:bg-primary/10">
                   <CardContent className="p-3 sm:p-5">
                     <div className="flex items-center gap-2 mb-3">
                       <div className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/50 text-white">
@@ -991,7 +991,7 @@ export default function PdfMergerClient() {
                       <Button
                         type="button"
                         onClick={handleDownload}
-                        className="rounded-full px-6 py-2.5 h-auto bg-primary text-white hover:bg-primary/90"
+                        className="rounded-full px-6 py-2.5 h-auto bg-signal text-signal-foreground shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] hover:bg-signal/90 hover:shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]"
                       >
                         <Download className="h-4 w-4" /> Download
                       </Button>
