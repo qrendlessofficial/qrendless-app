@@ -338,7 +338,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Dummy Data Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Why fake data beats real data for testing, what each field type generates, JSON vs CSV vs SQL output, and the pitfalls (uniqueness, realism, PII) to know.</p>
         </div>
@@ -489,7 +489,7 @@ export default function DummyDataGeneratorClient() {
         <div className="space-y-5">
           {/* Output Format selector */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">Output Format</label>
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
             <div className="grid grid-cols-3 gap-2">
               {FORMATS.map((f) => (
                 <button
@@ -507,7 +507,7 @@ export default function DummyDataGeneratorClient() {
 
           {/* Field selector */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">Fields to Include</label>
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Fields to Include</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {FIELDS.map((f) => {
                 const checked = selectedFields.includes(f.key);
@@ -535,7 +535,7 @@ export default function DummyDataGeneratorClient() {
 
           {/* Row count selector */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">Row Count</label>
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Row Count</label>
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
               {ROW_COUNTS.map((n) => (
                 <button
@@ -553,7 +553,7 @@ export default function DummyDataGeneratorClient() {
 
           {/* Output */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Generated Data ({count.toLocaleString()} {count === 1 ? 'row' : 'rows'} · {format.toUpperCase()})
             </label>
             <Textarea

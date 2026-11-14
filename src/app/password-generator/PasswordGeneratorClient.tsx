@@ -126,7 +126,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Password Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">What actually makes a password strong, how entropy math works, why length beats cleverness, passphrases vs random strings, and the habits that make generated passwords stick.</p>
         </div>
@@ -249,29 +249,29 @@ export default function PasswordGeneratorClient() {
           {/* Password display */}
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">Generated Password</label>
-              <button type="button" onClick={() => setShow(s => !s)} className="ml-auto inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground hover:text-signal transition-colors" aria-label={show ? 'Hide password' : 'Show password'}>
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Generated Password</label>
+              <button type="button" onClick={() => setShow(s => !s)} className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold text-muted-foreground hover:text-foreground" aria-label={show ? 'Hide password' : 'Show password'}>
                 {show ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />} {show ? 'Hide' : 'Show'}
               </button>
             </div>
-            <div className="flex items-stretch gap-2 rounded-md border-2 border-foreground/70 bg-foreground shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_35%,transparent)] overflow-hidden">
-              <div className="flex-1 min-w-0 bg-transparent text-background px-3.5 py-3.5 font-mono text-sm sm:text-base font-medium break-all select-all">
+            <div className="flex items-stretch gap-2">
+              <div className="flex-1 min-w-0 rounded-lg border border-border/60 bg-muted/30 px-3 py-3 font-mono text-sm sm:text-base break-all select-all">
                 {show ? (password || '—') : '•'.repeat(Math.max(8, password.length))}
               </div>
-              <Button onClick={handleCopy} variant="default" className="shrink-0 h-auto px-3.5 rounded-none border-l-2 border-background/15" aria-label="Copy password">
+              <Button onClick={handleCopy} variant="default" className="shrink-0 h-auto px-3" aria-label="Copy password">
                 {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
               </Button>
-              <Button onClick={regen} variant="secondary" className="shrink-0 h-auto px-3.5 rounded-none border-l-2 border-background/15" aria-label="Regenerate password">
+              <Button onClick={regen} variant="secondary" className="shrink-0 h-auto px-3" aria-label="Regenerate password">
                 <RefreshCw className="h-4 w-4" />
               </Button>
             </div>
             {/* Strength meter */}
             <div className="mt-2.5">
               <div className="flex items-center justify-between text-[10px] mb-1">
-                <span className="font-mono font-bold uppercase tracking-[0.18em] text-muted-foreground">Strength</span>
-                <span className="font-mono font-bold text-foreground">{strength.label} {strength.score > 0 && <span className="text-muted-foreground font-normal">· {strength.score.toFixed(0)} bits</span>}</span>
+                <span className="font-semibold text-muted-foreground">Strength</span>
+                <span className="font-bold text-foreground">{strength.label} {strength.score > 0 && <span className="text-muted-foreground font-normal">· {strength.score.toFixed(0)} bits</span>}</span>
               </div>
-              <div className="h-2 w-full rounded-full border border-border bg-muted overflow-hidden">
+              <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
                 <div className={`h-full ${strength.color} transition-all duration-300`} style={{ width: `${strength.pct}%` }} />
               </div>
             </div>
@@ -280,15 +280,15 @@ export default function PasswordGeneratorClient() {
 
           {/* Length */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">Length</label>
-            <div className="flex items-center justify-between mb-2"><span className="font-mono text-sm font-bold text-signal tabular-nums">{length} characters</span></div>
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Length</label>
+            <div className="flex items-center justify-between mb-2"><span className="text-xs font-bold text-foreground">{length} characters</span></div>
             <Slider value={[length]} min={8} max={64} step={1} onValueChange={(v) => setLength(v[0] ?? 16)} />
-            <div className="flex justify-between font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground/70 mt-1.5"><span>8 (short)</span><span>64 (max)</span></div>
+            <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>8 (short)</span><span>64 (max)</span></div>
           </div>
 
           {/* Character sets */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">Character Sets</label>
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Character Sets</label>
             <div className="grid grid-cols-2 gap-2.5">
               {([
                 { key: 'upper', label: 'Uppercase (A-Z)', val: upper, set: setUpper },
@@ -298,7 +298,7 @@ export default function PasswordGeneratorClient() {
               ] as const).map(c => (
                 <label key={c.key} className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
                   <Checkbox checked={c.val} onCheckedChange={(v) => c.set(v === true)} />
-                  <span className="text-[11.5px] font-semibold text-foreground">{c.label}</span>
+                  <span className="text-[11px] font-medium text-foreground">{c.label}</span>
                 </label>
               ))}
             </div>
@@ -307,11 +307,11 @@ export default function PasswordGeneratorClient() {
           {/* Exclude ambiguous */}
           <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
             <Checkbox checked={excludeAmbiguous} onCheckedChange={(v) => setExcludeAmbiguous(v === true)} />
-            <span className="text-[11.5px] font-semibold text-foreground">Exclude ambiguous characters (I, l, 1, O, 0, o)</span>
+            <span className="text-[11px] font-medium text-foreground">Exclude ambiguous characters (I, l, 1, O, 0, o)</span>
           </label>
 
-          <div className="border-t-2 border-foreground/15 pt-4 flex flex-wrap gap-2.5">
-            <Button onClick={regen} variant="signal" className="flex-1 h-11 font-semibold"><RefreshCw className="h-4 w-4 mr-2" /> Generate New</Button>
+          <div className="border-t border-border/40 pt-4 flex flex-wrap gap-2">
+            <Button onClick={regen} className="flex-1 h-11 font-semibold"><RefreshCw className="h-4 w-4 mr-2" /> Generate New</Button>
             <Button onClick={handleCopy} variant="secondary" className="flex-1 h-11 font-semibold"><Copy className="h-4 w-4 mr-2" /> {copied ? 'Copied!' : 'Copy'}</Button>
           </div>
         </div>

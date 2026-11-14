@@ -212,7 +212,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Unit Converter: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">How base-unit conversion math works, why temperature breaks the rules, the US-vs-metric traps worth memorizing, and the 1000-vs-1024 storage question.</p>
         </div>
@@ -361,7 +361,7 @@ export default function UnitConverterClient() {
           <div className="space-y-3">
             {/* From row */}
             <div>
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-1.5 block">From</label>
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">From</label>
               <div className="flex flex-col sm:flex-row gap-2">
                 <Input
                   type="number" inputMode="decimal"
@@ -398,7 +398,7 @@ export default function UnitConverterClient() {
 
             {/* To row */}
             <div>
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-1.5 block">To</label>
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">To</label>
               <div className="flex flex-col sm:flex-row gap-2">
                 <div className="flex-1 min-w-0 rounded-md border border-border/60 bg-muted/30 px-3 py-2.5 font-mono text-base break-all">
                   {fmtNumber(result)}
@@ -435,7 +435,7 @@ export default function UnitConverterClient() {
 
           {/* Unit reference table */}
           <div className="border-t border-border/40 pt-4">
-            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2">
+            <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
               {cat.label} Units
             </div>
             <div className="max-h-72 overflow-y-auto pr-1 rounded-lg border border-border/40 bg-muted/10">

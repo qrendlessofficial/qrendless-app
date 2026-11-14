@@ -112,7 +112,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Box Shadow Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Every box-shadow value explained — offset, blur, spread, color, opacity, inset — plus elevation recipes, dark-mode tricks, and performance notes.</p>
         </div>
@@ -250,7 +250,7 @@ export default function BoxShadowGeneratorClient() {
           <div>
             <div className="flex items-center gap-2 mb-2">
               <Square className="h-3.5 w-3.5 text-muted-foreground" />
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">Live Preview</label>
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Live Preview</label>
             </div>
             <div className="rounded-lg border border-border/40 bg-neutral-100 dark:bg-neutral-900 p-6 sm:p-10 flex items-center justify-center min-h-[280px] overflow-hidden">
               <div
@@ -264,7 +264,7 @@ export default function BoxShadowGeneratorClient() {
           {/* CSS output */}
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">CSS Output</label>
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">CSS Output</label>
               <span className="ml-auto text-[10px] text-muted-foreground/60 font-mono">read-only</span>
             </div>
             <div className="flex items-stretch gap-2">
@@ -294,7 +294,7 @@ export default function BoxShadowGeneratorClient() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">X Offset</label>
+                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">X Offset</label>
                 <span className="text-xs font-bold text-foreground">{x}px</span>
               </div>
               <Slider value={[x]} min={-100} max={100} step={1} onValueChange={(v) => setX(v[0] ?? 0)} />
@@ -302,7 +302,7 @@ export default function BoxShadowGeneratorClient() {
             </div>
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">Y Offset</label>
+                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Y Offset</label>
                 <span className="text-xs font-bold text-foreground">{y}px</span>
               </div>
               <Slider value={[y]} min={-100} max={100} step={1} onValueChange={(v) => setY(v[0] ?? 0)} />
@@ -314,7 +314,7 @@ export default function BoxShadowGeneratorClient() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">Blur Radius</label>
+                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Blur Radius</label>
                 <span className="text-xs font-bold text-foreground">{blur}px</span>
               </div>
               <Slider value={[blur]} min={0} max={100} step={1} onValueChange={(v) => setBlur(v[0] ?? 0)} />
@@ -322,7 +322,7 @@ export default function BoxShadowGeneratorClient() {
             </div>
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">Spread Radius</label>
+                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Spread Radius</label>
                 <span className="text-xs font-bold text-foreground">{spread}px</span>
               </div>
               <Slider value={[spread]} min={-50} max={50} step={1} onValueChange={(v) => setSpread(v[0] ?? 0)} />
@@ -344,7 +344,7 @@ export default function BoxShadowGeneratorClient() {
             </div>
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">Opacity</label>
+                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Opacity</label>
                 <span className="text-xs font-bold text-foreground">{opacity}%</span>
               </div>
               <Slider value={[opacity]} min={0} max={100} step={1} onValueChange={(v) => setOpacity(v[0] ?? 0)} />

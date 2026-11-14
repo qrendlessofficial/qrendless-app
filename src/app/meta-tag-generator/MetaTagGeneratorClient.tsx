@@ -179,7 +179,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Meta Tag Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Everything you need to know about title tags, meta descriptions, Open Graph, Twitter Cards, canonical links, and robots meta — and how to write tags that earn clicks.</p>
         </div>
@@ -414,7 +414,7 @@ export default function MetaTagGeneratorClient() {
           {/* Page Title */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="mtg-title" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
+              <label htmlFor="mtg-title" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Page Title
               </label>
               <span className={`text-[10px] font-bold tabular-nums ${titleColor}`}>
@@ -437,7 +437,7 @@ export default function MetaTagGeneratorClient() {
           {/* Meta Description */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="mtg-desc" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
+              <label htmlFor="mtg-desc" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Meta Description
               </label>
               <span className={`text-[10px] font-bold tabular-nums ${descColor}`}>
@@ -459,7 +459,7 @@ export default function MetaTagGeneratorClient() {
           {/* Site URL + Site Name */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="mtg-url" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-1.5 block">
+              <label htmlFor="mtg-url" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
                 Site URL
               </label>
               <Input
@@ -472,7 +472,7 @@ export default function MetaTagGeneratorClient() {
               />
             </div>
             <div>
-              <label htmlFor="mtg-site" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-1.5 block">
+              <label htmlFor="mtg-site" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
                 Site Name
               </label>
               <Input
@@ -489,7 +489,7 @@ export default function MetaTagGeneratorClient() {
           {/* Author + Keywords */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="mtg-author" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-1.5 block">
+              <label htmlFor="mtg-author" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
                 Author (optional)
               </label>
               <Input
@@ -502,7 +502,7 @@ export default function MetaTagGeneratorClient() {
               />
             </div>
             <div>
-              <label htmlFor="mtg-kw" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-1.5 block">
+              <label htmlFor="mtg-kw" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
                 Keywords (comma-separated)
               </label>
               <Input
@@ -519,7 +519,7 @@ export default function MetaTagGeneratorClient() {
           {/* OG Image + Twitter Handle */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="mtg-og" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-1.5 block">
+              <label htmlFor="mtg-og" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
                 OG Image URL (1200×630)
               </label>
               <Input
@@ -532,7 +532,7 @@ export default function MetaTagGeneratorClient() {
               />
             </div>
             <div>
-              <label htmlFor="mtg-tw" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-1.5 block">
+              <label htmlFor="mtg-tw" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
                 Twitter Handle
               </label>
               <Input
@@ -548,7 +548,7 @@ export default function MetaTagGeneratorClient() {
 
           {/* Include Tags Toggles */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Include Tags
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -567,7 +567,7 @@ export default function MetaTagGeneratorClient() {
           {/* Generated HTML Output */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Generated HTML
               </label>
               <span className="text-[10px] text-muted-foreground/70 tabular-nums">

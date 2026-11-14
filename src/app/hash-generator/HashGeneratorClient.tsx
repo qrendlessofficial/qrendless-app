@@ -194,7 +194,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Hash Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">What a hash function is, how MD5 and the SHA family differ, which ones are still safe, how to verify downloads, and why hashing a password is not password security.</p>
         </div>
@@ -453,7 +453,7 @@ export default function HashGeneratorClient() {
         <div className="space-y-5">
           {/* Input mode selector */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Input Mode
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -479,7 +479,7 @@ export default function HashGeneratorClient() {
           {/* Input area */}
           {mode === 'text' ? (
             <div>
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
                 Text to Hash
               </label>
               <Textarea
@@ -497,7 +497,7 @@ export default function HashGeneratorClient() {
             </div>
           ) : (
             <div>
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
                 File to Hash
               </label>
               <input
@@ -556,7 +556,7 @@ export default function HashGeneratorClient() {
           {/* Algorithm selector */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Algorithms
               </label>
               <span className="text-[10px] text-muted-foreground/70">
@@ -604,7 +604,7 @@ export default function HashGeneratorClient() {
           {/* Output */}
           <div className="border-t border-border/40 pt-4">
             <div className="flex items-center justify-between mb-3">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Hash Output
               </label>
               <Button

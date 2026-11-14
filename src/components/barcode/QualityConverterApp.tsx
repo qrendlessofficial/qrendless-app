@@ -811,7 +811,7 @@ const UploadZone = memo(function UploadZone() {
           rounded-2xl border-2 border-dashed
           ${isBulkProcessing ? 'pointer-events-none cursor-wait' : ''}
           ${dragActive
-            ? 'border-solid border-signal bg-signal/10 dark:bg-signal/15'
+            ? 'border-solid border-primary bg-primary/10 dark:bg-primary/15'
             : 'border-border bg-card/50 hover:border-primary/60 hover:bg-primary/5 dark:bg-card/30 dark:hover:border-primary/40 dark:hover:bg-primary/5'
           }
         `}
@@ -2053,7 +2053,7 @@ const SettingsPanel = memo(function SettingsPanel({ item }: { item: ConverterIte
               const isActive = isExact || isClosest;
               return (
                 <button key={preset.id} type="button" aria-pressed={isExact} onClick={() => setDownloadSize(presetPx)} disabled={isBulkProcessing}
-                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${isActive ? 'border-solid border-signal bg-signal/10 dark:bg-signal/15' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
+                  className={`flex flex-col items-center justify-center py-1.5 sm:py-1 rounded-md border transition-all duration-100 min-h-[36px] sm:min-h-0 ${isActive ? 'border-solid border-primary bg-primary/10 dark:bg-primary/15' : 'border-border hover:border-primary/30 hover:bg-muted/50 active:scale-95 disabled:opacity-50'}`}>
                   <span className="text-[12px] sm:text-[11px] leading-none">{preset.emoji}</span>
                   <span className={`text-[8px] sm:text-[7px] font-bold leading-tight mt-0.5 ${isActive ? 'text-primary dark:text-foreground' : 'text-foreground'}`}>{preset.name}</span>
                   <span className="text-[7px] sm:text-[6px] text-muted-foreground leading-tight tabular-nums">{preset.mm}mm</span>

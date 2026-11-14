@@ -259,7 +259,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Base64 Encoder/Decoder: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">How Base64 works, why UTF-8 handling matters for emoji and CJK, URL-safe variants, file encoding with format detection, and the errors you will actually hit.</p>
         </div>
@@ -629,7 +629,7 @@ export default function Base64EncoderDecoderClient() {
         <div className="space-y-5">
           {/* Mode selector */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">Mode</label>
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Mode</label>
             <div className="grid grid-cols-2 gap-1.5">
               {(['encode', 'decode'] as const).map((m) => {
                 const active = mode === m;
@@ -664,7 +664,7 @@ export default function Base64EncoderDecoderClient() {
           {/* Input area: textarea OR file dropzone */}
           {fileMode && mode === 'encode' ? (
             <div>
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">Input file</label>
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Input file</label>
               {!file ? (
                 <div
                   onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
@@ -704,7 +704,7 @@ export default function Base64EncoderDecoderClient() {
           ) : (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">{inputLabel}</label>
+                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{inputLabel}</label>
                 <span className="text-[10px] text-muted-foreground/70">{charCount(input)}</span>
               </div>
               <Textarea
@@ -723,7 +723,7 @@ export default function Base64EncoderDecoderClient() {
           {/* Output area */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">{outputLabel}</label>
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{outputLabel}</label>
               <span className="text-[10px] text-muted-foreground/70">
                 {outputIsBinary && outputBytes
                   ? `${formatBytes(outputBytes.length)}`

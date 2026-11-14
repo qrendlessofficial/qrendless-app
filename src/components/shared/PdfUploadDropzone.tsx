@@ -79,7 +79,7 @@ export default function PdfUploadDropzone({
         aria-label={ariaLabel}
         className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 p-8 text-center transition-all duration-200 sm:p-12 ${
           dragOver
-            ? 'scale-[1.01] border-solid border-signal bg-signal/5 shadow-[6px_6px_0_0_color-mix(in_oklab,var(--signal)_35%,transparent)]'
+            ? 'scale-[1.01] border-solid border-primary bg-primary/5 shadow-[6px_6px_0_0_color-mix(in_oklab,var(--primary)_35%,transparent)]'
             : 'border-dashed border-border bg-card hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--primary)_35%,transparent)]'
         }`}
         style={{
@@ -102,7 +102,7 @@ export default function PdfUploadDropzone({
         <div
           className={`inline-flex items-center justify-center rounded-xl border-2 p-3 transition-all duration-200 group-hover:scale-105 ${
             dragOver
-              ? 'scale-110 rotate-3 border-signal bg-signal/10 shadow-[3px_3px_0_0_color-mix(in_oklab,var(--signal)_45%,transparent)]'
+              ? 'scale-110 rotate-3 border-primary bg-primary/10 shadow-[3px_3px_0_0_color-mix(in_oklab,var(--primary)_45%,transparent)]'
               : 'border-foreground/80 bg-background shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]'
           }`}
         >
@@ -142,15 +142,15 @@ export default function PdfUploadDropzone({
           {formatBadges.map((badge) => (
             <span
               key={badge}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-colors group-hover:border-primary/40 group-hover:text-foreground"
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-colors group-hover:border-primary/40 group-hover:text-foreground"
             >
-              <span className="h-1 w-1 rounded-full bg-signal" />
+              <span className="h-1 w-1 rounded-full bg-primary" />
               {badge}
             </span>
           ))}
-          <span className="ml-1 hidden items-center gap-1 font-mono text-[10px] text-muted-foreground sm:inline-flex">
+          <span className="ml-1 hidden items-center gap-1 text-[10px] font-semibold text-muted-foreground sm:inline-flex">
             or paste
-            <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-foreground">
+            <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[9.5px] font-semibold text-foreground">
               Ctrl V
             </kbd>
           </span>

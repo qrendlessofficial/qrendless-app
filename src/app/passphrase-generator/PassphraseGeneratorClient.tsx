@@ -159,7 +159,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Passphrase Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">What a passphrase is, where Diceware came from, how word-count entropy is computed, and when a passphrase beats a random password.</p>
         </div>
@@ -321,7 +321,7 @@ export default function PassphraseGeneratorClient() {
         <div className="space-y-5">
           {/* Passphrase display */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Generated Passphrase
             </label>
             <div className="flex items-stretch gap-2">
@@ -370,7 +370,7 @@ export default function PassphraseGeneratorClient() {
 
           {/* Word count */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Word Count
             </label>
             <div className="flex items-center justify-between mb-2">
@@ -391,7 +391,7 @@ export default function PassphraseGeneratorClient() {
 
           {/* Separator */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Separator
             </label>
             <div className="grid grid-cols-5 gap-2">

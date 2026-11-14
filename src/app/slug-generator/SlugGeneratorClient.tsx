@@ -212,7 +212,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Slug Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">What makes a good URL slug, hyphens vs underscores vs dots, when to strip stop words and accents, and how to handle emojis, Cyrillic, and max-length truncation.</p>
         </div>
@@ -406,7 +406,7 @@ export default function SlugGeneratorClient() {
         <div className="space-y-5">
           {/* INPUT */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Input Text
             </label>
             <Textarea
@@ -433,7 +433,7 @@ export default function SlugGeneratorClient() {
 
           {/* SEPARATOR */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Separator
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -465,7 +465,7 @@ export default function SlugGeneratorClient() {
           {/* OUTPUT */}
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Generated Slug
               </label>
               <span className="ml-auto text-[10px] text-muted-foreground/60 font-medium">
@@ -506,7 +506,7 @@ export default function SlugGeneratorClient() {
 
           {/* URL PREVIEW */}
           <div className="rounded-md border border-border/40 bg-muted/30 p-3">
-            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-1.5 flex items-center gap-1.5">
+            <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
               <Link className="h-3 w-3" /> URL Preview
             </div>
             <div className="font-mono text-xs sm:text-sm break-all leading-relaxed">
@@ -519,7 +519,7 @@ export default function SlugGeneratorClient() {
 
           {/* OPTIONS */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Options
             </label>
             <div className="space-y-2">
@@ -544,7 +544,7 @@ export default function SlugGeneratorClient() {
           {/* MAX LENGTH */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Max Length
               </label>
               <span className="text-xs font-bold text-foreground">

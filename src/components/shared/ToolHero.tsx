@@ -44,7 +44,7 @@ export default function ToolHero({ title, tagline, badge, icon: Icon }: ToolHero
             <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 shadow-sm">
               <span
                 aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-signal"
+                className="h-1.5 w-1.5 rounded-full bg-primary"
               />
               {Icon ? (
                 <Icon className="h-3.5 w-3.5 text-primary sm:h-4 sm:w-4" />

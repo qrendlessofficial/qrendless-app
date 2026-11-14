@@ -1318,7 +1318,7 @@ export default function ZPLGeneratorClient() {
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 Why Choose Us
               </div>
               <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
@@ -1355,7 +1355,7 @@ export default function ZPLGeneratorClient() {
         <section className="bg-muted/20 scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 How It Works
               </div>
               <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
@@ -1387,7 +1387,7 @@ export default function ZPLGeneratorClient() {
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                 Use Cases
               </div>
               <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
@@ -1429,7 +1429,7 @@ export default function ZPLGeneratorClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
               <div className="text-center mb-5 sm:mb-8">
-                <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   Complete Guide
                 </div>
                 <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
@@ -1602,7 +1602,7 @@ export default function ZPLGeneratorClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
             <div className="max-w-3xl mx-auto">
               <div className="text-center mb-5 sm:mb-8">
-                <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">
+                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
                   FAQ
                 </div>
                 <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">

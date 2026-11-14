@@ -36,12 +36,7 @@ export function MobileDrawerHeader({
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]">
           <QrCode className="h-4 w-4 text-primary-foreground" />
         </div>
-        <span className="font-display text-[15px] font-bold tracking-[-0.03em] text-foreground leading-none">
-          QREndless
-          <span className="ml-1 align-middle font-mono text-[8.5px] font-semibold uppercase tracking-[0.18em] text-signal">
-            pro
-          </span>
-        </span>
+        <span className="text-sm font-bold tracking-[-0.03em] text-foreground leading-none">QREndless</span>
       </div>
 
       {/* Home link — instant nav */}

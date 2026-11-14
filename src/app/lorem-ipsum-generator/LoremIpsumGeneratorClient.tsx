@@ -164,7 +164,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Lorem Ipsum Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Where Lorem ipsum comes from, why designers still use it, which unit fits your mockup, how much text you actually need, and the alternatives worth knowing.</p>
         </div>
@@ -342,7 +342,7 @@ export default function LoremIpsumGeneratorClient() {
           {/* Output display */}
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Generated Lorem Ipsum
               </label>
               <span className="ml-auto text-[10px] font-semibold text-muted-foreground/70">
@@ -366,7 +366,7 @@ export default function LoremIpsumGeneratorClient() {
 
           {/* Unit selector */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Generate
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -396,7 +396,7 @@ export default function LoremIpsumGeneratorClient() {
           {/* Count slider */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Amount
               </label>
               <span className="text-xs font-bold text-foreground">{countLabel}</span>

@@ -113,7 +113,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">URL Encoder/Decoder: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">How percent-encoding works, reserved vs unreserved characters, encodeURIComponent vs encodeURI, %20 vs +, and the double-encoding bugs that break redirects.</p>
         </div>
@@ -257,7 +257,7 @@ export default function UrlEncoderDecoderClient() {
         <div className="space-y-5">
           {/* Mode selector */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">Mode</label>
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Mode</label>
             <div className="grid grid-cols-2 gap-2">
               <Button
                 type="button"
@@ -283,7 +283,7 @@ export default function UrlEncoderDecoderClient() {
           {/* Input */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label htmlFor="ue-input" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">Input</label>
+              <label htmlFor="ue-input" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Input</label>
               <span className="text-[10px] text-muted-foreground/70 font-medium tabular-nums">{input.length} chars</span>
             </div>
             <Textarea
@@ -302,7 +302,7 @@ export default function UrlEncoderDecoderClient() {
           {/* Encoding options (only relevant in encode mode) */}
           {mode === 'encode' && (
             <div>
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">Encoding Options</label>
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Encoding Options</label>
               <div className="space-y-2">
                 <label className="flex items-start gap-2.5 cursor-pointer rounded-md border border-border/40 px-2.5 py-2 hover:bg-muted/40 transition-colors">
                   <Checkbox checked={encodeEntire} onCheckedChange={(v) => setEncodeEntire(v === true)} className="mt-0.5" disabled={preserveStructure} />
@@ -332,7 +332,7 @@ export default function UrlEncoderDecoderClient() {
           {/* Output */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label htmlFor="ue-output" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">Output</label>
+              <label htmlFor="ue-output" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Output</label>
               <span className="text-[10px] text-muted-foreground/70 font-medium tabular-nums">{output.length} chars</span>
             </div>
             <Textarea

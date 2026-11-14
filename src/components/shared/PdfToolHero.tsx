@@ -49,7 +49,7 @@ export default function PdfToolHero({ title, tagline }: PdfToolHeroProps) {
             aria-hidden="true"
             className="mx-auto mt-5 h-0.5 w-16 rounded-full"
             style={{
-              background: 'linear-gradient(90deg, var(--primary), var(--signal))',
+              background: 'var(--primary)',
             }}
           />
         </div>

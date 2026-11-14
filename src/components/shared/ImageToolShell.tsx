@@ -238,15 +238,15 @@ export default function ImageToolShell({
                   {['JPG', 'PNG', 'WebP', 'GIF', 'BMP'].map((fmt) => (
                     <span
                       key={fmt}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-colors group-hover:border-primary/40 group-hover:text-foreground"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-colors group-hover:border-primary/40 group-hover:text-foreground"
                     >
-                      <span className="h-1 w-1 rounded-full bg-signal" />
+                      <span className="h-1 w-1 rounded-full bg-primary" />
                       {fmt}
                     </span>
                   ))}
-                  <span className="ml-1 hidden items-center gap-1 font-mono text-[10px] text-muted-foreground sm:inline-flex">
+                  <span className="ml-1 hidden items-center gap-1 text-[10px] font-semibold text-muted-foreground sm:inline-flex">
                     or paste
-                    <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-foreground">
+                    <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[9.5px] font-semibold text-foreground">
                       Ctrl V
                     </kbd>
                   </span>

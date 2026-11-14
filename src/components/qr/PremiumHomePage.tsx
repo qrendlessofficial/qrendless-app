@@ -2342,8 +2342,8 @@ export default function PremiumHomePage() {
           }} />
           {/* Layer 2 — gradient-mesh orbs: cyan top-right (focal glow behind the QR card),
                 warm bottom-left. Slow float on the cyan orb for life. */}
-          <div className="absolute -top-24 -right-16 w-[30rem] h-[30rem] rounded-full animate-[floaty_16s_ease-in-out_infinite]" style={{ background: 'radial-gradient(circle, oklch(0.62 0.21 269 / 0.20) 0%, transparent 62%)' }} />
-          <div className="absolute -bottom-28 -left-20 w-[26rem] h-[26rem] rounded-full" style={{ background: 'radial-gradient(circle, oklch(0.63 0.21 40 / 0.13) 0%, transparent 62%)' }} />
+          <div className="absolute -top-24 -right-16 w-[30rem] h-[30rem] rounded-full animate-[floaty_16s_ease-in-out_infinite]" style={{ background: 'radial-gradient(circle, oklch(0.66 0.16 200 / 0.22) 0%, transparent 62%)' }} />
+          <div className="absolute -bottom-28 -left-20 w-[26rem] h-[26rem] rounded-full" style={{ background: 'radial-gradient(circle, oklch(0.6 0.15 32 / 0.16) 0%, transparent 62%)' }} />
         </div>
 
         <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-3 sm:py-6 md:py-8 lg:py-10">
@@ -2358,13 +2358,13 @@ export default function PremiumHomePage() {
               <div
                 className="flex justify-center lg:justify-start mb-2 sm:mb-3"
               >
-                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/25 shadow-[2px_2px_0_0_rgba(0,0,0,0.35)]" style={{ backgroundColor: 'rgba(255,255,255,0.12)' }}>
+                <div className="flex items-center gap-1.5 sm:gap-2 sm:backdrop-blur-md rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/15 shadow-sm" style={{ backgroundColor: 'rgba(255,255,255,0.10)' }}>
                   {/* Live pulse dot — a subtle “active / real” hook */}
                   <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
                     <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 animate-ping" />
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
                   </span>
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-200 font-mono font-bold uppercase tracking-[0.12em]">
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-200 font-semibold">
                     <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     Free · No Signup
                   </span>
@@ -2380,7 +2380,7 @@ export default function PremiumHomePage() {
                 className="mb-1 sm:mb-2"
               >
                 <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-bold tracking-[-0.03em] text-white leading-[1.08]">
-                  Free 70+ Tools{' '}<span className="text-signal">QR, Barcode, Calculator, Image & PDF</span>
+                  Free 70+ Tools{' '}<span className="bg-gradient-to-r from-white to-white/70 bg-clip-text text-transparent">QR, Barcode, Calculator, Image & PDF</span>
                 </h2>
               </div>
 
@@ -3663,7 +3663,7 @@ export default function PremiumHomePage() {
           <div className="flex flex-col items-center text-center">
             <div
             >
-              <Badge className="bg-white/15 text-white/90 border-white/25 gap-1.5 mb-3 sm:mb-4 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.16em] rounded-full min-h-[32px]">
+              <Badge className="bg-white/15 text-white/90 border-white/20 gap-1.5 mb-3 sm:mb-4 sm:backdrop-blur-sm text-[10px] sm:text-[11px] min-h-[32px]">
                 <Zap className="h-3 w-3" />
                 Start Creating — It&apos;s Free
               </Badge>

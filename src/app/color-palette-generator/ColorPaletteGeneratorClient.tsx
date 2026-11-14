@@ -248,7 +248,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
+          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Color Palette Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Color harmony modes explained, hex vs RGB vs HSL, how to lock and refine a palette, the 60-30-10 rule, contrast basics, and exporting to CSS or PNG.</p>
         </div>
@@ -445,7 +445,7 @@ export default function ColorPaletteGeneratorClient() {
         <div className="space-y-5">
           {/* Harmony mode selector */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               Harmony Mode
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -477,7 +477,7 @@ export default function ColorPaletteGeneratorClient() {
           {/* Swatches */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
+              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Palette
               </label>
               <span className="text-[10px] text-muted-foreground/70">
@@ -589,7 +589,7 @@ export default function ColorPaletteGeneratorClient() {
 
           {/* CSS preview */}
           <div>
-            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
+            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
               CSS Variables
             </label>
             <pre className="font-mono text-[11px] sm:text-xs bg-muted/30 border border-border/40 rounded-lg p-3 overflow-x-auto max-h-48">
