@@ -176,8 +176,8 @@ export default function ImageToolShell({
             PREMIUM UPLOAD SECTION (hero + stats bar removed — same as Image Resizer)
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background scroll-mt-14" id="tool">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
-            <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-5 sm:py-7">
+            <div className="text-center max-w-2xl mx-auto mb-3 sm:mb-4">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
                 {title}
               </h1>

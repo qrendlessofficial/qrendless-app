@@ -163,7 +163,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">UUID Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">What a UUID actually is, how v4, v1, and v7 differ, why the randomness source matters, and how to pick the right version for databases, APIs, and tokens.</p>
         </div>
@@ -322,7 +322,7 @@ export default function UuidGeneratorClient() {
           {/* Output */}
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
                 Generated UUIDs
               </label>
               <span className="ml-auto text-[10px] font-semibold text-muted-foreground">
@@ -336,7 +336,7 @@ export default function UuidGeneratorClient() {
               .uuid-scroll::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,0.55); }
               .uuid-scroll { scrollbar-width: thin; scrollbar-color: rgba(128,128,128,0.35) transparent; }
             `}} />
-            <div className="uuid-scroll rounded-lg border border-border/60 bg-muted/30 max-h-[300px] overflow-y-auto">
+            <div className="uuid-scroll rounded-md border-2 border-foreground/25 bg-muted/30 max-h-[300px] overflow-y-auto">
               <pre className="px-3 py-2.5 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre select-all break-all">
                 {output || '—'}
               </pre>
@@ -370,7 +370,7 @@ export default function UuidGeneratorClient() {
 
           {/* Count */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
               Count
             </label>
             <div className="grid grid-cols-5 gap-1.5">
@@ -393,7 +393,7 @@ export default function UuidGeneratorClient() {
 
           {/* Version */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
               UUID Version
             </label>
             <div className="grid grid-cols-3 gap-1.5">
@@ -419,11 +419,11 @@ export default function UuidGeneratorClient() {
 
           {/* Format toggles */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border/40 px-2.5 py-2 hover:bg-muted/40 transition-colors">
+            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
               <Checkbox checked={hyphenated} onCheckedChange={(v) => setHyphenated(v === true)} />
               <span className="text-[11px] font-medium text-foreground">Hyphenated (8-4-4-4-12)</span>
             </label>
-            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border/40 px-2.5 py-2 hover:bg-muted/40 transition-colors">
+            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
               <Checkbox checked={uppercase} onCheckedChange={(v) => setUppercase(v === true)} />
               <span className="text-[11px] font-medium text-foreground">Uppercase hex (A-F)</span>
             </label>

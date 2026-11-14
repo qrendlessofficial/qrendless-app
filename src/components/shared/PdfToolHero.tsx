@@ -37,7 +37,7 @@ export default function PdfToolHero({ title, tagline }: PdfToolHeroProps) {
             'radial-gradient(620px 200px at 50% -40%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%)',
         }}
       />
-      <div className="relative px-4 py-8 sm:px-6 sm:py-10 lg:px-8 xl:px-12 2xl:px-16">
+      <div className="relative px-4 py-5 sm:px-6 sm:py-7 lg:px-8 xl:px-12 2xl:px-16">
         <div className="mx-auto max-w-3xl text-center">
           <h1 className="mb-2 text-[26px] font-bold leading-[1.12] tracking-[-0.025em] text-foreground sm:text-4xl sm:leading-[1.1]">
             {title}

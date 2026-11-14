@@ -159,7 +159,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Passphrase Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">What a passphrase is, where Diceware came from, how word-count entropy is computed, and when a passphrase beats a random password.</p>
         </div>
@@ -321,11 +321,11 @@ export default function PassphraseGeneratorClient() {
         <div className="space-y-5">
           {/* Passphrase display */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
               Generated Passphrase
             </label>
             <div className="flex items-stretch gap-2">
-              <div className="flex-1 min-w-0 rounded-lg border border-border/60 bg-muted/30 px-3 py-3 font-mono text-sm sm:text-base break-all select-all">
+              <div className="flex-1 min-w-0 rounded-md border-2 border-foreground/25 bg-muted/30 px-3 py-3 font-mono text-sm sm:text-base break-all select-all">
                 {passphrase || '—'}
               </div>
               <Button
@@ -370,7 +370,7 @@ export default function PassphraseGeneratorClient() {
 
           {/* Word count */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
               Word Count
             </label>
             <div className="flex items-center justify-between mb-2">
@@ -391,7 +391,7 @@ export default function PassphraseGeneratorClient() {
 
           {/* Separator */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
               Separator
             </label>
             <div className="grid grid-cols-5 gap-2">
@@ -419,11 +419,11 @@ export default function PassphraseGeneratorClient() {
 
           {/* Append options */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border/40 px-2.5 py-2 hover:bg-muted/40 transition-colors">
+            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
               <Checkbox checked={appendNumber} onCheckedChange={(v) => setAppendNumber(v === true)} />
               <span className="text-[11px] font-medium text-foreground">Append number (0-9999)</span>
             </label>
-            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border/40 px-2.5 py-2 hover:bg-muted/40 transition-colors">
+            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
               <Checkbox checked={appendSymbol} onCheckedChange={(v) => setAppendSymbol(v === true)} />
               <span className="text-[11px] font-medium text-foreground">Append symbol (!@#$…)</span>
             </label>

@@ -226,7 +226,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Text Case Converter: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Every case format explained — UPPERCASE to camelCase — where each one is used, and how the converter splits words so your identifiers come out right.</p>
         </div>
@@ -399,7 +399,7 @@ export default function TextCaseConverterClient() {
           {/* INPUT */}
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
                 Input Text
               </label>
               <span className="ml-auto text-[10px] text-muted-foreground/70 font-medium">
@@ -417,7 +417,7 @@ export default function TextCaseConverterClient() {
 
           {/* CASE SELECTOR */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">
               Case Format
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -446,7 +446,7 @@ export default function TextCaseConverterClient() {
           {/* OUTPUT */}
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
                 Converted Output
               </label>
               <span className="ml-auto text-[10px] text-muted-foreground/70 font-medium">

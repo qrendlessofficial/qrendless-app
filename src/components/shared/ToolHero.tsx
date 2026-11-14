@@ -38,7 +38,7 @@ export default function ToolHero({ title, tagline, badge, icon: Icon }: ToolHero
             'radial-gradient(620px 220px at 50% -40%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%)',
         }}
       />
-      <div className="relative px-4 py-8 sm:px-6 sm:py-10 lg:px-8 xl:px-12 2xl:px-16">
+      <div className="relative px-4 py-5 sm:px-6 sm:py-7 lg:px-8 xl:px-12 2xl:px-16">
         <div className="mx-auto max-w-3xl text-center">
           {(badge || Icon) && (
             <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 shadow-sm">

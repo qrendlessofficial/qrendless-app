@@ -259,7 +259,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Base64 Encoder/Decoder: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">How Base64 works, why UTF-8 handling matters for emoji and CJK, URL-safe variants, file encoding with format detection, and the errors you will actually hit.</p>
         </div>
@@ -629,7 +629,7 @@ export default function Base64EncoderDecoderClient() {
         <div className="space-y-5">
           {/* Mode selector */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Mode</label>
+            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">Mode</label>
             <div className="grid grid-cols-2 gap-1.5">
               {(['encode', 'decode'] as const).map((m) => {
                 const active = mode === m;
@@ -656,7 +656,7 @@ export default function Base64EncoderDecoderClient() {
           </div>
 
           {/* File mode toggle */}
-          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border/40 px-2.5 py-2 hover:bg-muted/40 transition-colors">
+          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
             <Checkbox checked={fileMode} onCheckedChange={(v) => setFileMode(v === true)} />
             <span className="text-[11px] font-medium text-foreground">Encode a file instead{mode === 'decode' ? ' (decode → file)' : ''}</span>
           </label>
@@ -664,7 +664,7 @@ export default function Base64EncoderDecoderClient() {
           {/* Input area: textarea OR file dropzone */}
           {fileMode && mode === 'encode' ? (
             <div>
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Input file</label>
+              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">Input file</label>
               {!file ? (
                 <div
                   onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
@@ -681,7 +681,7 @@ export default function Base64EncoderDecoderClient() {
                   <span className="text-[10px] text-muted-foreground">Any file type · up to ~50MB output</span>
                 </div>
               ) : (
-                <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-3 flex items-center gap-3">
+                <div className="rounded-md border-2 border-foreground/25 bg-muted/30 px-3 py-3 flex items-center gap-3">
                   <div className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
                     <FileBox className="h-4 w-4" />
                   </div>
@@ -704,7 +704,7 @@ export default function Base64EncoderDecoderClient() {
           ) : (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{inputLabel}</label>
+                <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">{inputLabel}</label>
                 <span className="text-[10px] text-muted-foreground/70">{charCount(input)}</span>
               </div>
               <Textarea
@@ -723,7 +723,7 @@ export default function Base64EncoderDecoderClient() {
           {/* Output area */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{outputLabel}</label>
+              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">{outputLabel}</label>
               <span className="text-[10px] text-muted-foreground/70">
                 {outputIsBinary && outputBytes
                   ? `${formatBytes(outputBytes.length)}`
@@ -731,7 +731,7 @@ export default function Base64EncoderDecoderClient() {
               </span>
             </div>
             {isProcessing ? (
-              <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-3 min-h-[120px] sm:min-h-[160px] max-h-96 overflow-y-auto flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="rounded-md border-2 border-foreground/25 bg-muted/30 px-3 py-3 min-h-[120px] sm:min-h-[160px] max-h-96 overflow-y-auto flex items-center gap-2 text-xs text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" /> Processing…
               </div>
             ) : (

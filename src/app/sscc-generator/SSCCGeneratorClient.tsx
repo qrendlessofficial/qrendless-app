@@ -735,10 +735,10 @@ export default function SSCCGeneratorClient() {
                       <table className="w-full text-xs sm:text-sm">
                         <thead className="sticky top-0 bg-muted/60 backdrop-blur z-10">
                           <tr className="text-left">
-                            <th scope="col" className="px-2 sm:px-3 py-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider w-12">#</th>
-                            <th scope="col" className="px-2 sm:px-3 py-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">SSCC-18</th>
-                            <th scope="col" className="px-2 sm:px-3 py-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider hidden sm:table-cell">Human-readable</th>
-                            <th scope="col" className="px-2 sm:px-3 py-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider w-16 text-right">Copy</th>
+                            <th scope="col" className="px-2 sm:px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 w-12">#</th>
+                            <th scope="col" className="px-2 sm:px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">SSCC-18</th>
+                            <th scope="col" className="px-2 sm:px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 hidden sm:table-cell">Human-readable</th>
+                            <th scope="col" className="px-2 sm:px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 w-16 text-right">Copy</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -789,7 +789,7 @@ export default function SSCCGeneratorClient() {
         <section className="bg-background" aria-label="SSCC-18 generator illustration">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="max-w-4xl mx-auto">
-              <figure className="rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
+              <figure className="rounded-xl overflow-hidden border border-border/40 shadow-sm bg-muted/20">
                 <img
                   src="/images/barcode-tools/sscc-generator.webp"
                   alt="Free SSCC-18 serial shipping container code generator producing pallet barcode labels — GS1 logistics unit barcode creator"
@@ -811,7 +811,7 @@ export default function SSCCGeneratorClient() {
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+              <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">
                 Why Choose Us
               </div>
               <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
@@ -849,7 +849,7 @@ export default function SSCCGeneratorClient() {
         <section className="bg-muted/20 scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+              <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">
                 How It Works
               </div>
               <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
@@ -886,7 +886,7 @@ export default function SSCCGeneratorClient() {
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+              <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">
                 Use Cases
               </div>
               <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
@@ -929,7 +929,7 @@ export default function SSCCGeneratorClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
               <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">
                   Complete Guide
                 </div>
                 <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
@@ -1089,7 +1089,7 @@ export default function SSCCGeneratorClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
             <div className="max-w-3xl mx-auto">
               <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+                <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">
                   FAQ
                 </div>
                 <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
@@ -1125,7 +1125,7 @@ export default function SSCCGeneratorClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-card text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Package className="h-4 w-4" /> Open the Generator
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

@@ -72,21 +72,23 @@ export default function GeneratorToolShell({
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* 1. HERO TITLE — unified hero (big title + tagline, badge line removed) */}
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
+        <section className="relative overflow-hidden border-b border-border bg-background">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(620px 180px at 50% -40%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%)" }} />
+          <div className="relative px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-5">
+            <div className="mx-auto max-w-3xl text-center">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-foreground leading-[1.15]">
                 {title}
               </h1>
+              <div aria-hidden="true" className="mx-auto mt-3 h-0.5 w-16 rounded-full" style={{ background: "linear-gradient(90deg, var(--primary), var(--signal))" }} />
             </div>
           </div>
         </section>
 
         {/* 2. TOOL SECTION — first thing users see */}
         <section className="bg-muted/20 scroll-mt-14" id="tool">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-5 sm:py-8">
             <div className="max-w-4xl mx-auto">
-              <Card className="rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] overflow-hidden">
+              <Card className="rounded-xl border border-border bg-card shadow-[5px_5px_0_0_color-mix(in_oklab,var(--foreground)_18%,transparent)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden">
                 <CardContent className="p-4 sm:p-6">
                   {toolArea}
                 </CardContent>
@@ -102,7 +104,7 @@ export default function GeneratorToolShell({
         <section className="bg-background scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
+              <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Why Choose Us</div>
               <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 The Best {title}
               </h2>
@@ -111,9 +113,9 @@ export default function GeneratorToolShell({
               {features.map((f) => {
                 const Icon = f.icon;
                 return (
-                  <Card key={f.title} className="border-border/40 hover:border-border/80 transition-all h-full">
+                  <Card key={f.title} className="group border-border/40 hover:border-primary/50 transition-all h-full">
                     <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3"><Icon className="h-4 w-4 sm:h-5 sm:w-5" /></div>
+                      <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md border border-border bg-background text-primary mb-3 transition-colors group-hover:border-signal group-hover:bg-signal group-hover:text-signal-foreground"><Icon className="h-4 w-4 sm:h-5 sm:w-5" /></div>
                       <h3 className="text-sm sm:text-base font-bold text-foreground mb-1.5">{f.title}</h3>
                       <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
                     </CardContent>
@@ -129,7 +131,7 @@ export default function GeneratorToolShell({
           <section className="bg-muted/20 scroll-mt-14">
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
+                <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">How It Works</div>
                 <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   How to Use It in 3 Steps
                 </h2>
@@ -140,7 +142,7 @@ export default function GeneratorToolShell({
                   return (
                     <Card key={i} className="border-border/40">
                       <CardContent className="p-4 sm:p-5">
-                        <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
+                        <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] mb-2 sm:mb-3">
                           <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                         </div>
                         <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
@@ -159,7 +161,7 @@ export default function GeneratorToolShell({
           <section className="bg-background scroll-mt-14">
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
+                <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Use Cases</div>
                 <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                   {title} for Every Need
                 </h2>
@@ -171,7 +173,7 @@ export default function GeneratorToolShell({
                     <Card key={i} className="border-border/40 hover:border-border/80 transition-all">
                       <CardContent className="p-4">
                         <div className="flex items-start gap-3">
-                          <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
+                          <div className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background shrink-0">
                             <Icon className="h-4 w-4 text-primary" />
                           </div>
                           <div className="flex-1 min-w-0">
@@ -198,7 +200,7 @@ export default function GeneratorToolShell({
         <section className="bg-muted/20 scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
+              <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">FAQ</div>
               <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
                 Frequently Asked Questions
               </h2>
@@ -209,7 +211,7 @@ export default function GeneratorToolShell({
             <div className="max-w-3xl mx-auto">
               <div className="space-y-2">
                 {faqs.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
+                  <details key={i} className="group rounded-md border border-border bg-card p-3 sm:p-4 hover:border-primary/50 hover:shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_12%,transparent)] transition-all">
                     <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
                       <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
                       <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
@@ -226,7 +228,7 @@ export default function GeneratorToolShell({
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to use the {title}?</h2>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">Open the tool <ArrowRight className="h-4 w-4" /></a>
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 hover:-translate-y-0.5 text-xs sm:text-sm font-semibold rounded-lg active:scale-95 transition-all shadow-[3px_3px_0_0_rgba(0,0,0,0.4)] no-underline">Open the tool <ArrowRight className="h-4 w-4" /></a>
           </div>
         </section>
 

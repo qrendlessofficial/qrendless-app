@@ -103,7 +103,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">CSS Gradient Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">Linear vs radial vs conic, how color stops and angles really work, keeping the middle from going muddy, and where gradients help or hurt your design.</p>
         </div>
@@ -299,7 +299,7 @@ export default function CssGradientGeneratorClient() {
         <div className="space-y-5">
           {/* Gradient type selector */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Gradient Type</label>
+            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">Gradient Type</label>
             <div className="grid grid-cols-3 gap-2">
               {typeButtons.map((b) => {
                 const active = type === b.key;
@@ -324,7 +324,7 @@ export default function CssGradientGeneratorClient() {
 
           {/* Live preview */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Live Preview</label>
+            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">Live Preview</label>
             <div
               className="h-48 sm:h-64 w-full rounded-lg border border-border/60 shadow-inner"
               style={{ background: cssString }}
@@ -336,7 +336,7 @@ export default function CssGradientGeneratorClient() {
           {/* Color stops */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Color Stops ({stops.length}/{MAX_STOPS})</label>
+              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">Color Stops ({stops.length}/{MAX_STOPS})</label>
               <Button
                 type="button"
                 onClick={addStop}
@@ -397,7 +397,7 @@ export default function CssGradientGeneratorClient() {
           {showAngle && (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Angle</label>
+                <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">Angle</label>
                 <span className="text-xs font-bold text-foreground tabular-nums">{Math.round(angle)}°</span>
               </div>
               <Slider value={[angle]} min={0} max={360} step={1} onValueChange={(v) => setAngle(v[0] ?? 0)} />
@@ -410,14 +410,14 @@ export default function CssGradientGeneratorClient() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Center X</label>
+                  <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">Center X</label>
                   <span className="text-xs font-bold text-foreground tabular-nums">{Math.round(cx)}%</span>
                 </div>
                 <Slider value={[cx]} min={0} max={100} step={1} onValueChange={(v) => setCx(v[0] ?? 50)} />
               </div>
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Center Y</label>
+                  <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">Center Y</label>
                   <span className="text-xs font-bold text-foreground tabular-nums">{Math.round(cy)}%</span>
                 </div>
                 <Slider value={[cy]} min={0} max={100} step={1} onValueChange={(v) => setCy(v[0] ?? 50)} />
@@ -427,8 +427,8 @@ export default function CssGradientGeneratorClient() {
 
           {/* Output CSS code */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Generated CSS</label>
-            <pre className="rounded-lg border border-border/60 bg-muted/30 p-3 overflow-x-auto">
+            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 mb-2 block">Generated CSS</label>
+            <pre className="rounded-md border-2 border-foreground/25 bg-muted/30 p-3 overflow-x-auto">
               <code className="text-[11px] sm:text-xs font-mono text-foreground/90 whitespace-pre-wrap break-all">{cssFull}</code>
             </pre>
           </div>

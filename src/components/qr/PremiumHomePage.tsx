@@ -2342,8 +2342,8 @@ export default function PremiumHomePage() {
           }} />
           {/* Layer 2 — gradient-mesh orbs: cyan top-right (focal glow behind the QR card),
                 warm bottom-left. Slow float on the cyan orb for life. */}
-          <div className="absolute -top-24 -right-16 w-[30rem] h-[30rem] rounded-full animate-[floaty_16s_ease-in-out_infinite]" style={{ background: 'radial-gradient(circle, oklch(0.66 0.16 200 / 0.22) 0%, transparent 62%)' }} />
-          <div className="absolute -bottom-28 -left-20 w-[26rem] h-[26rem] rounded-full" style={{ background: 'radial-gradient(circle, oklch(0.6 0.15 32 / 0.16) 0%, transparent 62%)' }} />
+          <div className="absolute -top-24 -right-16 w-[30rem] h-[30rem] rounded-full animate-[floaty_16s_ease-in-out_infinite]" style={{ background: 'radial-gradient(circle, oklch(0.62 0.21 269 / 0.20) 0%, transparent 62%)' }} />
+          <div className="absolute -bottom-28 -left-20 w-[26rem] h-[26rem] rounded-full" style={{ background: 'radial-gradient(circle, oklch(0.63 0.21 40 / 0.13) 0%, transparent 62%)' }} />
         </div>
 
         <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-3 sm:py-6 md:py-8 lg:py-10">
@@ -2358,13 +2358,13 @@ export default function PremiumHomePage() {
               <div
                 className="flex justify-center lg:justify-start mb-2 sm:mb-3"
               >
-                <div className="flex items-center gap-1.5 sm:gap-2 sm:backdrop-blur-md rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/15 shadow-sm" style={{ backgroundColor: 'rgba(255,255,255,0.10)' }}>
+                <div className="flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-4 py-1 sm:py-1.5 border border-white/25 shadow-[2px_2px_0_0_rgba(0,0,0,0.35)]" style={{ backgroundColor: 'rgba(255,255,255,0.12)' }}>
                   {/* Live pulse dot — a subtle “active / real” hook */}
                   <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
                     <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 animate-ping" />
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
                   </span>
-                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-200 font-semibold">
+                  <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-200 font-mono font-bold uppercase tracking-[0.12em]">
                     <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                     Free · No Signup
                   </span>
@@ -2380,7 +2380,7 @@ export default function PremiumHomePage() {
                 className="mb-1 sm:mb-2"
               >
                 <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-bold tracking-[-0.03em] text-white leading-[1.08]">
-                  Free 70+ Tools{' '}<span className="bg-gradient-to-r from-white to-white/70 bg-clip-text text-transparent">QR, Barcode, Calculator, Image & PDF</span>
+                  Free 70+ Tools{' '}<span className="text-signal">QR, Barcode, Calculator, Image & PDF</span>
                 </h2>
               </div>
 
@@ -2398,7 +2398,7 @@ export default function PremiumHomePage() {
                 <Button
                   asChild
                   size="lg"
-                  className="h-11 px-6 text-sm font-semibold bg-white text-primary hover:bg-white/90 shadow-xl shadow-black/30 hover:shadow-2xl rounded-xl ring-1 ring-white/30 active:scale-95 transition-all"
+                  className="h-11 px-6 text-sm font-semibold bg-white text-primary hover:bg-white/90 hover:-translate-y-0.5 shadow-[4px_4px_0_0_rgba(0,0,0,0.4)] hover:shadow-[6px_6px_0_0_rgba(0,0,0,0.45)] rounded-lg active:scale-95 transition-all"
                 >
                   <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
                     <QrCode className="h-4.5 w-4.5 mr-2" />
@@ -2409,7 +2409,7 @@ export default function PremiumHomePage() {
                 <Button
                   asChild
                   size="lg"
-                  className="h-11 px-6 text-sm font-semibold bg-white/10 border border-white/25 text-white hover:bg-white/15 hover:border-white/40 rounded-xl active:scale-95 transition-all sm:backdrop-blur-sm"
+                  className="h-11 px-6 text-sm font-semibold bg-white/10 border border-white/25 text-white hover:bg-white/15 hover:border-white/40 shadow-[3px_3px_0_0_rgba(0,0,0,0.3)] rounded-lg active:scale-95 transition-all"
                 >
                   <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
                     <Palette className="h-4 w-4 mr-2" />
@@ -2442,7 +2442,7 @@ export default function PremiumHomePage() {
             <div
               className="w-full lg:w-[500px] xl:w-[540px] shrink-0 lg:sticky lg:top-20"
             >
-              <div className="sm:bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-[1.25rem] p-3 sm:p-5 shadow-2xl ring-1 ring-white/10 sm:backdrop-blur-xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)', boxShadow: '0 24px 70px -24px oklch(0.42 0.251 269 / 0.55), 0 10px 28px -10px rgba(0,0,0,0.35)' }}>
+              <div className="sm:bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-xl p-3 sm:p-5 ring-1 ring-white/15 sm:backdrop-blur-xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)', boxShadow: '8px 8px 0 0 rgba(0,0,0,0.35), 0 26px 60px -30px rgba(0,0,0,0.5)' }}>
                 {/* Input area */}
                 <div className="relative">
                   {/* Type selector chips - scrollable, bigger for visibility */}
@@ -3663,7 +3663,7 @@ export default function PremiumHomePage() {
           <div className="flex flex-col items-center text-center">
             <div
             >
-              <Badge className="bg-white/15 text-white/90 border-white/20 gap-1.5 mb-3 sm:mb-4 sm:backdrop-blur-sm text-[10px] sm:text-[11px] min-h-[32px]">
+              <Badge className="bg-white/15 text-white/90 border-white/25 gap-1.5 mb-3 sm:mb-4 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.16em] rounded-full min-h-[32px]">
                 <Zap className="h-3 w-3" />
                 Start Creating — It&apos;s Free
               </Badge>
@@ -3679,7 +3679,7 @@ export default function PremiumHomePage() {
                 <Button
                   asChild
                   size="lg"
-                  className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
+                  className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 hover:-translate-y-0.5 shadow-[4px_4px_0_0_rgba(0,0,0,0.4)] hover:shadow-[6px_6px_0_0_rgba(0,0,0,0.45)] rounded-lg active:scale-95 transition-all w-full sm:w-auto"
                 >
                   <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }}>
                     <QrCode className="h-5 w-5 mr-2" />
@@ -3689,7 +3689,7 @@ export default function PremiumHomePage() {
                 <Button
                   asChild
                   size="lg"
-                  className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
+                  className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 shadow-[3px_3px_0_0_rgba(0,0,0,0.3)] rounded-lg active:scale-95 transition-all w-full sm:w-auto"
                 >
                   <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }}>
                     <Layers className="h-4.5 w-4.5 mr-2" />

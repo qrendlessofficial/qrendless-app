@@ -150,7 +150,7 @@ const guideContent = (
     <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-5 sm:mb-8">
-          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
+          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-signal uppercase tracking-[0.18em] mb-1.5">Complete Guide</div>
           <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Robots.txt Generator: The Complete A-to-Z Guide</h2>
           <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">How robots.txt works, how crawlers parse user-agent groups and wildcards, what it can and cannot do, and how to write rules for SEO, staging, and AI bots.</p>
         </div>
@@ -423,7 +423,7 @@ export default function RobotsTxtGeneratorClient() {
           </datalist>
 
           {/* Allow-all default toggle */}
-          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border/40 px-2.5 py-2 hover:bg-muted/40 transition-colors">
+          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
             <Checkbox
               checked={allowAllDefault}
               onCheckedChange={(v) => setAllowAllDefault(v === true)}
@@ -439,7 +439,7 @@ export default function RobotsTxtGeneratorClient() {
           {/* User-agent groups */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
                 User-agent Groups
               </label>
               <Button
@@ -542,7 +542,7 @@ export default function RobotsTxtGeneratorClient() {
 
                   {/* Crawl-delay */}
                   <div className="flex items-center gap-2">
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider shrink-0">
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70 shrink-0">
                       Crawl-delay
                     </label>
                     <NumberInput
@@ -568,7 +568,7 @@ export default function RobotsTxtGeneratorClient() {
           {/* Sitemaps */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
                 Sitemap URLs
               </label>
               <Button
@@ -614,7 +614,7 @@ export default function RobotsTxtGeneratorClient() {
           {/* Output */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/70">
                 Generated robots.txt
               </label>
               <span className="text-[10px] text-muted-foreground/70">
