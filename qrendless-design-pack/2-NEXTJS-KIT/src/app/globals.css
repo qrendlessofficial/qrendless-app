@@ -1,0 +1,1058 @@
+/* P3.3 (2026-10): source("../") restricts Tailwind v4's automatic content
+   detection to src/** — the repo root also carries ~200 MB of non-shipped
+   folders (tmp/, audit-reports/, research/, seo/, svn-upload/, chrome-extension/,
+   wordpress-plugin/, docs/, examples/) whose files contain utility-class-like
+   strings. Scanning them ballooned the shipped CSS to ~305 KB decoded.
+   Everything rendered by the site lives under src/** (public/offline/index.html
+   ships its own inline <style> and uses zero Tailwind utilities). */
+@import "tailwindcss" source("../");
+@import "tw-animate-css";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --breakpoint-xs: 360px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  /* ─── UI Redesign 2026: type system ───
+     Display: Bricolage Grotesque (headings) · Body: IBM Plex Sans · Mono: JetBrains Mono.
+     next/font variables are wired in src/app/layout.tsx (--ff-display / --ff-body / --ff-mono). */
+  --font-sans: var(--ff-body);
+  --font-display: var(--ff-display);
+  --font-mono: var(--ff-mono);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-primary-gradient-from: var(--primary-gradient-from);
+  --color-primary-gradient-via: var(--primary-gradient-via);
+  --color-primary-gradient-to: var(--primary-gradient-to);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  /* ─── UI Redesign 2026: signal accent (energy orange — brand indigo's complement) ─── */
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.5rem;
+  /* ─── Light Mode: Indigo ink on blueprint paper (brand #2224d4 kept as primary) ─── */
+  --background: oklch(0.984 0.004 269);
+  --foreground: oklch(0.16 0.03 269);
+  --card: oklch(0.997 0.002 269);
+  --card-foreground: oklch(0.16 0.03 269);
+  --popover: oklch(0.997 0.002 269);
+  --popover-foreground: oklch(0.16 0.03 269);
+  --primary: oklch(0.42 0.251 269);
+  --primary-foreground: oklch(0.99 0 0);
+  --primary-gradient-from: oklch(0.42 0.251 269);
+  --primary-gradient-via: oklch(0.42 0.251 269);
+  --primary-gradient-to: oklch(0.42 0.251 269);
+  --secondary: oklch(0.96 0.012 269);
+  --secondary-foreground: oklch(0.20 0.025 269);
+  --muted: oklch(0.96 0.01 269);
+  --muted-foreground: oklch(0.47 0.03 269);
+  --accent: oklch(0.94 0.025 269);
+  --accent-foreground: oklch(0.20 0.025 269);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.9 0.015 269);
+  --input: oklch(0.9 0.015 269);
+  --ring: oklch(0.42 0.251 269);
+  --signal: oklch(0.63 0.21 40);
+  --signal-foreground: oklch(0.99 0 0);
+  --header-height: 57px; /* h-14 (56px) + 1px border-b */
+}
+
+.dark {
+  /* ─── Dark Mode: Deep indigo-navy surfaces (brand indigo stays recognisable) ─── */
+  /* Gradient colors stay dark for hero/CTA sections that use text-white */
+  --background: oklch(0.15 0.025 269);
+  --foreground: oklch(0.965 0.008 269);
+  --card: oklch(0.19 0.03 269);
+  --card-foreground: oklch(0.965 0.008 269);
+  --popover: oklch(0.19 0.03 269);
+  --popover-foreground: oklch(0.965 0.008 269);
+  --primary: oklch(0.68 0.19 269);
+  --primary-foreground: oklch(0.15 0.025 269);
+  --primary-gradient-from: oklch(0.42 0.251 269);
+  --primary-gradient-via: oklch(0.42 0.251 269);
+  --primary-gradient-to: oklch(0.42 0.251 269);
+  --secondary: oklch(0.25 0.03 269);
+  --secondary-foreground: oklch(0.965 0.008 269);
+  --muted: oklch(0.25 0.03 269);
+  --muted-foreground: oklch(0.72 0.02 269);
+  --accent: oklch(0.27 0.035 269);
+  --accent-foreground: oklch(0.965 0.008 269);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.68 0.19 269);
+  --signal: oklch(0.7 0.17 45);
+  --signal-foreground: oklch(0.15 0.025 269);
+  --header-height: 57px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /* ─── P3.1 sprite icons: lucide-react visual defaults, one shared rule ────
+     Both codemodded (sprite-backed <use>) and remaining lucide-react icons
+     carry class "lucide"; this rule reproduces lucide's SVG attribute
+     defaults identically, so both render pixel-for-pixel the same.
+     Per-icon overrides must use style={{…}} (inline style beats this rule). */
+  svg.lucide {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* ─── UI Redesign 2026: ambient blueprint texture ───
+       Faint indigo drafting-grid + two soft glows. Opaque section backgrounds
+       (bg-background/bg-card) still paint over it, so it only breathes in the
+       gaps, edges and transparent zones — zero layout impact. */
+    background-image:
+      radial-gradient(1100px 480px at 88% -6%, color-mix(in oklab, var(--primary) 7%, transparent), transparent 62%),
+      radial-gradient(900px 460px at -8% 4%, color-mix(in oklab, var(--signal) 5%, transparent), transparent 55%),
+      linear-gradient(color-mix(in oklab, var(--primary) 4.5%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in oklab, var(--primary) 4.5%, transparent) 1px, transparent 1px);
+    background-size: auto, auto, 28px 28px, 28px 28px;
+    background-attachment: fixed;
+  }
+  /* ─── UI Redesign 2026: display face for all headings (biggest single upgrade) ─── */
+  h1, h2, h3, h4 {
+    font-family: var(--ff-display);
+    letter-spacing: -0.02em;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Scrollbars hidden globally — iOS-style, appear only while actively scrolling via overlay */
+  /* All scrollable containers still scroll, but no persistent scrollbar bar is shown */
+  * {
+    scrollbar-width: none; /* Firefox: hide scrollbar */
+    -ms-overflow-style: none; /* IE/Edge: hide scrollbar */
+  }
+  *::-webkit-scrollbar {
+    display: none; /* Chrome/Safari/Opera: hide scrollbar */
+  }
+  /* Re-enable thin scrollbar ONLY for explicitly tagged elements (code boxes, small panels) */
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(0.7 0 0 / 30%) transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar {
+    display: block;
+    width: 5px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: oklch(0.7 0 0 / 30%);
+    border-radius: 3px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: oklch(0.6 0 0 / 50%);
+  }
+  .dark .custom-scrollbar {
+    scrollbar-color: oklch(0.5 0 0 / 30%) transparent;
+  }
+  .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: oklch(0.5 0 0 / 30%);
+  }
+  .dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: oklch(0.5 0 0 / 50%);
+  }
+  /* Prevent overscroll bounce on iOS */
+  html, body {
+    overscroll-behavior: none;
+  }
+
+  /* Safe area insets REMOVED from body — the app uses h-dvh on its root div
+     which already accounts for dynamic viewport height (safe areas).
+     Adding body padding on top of h-dvh caused double-inset spacing,
+     squeezing the scroll area on notched iPhones (X/11/12+/14+). */
+
+  /* Respect reduced motion preference — disable all animations for accessibility */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* Mobile touch & interaction improvements */
+  @media (max-width: 767px) {
+    /* Remove tap highlight on mobile for cleaner UX */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom scrollbar for code panels on mobile */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    /* Better input zoom prevention - inputs should use font-size >= 16px to prevent iOS auto-zoom */
+    input[type="text"],
+    input[type="url"],
+    input[type="email"],
+    input[type="tel"],
+    input[type="number"],
+    input[type="search"],
+    input[type="password"],
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+
+    /* iOS HIG: 44pt minimum touch targets for interactive elements in the
+       main content (sections + #tool). Excludes <header>/<footer>/<nav> —
+       those stay compact (footer links, header icons). Covers format-button
+       grids, type-selector pills, checkboxes, and icon buttons. */
+    #tool button,
+    section button,
+    #tool [role="button"],
+    section [role="button"],
+    [role="checkbox"],
+    [role="switch"],
+    #tool label,
+    section label {
+      min-height: 44px;
+    }
+
+    /* Enable touch scroll delegation to nested overflow-y-auto containers.
+       NOTE: -webkit-overflow-scrolling: touch is REMOVED — modern iOS 13+ uses
+       momentum scroll by default, and this property causes scroll nesting conflicts
+       when multiple scroll containers are nested (rubber-band clashes, scroll chaining). */
+    .overflow-y-auto {
+      touch-action: pan-y;
+      overscroll-behavior-y: contain;
+    }
+
+    /* Prevent horizontal scroll containers from stealing vertical touch scroll.
+       Add overscroll-behavior-y: none to prevent vertical scroll chaining
+       from non-overflowing horizontal containers.
+       v21 FIX: touch-action must be 'pan-x pan-y' (BOTH directions) so the
+       browser allows horizontal swipe-scrolling on mobile. Previously was 'pan-y'
+       which BLOCKED horizontal panning — chip sliders like the home page
+       type selector (URL, SMS, WiFi, etc.) couldn't be swiped on mobile. */
+    .overflow-x-auto {
+      overscroll-behavior-x: contain;
+      overscroll-behavior-y: none;
+      touch-action: pan-x pan-y;
+    }
+
+    /* Prevent pull-to-refresh on the main container */
+    .overflow-hidden {
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+    }
+
+    /* overflow: clip containers pass scroll through — ensure touch-action allows it */
+    .scroll-clip {
+      touch-action: pan-y;
+    }
+
+    /* Elements marked with data-scroll-pass should never block touch scroll passthrough */
+    [data-scroll-pass] {
+      touch-action: pan-y;
+    }
+  }
+}
+
+/* ─── Horizontal-only ScrollArea: prevent vertical scroll trap ────────
+   Radix ScrollArea viewport has overflow:scroll in both axes.
+   On ALL viewports, overflow-y:scroll traps vertical scroll events even
+   when there's no vertical overflow — the browser tries to scroll the
+   viewport vertically (nothing happens) and doesn't propagate the
+   event to the parent scroll container. This makes scroll feel "stuck"
+   when the mouse/finger is inside a horizontal ScrollArea (e.g., popular
+   types row in category grids).
+
+   Fix: Force overflow-y:hidden on viewports inside .scroll-area-x,
+   so vertical scroll events pass through to the parent. The viewport
+   still scrolls horizontally via overflow-x:scroll.
+   NOTE: This rule is OUTSIDE the mobile media query — it's needed on
+   ALL viewports (desktop wheel events get trapped too). */
+.scroll-area-x [data-slot="scroll-area-viewport"] {
+  overflow-y: hidden !important;
+  overscroll-behavior-y: none !important;
+}
+
+/* Scroll architecture: The main tool app (page.tsx) uses its own
+   h-dvh overflow-hidden wrapper to lock the viewport. Utility pages
+   (about, privacy, blog, etc.) use normal document flow and scroll
+   naturally via <body>. Removed html { height: 100% } and body
+   overflow-hidden from layout.tsx to allow content pages to scroll.
+   AdSense <INS> elements are handled by the tool app's own
+   overflow-hidden wrapper, not by body-level constraints. */
+
+/* Fix: Lock html/body scroll on tool pages that use ContentPageShell
+   (which renders [data-scroll-root]). Without this, the html element's
+   scrollHeight can exceed the viewport due to nested scroll containers
+   (main overflow-y-auto), creating a scrollable area in the html that
+   shows blank space below the h-dvh overflow-hidden wrapper.
+   The :has() selector is supported in Chrome 105+, Safari 15.4+, Firefox 121+.
+   For older browsers, overflow remains visible (no worse than before). */
+html:has([data-scroll-root]) {
+  overflow: hidden;
+}
+body:has([data-scroll-root]) {
+  overflow: hidden;
+}
+
+/* overflow: clip — clips visual overflow like overflow:hidden but does NOT
+   create a scroll container, so touch/wheel scroll events pass through to
+   the parent scrollable ancestor. Used on hero/CTA sections with decorative
+   absolute-positioned elements that need clipping but must not block scroll.
+   Fallback: overflow:hidden for browsers that don't support overflow:clip. */
+@supports (overflow: clip) {
+  .scroll-clip {
+    overflow: clip;
+  }
+}
+@supports not (overflow: clip) {
+  .scroll-clip {
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+}
+
+/* Prevent double-tap zoom on interactive elements — mobile only */
+@media (max-width: 767px) {
+  button, a, input, select, textarea, [role="button"] {
+    touch-action: manipulation;
+  }
+}
+
+/* ─── PWA Install Banner Animations (pure CSS, no framer-motion) ─── */
+/* Matches the original spring animation: slide up from bottom + fade in */
+@keyframes pwa-banner-in {
+  0% {
+    transform: translateY(80px);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+  80% {
+    transform: translateY(2px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes pwa-banner-out {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(80px);
+    opacity: 0;
+  }
+}
+
+.animate-pwa-banner-in {
+  animation: pwa-banner-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-pwa-banner-out {
+  animation: pwa-banner-out 0.25s ease-in forwards;
+}
+
+/* ─── SW Update Badge Animations ─── */
+/* Bounce-in animation for the update badge (similar to Twitter's update pill) */
+@keyframes bounce-in {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.15);
+  }
+  70% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ─── SW Update Toast Styling ─── */
+/* Custom styling for the service worker update toast notification */
+.sw-update-toast {
+  border-radius: 12px !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12), 0 0 0 1px oklch(from var(--border) l c h / 0.1) !important;
+}
+
+/* ─── Font Swap CLS Fix ─── */
+/* Geist Sans has specific metrics that differ from the default system sans-serif.
+   This @font-face overrides the fallback font's metrics to match Geist Sans,
+   preventing layout shift when the web font finishes loading. */
+@font-face {
+  font-family: 'Geist Sans Fallback';
+  src: local('Arial');
+  size-adjust: 105.3%;
+  ascent-override: 93%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   SCROLL PERFORMANCE — CSS Scroll-Driven Animations + Containment
+   ═══════════════════════════════════════════════════════════════════════════════
+   These rules enable compositor-thread scroll animations (no JS per frame)
+   and CSS containment to limit layout/paint scope during scroll. */
+
+/* Hero fade-on-scroll: CSS scroll-driven animation (Chrome 115+).
+   Runs entirely on the compositor thread — zero JS per scroll frame.
+   Falls back to Framer Motion useScroll/useTransform on unsupported browsers. */
+@keyframes scroll-fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+[data-scroll-fade="hero"] {
+  animation: scroll-fade-out linear both;
+  animation-timeline: scroll();
+  animation-range: entry 0% entry 50%;
+}
+
+/* ─── CSS Containment for scroll sections ───────────────────────────────────
+   NOTE: content-visibility: auto with contain-intrinsic-size causes
+   WRONG-DIRECTION scroll jumps when the intrinsic size estimate doesn't
+   match the actual rendered height. This happens because the browser
+   adjusts scrollTop to compensate for height changes as sections enter/
+   leave the viewport, but the adjustment can go in the wrong direction
+   when the estimate is inaccurate.
+
+   Instead, we use `contain: content` which provides layout/paint
+   isolation WITHOUT the height estimation problem. This still gives
+   significant performance benefits (isolated layout/paint per section)
+   while keeping scroll position stable. */
+[data-scroll-section] {
+  contain: content;
+}
+
+/* ─── GPU Compositing Hints ─────────────────────────────────────────────────
+   Elements that animate during scroll should be promoted to their own
+   compositor layer. will-change is removed after animation completes
+   by Framer Motion, so this only applies during the animation. */
+[data-scroll-fade],
+[data-scroll-section] {
+  will-change: auto; /* Let the browser decide — don't force layer promotion */
+}
+
+/* ─── Mobile: Disable backdrop-filter for scroll performance ────────────────
+   backdrop-filter: blur() requires GPU read-back of composited content behind
+   the element, then blur + re-composite. On mobile GPUs, this costs 5-10ms
+   per frame. Since these elements are visible during scroll, they cause jank.
+   On mobile, replace with solid backgrounds. */
+@media (max-width: 767px) {
+  [data-mobile-solid-bg] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   REDUCE MOTION — Disable all scroll-linked animations for accessibility
+   ═══════════════════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  [data-scroll-fade="hero"] {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  [data-scroll-section] {
+    contain: none !important;
+  }
+}
+
+/* ─── Premium Blog Prose Styling (Cloudflare / Google / Vercel-inspired) ─── */
+.blog-prose {
+  /* Headings — bold, visually layered, with subtle accent underline */
+  & h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-top: 2.5rem;
+    margin-bottom: 1rem;
+    color: var(--foreground);
+    letter-spacing: -0.02em;
+    position: relative;
+  }
+
+
+  & h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+    color: var(--foreground);
+    letter-spacing: -0.01em;
+  }
+
+  /* Paragraphs — comfortable reading width, generous spacing */
+  & p {
+    font-size: 1rem;
+    line-height: 1.75;
+    margin-bottom: 1.25rem;
+    color: var(--muted-foreground);
+  }
+
+  /* Links — primary color, subtle underline on hover */
+  & a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 500;
+    border-bottom: 1px solid oklch(0.42 0.251 269 / 30%);
+    transition: border-color 0.2s, color 0.2s;
+  }
+  & a:hover {
+    border-bottom-color: var(--primary);
+  }
+  .dark & a {
+    border-bottom-color: oklch(0.65 0.20 269 / 30%);
+  }
+  .dark & a:hover {
+    border-bottom-color: oklch(0.65 0.20 269);
+  }
+
+  /* Lists — styled markers, comfortable spacing */
+  & ul {
+    list-style-type: disc;
+    padding-left: 1.5rem;
+    margin-bottom: 1.25rem;
+    margin-top: 0.5rem;
+  }
+  & ol {
+    list-style-type: decimal;
+    padding-left: 1.5rem;
+    margin-bottom: 1.25rem;
+    margin-top: 0.5rem;
+  }
+  & li {
+    font-size: 1rem;
+    line-height: 1.75;
+    color: var(--muted-foreground);
+    margin-bottom: 0.5rem;
+    padding-left: 0.25rem;
+  }
+  & li::marker {
+    color: var(--primary);
+  }
+  .dark & li::marker {
+    color: oklch(0.65 0.20 269);
+  }
+
+  /* Strong text — foreground color for emphasis */
+  & strong {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
+  /* Blockquotes — callout-style with left accent border */
+  & blockquote {
+    border-left: 3px solid var(--primary);
+    padding: 1rem 1.25rem;
+    margin: 1.5rem 0;
+    background: oklch(0.42 0.251 269 / 5%);
+    border-radius: 0 0.5rem 0.5rem 0;
+    font-style: italic;
+    color: var(--foreground);
+  }
+  .dark & blockquote {
+    background: oklch(0.65 0.20 269 / 8%);
+  }
+
+  /* Code — subtle inline highlight */
+  & code {
+    font-family: var(--ff-mono), monospace;
+    font-size: 0.875rem;
+    background: oklch(0.42 0.251 269 / 8%);
+    color: var(--primary);
+    padding: 0.15rem 0.4rem;
+    border-radius: 0.25rem;
+  }
+  .dark & code {
+    background: oklch(0.65 0.20 269 / 12%);
+  }
+
+  /* Pre/code blocks — styled container */
+  & pre {
+    background: oklch(0.96 0.005 269);
+    border: 1px solid oklch(0 0 0 / 10%);
+    border-radius: 0.5rem;
+    padding: 1rem 1.25rem;
+    margin: 1.5rem 0;
+    overflow-x: auto;
+  }
+  .dark & pre {
+    background: oklch(0.18 0.015 269);
+    border: 1px solid oklch(1 0 0 / 10%);
+  }
+  & pre code {
+    background: none;
+    padding: 0;
+    color: var(--foreground);
+  }
+
+  /* Horizontal rules — subtle divider */
+  & hr {
+    border: none;
+    border-top: 1px solid oklch(1 0 0 / 10%);
+    margin: 2rem 0;
+  }
+  .dark & hr {
+    border-top-color: oklch(1 0 0 / 15%);
+  }
+
+  /* Tables — clean, bordered */
+  & table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+  }
+  & th {
+    font-weight: 600;
+    color: var(--foreground);
+    text-align: left;
+    padding: 0.75rem;
+    border-bottom: 2px solid oklch(0.42 0.251 269 / 15%);
+  }
+  & td {
+    padding: 0.75rem;
+    border-bottom: 1px solid oklch(1 0 0 / 10%);
+    color: var(--muted-foreground);
+  }
+
+  /* FAQ / Tip sections — special callout boxes (Cloudflare/Vercel-style) */
+  .tip-box {
+    background: oklch(0.42 0.251 269 / 6%);
+    border: 1px solid oklch(0.42 0.251 269 / 15%);
+    border-left: 4px solid var(--primary);
+    border-radius: 0.75rem;
+    padding: 1.25rem 1.5rem;
+    margin: 1.5rem 0;
+  }
+  .dark .tip-box {
+    background: oklch(0.65 0.20 269 / 8%);
+    border-color: oklch(0.65 0.20 269 / 20%);
+    border-left-color: oklch(0.65 0.20 269);
+  }
+  .tip-box strong {
+    display: block;
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.02em;
+  }
+
+  .faq-item {
+    border-bottom: 1px solid oklch(0.42 0.251 269 / 10%);
+    padding: 1.25rem 0;
+    margin-bottom: 0;
+  }
+  &:first-child .faq-item,
+  .faq-item:first-child {
+    border-top: 1px solid oklch(0.42 0.251 269 / 10%);
+  }
+  .dark .faq-item {
+    border-bottom-color: oklch(0.65 0.20 269 / 12%);
+  }
+  .dark .faq-item:first-child,
+  .dark &:first-child .faq-item {
+    border-top-color: oklch(0.65 0.20 269 / 12%);
+  }
+  .faq-question {
+    font-weight: 700;
+    color: var(--foreground);
+    font-size: 1.1rem;
+    margin-bottom: 0.6rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  .faq-question::before {
+    content: "Q";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-radius: 0.375rem;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    flex-shrink: 0;
+  }
+  .faq-answer {
+    color: var(--muted-foreground);
+    line-height: 1.65;
+    padding-left: 2rem;
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ─── Scroll Performance Optimization ────────────────────────────────────── */
+/* content-visibility: auto skips rendering off-screen content (blog cards,
+   landing page sections, FAQ items). Dramatically improves scroll FPS on
+   mobile devices. contain-intrinsic-size prevents layout shift. */
+.qrendlesspro-tool-page section,
+.qrendlesspro-features li,
+.qrendlesspro-usecases li,
+.qrendlesspro-faq-item,
+.qrendlesspro-block {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 200px;
+}
+
+/* Blog cards — skip rendering when off-screen */
+.blog-card-offscreen {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
+}
+
+/* Remove transition-transform on blog images (was causing GPU compositing jank) */
+.blog-card-image {
+  will-change: auto !important;
+}
+
+/* Scroll container optimizations */
+* {
+  scroll-behavior: auto !important;
+}
+
+/* Prevent overscroll bounce on iOS (causes scroll lag) + stop text auto-inflation */
+html {
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v50 A11Y — Mobile font-legibility floor (Lighthouse "font-size" audit)
+   ═══════════════════════════════════════════════════════════════════════════
+   Lighthouse requires ≥60% of rendered text at ≥12px on mobile. Before this
+   rule only ~46% qualified (text-[9px]/[10px]/[11px] tiers alone covered
+   ~23% of page text). This floor raises those three arbitrary-size tiers to
+   12px on SMALL SCREENS ONLY (< 640px, below Tailwind's sm breakpoint) —
+   exactly the context Lighthouse audits and where physical viewports make
+   sub-12px text genuinely hard to read. Desktop/tablet rendering (≥ 640px)
+   is pixel-identical to before: the sm: variants already override these
+   sizes there.
+
+   Deliberately NOT raised (would overflow dense tool UIs):
+     text-[8px] — QR-format micro-labels inside fixed-size download buttons.
+   Not needed for the audit: with the three tiers fixed, legible text is
+   ~70% (threshold 60%).
+
+   Note: these arbitrary utility classes only set font-size (no line-height
+   pairing), so bumping the size cannot create half-pixel line-height
+   conflicts — the inherited line-height scales with the em box.
+   ═══════════════════════════════════════════════════════════════════════ */
+@media (max-width: 639.98px) {
+  .text-\[9px\],
+  .text-\[10px\],
+  .text-\[11px\] {
+    font-size: 12px !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   UI REDESIGN 2026 — Design-system extensions (presentation only)
+   ═══════════════════════════════════════════════════════════════════════════
+   Everything below is ADDITIVE. No rule above was removed. These layers give
+   the existing 120+ tool pages a alive, crafted feel without touching a
+   single route, component prop, or line of logic:
+     · global card hover-lift        ([data-slot="card"])
+     · button press feedback         ([data-slot="button"])
+     · load-in reveal for SEO blocks (.qrendlesspro-tool-page sections)
+     · ambient / shadow / pulse utilities (.qre-*) for opt-in use
+   ═══════════════════════════════════════════════════════════════════════ */
+
+@layer components {
+  /* Cards lift on hover — every shadcn Card across the site (tool grids,
+     related tools, dashboards). Pointer devices only; motion-safe only. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    [data-slot="card"] {
+      transition:
+        transform 0.22s cubic-bezier(0.22, 0.61, 0.36, 1),
+        box-shadow 0.22s cubic-bezier(0.22, 0.61, 0.36, 1),
+        border-color 0.22s ease;
+    }
+    [data-slot="card"]:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+      box-shadow:
+        0 1px 2px color-mix(in oklab, var(--primary) 8%, transparent),
+        0 8px 24px -8px color-mix(in oklab, var(--primary) 18%, transparent);
+    }
+    /* Buttons: tactile press + primary hover deepen */
+    [data-slot="button"] {
+      transition:
+        transform 0.12s ease,
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.18s ease,
+        color 0.18s ease,
+        opacity 0.18s ease;
+    }
+    [data-slot="button"]:active {
+      transform: translateY(1px) scale(0.995);
+    }
+  }
+
+  /* Hard offset shadow — the redesign's signature. Opt-in via class. */
+  .qre-hard {
+    box-shadow: 3px 3px 0 0 color-mix(in oklab, var(--foreground) 85%, transparent);
+  }
+  .qre-hard-sm {
+    box-shadow: 2px 2px 0 0 color-mix(in oklab, var(--foreground) 85%, transparent);
+  }
+  @media (hover: hover) {
+    .qre-lift:hover {
+      transform: translateY(-2px);
+      box-shadow: 5px 5px 0 0 color-mix(in oklab, var(--foreground) 85%, transparent);
+    }
+    .qre-lift {
+      transition: transform 0.2s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+  }
+
+  /* Pulsing "live" dot — status indicators, trust bars */
+  .qre-live-dot {
+    position: relative;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .qre-live-dot::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      animation: qre-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+      background: currentColor;
+    }
+  }
+
+  /* Scroll reveal — pair with a tiny IntersectionObserver, or use the
+     .qre-rv-auto load-in below for above-the-fold blocks. */
+  .qre-rv {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.6s cubic-bezier(0.22, 0.61, 0.36, 1), transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .qre-rv.qre-in {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Load-in reveal for the SEO content blocks rendered by ToolSeoContent on
+   every tool landing page — one gentle cascade as the page arrives. */
+@keyframes qre-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes qre-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  80%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@keyframes qre-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qrendlesspro-tool-page section,
+  .qrendlesspro-features li,
+  .qrendlesspro-usecases li,
+  .qrendlesspro-faq-item,
+  .qrendlesspro-block {
+    animation: qre-fade-up 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+  .qrendlesspro-features li:nth-child(2), .qrendlesspro-usecases li:nth-child(2) { animation-delay: 60ms; }
+  .qrendlesspro-features li:nth-child(3), .qrendlesspro-usecases li:nth-child(3) { animation-delay: 120ms; }
+  .qrendlesspro-features li:nth-child(4), .qrendlesspro-usecases li:nth-child(4) { animation-delay: 180ms; }
+  .qrendlesspro-features li:nth-child(5), .qrendlesspro-usecases li:nth-child(5) { animation-delay: 240ms; }
+  .qrendlesspro-features li:nth-child(6), .qrendlesspro-usecases li:nth-child(6) { animation-delay: 300ms; }
+  .qre-pop {
+    animation: qre-pop 0.22s ease-out both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qre-rv {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   UI REDESIGN 2026 — GLOBAL DROPZONE AUTO-UPGRADE (fixes ALL legacy upload
+   boxes in one rule — no per-file edits, zero logic/icon changes)
+   ═══════════════════════════════════════════════════════════════════════════
+   Covers 2 legacy families detected in the repo:
+     FAMILY 1 — "gold-standard box" (Image Resizer pattern):
+                .cursor-pointer.rounded-2xl.border-2 … sm:p-14 … hover:shadow-lg
+                → image-resizer, image-cropper, image-flipper, image-rotator…
+     FAMILY 3 — compact dashed boxes (hash-generator, barcode-scanner,
+                barcode-verifier, base64, …): .border-2.border-dashed.cursor-pointer
+   Safety:
+     · Unlayered ON PURPOSE — must win over Tailwind utilities.
+     · :not() guards skip every drag-over state (border-primary / border-signal)
+       and the kit's own redesigned shells (sm:p-12 boxes).
+     · Styles the BOX ELEMENT ONLY — descendant SVG icons, badges and buttons'
+       own classes are untouched (button just gains the signature hard shadow).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* FAMILY 1 — gold-standard large boxes → Blueprint Bench */
+.cursor-pointer.rounded-2xl.border-2[class*="sm:p-14"]:not([class*="border-primary"]):not([class*="border-signal"]) {
+  border-style: dashed;
+  background-color: var(--card); /* also fixes hard-coded bg-white in dark mode */
+  background-image: radial-gradient(color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
+    border-color 0.2s ease;
+}
+@media (hover: hover) {
+  .cursor-pointer.rounded-2xl.border-2[class*="sm:p-14"]:not([class*="border-primary"]):not([class*="border-signal"]):hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
+    box-shadow: 0 10px 30px -12px color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+}
+/* Browse button inside legacy boxes gains the signature hard shadow */
+.cursor-pointer.rounded-2xl.border-2[class*="sm:p-14"] span.bg-primary {
+  box-shadow: 3px 3px 0 0 color-mix(in oklab, var(--foreground) 80%, transparent);
+}
+
+/* FAMILY 3 — compact already-dashed boxes → dot-grid texture + indigo hover */
+.cursor-pointer.border-2[class*="border-dashed"]:not([class*="sm:p-12"]):not([class*="sm:p-14"]):not([class*="rounded-2xl"]):not([class*="border-primary"]):not([class*="border-signal"]) {
+  background-image: radial-gradient(color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
+    border-color 0.2s ease;
+}
+@media (hover: hover) {
+  .cursor-pointer.border-2[class*="border-dashed"]:not([class*="sm:p-12"]):not([class*="sm:p-14"]):not([class*="rounded-2xl"]):not([class*="border-primary"]):not([class*="border-signal"]):hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
+    box-shadow: 0 8px 22px -10px color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   UI REDESIGN 2026 — FEEDBACK POLISH (Area 8)
+   ═══════════════════════════════════════════════════════════════════════════
+   Sonner toasts (used site-wide via <Toaster richColors>) get the Blueprint
+   Bench treatment: thick ink border + hard shadow + body face. richColors
+   sets inline colors, so !important is required to win the cascade. */
+:where([data-sonner-toaster]) {
+  --offset: 20px;
+}
+:where([data-sonner-toast]) {
+  border-radius: 8px !important;
+  border: 2px solid var(--foreground) !important;
+  background: var(--card) !important;
+  color: var(--foreground) !important;
+  font-family: var(--ff-body) !important;
+  box-shadow: 4px 4px 0 0 color-mix(in oklab, var(--foreground) 85%, transparent) !important;
+}
+:where([data-sonner-toast]) [data-title] {
+  font-weight: 700;
+}
+:where([data-sonner-toast][data-type="success"]) {
+  border-color: oklch(0.55 0.15 155) !important;
+}
+:where([data-sonner-toast][data-type="success"]) [data-icon] {
+  color: oklch(0.55 0.15 155);
+}
+:where([data-sonner-toast][data-type="error"]) {
+  border-color: var(--destructive) !important;
+}
+:where([data-sonner-toast][data-type="error"]) [data-icon] {
+  color: var(--destructive);
+}
+/* Success flash — apply `qre-flash-ok` briefly after processing completes */
+@keyframes qre-flash-ok {
+  0% { outline: 3px solid color-mix(in oklab, oklch(0.55 0.15 155) 80%, transparent); outline-offset: 3px; }
+  100% { outline: 3px solid transparent; outline-offset: 3px; }
+}
+.qre-flash-ok {
+  animation: qre-flash-ok 0.9s ease-out both;
+}
+
+/* Overlay drop areas (QR scanner / decoder / bulk / expiry checker):
+   dot-grid texture on the translucent pre-upload veil. */
+.cursor-pointer.border-2[class*="border-dashed"][class*="inset-0"]:not([class*="border-signal"]) {
+  background-image: radial-gradient(color-mix(in oklab, var(--primary) 8%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}

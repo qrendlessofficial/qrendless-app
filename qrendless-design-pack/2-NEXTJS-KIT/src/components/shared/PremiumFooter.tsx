@@ -1,0 +1,1175 @@
+'use client';
+
+/**
+ * QREndless — Premium AdSense-Approval Footer
+ *
+ * Redesigned with:
+ * - Brand + About section with trust badges
+ * - Tools navigation (7 tools)
+ * - QR Categories (top 8 active categories that navigate to QR Generator)
+ * - Blog & Resources (helpful articles / guides)
+ * - Share & Connect (social sharing, link copy)
+ * - Legal links (Privacy Policy, Terms of Service, Cookie Policy, Disclaimer)
+ * - Contact information
+ * - Copyright notice
+ * - All legal pages rendered in full-screen overlay (no routing needed)
+ * - Dark/light mode support
+ * - Responsive design
+ */
+
+import { useSyncExternalStore } from 'react';
+import { isGDPRRegionSync } from '@/lib/geo-detect';
+import { CATEGORIES } from '@/lib/qr-categories';
+import {
+  QrCode,
+  Shield,
+  Lock,
+  Mail,
+  Globe,
+  FileText,
+  Scale,
+  Cookie,
+  AlertCircle,
+  ScanLine,
+  Layers,
+  Palette,
+  Sparkles,
+  Code2,
+  ShieldCheck,
+  ChevronRight,
+  BookOpen,
+  Lightbulb,
+  Download,
+  Zap,
+  Heart,
+  Eraser,
+  Barcode,
+  Search,
+  FileDown,
+  // ── Icons for the 7 new Tier 1 barcode compliance & utility tools (Sep 2026) ──
+  Calculator,
+  Package,
+  Link2,
+  Gauge,
+  MapPin,
+  // ── Icons for the 5 image tools (Image Resizer category) ──
+  Maximize,
+  Crop,
+  RotateCw,
+  FileCode,
+  FileType,
+  Unlock,
+  Hash,
+  Droplets,
+  ArrowUpDown,
+  Trash2,
+  FlipHorizontal,
+  Images,
+  Minimize2,
+  Merge,
+  Scissors,
+  FileImage,
+  Info,
+  LayoutGrid,
+  // ── Icons for the 6 new image tools (Pixel/BW/Blur/Upscaler/Oil/Image-to-PDF) ──
+  Grid3x3,
+  Contrast,
+  Aperture,
+  ZoomIn,
+  Brush,
+  // ── Icons for the 3 new batch-7 PDF tools (pdf-to-markdown, pdf-extract-pages, pdf-add-text) ──
+  Type,
+  FileInput,
+  Braces,
+  // ── Icons for the 15 new generator tools ──
+  KeyRound,
+  Fingerprint,
+  AlignLeft,
+  Blend,
+  Square,
+  Binary,
+  Database,
+  Bot,
+  Tag,
+  Link,
+  Pipette,
+  Camera,
+  // ── Icons for the 15 new calculator tools ──
+  Percent,
+  FunctionSquare,
+  DollarSign,
+  Landmark,
+  TrendingUp,
+  Receipt,
+  BadgePercent,
+  Divide,
+  GraduationCap,
+  CalendarDays,
+  Ruler,
+  BarChart3,
+  // ── Icons for the 12 more calculator tools ──
+  PiggyBank,
+  Car,
+  Wallet,
+  Hammer,
+  Clock,
+  Fuel,
+  Sigma,
+} from '@/components/shared/sprite-icons';
+import { Separator } from '@/components/ui/separator';
+import { useLegalDialog } from '@/components/qr/LegalPageDialog';
+import LegalPageOverlay from '@/components/qr/LegalPageDialog';
+import { getCategorySlugById } from '@/lib/category-seo-config';
+
+// ─── Footer Data ───────────────────────────────────────────────────────────
+
+// Legal pages are now rendered via full-screen LegalPageOverlay from LegalPageDialog.tsx
+
+const TOOLS_LIST = [
+  { icon: QrCode, label: 'QR Generator', mode: 'single' as const },
+  { icon: Layers, label: 'Bulk QR', mode: 'bulk' as const },
+  { icon: Palette, label: 'Customize', mode: 'customize' as const },
+  { icon: ScanLine, label: 'Scanner', mode: 'scanner' as const },
+  { icon: Sparkles, label: 'Enhancer', mode: 'converter' as const },
+  { icon: Code2, label: 'Decoder', mode: 'decoder' as const },
+  { icon: ShieldCheck, label: 'Expiry Checker', mode: 'expiry' as const },
+];
+
+// Top 8 popular categories for footer (excluding Customize QR id=39)
+const FOOTER_CATEGORIES = CATEGORIES.filter((c) => c.id !== 39 && c.active).slice(0, 8);
+
+const TOOL_HREF: Record<string, string> = {
+  single: '/qr-generator/',
+  bulk: '/bulk-qr/',
+  customize: '/qr-customize/',
+  scanner: '/qr-scanner/',
+  converter: '/qr-enhancer/',
+  decoder: '/qr-decoder/',
+  expiry: '/qr-expiry-checker/',
+};
+
+const LEGAL_HREF: Record<string, string> = {
+  about: '/about/',
+  contact: '/contact/',
+  privacy: '/privacy/',
+  terms: '/terms/',
+  disclaimer: '/disclaimer/',
+  cookies: '/cookies/',
+};
+
+const BLOG_POSTS = [
+  { icon: Lightbulb, title: 'How QR Codes Work', desc: 'Learn the science behind QR code scanning and generation', slug: 'how-qr-codes-work' },
+  { icon: Zap, title: '10 Ways to Use QR for Business', desc: 'Boost engagement with smart QR strategies', slug: '10-ways-qr-for-business' },
+  { icon: BookOpen, title: 'QR Code Error Correction', desc: 'Understand L, M, Q, H levels for reliable scanning', slug: 'qr-code-error-correction' },
+  { icon: Shield, title: 'Is Your QR Code Secure?', desc: 'Best practices for safe QR code sharing', slug: 'is-your-qr-code-secure' },
+  { icon: Heart, title: 'Creative QR Code Designs', desc: 'Stand out with branded QR codes that get scanned', slug: 'creative-qr-code-designs' },
+];
+
+
+
+// ─── Main PremiumFooter Component ──────────────────────────────────────────
+
+const emptySubscribe = () => () => {};
+
+export default function PremiumFooter() {
+  const { page: legalPage, open: legalOpen, openPage: openLegalPage, close: closeLegalPage } = useLegalDialog();
+
+  // ── Google CMP revocation entrypoint (replaces the pre-Task-39 Cookie Settings button) ──
+  // Only rendered for GDPR-region visitors (EU/EEA/UK/CH). The qrendless-country cookie is
+  // set by the Cloudflare edge middleware, so useSyncExternalStore reads it client-side only
+  // (server snapshot = false → no hydration mismatch).
+  const showPrivacyOptions = useSyncExternalStore(
+    emptySubscribe,
+    () => isGDPRRegionSync() === true,
+    () => false
+  );
+  const openPrivacyOptions = () => {
+    // Google's documented API to reopen the consent message (Privacy & messaging / AdSense tag)
+    const fc = (window as unknown as { googlefc?: { showRevocationMessage?: () => void } }).googlefc;
+    if (fc && typeof fc.showRevocationMessage === 'function') {
+      fc.showRevocationMessage();
+    }
+  };
+
+  // PERF (audit H-1): the old handleCategoryClick (dead code — footer category
+  // links are plain <a href> tags) was the ONLY reason this file imported
+  // qr-store, which transitively pulled qr-types.ts (~129 KB gz) into the
+  // footer chunk on 65+ pages (every calculator, legal page, etc.). Removing
+  // the dead handler + import drops that weight from all those routes.
+
+
+
+  return (
+    <>
+      <footer className="bg-card border-t-2 border-foreground/70 mt-auto" role="contentinfo">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
+
+          {/* ═══════════════════════════════════════════════════════════════════
+              TOP SECTION: Brand + 5 columns
+              Mobile: 2-col grid
+              Tablet+: 6-col grid (brand spans 2)
+          ═══════════════════════════════════════════════════════════════════ */}
+          <div className="py-8 sm:py-10 lg:py-12 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-6 gap-6 sm:gap-8 lg:gap-6">
+
+            {/* ── Column 1: Brand & About (spans 2) ── */}
+            <div className="col-span-2 sm:col-span-2 lg:col-span-2">
+              <div className="flex items-center gap-2.5 mb-4">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]">
+                  <QrCode className="h-4 w-4 text-primary-foreground" />
+                </div>
+                <span className="font-display text-base font-bold tracking-[-0.03em] text-foreground">QREndless</span>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed max-w-xs sm:max-w-sm mb-4">
+                The most comprehensive free QR code toolkit on the web. Generate, customize, scan,
+                enhance, and decode — all 100% browser-based with zero data uploads.
+              </p>
+              {/* Trust badges */}
+              <div className="flex flex-wrap gap-2 mb-4">
+                <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold tracking-wide text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[28px]">
+                  <Shield className="h-3 w-3" />
+                  Zero-Upload
+                </div>
+                <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold tracking-wide text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[28px]">
+                  <Lock className="h-3 w-3" />
+                  Client-Side
+                </div>
+                <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold tracking-wide text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[28px]">
+                  <Globe className="h-3 w-3" />
+                  Works Offline
+                </div>
+              </div>
+            </div>
+
+            {/* ── Column 2: Tools ── */}
+            <div>
+              <h3 className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-foreground mb-3">
+                Tools
+              </h3>
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
+                {TOOLS_LIST.map((tool) => (
+                  <li key={tool.mode}>
+                    <a
+                      href={TOOL_HREF[tool.mode]}
+                      className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+                    >
+                      <ChevronRight className="h-2.5 w-2.5 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+                      {tool.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* ── Column 3: QR Categories ── */}
+            <div>
+              <h3 className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-foreground mb-3">
+                Categories
+              </h3>
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
+                {FOOTER_CATEGORIES.map((cat) => (
+                  <li key={cat.id}>
+                    <a
+                      href={`/qr-generator/${getCategorySlugById(cat.id) || ''}/`}
+                      className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px]"
+                    >
+                      <span className="text-[13px] leading-none shrink-0">{cat.icon}</span>
+                      <span className="truncate">{cat.name}</span>
+                    </a>
+                  </li>
+                ))}
+                <li>
+                  <a
+                    href="/qr-generator/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-primary font-medium hover:text-primary/80 transition-colors min-h-[28px]"
+                  >
+                    <span className="text-[13px] leading-none shrink-0">📂</span>
+                    All 38 Categories
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* ── Column 4: Blog & Resources ── */}
+            <div>
+              <h3 className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-foreground mb-3">
+                Blog & Resources
+              </h3>
+              <ul className="space-y-2.5 sm:space-y-3" role="list">
+                {/* Blog home — opens the main /blog/ listing (not a single post).
+                    Placed first so clicking "Blog" under "Blog & Resources" lands on
+                    https://qrendless.pro/blog/ simply, instead of a direct article. */}
+                <li>
+                  <a
+                    href="/blog/"
+                    className="group block"
+                  >
+                    <div className="flex items-start gap-2">
+                      <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary shrink-0 mt-0.5">
+                        <BookOpen className="h-3 w-3 text-primary-foreground" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[11px] sm:text-xs font-bold text-primary group-hover:text-primary/80 transition-colors leading-tight">
+                          Blog
+                        </p>
+                        <p className="text-[10px] text-muted-foreground leading-snug mt-0.5 line-clamp-1">
+                          Browse all articles &amp; guides
+                        </p>
+                      </div>
+                    </div>
+                  </a>
+                </li>
+                {BLOG_POSTS.map((post) => (
+                  <li key={post.slug}>
+                    <a
+                      href={`/blog/${post.slug}/`}
+                      className="group block"
+                    >
+                      <div className="flex items-start gap-2">
+                        <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 dark:bg-primary/15 shrink-0 mt-0.5">
+                          <post.icon className="h-3 w-3 text-primary dark:text-foreground" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[11px] sm:text-xs font-medium text-foreground group-hover:text-primary transition-colors leading-tight">
+                            {post.title}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground leading-snug mt-0.5 line-clamp-1">
+                            {post.desc}
+                          </p>
+                        </div>
+                      </div>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* ── Column 5: Services (NEW) ── */}
+            <div>
+              <h3 className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-foreground mb-3">
+                Services
+              </h3>
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
+                <li>
+                  <a
+                    href="/wordpress-plugin/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Download className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    WordPress Plugin
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/chrome-extension/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <QrCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Chrome Extension
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* ── Column 5b: Barcode Tools (SEPARATE from QR Tools) ── */}
+            <div>
+              <h3 className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-foreground mb-3">
+                Barcode Tools
+              </h3>
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
+                <li>
+                  <a
+                    href="/barcode-generator/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Barcode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Barcode Generator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/barcode-scanner/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <ScanLine className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Barcode Scanner
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/barcode-embed/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Code2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Barcode Embed Widget
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/barcode-lookup/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Search className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Barcode Lookup
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/bulk-barcode/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Bulk Barcode Generator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/barcode-labels/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <FileDown className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Barcode Label Generator
+                  </a>
+                </li>
+                {/* ── New Tier 1 compliance & utility tools (Sep 2026) ── */}
+                <li>
+                  <a
+                    href="/check-digit-calculator/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Calculator className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Check Digit Calculator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/gs1-prefix-lookup/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <MapPin className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    GS1 Prefix Lookup
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/barcode-validator/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <ShieldCheck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Barcode Validator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/sscc-generator/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Package className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    SSCC-18 Generator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/gs1-digital-link/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Link2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    GS1 Digital Link
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/zpl-generator/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Code2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    ZPL Generator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/barcode-verifier/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Gauge className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Barcode Verifier
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* ── Column 5b: Image Tools ── */}
+            <div>
+              <h3 className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-foreground mb-3">
+                Image Tools
+              </h3>
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
+                <li>
+                  <a
+                    href="/image-resizer/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Maximize className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Resizer
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-cropper/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Crop className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Cropper
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-rotator/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <RotateCw className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Rotator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-flipper/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <FlipHorizontal className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Flipper
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/bulk-image-resizer/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Images className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Bulk Image Resizer
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-pixel/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Grid3x3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Pixel Art Converter
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-bw/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Contrast className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    B&amp;W Converter
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-blur/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Aperture className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Blur
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-upscaler/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <ZoomIn className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Upscaler
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-oil-painting/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Brush className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Oil Painting
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-pdf/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image to PDF
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-watermark/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Type className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Watermark
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-border/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Square className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Border
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-color-picker/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Pipette className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Color Picker
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-combiner/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Combiner
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-collage/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <LayoutGrid className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Collage
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-splitter/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Grid3x3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Splitter
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-exif-remover/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <ShieldCheck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    EXIF Remover
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-exif-viewer/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Camera className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    EXIF Viewer
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* ── Column 5c: Generators ── */}
+            <div>
+              <h3 className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-foreground mb-3">
+                Generators
+              </h3>
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
+                <li>
+                  <a href="/password-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <KeyRound className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Password Generator
+                  </a>
+                </li>
+                <li>
+                  <a href="/passphrase-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <ShieldCheck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Passphrase Generator
+                  </a>
+                </li>
+                <li>
+                  <a href="/uuid-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Fingerprint className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    UUID Generator
+                  </a>
+                </li>
+                <li>
+                  <a href="/lorem-ipsum-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <AlignLeft className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Lorem Ipsum
+                  </a>
+                </li>
+                <li>
+                  <a href="/color-palette-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Palette className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Color Palette
+                  </a>
+                </li>
+                <li>
+                  <a href="/css-gradient-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Blend className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    CSS Gradient
+                  </a>
+                </li>
+                <li>
+                  <a href="/box-shadow-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Square className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Box Shadow
+                  </a>
+                </li>
+                <li>
+                  <a href="/hash-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Hash className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Hash Generator
+                  </a>
+                </li>
+                <li>
+                  <a href="/base64-encoder-decoder/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Binary className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Base64 Encode/Decode
+                  </a>
+                </li>
+                <li>
+                  <a href="/url-encoder-decoder/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Link className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    URL Encoder
+                  </a>
+                </li>
+                <li>
+                  <a href="/slug-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Link2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Slug Generator
+                  </a>
+                </li>
+                <li>
+                  <a href="/text-case-converter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Type className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Text Case Converter
+                  </a>
+                </li>
+                <li>
+                  <a href="/dummy-data-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Database className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Dummy Data
+                  </a>
+                </li>
+                <li>
+                  <a href="/robots-txt-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Bot className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Robots.txt
+                  </a>
+                </li>
+                <li>
+                  <a href="/meta-tag-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Tag className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Meta Tags
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* ── Column 5d: Calculators ── */}
+            <div>
+              <h3 className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-foreground mb-3">
+                Calculators
+              </h3>
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
+                <li><a href="/basic-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Calculator className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Basic Calculator</a></li>
+                <li><a href="/percentage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Percent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Percentage Calculator</a></li>
+                <li><a href="/scientific-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FunctionSquare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Scientific Calculator</a></li>
+                <li><a href="/bmi-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />BMI Calculator</a></li>
+                <li><a href="/age-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Age Calculator</a></li>
+                <li><a href="/loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><DollarSign className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Loan Calculator</a></li>
+                <li><a href="/mortgage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Landmark className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mortgage Calculator</a></li>
+                <li><a href="/compound-interest-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Compound Interest</a></li>
+                <li><a href="/tip-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Receipt className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Tip Calculator</a></li>
+                <li><a href="/discount-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Discount Calculator</a></li>
+                <li><a href="/fraction-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Divide className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Fraction Calculator</a></li>
+                <li><a href="/gpa-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><GraduationCap className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />GPA Calculator</a></li>
+                <li><a href="/date-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Date Calculator</a></li>
+                <li><a href="/unit-converter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Ruler className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Unit Converter</a></li>
+                <li><a href="/statistics-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><BarChart3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Statistics Calculator</a></li>
+                <li><a href="/retirement-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><PiggyBank className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Retirement Calculator</a></li>
+                <li><a href="/auto-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Car className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Auto Loan Calculator</a></li>
+                <li><a href="/salary-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Wallet className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Salary Calculator</a></li>
+                <li><a href="/roi-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />ROI Calculator</a></li>
+                <li><a href="/income-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Receipt className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Income Tax Calculator</a></li>
+                <li><a href="/sales-tax-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Sales Tax Calculator</a></li>
+                <li><a href="/markup-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Tag className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Markup Calculator</a></li>
+                <li><a href="/square-footage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Ruler className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Square Footage</a></li>
+                <li><a href="/concrete-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Hammer className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Concrete Calculator</a></li>
+                <li><a href="/quadratic-equation-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FunctionSquare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Quadratic Equation</a></li>
+                <li><a href="/time-card-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Clock className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Time Card Calculator</a></li>
+                <li><a href="/fuel-cost-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Fuel className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Fuel Cost Calculator</a></li>
+              </ul>
+            </div>
+
+            {/* ── Column 5c: PDF Tools ── */}
+            <div>
+              <h3 className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-foreground mb-3">
+                PDF Tools
+              </h3>
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
+                <li>
+                  <a href="/pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground hover:text-primary transition-colors min-h-[28px] no-underline">
+                    <FileText className="h-3 w-3 text-primary/60 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Tools Home
+                  </a>
+                </li>
+                <li>
+                  <a href="/pdf-compressor/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Minimize2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Compressor
+                  </a>
+                </li>
+                <li>
+                  <a href="/pdf-merger/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Merge className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Merger
+                  </a>
+                </li>
+                <li>
+                  <a href="/pdf-splitter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Scissors className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Splitter
+                  </a>
+                </li>
+                <li>
+                  <a href="/pdf-to-jpg/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <FileImage className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF to JPG
+                  </a>
+                </li>
+                <li>
+                  <a href="/jpg-to-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    JPG to PDF
+                  </a>
+                </li>
+                <li>
+                  <a href="/pdf-rotator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <RotateCw className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Rotator
+                  </a>
+                </li>
+                <li>
+                  <a href="/pdf-to-html/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF to HTML
+                  </a>
+                </li>
+                <li>
+                  <a href="/html-to-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Code2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    HTML to PDF
+                  </a>
+                </li>
+                <li>
+                  <a href="/pdf-crop/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
+                    <Crop className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Crop
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-page-remover/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Trash2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Page Remover
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-page-reorder/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <ArrowUpDown className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Page Reorder
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-watermark/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Droplets className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Watermark
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-page-numbers/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Hash className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Page Numbers
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-protect/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Lock className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Protect
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-unlock/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Unlock className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Unlock
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-metadata/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Info className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Metadata
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-organizer/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <LayoutGrid className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Organizer
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-redact/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Eraser className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Redact
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-compare/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Search className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Compare
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-to-markdown/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Braces className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF to Markdown
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-extract-pages/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <FileInput className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    PDF Extract Pages
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/pdf-add-text/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Type className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Add Text to PDF
+                  </a>
+                </li>
+                <li><a href="/pdf-annotate/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Brush className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Annotate</a></li>
+                <li><a href="/pdf-sign/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Fingerprint className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Sign</a></li>
+                <li><a href="/pdf-form-filler/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FileInput className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Form Filler</a></li>
+                <li><a href="/pdf-form-maker/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><LayoutGrid className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Form Maker</a></li>
+                <li><a href="/pdf-add-image/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Images className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Add Image to PDF</a></li>
+                <li><a href="/pdf-image-extract/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FileImage className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Extract PDF Images</a></li>
+                <li><a href="/pdf-ocr/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Search className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF OCR</a></li>
+                <li><a href="/pdf-viewer/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><ZoomIn className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Viewer</a></li>
+                <li><a href="/pdf-bookmarks/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><BookOpen className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Bookmarks</a></li>
+                <li><a href="/pdf-booklet/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Booklet</a></li>
+                <li><a href="/pdf-grayscale/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Contrast className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Grayscale</a></li>
+                <li><a href="/pdf-header-footer/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><AlignLeft className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Header &amp; Footer</a></li>
+                <li><a href="/pdf-links/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Link2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Links</a></li>
+                <li><a href="/pdf-attachments/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Package className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Attachments</a></li>
+                <li><a href="/pdf-word-count/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Sigma className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Word Count</a></li>
+                <li><a href="/text-to-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FileCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Text to PDF</a></li>
+                <li><a href="/blank-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Square className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Blank PDF</a></li>
+                <li><a href="/pdf-to-word/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FileType className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF to Word</a></li>
+                <li><a href="/pdf-to-text/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF to Text</a></li>
+                <li><a href="/pdf-bates-numbering/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Hash className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Bates Numbering</a></li>
+                <li><a href="/pdf-background/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Droplets className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Background</a></li>
+                <li><a href="/pdf-sanitize/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Eraser className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Sanitizer</a></li>
+              </ul>
+            </div>
+
+            {/* ── Column 6: About, Legal & Contact ── */}
+            <div>
+              <h3 className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.18em] text-foreground mb-3">
+                About & Legal
+              </h3>
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
+                <li>
+                  <a
+                    href={LEGAL_HREF.about}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <QrCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                    About Us
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={LEGAL_HREF.contact}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Contact Us
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={LEGAL_HREF.privacy}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                    Privacy Policy
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={LEGAL_HREF.terms}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                    Terms of Service
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={LEGAL_HREF.disclaimer}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <AlertCircle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                    Disclaimer
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={LEGAL_HREF.cookies}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                    Cookie Policy
+                  </a>
+                </li>
+                {/* Privacy Options: Google CMP revocation entrypoint (EU/EEA/UK/CH only).
+                    Reopens Google's certified consent message via googlefc.showRevocationMessage(). */}
+                {showPrivacyOptions && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={openPrivacyOptions}
+                      className="group flex w-full items-center gap-1.5 text-left text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] bg-transparent border-0 p-0 cursor-pointer"
+                      aria-label="Reopen the consent message to manage your privacy choices"
+                    >
+                      <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                      Privacy Options
+                    </button>
+                  </li>
+                )}
+              </ul>
+
+
+            </div>
+          </div>
+
+
+          {/* ═══════════════════════════════════════════════════════════════════
+              BOTTOM BAR: Copyright + Legal links
+          ═══════════════════════════════════════════════════════════════════ */}
+          <Separator className="bg-border/30" />
+          <div className="pt-4 sm:pt-5 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-[10px] sm:text-[11px] text-muted-foreground text-center sm:text-left leading-relaxed">
+              &copy; {new Date().getFullYear()} QREndless. All rights reserved. Free, open-source QR code toolkit. 100% browser-based.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-2">
+              <a
+                href={LEGAL_HREF.about}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
+              >
+                About
+              </a>
+              <span className="text-muted-foreground/30">|</span>
+              <a
+                href={LEGAL_HREF.contact}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
+              >
+                Contact Us
+              </a>
+              <span className="text-muted-foreground/30">|</span>
+              <a
+                href={LEGAL_HREF.privacy}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
+              >
+                Privacy
+              </a>
+              <span className="text-muted-foreground/30">|</span>
+              <a
+                href={LEGAL_HREF.terms}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
+              >
+                Terms
+              </a>
+              <span className="text-muted-foreground/30">|</span>
+              <a
+                href={LEGAL_HREF.disclaimer}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
+              >
+                Disclaimer
+              </a>
+              <span className="text-muted-foreground/30">|</span>
+              <a
+                href={LEGAL_HREF.cookies}
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
+              >
+                Cookies
+              </a>
+              <span className="text-muted-foreground/30">|</span>
+              <a
+                href="/sitemap-page/"
+                className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
+              >
+                Sitemap
+              </a>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      {/* Full-Screen Legal Page Overlay */}
+      <LegalPageOverlay
+        page={legalPage}
+        open={legalOpen}
+        onClose={closeLegalPage}
+      />
+    </>
+  );
+}
