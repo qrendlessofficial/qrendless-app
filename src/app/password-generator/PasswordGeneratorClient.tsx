@@ -83,12 +83,12 @@ function passwordStrength(pwd: string, opts: { upper: boolean; lower: boolean; d
   if (pool === 0) return { score: 0, label: 'Empty', pct: 0, color: 'bg-muted' };
   // entropy = length * log2(pool)
   const entropy = pwd.length * Math.log2(pool);
-  let label = 'Weak', color = 'bg-red-500', pct = 25;
-  if (entropy >= 35) { label = 'Fair'; color = 'bg-amber-500'; pct = 50; }
-  if (entropy >= 60) { label = 'Good'; color = 'bg-yellow-500'; pct = 70; }
-  if (entropy >= 80) { label = 'Strong'; color = 'bg-emerald-500'; pct = 88; }
-  if (entropy >= 120) { label = 'Very Strong'; color = 'bg-emerald-600'; pct = 100; }
-  return { score: entropy, label, pct, color };
+  let label = 'Weak', color = 'bg-red-500', textColor = 'text-red-500', pct = 25;
+  if (entropy >= 35) { label = 'Fair'; color = 'bg-amber-500'; textColor = 'text-amber-600 dark:text-amber-400'; pct = 50; }
+  if (entropy >= 60) { label = 'Good'; color = 'bg-yellow-500'; textColor = 'text-yellow-600 dark:text-yellow-400'; pct = 70; }
+  if (entropy >= 80) { label = 'Strong'; color = 'bg-emerald-500'; textColor = 'text-emerald-600 dark:text-emerald-400'; pct = 88; }
+  if (entropy >= 120) { label = 'Very Strong'; color = 'bg-emerald-600'; textColor = 'text-emerald-600 dark:text-emerald-400'; pct = 100; }
+  return { score: entropy, label, pct, color, textColor };
 }
 
 // ─── How It Works: 3-step explainer ───────────────────────────────────────
@@ -220,6 +220,28 @@ export default function PasswordGeneratorClient() {
 
   const strength = passwordStrength(password, { upper, lower, digits, symbols });
 
+  // ─── Session history (client memory only — never stored anywhere) ───
+  const [history, setHistory] = useState<string[]>([]);
+  useEffect(() => {
+    if (password) setHistory((h) => (h[0] === password ? h : [password, ...h].slice(0, 6)));
+  }, [password]);
+
+  const copyHistory = useCallback(async () => {
+    if (history.length < 2) return;
+    await safeCopyToClipboard(history.slice(1).join("\n"));
+  }, [history]);
+
+  // Pool size — mirrors generatePassword() pool construction exactly
+  const poolSize = (() => {
+    let p = '';
+    if (upper) p += SETS.upper;
+    if (lower) p += SETS.lower;
+    if (digits) p += SETS.digits;
+    if (symbols) p += SETS.symbols;
+    if (excludeAmbiguous) p = p.replace(AMBIGUOUS, '');
+    return p.length;
+  })();
+
   return (
     <GeneratorToolShell
       demoImage={
@@ -244,75 +266,138 @@ export default function PasswordGeneratorClient() {
         { q: 'What does "exclude ambiguous characters" do?', a: 'It removes characters that look similar (uppercase I, lowercase l, digit 1, uppercase O, digit 0, lowercase o) so the password is easier to read and type.' },
         { q: 'Is there a daily limit?', a: 'No. Generate as many passwords as you want, any time, on any device. The tool is 100% free with no signup and no limit.' },
       ]}
+      tagline="Web-Crypto random with entropy meter & character-set control."
       toolArea={
-        <div className="space-y-5">
-          {/* Password display */}
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Generated Password</label>
-              <button type="button" onClick={() => setShow(s => !s)} className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold text-muted-foreground hover:text-foreground" aria-label={show ? 'Hide password' : 'Show password'}>
-                {show ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />} {show ? 'Hide' : 'Show'}
+        <div className="space-y-4">
+          {/* ── Ink password bar (the instrument) ── */}
+          <div className="flex items-stretch gap-2 overflow-hidden rounded-md border-2 border-foreground bg-foreground shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_30%,transparent)]">
+            <code className="min-w-0 flex-1 select-all break-all bg-transparent px-4 py-4 font-mono text-base font-medium text-background sm:text-lg">
+              {show ? password : '\u2022'.repeat(Math.min(password.length, 32))}
+            </code>
+            <button
+              type="button"
+              onClick={handleCopy}
+              aria-label="Copy password"
+              className="m-2 flex shrink-0 cursor-pointer items-center justify-center rounded border border-background/20 bg-background/5 p-2.5 text-background transition hover:bg-background/15 active:scale-95"
+            >
+              {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+            </button>
+          </div>
+
+          {/* ── Strength meter ── */}
+          <div className="flex items-center gap-3">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full border border-border bg-muted">
+              <div className={`h-full ${strength.color} transition-all duration-300`} style={{ width: `${strength.pct}%` }} />
+            </div>
+            <span className={`shrink-0 font-mono text-[11px] font-bold ${strength.textColor}`}>
+              {strength.label} \u00b7 {strength.score.toFixed(0)} bits
+            </span>
+          </div>
+
+          {/* ── Split: controls \u21d4 session + stats ── */}
+          <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+            {/* controls panel */}
+            <div className="rounded-lg border border-border bg-card p-5">
+              <div className="mb-2 flex items-baseline justify-between">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Length</span>
+                <span className="font-mono text-[11px] font-semibold text-muted-foreground">{length} characters</span>
+              </div>
+              <input
+                type="range"
+                min={8}
+                max={64}
+                step={1}
+                value={length}
+                onChange={(e) => setLength(Number(e.target.value))}
+                aria-label="Password length"
+                className="w-full accent-signal"
+              />
+              <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                {([
+                  { label: 'Uppercase (A\u2013Z)', val: upper, set: setUpper },
+                  { label: 'Lowercase (a\u2013z)', val: lower, set: setLower },
+                  { label: 'Digits (0\u20139)', val: digits, set: setDigits },
+                  { label: 'Symbols (!@#\u2026)', val: symbols, set: setSymbols },
+                ] as const).map((c) => (
+                  <button
+                    key={c.label}
+                    type="button"
+                    onClick={() => c.set((v) => !v)}
+                    className="flex cursor-pointer items-center gap-2.5 text-left"
+                  >
+                    <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${c.val ? 'border-signal bg-signal' : 'border-border bg-muted'}`}>
+                      <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${c.val ? 'left-[18px] bg-signal-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                    </span>
+                    <span className="text-[13px] font-medium text-foreground">{c.label}</span>
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setExcludeAmbiguous((v) => !v)}
+                className="mt-3 flex cursor-pointer items-center gap-2.5 text-left"
+              >
+                <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${excludeAmbiguous ? 'border-signal bg-signal' : 'border-border bg-muted'}`}>
+                  <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${excludeAmbiguous ? 'left-[18px] bg-signal-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                </span>
+                <span className="text-[13px] font-medium text-foreground">Exclude ambiguous (Il1O0)</span>
               </button>
-            </div>
-            <div className="flex items-stretch gap-2">
-              <div className="flex-1 min-w-0 rounded-lg border border-border/60 bg-muted/30 px-3 py-3 font-mono text-sm sm:text-base break-all select-all">
-                {show ? (password || '—') : '•'.repeat(Math.max(8, password.length))}
+
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+                <button
+                  type="button"
+                  onClick={regen}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-signal px-4 py-2.5 text-[13px] font-bold text-signal-foreground shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] transition-all hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] active:translate-y-0 active:shadow-none"
+                >
+                  <RefreshCw className="h-4 w-4" /> Regenerate
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_18%,transparent)]"
+                >
+                  <Copy className="h-3.5 w-3.5" /> Copy current
+                </button>
+                <button
+                  type="button"
+                  onClick={copyHistory}
+                  disabled={history.length < 2}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_18%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Copy className="h-3.5 w-3.5" /> Copy history
+                </button>
               </div>
-              <Button onClick={handleCopy} variant="default" className="shrink-0 h-auto px-3" aria-label="Copy password">
-                {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-              </Button>
-              <Button onClick={regen} variant="secondary" className="shrink-0 h-auto px-3" aria-label="Regenerate password">
-                <RefreshCw className="h-4 w-4" />
-              </Button>
             </div>
-            {/* Strength meter */}
-            <div className="mt-2.5">
-              <div className="flex items-center justify-between text-[10px] mb-1">
-                <span className="font-semibold text-muted-foreground">Strength</span>
-                <span className="font-bold text-foreground">{strength.label} {strength.score > 0 && <span className="text-muted-foreground font-normal">· {strength.score.toFixed(0)} bits</span>}</span>
+
+            {/* right column: session history + stats */}
+            <div>
+              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Previous in this session</div>
+              <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">Old passwords stay on this page only \u2014 never stored.</p>
+              <div className="mt-3 space-y-1.5">
+                {history.slice(1).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => safeCopyToClipboard(p)}
+                    title="Click to copy"
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-md border border-border bg-card px-3 py-2 text-left transition hover:border-foreground/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)]"
+                  >
+                    <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-muted-foreground">{p}</code>
+                    <Copy className="h-3 w-3 shrink-0 text-muted-foreground/60" />
+                  </button>
+                ))}
               </div>
-              <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                <div className={`h-full ${strength.color} transition-all duration-300`} style={{ width: `${strength.pct}%` }} />
+              <div className="mt-4 grid grid-cols-2 gap-2.5">
+                <div className="rounded-md border border-border bg-card px-3 py-2.5">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Pool size</div>
+                  <div className="mt-0.5 font-mono text-lg font-bold text-foreground">{poolSize} chars</div>
+                </div>
+                <div className="rounded-md border border-border bg-card px-3 py-2.5">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Source</div>
+                  <div className="mt-0.5 font-mono text-lg font-bold text-signal">Web Crypto</div>
+                </div>
               </div>
             </div>
-            {copied && <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><Check className="h-3 w-3" /> Copied to clipboard</p>}
-          </div>
-
-          {/* Length */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Length</label>
-            <div className="flex items-center justify-between mb-2"><span className="text-xs font-bold text-foreground">{length} characters</span></div>
-            <Slider value={[length]} min={8} max={64} step={1} onValueChange={(v) => setLength(v[0] ?? 16)} />
-            <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>8 (short)</span><span>64 (max)</span></div>
-          </div>
-
-          {/* Character sets */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Character Sets</label>
-            <div className="grid grid-cols-2 gap-2.5">
-              {([
-                { key: 'upper', label: 'Uppercase (A-Z)', val: upper, set: setUpper },
-                { key: 'lower', label: 'Lowercase (a-z)', val: lower, set: setLower },
-                { key: 'digits', label: 'Numbers (0-9)', val: digits, set: setDigits },
-                { key: 'symbols', label: 'Symbols (!@#$)', val: symbols, set: setSymbols },
-              ] as const).map(c => (
-                <label key={c.key} className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
-                  <Checkbox checked={c.val} onCheckedChange={(v) => c.set(v === true)} />
-                  <span className="text-[11px] font-medium text-foreground">{c.label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          {/* Exclude ambiguous */}
-          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
-            <Checkbox checked={excludeAmbiguous} onCheckedChange={(v) => setExcludeAmbiguous(v === true)} />
-            <span className="text-[11px] font-medium text-foreground">Exclude ambiguous characters (I, l, 1, O, 0, o)</span>
-          </label>
-
-          <div className="border-t border-border/40 pt-4 flex flex-wrap gap-2">
-            <Button onClick={regen} className="flex-1 h-11 font-semibold"><RefreshCw className="h-4 w-4 mr-2" /> Generate New</Button>
-            <Button onClick={handleCopy} variant="secondary" className="flex-1 h-11 font-semibold"><Copy className="h-4 w-4 mr-2" /> {copied ? 'Copied!' : 'Copy'}</Button>
           </div>
         </div>
       }

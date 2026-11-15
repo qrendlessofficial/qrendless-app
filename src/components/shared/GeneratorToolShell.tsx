@@ -30,6 +30,8 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 
 type GeneratorToolShellProps = {
   title: string;
+  /** Optional one-line subtitle under the H1 (password tool parity with reference). */
+  tagline?: string;
   /** @deprecated badge line removed — kept for backward compat (ignored) */
   badge?: string;
   toolArea: ReactNode;
@@ -57,6 +59,7 @@ type GeneratorToolShellProps = {
 
 export default function GeneratorToolShell({
   title,
+  tagline,
   toolArea,
   seoTitle: _seoTitle,
   seoDescription: _seoDesc,
@@ -77,6 +80,9 @@ export default function GeneratorToolShell({
             <h1 className="max-w-4xl text-left text-2xl font-bold leading-[1.15] tracking-[-0.025em] text-foreground sm:text-3xl">
               {title}
             </h1>
+            {tagline ? (
+              <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted-foreground">{tagline}</p>
+            ) : null}
           </div>
         </section>
 
