@@ -472,6 +472,7 @@ export default function DummyDataGeneratorClient() {
       title="Dummy Data Generator"
       seoTitle="Free Dummy Data Generator Online — Fake Test Data | QREndless"
       seoDescription="Generate fake test data for development and testing — names, emails, phones, cities, countries, usernames, passwords, dates of birth, companies, job titles, and UUIDs. Export as JSON, CSV, or SQL INSERT. 100% browser-based, no signup, unlimited."
+      bareTool
       icon={Database}
       statusNote="100% on-device"
       tagline="Names, emails, addresses & JSON for tests and mocks."

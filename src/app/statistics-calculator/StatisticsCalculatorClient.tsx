@@ -4,7 +4,8 @@ import { useState, useMemo, useCallback } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -178,6 +179,10 @@ export default function StatisticsCalculatorClient() {
       title="Statistics Calculator"
       seoTitle="Statistics Calculator"
       seoDescription="Calculate descriptive statistics online: count, sum, mean, median, mode, min, max, range, variance, standard deviation (population + sample), and sum of squares. Multi-modal aware."
+      icon={Calculator}
+      statusNote="100% on-device"
+      tagline="Mean, median, mode, range, variance and standard deviation."
+      inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/statistics-calculator/" family="Calculators" />}
       features={[
         { icon: BarChart3, title: 'Descriptive Stats', desc: 'Count (n), sum, mean, median, mode, min, max, range, variance, standard deviation, and sum of squares — all computed from your list in one shot.' },
         { icon: Activity, title: 'Multimodal Mode', desc: 'Mode shows every value that ties for highest frequency. If your dataset has two modes (bimodal) or more, all of them are listed. If every value is unique, "no mode" is shown.' },
@@ -290,8 +295,7 @@ export default function StatisticsCalculatorClient() {
     howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedCalculatorTools currentHref="/statistics-calculator/" />}
-    />
+          />
   );
 }
 

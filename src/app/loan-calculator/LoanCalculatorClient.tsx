@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -218,6 +219,10 @@ export default function LoanCalculatorClient() {
       title="Loan Calculator"
       seoTitle="Loan Calculator"
       seoDescription="Free loan calculator. Enter loan amount, annual interest rate, and term in years or months. See monthly payment, total paid, total interest, and a 3-month amortization sample."
+      icon={Landmark}
+      statusNote="100% on-device"
+      tagline="Monthly payment, total interest and the true cost of borrowing."
+      inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/loan-calculator/" family="Calculators" />}
       features={[
         { icon: DollarSign, title: 'Monthly Payment', desc: 'Standard amortization formula M = P × [r(1+r)^n] / [(1+r)^n - 1] computes the exact monthly payment for any fixed-rate loan.' },
         { icon: TrendingUp, title: 'Total Interest', desc: 'See exactly how much you will pay in interest over the life of the loan, plus total of all payments combined.' },
@@ -333,7 +338,6 @@ export default function LoanCalculatorClient() {
     howItWorks={HOW_IT_WORKS}
     useCases={USE_CASES}
     guide={guideContent}
-    relatedTools={<RelatedCalculatorTools currentHref="/loan-calculator/" />}
-    />
+        />
   );
 }

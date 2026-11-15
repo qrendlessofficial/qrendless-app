@@ -406,6 +406,7 @@ export default function HashGeneratorClient() {
       title="Hash Generator"
       seoTitle="Hash Generator"
       seoDescription="Generate MD5, SHA-1, SHA-256, SHA-384, SHA-512 hashes of any text or file. 100% browser-based using native Web Crypto API. No upload, no signup, unlimited, free."
+      bareTool
       icon={Database}
       statusNote="100% on-device"
       tagline="MD5, SHA-1, SHA-256, SHA-384 & SHA-512 of any text or file."

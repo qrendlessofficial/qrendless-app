@@ -241,6 +241,7 @@ export default function UrlEncoderDecoderClient() {
       title="URL Encoder / Decoder"
       seoTitle="Free URL Encoder Decoder Online — Percent Encoding | QREndless"
       seoDescription="Encode and decode URLs, query strings, and form data with percent-encoding. Convert special characters to %XX or + form, preserve URL structure, and safely decode invalid input. 100% browser-based, free, no signup."
+      bareTool
       icon={Braces}
       statusNote="100% on-device"
       tagline="Percent-encode components or normalize a full URL."

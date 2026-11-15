@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { FunctionSquare, Shield, Keyboard, MemoryStick, Delete, type LucideIcon,
   Calculator, Check, GraduationCap, FlaskConical, Ruler, Users, BookOpen,
 } from '@/components/shared/sprite-icons';
@@ -584,6 +585,10 @@ export default function ScientificCalculatorClient() {
       title="Scientific Calculator"
       seoTitle="Scientific Calculator"
       seoDescription="Free online scientific calculator. Trigonometry (sin/cos/tan with deg/rad), logarithms, ln, powers, square root, factorial (n!), π, e, memory keys. Keyboard support."
+      icon={Calculator}
+      statusNote="100% on-device"
+      tagline="Trig, logs, powers and constants with full keyboard support."
+      inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/scientific-calculator/" family="Calculators" />}
       features={[
         { icon: FunctionSquare, title: 'Scientific Functions', desc: 'Trigonometry (sin/cos/tan with deg/rad toggle), common & natural logarithms (log/ln), powers (x², xʸ), square root, reciprocal (1/x), factorial (n!), constants π and e.' },
         { icon: MemoryStick, title: 'Memory Keys', desc: 'MC clears, MR recalls, M+ adds the current result to memory, M− subtracts it. A small "M" badge in the display shows when memory holds a non-zero value.' },
@@ -666,7 +671,6 @@ export default function ScientificCalculatorClient() {
     howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedCalculatorTools currentHref="/scientific-calculator/" />}
-    />
+          />
   );
 }

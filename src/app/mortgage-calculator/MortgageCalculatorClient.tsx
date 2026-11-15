@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -228,6 +229,10 @@ export default function MortgageCalculatorClient() {
       title="Mortgage Calculator"
       seoTitle="Mortgage Calculator"
       seoDescription="Free mortgage calculator with PITI. Enter home price, down payment, loan term, interest rate, property tax, insurance, and HOA. See monthly P&I, tax, insurance, HOA, total monthly payment, and total interest."
+      icon={Home}
+      statusNote="100% on-device"
+      tagline="Monthly payment with down payment, term, taxes and insurance."
+      inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/mortgage-calculator/" family="Calculators" />}
       features={[
         { icon: Landmark, title: 'Full PITI', desc: 'Calculates principal + interest plus monthly property tax, home insurance, and HOA — the true all-in monthly housing payment.' },
         { icon: Percent, title: 'Down Payment $ or %', desc: 'Toggle down payment between dollars (e.g. $50,000) and percent (e.g. 20%). Loan amount auto-computed as price minus down.' },
@@ -371,7 +376,6 @@ export default function MortgageCalculatorClient() {
     howItWorks={HOW_IT_WORKS}
     useCases={USE_CASES}
     guide={guideContent}
-    relatedTools={<RelatedCalculatorTools currentHref="/mortgage-calculator/" />}
-    />
+        />
   );
 }

@@ -326,6 +326,7 @@ export default function UnitConverterClient() {
       title="Unit Converter"
       seoTitle="Unit Converter"
       seoDescription="Convert units across 7 categories — length, weight, temperature, volume, area, speed, and digital storage. Live conversion using base-unit math, with special formulas for temperature."
+      bareTool
       icon={Ruler}
       statusNote="100% on-device"
       tagline="Length, weight, temperature, area, volume, speed, data & time."

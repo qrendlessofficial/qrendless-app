@@ -4,7 +4,8 @@ import { useState, useMemo, useCallback } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
 import { NumberInput } from '@/components/ui/number-input';
 import { FunctionSquare, Shield, Sigma, Copy, Check, Equal, Divide, GraduationCap, BookOpen, Atom, FlaskConical, LineChart, Calculator } from '@/components/shared/sprite-icons';
@@ -329,6 +330,10 @@ export default function QuadraticEquationCalculatorClient() {
       title="Quadratic Equation Calculator"
       seoTitle="Quadratic Equation Calculator"
       seoDescription="Solve ax² + bx + c = 0 online free. Enter coefficients a, b, c. Get the discriminant (b²−4ac), both roots (real or complex), and a full step-by-step quadratic-formula breakdown."
+      icon={Sigma}
+      statusNote="100% on-device"
+      tagline="Real and complex roots with the discriminant, step by step."
+      inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/quadratic-equation-calculator/" family="Calculators" />}
       features={[
         { icon: FunctionSquare, title: 'Quadratic Formula', desc: 'Solves ax² + bx + c = 0 with the quadratic formula x = (−b ± √(b² − 4ac)) / 2a. The calculator returns both roots and identifies whether they are real or complex.' },
         { icon: Sigma, title: 'Discriminant Insight', desc: 'Shows Δ = b² − 4ac and explains what it means: Δ > 0 → two distinct real roots, Δ = 0 → one double root, Δ < 0 → two complex conjugate roots (a ± bi).' },
@@ -458,7 +463,6 @@ export default function QuadraticEquationCalculatorClient() {
     howItWorks={HOW_IT_WORKS}
     useCases={USE_CASES}
     guide={guideContent}
-    relatedTools={<RelatedCalculatorTools currentHref="/quadratic-equation-calculator/" />}
-    />
+        />
   );
 }

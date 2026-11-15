@@ -366,6 +366,7 @@ export default function RobotsTxtGeneratorClient() {
       title="Robots.txt Generator"
       seoTitle="Free Robots.txt Generator Online — SEO Crawler Rules | QREndless"
       seoDescription="Generate a robots.txt file for your website to control search engine crawlers. Add User-agent groups, Allow/Disallow rules, Crawl-delay, and Sitemap URLs. 100% browser-based, no signup."
+      bareTool
       icon={Code2}
       statusNote="100% on-device"
       tagline="Crawler rules with sensible presets, ready to ship."

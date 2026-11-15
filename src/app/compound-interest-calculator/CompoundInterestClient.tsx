@@ -3,7 +3,8 @@
 import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -185,20 +186,21 @@ export default function CompoundInterestClient() {
   <ContentPageShell>
     <div className="flex min-h-dvh flex-col">
 
-        <section className="bg-background">
+        <section className="qre-grid">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="text-center max-w-3xl mx-auto">
+            <div className="max-w-4xl">
+              <span className="mb-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
                 Compound Interest Calculator
               </h1>
-              <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
+              <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
                 Project how your savings grow with compound interest. Enter principal, rate, term, and monthly contribution to see the final balance and total interest earned.
               </p>
             </div>
           </div>
         </section>
 
-        <section className="bg-muted/20 scroll-mt-14" id="tool">
+        <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
 
@@ -329,6 +331,13 @@ export default function CompoundInterestClient() {
               </Card>
 
             </div>
+          </div>
+        </section>
+
+        {/* More-in + Prev/Next — right after the tool (reference position) */}
+        <section className="qre-grid">
+          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
+            <ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/compound-interest-calculator/" family="Calculators" />
           </div>
         </section>
 
@@ -521,7 +530,6 @@ export default function CompoundInterestClient() {
           </div>
         </section>
 
-        <RelatedCalculatorTools currentHref="/compound-interest-calculator/" />
 
         <section className="bg-muted/20 scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">

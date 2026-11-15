@@ -274,6 +274,7 @@ export default function PassphraseGeneratorClient() {
       title="Passphrase Generator"
       seoTitle="Free Passphrase Generator Online — Diceware Word Passphrases | QREndless"
       seoDescription="Generate strong, memorable Diceware-style passphrases online. Choose 3-10 words from a 200-word list, separator, optional number & symbol. 100% browser-based using the Web Crypto API. No signup, no upload, unlimited."
+      bareTool
       icon={KeyRound}
       statusNote="100% on-device"
       tagline="Memorable word-based passphrases with real entropy."

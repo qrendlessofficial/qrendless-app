@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
@@ -294,6 +295,10 @@ export default function IncomeCalculatorClient() {
       title="Income Tax Calculator"
       seoTitle="Income Tax Calculator"
       seoDescription="Free 2024 US federal income tax calculator. Enter gross annual income, filing status (single, married jointly, married separately, head of household), and standard or custom deductions. See taxable income, federal tax, effective rate, marginal rate, and take-home pay."
+      icon={Calculator}
+      statusNote="100% on-device"
+      tagline="Hourly, daily, weekly, monthly and yearly pay conversions."
+      inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/income-calculator/" family="Calculators" />}
       features={[
         { icon: Receipt, title: '2024 Federal Brackets', desc: 'Uses the official 2024 IRS seven-bracket progressive system (10/12/22/24/32/35/37%) with thresholds for all four filing statuses embedded inline — no API, no lookup.' },
         { icon: Users, title: 'Four Filing Statuses', desc: 'Switch between Single, Married Filing Jointly, Married Filing Separately, and Head of Household. Each has its own bracket thresholds and standard deduction.' },
@@ -447,7 +452,6 @@ export default function IncomeCalculatorClient() {
     howItWorks={HOW_IT_WORKS}
     useCases={USE_CASES}
     guide={guideContent}
-    relatedTools={<RelatedCalculatorTools currentHref="/income-calculator/" />}
-    />
+        />
   );
 }

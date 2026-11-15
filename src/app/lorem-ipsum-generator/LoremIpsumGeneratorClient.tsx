@@ -294,6 +294,7 @@ export default function LoremIpsumGeneratorClient() {
       title="Lorem Ipsum Generator"
       seoTitle="Free Lorem Ipsum Generator Online — Placeholder Text | QREndless"
       seoDescription="Generate Lorem ipsum placeholder text in paragraphs, sentences, or words (up to 500). 100% browser-based using the Web Crypto API. No signup, no upload, unlimited. Copy or download as .txt."
+      bareTool
       icon={Type}
       statusNote="100% on-device"
       tagline="Paragraphs, sentences or words of clean placeholder text."

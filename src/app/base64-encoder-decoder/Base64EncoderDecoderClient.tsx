@@ -612,6 +612,7 @@ export default function Base64EncoderDecoderClient() {
       title="Base64 Encoder / Decoder"
       seoTitle="Free Base64 Encoder Decoder Online — UTF-8 Safe | QREndless"
       seoDescription="Encode text to Base64 and decode Base64 back to text — UTF-8 safe, supports files up to 50MB, chunked processing for large inputs. 100% browser-based, no signup, no upload, unlimited."
+      bareTool
       icon={Binary}
       statusNote="100% on-device"
       tagline="Unicode-safe encode & decode, instant both directions."

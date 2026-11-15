@@ -6,7 +6,8 @@ import dynamic from 'next/dynamic';
 import { Delete, Globe, Zap, Heart, ShieldCheck, Calculator, Percent, Keyboard, Eye, ArrowRight } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -401,9 +402,10 @@ export default function BasicCalculatorClient() {
       {/* Clean page background — uses site theme (bg-background), no extra dark mode */}
       <div className="flex min-h-dvh flex-col bg-background">
         {/* Title + landing page hero — matches other calculators' toolFirst style (clean, premium) */}
-        <section className="bg-background border-b border-border/30">
+        <section className="qre-grid">
           <div className="px-4 pt-3 sm:pt-4 pb-2 sm:pb-3">
             <div className="max-w-[400px] lg:max-w-3xl">
+              <span className="mb-2 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15]">Basic Calculator</h1>
               <p className="text-[11px] sm:text-xs text-muted-foreground leading-snug mt-1 truncate">Free online basic calculator with a keypad UI. Add, subtract, multiply, divide, percent, negate. Full keyboard support, live results.</p>
             </div>
@@ -465,6 +467,13 @@ export default function BasicCalculatorClient() {
           </div>
         </section>
 
+        {/* More-in + Prev/Next — right after the tool (reference position) */}
+        <section className="qre-grid">
+          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
+            <ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/basic-calculator/" family="Calculators" />
+          </div>
+        </section>
+
         <ToolDemoImage
           src="/images/calculator-tools/basic-calculator.webp"
           alt="Free online basic calculator showing arithmetic operations with addition, subtraction, multiplication, division, and percent"
@@ -472,7 +481,7 @@ export default function BasicCalculatorClient() {
         />
 
         {/* Stats bar — matches other calculators */}
-        <section className="bg-background">
+        <section className="qre-grid">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 max-w-3xl mx-auto">
               {STATS.map((s) => {
@@ -569,7 +578,6 @@ export default function BasicCalculatorClient() {
         </section>
 
         {/* Related tools — canonical position before FAQ (same as other calculators) */}
-        <RelatedCalculatorTools currentHref="/basic-calculator/" />
 
         {/* FAQ — matches other calculators */}
         <section className="bg-muted/20 scroll-mt-14">

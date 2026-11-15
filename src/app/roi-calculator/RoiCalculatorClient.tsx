@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Input } from '@/components/ui/input';
 import {
   TrendingUp, TrendingDown, DollarSign, Calendar,
@@ -133,6 +134,10 @@ export default function RoiCalculatorClient() {
       title="ROI Calculator"
       seoTitle="ROI Calculator"
       seoDescription="Calculate return on investment (ROI), net profit, and annualized ROI (CAGR). Enter initial investment, final value, and investment duration in years. See if your investment gained or lost value."
+      icon={TrendingUp}
+      statusNote="100% on-device"
+      tagline="Return on investment and annualized gain from cost and profit."
+      inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/roi-calculator/" family="Calculators" />}
       features={[
         { icon: TrendingUp, title: 'ROI %', desc: 'Total return on investment as a percentage: ((final − initial) / initial) × 100. Quickly see whether an investment gained or lost money.' },
         { icon: DollarSign, title: 'Net Profit', desc: 'The absolute dollar gain or loss: finalValue − initialInvestment. Positive = green gain, negative = red loss, displayed in plain currency.' },
@@ -323,7 +328,6 @@ export default function RoiCalculatorClient() {
     howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedCalculatorTools currentHref="/roi-calculator/" />}
-    />
+          />
   );
 }

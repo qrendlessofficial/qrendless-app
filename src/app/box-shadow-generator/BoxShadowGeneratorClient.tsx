@@ -231,6 +231,7 @@ export default function BoxShadowGeneratorClient() {
       title="CSS Box Shadow Generator"
       seoTitle="Free CSS Box Shadow Generator Online | QREndless"
       seoDescription="Visually generate CSS box-shadow declarations. Drag X/Y offset, blur, spread, color, opacity and inset toggle with a live preview. 8 curated presets. Copy clean CSS instantly. 100% browser-based, free, no signup."
+      bareTool
       icon={Palette}
       statusNote="100% on-device"
       tagline="Layered CSS shadows with a live preview card."

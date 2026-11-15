@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Percent, Shield, Zap, TrendingUp, ShoppingCart, GraduationCap, Briefcase, Tag, Calculator, BarChart3, TrendingDown } from '@/components/shared/sprite-icons';
@@ -201,6 +202,10 @@ export default function PercentageCalculatorClient() {
       title="Percentage Calculator"
       seoTitle="Percentage Calculator"
       seoDescription="Free online percentage calculator. Three modes: what is X% of Y, X is what % of Y, and % change from X to Y. Live calculation."
+      icon={Percent}
+      statusNote="100% on-device"
+      tagline="P% of X, Y is what % of X, and increase or decrease."
+      inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/percentage-calculator/" family="Calculators" />}
       features={[
         { icon: Percent, title: 'Three Modes', desc: 'Calculate % of a number, what percent one number is of another, and percent change (increase or decrease) between two values.' },
         { icon: Zap, title: 'Live Calculation', desc: 'Results update instantly as you type. No buttons to press, no waiting — just type the numbers and read the answer.' },
@@ -350,7 +355,6 @@ export default function PercentageCalculatorClient() {
     howItWorks={HOW_IT_WORKS}
     useCases={USE_CASES}
     guide={guideContent}
-    relatedTools={<RelatedCalculatorTools currentHref="/percentage-calculator/" />}
-    />
+        />
   );
 }

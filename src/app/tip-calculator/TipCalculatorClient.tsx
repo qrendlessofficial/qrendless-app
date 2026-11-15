@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { NumberInput } from '@/components/ui/number-input';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
@@ -110,6 +111,10 @@ export default function TipCalculatorClient() {
       title="Tip Calculator"
       seoTitle="Tip Calculator"
       seoDescription="Free tip calculator. Enter bill amount, choose tip percentage (slider 0-30% with quick buttons 10/15/18/20/25%), and split by number of people. See tip amount, total bill, and per-person share."
+      icon={Calculator}
+      statusNote="100% on-device"
+      tagline="Tip amount and split per person from any bill."
+      inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/tip-calculator/" family="Calculators" />}
       features={[
         { icon: Receipt, title: 'Quick Tip Buttons', desc: 'One-tap preset tip percentages: 10%, 15%, 18%, 20%, 25%. Or fine-tune any value from 0-30% with the slider for full control.' },
         { icon: Users, title: 'Bill Splitter', desc: 'Enter the number of diners (default 1) and the calculator splits the total — tip included — evenly across all people.' },
@@ -206,7 +211,6 @@ export default function TipCalculatorClient() {
     howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedCalculatorTools currentHref="/tip-calculator/" />}
-    />
+          />
   );
 }

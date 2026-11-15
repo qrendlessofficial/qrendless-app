@@ -359,6 +359,7 @@ export default function SlugGeneratorClient() {
       title="Slug Generator"
       seoTitle="Free Slug Generator Online — URL Slugs from Text | QREndless"
       seoDescription="Turn any title, heading or product name into a clean, URL-friendly slug. Pick hyphen, underscore or dot separators; lowercase; strip diacritics, stop words, emojis and symbols; set a max length. 100% browser-based, free, no signup."
+      bareTool
       icon={Type}
       statusNote="100% on-device"
       tagline="URL-safe slugs from any title, one click."

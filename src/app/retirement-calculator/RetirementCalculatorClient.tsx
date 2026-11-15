@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { NumberInput } from '@/components/ui/number-input';
 import {
   PiggyBank, TrendingUp, Calendar, Wallet,
@@ -276,6 +277,10 @@ export default function RetirementCalculatorClient() {
       title="Retirement Calculator"
       seoTitle="Retirement Calculator"
       seoDescription="Plan your retirement savings. Enter current age, retirement age, current savings, annual contribution, expected return, and years in retirement. See total at retirement, monthly withdrawal, inflation-adjusted income, and year-by-year growth chart."
+      icon={PiggyBank}
+      statusNote="100% on-device"
+      tagline="Projected nest egg from savings, contributions and returns."
+      inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/retirement-calculator/" family="Calculators" />}
       features={[
         { icon: PiggyBank, title: 'Future Value', desc: 'Standard FV formula combining a present sum and recurring annual contributions: FV = PV(1+r)^t + PMT × [((1+r)^t − 1) / r].' },
         { icon: Wallet, title: 'Monthly Withdrawal', desc: 'See the sustainable monthly income your nest egg can support throughout retirement, divided evenly across all withdrawal months.' },
@@ -470,7 +475,6 @@ export default function RetirementCalculatorClient() {
     howItWorks={HOW_IT_WORKS}
     useCases={USE_CASES}
     guide={guideContent}
-    relatedTools={<RelatedCalculatorTools currentHref="/retirement-calculator/" />}
-    />
+        />
   );
 }

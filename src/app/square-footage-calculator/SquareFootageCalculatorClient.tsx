@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Input } from '@/components/ui/input';
 import { NumberInput } from '@/components/ui/number-input';
 import { Button } from '@/components/ui/button';
@@ -177,6 +178,10 @@ export default function SquareFootageCalculatorClient() {
       title="Square Footage Calculator"
       seoTitle="Square Footage Calculator"
       seoDescription="Free square footage calculator. Enter length × width in feet or meters to get area in square feet and square meters. Multi-room mode adds rooms together for total floor area. Optional cost estimator multiplies area by price per sq ft."
+      icon={Ruler}
+      statusNote="100% on-device"
+      tagline="Area in ft2 and m2 for rooms, lots and multi-section spaces."
+      inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/square-footage-calculator/" family="Calculators" />}
       features={[
         { icon: Ruler, title: 'Feet or Meters', desc: 'Toggle the input unit between feet and meters. The calculator converts internally and displays area in both square feet and square meters automatically.' },
         { icon: Home, title: 'Multi-Room Total', desc: 'Add as many rooms as you need — living room, bedrooms, kitchen, garage — and the calculator sums the total floor area for the entire space, lot, or project.' },
@@ -352,7 +357,6 @@ export default function SquareFootageCalculatorClient() {
     howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedCalculatorTools currentHref="/square-footage-calculator/" />}
-    />
+          />
   );
 }

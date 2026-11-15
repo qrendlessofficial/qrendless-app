@@ -4,7 +4,8 @@ import { useState, useMemo, useCallback } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -188,6 +189,10 @@ export default function TimeCardCalculatorClient() {
       title="Time Card Calculator"
       seoTitle="Time Card Calculator"
       seoDescription="Calculate weekly work hours and pay from a 7-day timesheet. Enter start/end times and break minutes per day. Get daily hours, weekly total, regular + overtime (over 40h), and gross pay. Handles overnight shifts. Copy timesheet to clipboard."
+      icon={Clock}
+      statusNote="100% on-device"
+      tagline="Weekly hours and pay from daily clock-ins with breaks."
+      inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/time-card-calculator/" family="Calculators" />}
       features={[
         { icon: Clock, title: 'Daily + Weekly Hours', desc: 'Enter start/end times and break minutes for each of the 7 days. The calculator instantly returns daily hours and the weekly total, with overnight-shift handling built in.' },
         { icon: Briefcase, title: 'Regular + Overtime', desc: 'Weekly hours are split into regular (up to 40h) and overtime (everything above 40h). The overtime multiplier defaults to 1.5× but is fully adjustable.' },
@@ -302,8 +307,7 @@ export default function TimeCardCalculatorClient() {
     howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedCalculatorTools currentHref="/time-card-calculator/" />}
-    />
+          />
   );
 }
 

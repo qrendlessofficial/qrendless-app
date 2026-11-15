@@ -274,6 +274,7 @@ export default function UuidGeneratorClient() {
       title="UUID Generator"
       seoTitle="UUID Generator"
       seoDescription="Generate UUID v4, v1, and v7 in bulk online. Cryptographically secure via the Web Crypto API (crypto.getRandomValues). Uppercase, hyphenated, copy-all, copy-first. 100% browser-based, no signup, unlimited."
+      bareTool
       icon={Sparkles}
       statusNote="100% on-device"
       tagline="Batch v4 UUIDs from crypto.randomUUID — hyphens & case options."
@@ -323,9 +324,9 @@ export default function UuidGeneratorClient() {
         },
       ]}
       toolArea={
-        <div className="space-y-5">
+        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
           {/* Output */}
-          <div>
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-full">
             <div className="flex items-center gap-2 mb-2">
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Generated UUIDs

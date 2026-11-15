@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { NumberInput } from '@/components/ui/number-input';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
@@ -208,6 +209,10 @@ export default function MarkupCalculatorClient() {
       title="Markup Calculator"
       seoTitle="Markup Calculator"
       seoDescription="Free markup calculator with two modes. Enter cost + markup % to find selling price, profit, and profit margin %. Or enter cost + selling price to recover the markup % and margin %. Live calculation as you type."
+      icon={TrendingUp}
+      statusNote="100% on-device"
+      tagline="Sell price and margin from cost and markup percentage."
+      inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/markup-calculator/" family="Calculators" />}
       features={[
         { icon: TrendingUp, title: 'Cost → Selling Price', desc: 'Enter the cost of an item and a markup percentage to instantly compute the selling price, profit in dollars, and profit margin as a percent of revenue.' },
         { icon: Percent, title: 'Selling → Markup %', desc: 'Already know what you charge and what it costs? Recover the markup percentage so you can compare pricing strategies and benchmark gross margin.' },
@@ -333,7 +338,6 @@ export default function MarkupCalculatorClient() {
     howItWorks={HOW_IT_WORKS}
     useCases={USE_CASES}
     guide={guideContent}
-    relatedTools={<RelatedCalculatorTools currentHref="/markup-calculator/" />}
-    />
+        />
   );
 }

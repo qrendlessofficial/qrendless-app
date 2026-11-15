@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedCalculatorTools from '@/components/shared/RelatedCalculatorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -166,6 +167,10 @@ export default function SalaryCalculatorClient() {
       title="Salary Calculator"
       seoTitle="Salary Calculator"
       seoDescription="Convert any pay rate to all 6 frequencies: hourly, daily, weekly, bi-weekly, monthly, and annual. Enter hourly wage or annual salary, set hours per week and tax rate, and see take-home pay."
+      icon={Briefcase}
+      statusNote="100% on-device"
+      tagline="Gross to net breakdown across yearly, monthly and hourly."
+      inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/salary-calculator/" family="Calculators" />}
       features={[
         { icon: Wallet, title: 'All 6 Frequencies', desc: 'Enter your pay in any one frequency (hourly, daily, weekly, bi-weekly, monthly, annual) and instantly see the equivalent in all six — no separate calculations needed.' },
         { icon: Clock, title: 'Hours per Week', desc: 'Adjust hours per week (default 40) to accurately convert hourly wages to annual salary, including part-time and overtime scenarios.' },
@@ -309,7 +314,6 @@ export default function SalaryCalculatorClient() {
     howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedCalculatorTools currentHref="/salary-calculator/" />}
-    />
+          />
   );
 }

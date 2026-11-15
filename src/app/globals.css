@@ -997,3 +997,12 @@ html {
 .qre-flash-ok {
   animation: qre-flash-ok 0.9s ease-out both;
 }
+
+/* Blueprint grid surface — opt-in for custom calculator pages */
+.qre-grid {
+  background-color: var(--background);
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--primary) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--primary) 6%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+}

@@ -366,6 +366,7 @@ export default function MetaTagGeneratorClient() {
       title="Meta Tag Generator"
       seoTitle="Meta Tag Generator"
       seoDescription="Generate SEO meta tags — title, description, Open Graph, Twitter Cards, canonical, robots — as an HTML snippet for your <head>. Live char counters, HTML-escaped output. 100% browser-based, no signup, free."
+      bareTool
       icon={Code2}
       statusNote="100% on-device"
       tagline="SEO meta tags, Open Graph & Twitter cards in seconds."

@@ -283,6 +283,7 @@ export default function CssGradientGeneratorClient() {
       title="CSS Gradient Generator"
       seoTitle="Free CSS Gradient Generator Online — Linear Radial Conic | QREndless"
       seoDescription="Generate linear, radial, and conic CSS gradients with a live preview. Add up to 6 color stops, control angle and center position, and copy clean CSS or Tailwind classes. 100% browser-based, free, no signup."
+      bareTool
       icon={Wand2}
       statusNote="100% on-device"
       tagline="Linear & radial gradients with live CSS output."
