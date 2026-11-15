@@ -176,13 +176,12 @@ export default function ImageToolShell({
             PREMIUM UPLOAD SECTION (hero + stats bar removed — same as Image Resizer)
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background scroll-mt-14" id="tool">
-          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
-            <h1 className="max-w-4xl text-left text-2xl font-bold leading-[1.15] tracking-[-0.025em] text-foreground sm:text-3xl">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-5">
+            <h1 className="mb-3 max-w-4xl text-left text-2xl font-bold leading-[1.15] tracking-[-0.025em] text-foreground sm:mb-4 sm:text-3xl">
               {title}
             </h1>
-          </div>
 
-<div className="max-w-3xl mx-auto">
+            <div className="max-w-3xl mx-auto">
               {/* UI REDESIGN 2026 — same handlers/ref/contract; dashed workshop
                   dropzone with dot-grid texture, hard-shadow icon tile & button,
                   mono format chips and a kbd paste hint. */}
@@ -222,7 +221,7 @@ export default function ImageToolShell({
                   </svg>
                 </div>
 
-                <h3 className="mb-2 mt-4 text-lg font-bold leading-snug text-foreground sm:text-xl">
+                <h3 className="mt-3.5 mb-2 text-lg font-bold leading-snug text-foreground sm:text-xl">
                   {dropzoneLabel}
                 </h3>
                 <p className="mx-auto mb-4 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">

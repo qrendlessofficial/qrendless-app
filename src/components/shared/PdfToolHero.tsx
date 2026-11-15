@@ -5,12 +5,10 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * UI REDESIGN 2026 — same prop contract (icon/badge still accepted & ignored,
  * per the original removal decision — the badge line is NOT re-added).
- * Presentation upgrades only:
- *   · ambient indigo glow behind the block
- *   · H1 tighter tracking + bigger display size (display face via global h1 rule)
- *   · relaxed tagline leading, wider measure
- *   · left-corner title block: breadcrumb + title + tagline + status pill
- *   · thin border-b separates hero from workspace
+ * Presentation: CLEAN title-only hero — left/corner aligned, compact padding
+ * so the tool workspace is visible without scrolling. Tagline prop is kept in
+ * the signature for compatibility but intentionally not rendered
+ * (owner request: "full clean, no extra text"). Fonts & colours untouched.
  */
 
 import type { ReactNode } from 'react';
@@ -20,13 +18,13 @@ type PdfToolHeroProps = {
   icon?: ReactNode;
   /** H1 title text (e.g. "Merge PDF"). */
   title: string;
-  /** One-line tagline shown under the title. */
+  /** @deprecated kept for compatibility — not rendered (clean title only). */
   tagline: string;
   /** @deprecated badge line removed — accepted but no longer rendered. */
   badge?: string;
 };
 
-export default function PdfToolHero({ title, tagline }: PdfToolHeroProps) {
+export default function PdfToolHero({ title }: PdfToolHeroProps) {
   return (
     <section className="border-b border-border bg-background">
       <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
@@ -35,4 +33,5 @@ export default function PdfToolHero({ title, tagline }: PdfToolHeroProps) {
         </h1>
       </div>
     </section>
+  );
 }
