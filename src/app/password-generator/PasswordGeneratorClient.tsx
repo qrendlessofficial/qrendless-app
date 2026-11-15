@@ -268,12 +268,14 @@ export default function PasswordGeneratorClient() {
         { q: 'Is there a daily limit?', a: 'No. Generate as many passwords as you want, any time, on any device. The tool is 100% free with no signup and no limit.' },
       ]}
       icon={KeyRound}
+      bareTool
+      statusNote="100% on-device"
       tagline="Web-Crypto random with entropy meter & character-set control."
       inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/password-generator/" family="Generators" />}
       toolArea={
         <div className="space-y-4">
           {/* ── Ink password bar (the instrument) ── */}
-          <div className="flex items-stretch gap-2 overflow-hidden rounded-md border-2 border-foreground bg-foreground shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_30%,transparent)]">
+          <div className="flex items-stretch gap-2 overflow-hidden rounded-lg bg-foreground shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)]">
             <code className="min-w-0 flex-1 select-all break-all bg-transparent px-4 py-4 font-mono text-base font-medium text-background sm:text-lg">
               {show ? password : '\u2022'.repeat(Math.min(password.length, 32))}
             </code>
@@ -298,9 +300,9 @@ export default function PasswordGeneratorClient() {
           </div>
 
           {/* ── Split: controls \u21d4 session + stats ── */}
-          <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
+          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
             {/* controls panel */}
-            <div className="rounded-lg border border-border bg-card p-5">
+            <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
               <div className="mb-2 flex items-baseline justify-between">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Length</span>
                 <span className="font-mono text-[11px] font-semibold text-muted-foreground">{length} characters</span>
@@ -350,14 +352,14 @@ export default function PasswordGeneratorClient() {
                 <button
                   type="button"
                   onClick={regen}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] transition-all hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] active:translate-y-0 active:shadow-none"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none"
                 >
                   <RefreshCw className="h-4 w-4" /> Regenerate
                 </button>
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_18%,transparent)]"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
                 >
                   <Copy className="h-3.5 w-3.5" /> Copy current
                 </button>
@@ -365,7 +367,7 @@ export default function PasswordGeneratorClient() {
                   type="button"
                   onClick={copyHistory}
                   disabled={history.length < 2}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_18%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Copy className="h-3.5 w-3.5" /> Copy history
                 </button>
@@ -383,19 +385,19 @@ export default function PasswordGeneratorClient() {
                     type="button"
                     onClick={() => safeCopyToClipboard(p)}
                     title="Click to copy"
-                    className="flex w-full cursor-pointer items-center gap-3 rounded-md border border-border bg-card px-3 py-2 text-left transition hover:border-foreground/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)]"
+                    className="group flex w-full cursor-pointer items-center gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5 text-left transition hover:border-foreground/40 hover:bg-muted/30"
                   >
-                    <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-muted-foreground">{p}</code>
-                    <Copy className="h-3 w-3 shrink-0 text-muted-foreground/60" />
+                    <code className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-foreground/80">{p}</code>
+                    <span className="shrink-0 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground transition-colors group-hover:text-foreground">Copy</span>
                   </button>
                 ))}
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2.5">
-                <div className="rounded-md border border-border bg-card px-3 py-2.5">
+                <div className="rounded-lg border border-border bg-card px-3.5 py-3">
                   <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Pool size</div>
                   <div className="mt-0.5 font-mono text-lg font-bold text-foreground">{poolSize} chars</div>
                 </div>
-                <div className="rounded-md border border-border bg-card px-3 py-2.5">
+                <div className="rounded-lg border border-border bg-card px-3.5 py-3">
                   <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Source</div>
                   <div className="mt-0.5 font-mono text-lg font-bold text-primary">Web Crypto</div>
                 </div>

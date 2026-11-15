@@ -36,6 +36,10 @@ type GeneratorToolShellProps = {
   icon?: ComponentType<{ className?: string }>;
   /** Optional nav (More-in + Prev/Next) rendered right after the tool — reference position. */
   inlineNav?: ReactNode;
+  /** Render the tool directly on a blueprint-grid background (reference look), no enclosing card. */
+  bareTool?: boolean;
+  /** Optional live status shown top-right of the hero (e.g. "100% on-device"). */
+  statusNote?: string;
   /** @deprecated badge line removed — kept for backward compat (ignored) */
   badge?: string;
   toolArea: ReactNode;
@@ -66,6 +70,8 @@ export default function GeneratorToolShell({
   tagline,
   icon: TitleIcon,
   inlineNav,
+  bareTool = false,
+  statusNote,
   toolArea,
   seoTitle: _seoTitle,
   seoDescription: _seoDesc,
@@ -77,13 +83,23 @@ export default function GeneratorToolShell({
   relatedTools,
   demoImage,
 }: GeneratorToolShellProps) {
+  const gridBg = bareTool
+    ? {
+        backgroundColor: 'var(--background)',
+        backgroundImage:
+          'linear-gradient(color-mix(in oklab, var(--primary) 6%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--primary) 6%, transparent) 1px, transparent 1px)',
+        backgroundSize: '28px 28px',
+      }
+    : undefined;
+
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* 1. HERO TITLE — unified hero (big title + tagline, badge line removed) */}
-        <section className="border-b border-border bg-background">
+        <section className={bareTool ? "bg-background" : "border-b border-border bg-background"} style={gridBg}>
           <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
-            <div className="flex items-start gap-3.5">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="flex items-start gap-3.5">
               {TitleIcon ? (
                 <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-2 border-foreground bg-primary text-primary-foreground shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]">
                   <TitleIcon className="h-5 w-5" />
@@ -96,27 +112,41 @@ export default function GeneratorToolShell({
                 {tagline ? (
                   <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted-foreground">{tagline}</p>
                 ) : null}
+                </div>
               </div>
+              {statusNote ? (
+                <span className="mt-1 inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  </span>
+                  {statusNote}
+                </span>
+              ) : null}
             </div>
           </div>
         </section>
 
         {/* 2. TOOL SECTION — first thing users see */}
-        <section className="bg-muted/20 scroll-mt-14" id="tool">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
-            <div className="mx-auto max-w-5xl">
-              <Card className="rounded-xl border border-border bg-card shadow-[5px_5px_0_0_color-mix(in_oklab,var(--foreground)_18%,transparent)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden">
-                <CardContent className="p-4 sm:p-5">
-                  {toolArea}
-                </CardContent>
-              </Card>
+        <section className={bareTool ? "scroll-mt-14" : "bg-muted/20 scroll-mt-14"} id="tool" style={gridBg}>
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-5 sm:py-7">
+            <div className={bareTool ? "w-full" : "mx-auto max-w-5xl"}>
+              {bareTool ? (
+                toolArea
+              ) : (
+                <Card className="rounded-xl border border-border bg-card shadow-[5px_5px_0_0_color-mix(in_oklab,var(--foreground)_18%,transparent)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden">
+                  <CardContent className="p-4 sm:p-5">
+                    {toolArea}
+                  </CardContent>
+                </Card>
+              )}
             </div>
           </div>
         </section>
 
         {/* 2.4. INLINE NAV — More-in + Prev/Next right after the tool (reference position) */}
         {inlineNav ? (
-          <section className="bg-background">
+          <section className="bg-background" style={gridBg}>
             <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">{inlineNav}</div>
           </section>
         ) : null}
