@@ -77,7 +77,7 @@ export default function PdfUploadDropzone({
           }
         }}
         aria-label={ariaLabel}
-        className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 p-10 text-center transition-all duration-200 sm:p-14 ${
+        className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 px-6 py-12 text-center transition-all duration-200 sm:px-10 sm:py-14 ${
           dragOver
             ? 'scale-[1.01] border-solid border-primary bg-primary/5 shadow-[6px_6px_0_0_color-mix(in_oklab,var(--primary)_35%,transparent)]'
             : 'border-dashed border-border bg-card hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--primary)_35%,transparent)]'
@@ -129,7 +129,7 @@ export default function PdfUploadDropzone({
           )}
         </div>
 
-        <h3 className="mt-4 mb-2 text-base font-bold leading-snug text-foreground sm:text-lg">
+        <h3 className="mb-2 mt-4 text-lg font-bold leading-snug text-foreground sm:text-xl">
           {dragOver ? 'Release to drop your PDF' : 'Click to upload, or drag & drop'}
         </h3>
 

@@ -450,7 +450,7 @@ export default function HashGeneratorClient() {
         },
       ]}
       toolArea={
-        <div className="space-y-5">
+        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
           {/* Input mode selector */}
           <div>
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
@@ -602,7 +602,7 @@ export default function HashGeneratorClient() {
           )}
 
           {/* Output */}
-          <div className="border-t border-border/40 pt-4">
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-full border-t border-border/40 pt-4">
             <div className="flex items-center justify-between mb-3">
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Hash Output

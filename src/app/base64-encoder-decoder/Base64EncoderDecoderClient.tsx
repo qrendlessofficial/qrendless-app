@@ -626,7 +626,7 @@ export default function Base64EncoderDecoderClient() {
         { q: 'Is anything uploaded to a server?', a: 'No. The tool is 100% client-side. There are no API calls, no server actions, no analytics on your input. You can verify this by opening your browser\'s DevTools Network tab — you will see zero requests when you encode or decode, even for very large files.' },
       ]}
       toolArea={
-        <div className="space-y-5">
+        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
           {/* Mode selector */}
           <div>
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Mode</label>
@@ -721,7 +721,7 @@ export default function Base64EncoderDecoderClient() {
           )}
 
           {/* Output area */}
-          <div>
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-full">
             <div className="flex items-center justify-between mb-2">
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{outputLabel}</label>
               <span className="text-[10px] text-muted-foreground/70">

@@ -254,7 +254,7 @@ export default function UrlEncoderDecoderClient() {
         { q: 'Is my data sent to a server?', a: 'No. This tool is 100% browser-based. All encoding and decoding runs as JavaScript inside your browser. Your text never leaves your device, nothing is logged, and there is no signup or daily limit.' },
       ]}
       toolArea={
-        <div className="space-y-5">
+        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
           {/* Mode selector */}
           <div>
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Mode</label>
@@ -330,7 +330,7 @@ export default function UrlEncoderDecoderClient() {
           )}
 
           {/* Output */}
-          <div>
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-full">
             <div className="flex items-center justify-between mb-2">
               <label htmlFor="ue-output" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Output</label>
               <span className="text-[10px] text-muted-foreground/70 font-medium tabular-nums">{output.length} chars</span>

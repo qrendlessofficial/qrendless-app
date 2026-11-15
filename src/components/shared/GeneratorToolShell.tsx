@@ -59,7 +59,7 @@ export default function GeneratorToolShell({
   title,
   toolArea,
   seoTitle: _seoTitle,
-  seoDescription,
+  seoDescription: _seoDesc,
   features,
   faqs,
   howItWorks,
@@ -72,35 +72,20 @@ export default function GeneratorToolShell({
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* 1. HERO TITLE — unified hero (big title + tagline, badge line removed) */}
-        <section className="relative overflow-hidden border-b border-border bg-background">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(700px 200px at 18% -40%, color-mix(in oklab, var(--primary) 9%, transparent), transparent 70%)" }} />
-          <div className="relative px-4 py-4 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <nav aria-label="Breadcrumb" className="mb-2.5 flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:text-[11.5px]">
-              <a href="/" className="no-underline transition-colors hover:text-foreground">Free Tools</a>
-              <span aria-hidden="true">/</span>
-              <span className="normal-case tracking-normal text-foreground">{title}</span>
-            </nav>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div className="max-w-2xl">
-                <h1 className="text-2xl font-bold leading-[1.15] tracking-[-0.025em] text-foreground sm:text-3xl">
-                  {title}
-                </h1>
-                <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted-foreground sm:text-sm">{seoDescription}</p>
-              </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[10.5px] font-semibold text-muted-foreground">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary" />
-                Free · No sign-up · 100% browser-based
-              </span>
-            </div>
+        <section className="border-b border-border bg-background">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <h1 className="max-w-4xl text-left text-2xl font-bold leading-[1.15] tracking-[-0.025em] text-foreground sm:text-3xl">
+              {title}
+            </h1>
           </div>
         </section>
 
         {/* 2. TOOL SECTION — first thing users see */}
         <section className="bg-muted/20 scroll-mt-14" id="tool">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-5 sm:py-8">
-            <div className="max-w-4xl mx-auto">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
+            <div className="mx-auto max-w-5xl">
               <Card className="rounded-xl border border-border bg-card shadow-[5px_5px_0_0_color-mix(in_oklab,var(--foreground)_18%,transparent)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden">
-                <CardContent className="p-4 sm:p-6">
+                <CardContent className="p-4 sm:p-5">
                   {toolArea}
                 </CardContent>
               </Card>

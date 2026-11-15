@@ -850,7 +850,7 @@ export default function ImageResizerClient() {
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`group relative cursor-pointer qre-dotgrid overflow-hidden rounded-xl border-2 border-dashed transition-all duration-200 p-10 sm:p-14 text-center bg-card ${dragOver ? 'border-solid border-primary bg-primary/5 scale-[1.01] shadow-[6px_6px_0_0_color-mix(in_oklab,var(--primary)_35%,transparent)]' : 'border-border hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--primary)_35%,transparent)]'}`}
+                    className={`group relative cursor-pointer qre-dotgrid overflow-hidden rounded-xl border-2 border-dashed transition-all duration-200 px-6 py-12 sm:px-10 sm:py-14 text-center bg-card ${dragOver ? 'border-solid border-primary bg-primary/5 scale-[1.01] shadow-[6px_6px_0_0_color-mix(in_oklab,var(--primary)_35%,transparent)]' : 'border-border hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--primary)_35%,transparent)]'}`}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {

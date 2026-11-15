@@ -395,7 +395,7 @@ export default function TextCaseConverterClient() {
         },
       ]}
       toolArea={
-        <div className="space-y-5">
+        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
           {/* INPUT */}
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -444,7 +444,7 @@ export default function TextCaseConverterClient() {
           </div>
 
           {/* OUTPUT */}
-          <div>
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-full">
             <div className="flex items-center gap-2 mb-2">
               <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Converted Output

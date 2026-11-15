@@ -176,30 +176,13 @@ export default function ImageToolShell({
             PREMIUM UPLOAD SECTION (hero + stats bar removed — same as Image Resizer)
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background scroll-mt-14" id="tool">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-5">
-            <nav aria-label="Breadcrumb" className="mb-2.5 flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:text-[11.5px]">
-              <a href="/" className="no-underline transition-colors hover:text-foreground">Free Tools</a>
-              <span aria-hidden="true">/</span>
-              <span className="normal-case tracking-normal text-foreground">Image Tools</span>
-              <span aria-hidden="true">/</span>
-              <span className="normal-case tracking-normal text-foreground">{title}</span>
-            </nav>
-            <div className="mb-3 flex flex-wrap items-end justify-between gap-3 sm:mb-4">
-              <div className="max-w-2xl">
-                <h1 className="text-2xl font-bold leading-[1.15] tracking-[-0.025em] text-foreground sm:text-3xl">
-                  {title}
-                </h1>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
-                  Drop your image, apply the effect, download. 100% in your browser.
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[10.5px] font-semibold text-muted-foreground">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary" />
-                Free · No upload · 100% browser-based
-              </span>
-            </div>
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <h1 className="max-w-4xl text-left text-2xl font-bold leading-[1.15] tracking-[-0.025em] text-foreground sm:text-3xl">
+              {title}
+            </h1>
+          </div>
 
-            <div className="max-w-3xl mx-auto">
+<div className="max-w-3xl mx-auto">
               {/* UI REDESIGN 2026 — same handlers/ref/contract; dashed workshop
                   dropzone with dot-grid texture, hard-shadow icon tile & button,
                   mono format chips and a kbd paste hint. */}
@@ -208,7 +191,7 @@ export default function ImageToolShell({
                 onDragOver={onDragOver}
                 onDragLeave={onDragLeave}
                 onClick={() => fileInputRef.current?.click()}
-                className="group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-border bg-card p-10 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--primary)_35%,transparent)] sm:p-14"
+                className="group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-border bg-card px-6 py-12 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--primary)_35%,transparent)] sm:px-10 sm:py-14"
                 style={{
                   backgroundImage: 'radial-gradient(color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px)',
                   backgroundSize: '18px 18px',
@@ -239,7 +222,7 @@ export default function ImageToolShell({
                   </svg>
                 </div>
 
-                <h3 className="mt-4 mb-2 text-base font-bold leading-snug text-foreground sm:text-lg">
+                <h3 className="mb-2 mt-4 text-lg font-bold leading-snug text-foreground sm:text-xl">
                   {dropzoneLabel}
                 </h3>
                 <p className="mx-auto mb-4 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
