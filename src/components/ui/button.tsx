@@ -28,7 +28,6 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
-        signal: `bg-signal text-signal-foreground shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_85%,transparent)] hover:bg-signal/90 hover:shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_85%,transparent)]`,
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",

@@ -6,8 +6,8 @@
  * UI REDESIGN 2026 — SAME prop contract as before (drop-in replacement).
  * Only presentation changed:
  *   · dashed border + card surface (was solid border on flat white)
- *   · PDF logo sits in a hard-shadow icon tile; tile flips to signal on dragOver
- *   · dragOver: signal-colored fill + solid border + slight scale (clear "release" cue)
+ *   · PDF logo sits in a hard-shadow icon tile; tile flips to brand-primary on dragOver
+ *   · dragOver: brand-primary fill + solid border + slight scale (clear "release" cue)
  *   · mono uppercase format chips + kbd-styled paste hint
  *   · browse button gets the signature hard shadow + hover lift
  *   · error state uses destructive tokens (works in dark mode automatically)
@@ -77,7 +77,7 @@ export default function PdfUploadDropzone({
           }
         }}
         aria-label={ariaLabel}
-        className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 p-8 text-center transition-all duration-200 sm:p-12 ${
+        className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 p-10 text-center transition-all duration-200 sm:p-14 ${
           dragOver
             ? 'scale-[1.01] border-solid border-primary bg-primary/5 shadow-[6px_6px_0_0_color-mix(in_oklab,var(--primary)_35%,transparent)]'
             : 'border-dashed border-border bg-card hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--primary)_35%,transparent)]'
@@ -98,7 +98,7 @@ export default function PdfUploadDropzone({
           className="hidden"
         />
 
-        {/* Icon tile — hard shadow, flips to signal while dragging */}
+        {/* Icon tile — hard shadow, flips to brand-primary while dragging */}
         <div
           className={`inline-flex items-center justify-center rounded-xl border-2 p-3 transition-all duration-200 group-hover:scale-105 ${
             dragOver
@@ -129,7 +129,7 @@ export default function PdfUploadDropzone({
           )}
         </div>
 
-        <h3 className="mt-3.5 mb-2 text-lg font-bold leading-snug text-foreground sm:text-xl">
+        <h3 className="mt-4 mb-2 text-base font-bold leading-snug text-foreground sm:text-lg">
           {dragOver ? 'Release to drop your PDF' : 'Click to upload, or drag & drop'}
         </h3>
 

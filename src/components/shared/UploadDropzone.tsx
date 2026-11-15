@@ -127,7 +127,7 @@ export default function UploadDropzone({
           className="hidden"
         />
 
-        {/* Icon tile — hard shadow; flips to signal while dragging */}
+        {/* Icon tile — hard shadow; flips to brand-primary while dragging */}
         <div
           className={`inline-flex items-center justify-center rounded-xl border-2 p-3 transition-all duration-200 group-hover:scale-105 ${
             dragOver

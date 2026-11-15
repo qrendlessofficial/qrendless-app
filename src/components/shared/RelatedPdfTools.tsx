@@ -58,6 +58,7 @@ import {
   Eraser,
 } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import type { LucideIcon } from 'lucide-react';
 
 export type PdfTool = {
@@ -134,14 +135,10 @@ export default function RelatedPdfTools({ currentHref }: RelatedPdfToolsProps) {
   return (
     <section className="bg-muted/20 scroll-mt-14">
       <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Related PDF Tools</div>
-          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-            More Free PDF Tools
-          </h2>
-          <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-            All free, all browser-based. Pick the right tool for the job.
-          </p>
+        <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b-2 border-foreground/80 pb-3 sm:mb-6">
+          <h2 className="text-lg font-bold tracking-[-0.03em] text-foreground sm:text-2xl">More Free PDF Tools</h2>
+          <span className="rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-bold text-muted-foreground">{ALL_TOOLS.length - 1}</span>
+          <span className="text-[11px] text-muted-foreground sm:ml-auto sm:text-xs">All free, all browser-based. Pick the right tool for the job.</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 max-w-5xl mx-auto">
           {others.map((tool) => {
@@ -159,6 +156,8 @@ export default function RelatedPdfTools({ currentHref }: RelatedPdfToolsProps) {
             );
           })}
         </div>
+
+        <ToolMoreNav tools={ALL_TOOLS} currentHref={currentHref} family="PDF tools" />
       </div>
     </section>
   );

@@ -9,7 +9,7 @@
  *   · ambient indigo glow behind the block
  *   · H1 tighter tracking + bigger display size (display face via global h1 rule)
  *   · relaxed tagline leading, wider measure
- *   · signature indigo→signal rule closing the hero
+ *   · left-corner title block: breadcrumb + title + tagline + status pill
  *   · thin border-b separates hero from workspace
  */
 
@@ -34,24 +34,26 @@ export default function PdfToolHero({ title, tagline }: PdfToolHeroProps) {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(620px 200px at 50% -40%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%)',
+            'radial-gradient(700px 200px at 18% -40%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%)',
         }}
       />
-      <div className="relative px-4 py-5 sm:px-6 sm:py-7 lg:px-8 xl:px-12 2xl:px-16">
-        <div className="mx-auto max-w-3xl text-center">
-          <h1 className="mb-2 text-[26px] font-bold leading-[1.12] tracking-[-0.025em] text-foreground sm:text-4xl sm:leading-[1.1]">
-            {title}
-          </h1>
-          <p className="mx-auto max-w-xl text-[13.5px] leading-relaxed text-muted-foreground sm:text-[15px]">
-            {tagline}
-          </p>
-          <div
-            aria-hidden="true"
-            className="mx-auto mt-5 h-0.5 w-16 rounded-full"
-            style={{
-              background: 'var(--primary)',
-            }}
-          />
+      <div className="relative px-4 py-4 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
+        <nav aria-label="Breadcrumb" className="mb-2.5 flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:text-[11.5px]">
+          <a href="/pdf/" className="no-underline transition-colors hover:text-foreground">PDF Tools</a>
+          <span aria-hidden="true">/</span>
+          <span className="normal-case tracking-normal text-foreground">{title}</span>
+        </nav>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="max-w-2xl">
+            <h1 className="text-2xl font-bold leading-[1.15] tracking-[-0.025em] text-foreground sm:text-3xl">
+              {title}
+            </h1>
+            <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted-foreground sm:text-sm">{tagline}</p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[10.5px] font-semibold text-muted-foreground">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary" />
+            Free · No upload · 100% browser-based
+          </span>
         </div>
       </div>
     </section>
