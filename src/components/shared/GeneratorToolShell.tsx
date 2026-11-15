@@ -96,12 +96,12 @@ export default function GeneratorToolShell({
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* 1. HERO TITLE — unified hero (big title + tagline, badge line removed) */}
-        <section className={bareTool ? "bg-background" : "border-b border-border bg-background"} style={gridBg}>
+        <section className="bg-background" style={gridBg}>
           <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
               <div className="flex items-start gap-3.5">
               {TitleIcon ? (
-                <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-2 border-foreground bg-primary text-primary-foreground shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]">
+                <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground sm:h-11 sm:w-11">
                   <TitleIcon className="h-5 w-5" />
                 </div>
               ) : null}
@@ -128,13 +128,13 @@ export default function GeneratorToolShell({
         </section>
 
         {/* 2. TOOL SECTION — first thing users see */}
-        <section className={bareTool ? "scroll-mt-14" : "bg-muted/20 scroll-mt-14"} id="tool" style={gridBg}>
+        <section className="scroll-mt-14" id="tool" style={gridBg}>
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-5 sm:py-7">
             <div className={bareTool ? "w-full" : "mx-auto max-w-5xl"}>
               {bareTool ? (
                 toolArea
               ) : (
-                <Card className="rounded-xl border border-border bg-card shadow-[5px_5px_0_0_color-mix(in_oklab,var(--foreground)_18%,transparent)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden">
+                <Card className="overflow-hidden rounded-xl border border-border bg-card shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)]">
                   <CardContent className="p-4 sm:p-5">
                     {toolArea}
                   </CardContent>
@@ -196,7 +196,7 @@ export default function GeneratorToolShell({
                   return (
                     <Card key={i} className="border-border/40">
                       <CardContent className="p-4 sm:p-5">
-                        <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] mb-2 sm:mb-3">
+                        <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground mb-2 sm:mb-3">
                           <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                         </div>
                         <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
@@ -265,7 +265,7 @@ export default function GeneratorToolShell({
             <div className="max-w-3xl mx-auto">
               <div className="space-y-2">
                 {faqs.map((item, i) => (
-                  <details key={i} className="group rounded-md border border-border bg-card p-3 sm:p-4 hover:border-primary/50 hover:shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_12%,transparent)] transition-all">
+                  <details key={i} className="group rounded-md border border-border bg-card p-3 sm:p-4 hover:border-primary/50 hover:shadow-sm transition-all">
                     <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
                       <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
                       <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
@@ -282,7 +282,7 @@ export default function GeneratorToolShell({
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to use the {title}?</h2>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 hover:-translate-y-0.5 text-xs sm:text-sm font-semibold rounded-lg active:scale-95 transition-all shadow-[3px_3px_0_0_rgba(0,0,0,0.4)] no-underline">Open the tool <ArrowRight className="h-4 w-4" /></a>
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 hover:-translate-y-0.5 text-xs sm:text-sm font-semibold rounded-lg active:scale-95 transition-all shadow-md hover:shadow-lg no-underline">Open the tool <ArrowRight className="h-4 w-4" /></a>
           </div>
         </section>
 

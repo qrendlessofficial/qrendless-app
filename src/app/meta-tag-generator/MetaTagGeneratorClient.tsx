@@ -367,7 +367,6 @@ export default function MetaTagGeneratorClient() {
       seoTitle="Meta Tag Generator"
       seoDescription="Generate SEO meta tags — title, description, Open Graph, Twitter Cards, canonical, robots — as an HTML snippet for your <head>. Live char counters, HTML-escaped output. 100% browser-based, no signup, free."
       icon={Code2}
-      bareTool
       statusNote="100% on-device"
       tagline="SEO meta tags, Open Graph & Twitter cards in seconds."
       inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/meta-tag-generator/" family="Generators" />}
@@ -561,7 +560,7 @@ export default function MetaTagGeneratorClient() {
               {toggleRow.map((c) => (
                 <label
                   key={c.key}
-                  className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all"
+                  className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all"
                 >
                   <Checkbox checked={c.val} onCheckedChange={(v) => c.set(v === true)} />
                   <span className="text-[11px] font-medium text-foreground">{c.label}</span>

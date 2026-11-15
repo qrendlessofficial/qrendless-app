@@ -295,7 +295,6 @@ export default function LoremIpsumGeneratorClient() {
       seoTitle="Free Lorem Ipsum Generator Online — Placeholder Text | QREndless"
       seoDescription="Generate Lorem ipsum placeholder text in paragraphs, sentences, or words (up to 500). 100% browser-based using the Web Crypto API. No signup, no upload, unlimited. Copy or download as .txt."
       icon={Type}
-      bareTool
       statusNote="100% on-device"
       tagline="Paragraphs, sentences or words of clean placeholder text."
       inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/lorem-ipsum-generator/" family="Generators" />}
@@ -422,7 +421,7 @@ export default function LoremIpsumGeneratorClient() {
           </div>
 
           {/* Start with Lorem */}
-          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
+          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all">
             <Checkbox
               checked={startWithLorem}
               onCheckedChange={(v) => setStartWithLorem(v === true)}

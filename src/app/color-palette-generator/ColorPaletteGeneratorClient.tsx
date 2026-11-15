@@ -399,7 +399,6 @@ export default function ColorPaletteGeneratorClient() {
       seoTitle="Free Color Palette Generator Online — Hex RGB HSL | QREndless"
       seoDescription="Generate harmonious color palettes online — Random, Monochromatic, Complementary, Analogous, and Triadic. Hex, RGB, and HSL values for each swatch. Lock colors, copy as CSS variables, download PNG. 100% browser-based, free, no signup."
       icon={Palette}
-      bareTool
       statusNote="100% on-device"
       tagline="Harmonious palettes from any base color, copy-ready."
       inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/color-palette-generator/" family="Generators" />}

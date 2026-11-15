@@ -367,7 +367,6 @@ export default function RobotsTxtGeneratorClient() {
       seoTitle="Free Robots.txt Generator Online — SEO Crawler Rules | QREndless"
       seoDescription="Generate a robots.txt file for your website to control search engine crawlers. Add User-agent groups, Allow/Disallow rules, Crawl-delay, and Sitemap URLs. 100% browser-based, no signup."
       icon={Code2}
-      bareTool
       statusNote="100% on-device"
       tagline="Crawler rules with sensible presets, ready to ship."
       inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/robots-txt-generator/" family="Generators" />}
@@ -429,7 +428,7 @@ export default function RobotsTxtGeneratorClient() {
           </datalist>
 
           {/* Allow-all default toggle */}
-          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
+          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all">
             <Checkbox
               checked={allowAllDefault}
               onCheckedChange={(v) => setAllowAllDefault(v === true)}

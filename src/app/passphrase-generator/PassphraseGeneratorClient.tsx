@@ -275,7 +275,6 @@ export default function PassphraseGeneratorClient() {
       seoTitle="Free Passphrase Generator Online — Diceware Word Passphrases | QREndless"
       seoDescription="Generate strong, memorable Diceware-style passphrases online. Choose 3-10 words from a 200-word list, separator, optional number & symbol. 100% browser-based using the Web Crypto API. No signup, no upload, unlimited."
       icon={KeyRound}
-      bareTool
       statusNote="100% on-device"
       tagline="Memorable word-based passphrases with real entropy."
       inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/passphrase-generator/" family="Generators" />}
@@ -425,11 +424,11 @@ export default function PassphraseGeneratorClient() {
 
           {/* Append options */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
+            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all">
               <Checkbox checked={appendNumber} onCheckedChange={(v) => setAppendNumber(v === true)} />
               <span className="text-[11px] font-medium text-foreground">Append number (0-9999)</span>
             </label>
-            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
+            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all">
               <Checkbox checked={appendSymbol} onCheckedChange={(v) => setAppendSymbol(v === true)} />
               <span className="text-[11px] font-medium text-foreground">Append symbol (!@#$…)</span>
             </label>

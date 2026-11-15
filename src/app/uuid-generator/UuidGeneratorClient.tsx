@@ -275,7 +275,6 @@ export default function UuidGeneratorClient() {
       seoTitle="UUID Generator"
       seoDescription="Generate UUID v4, v1, and v7 in bulk online. Cryptographically secure via the Web Crypto API (crypto.getRandomValues). Uppercase, hyphenated, copy-all, copy-first. 100% browser-based, no signup, unlimited."
       icon={Sparkles}
-      bareTool
       statusNote="100% on-device"
       tagline="Batch v4 UUIDs from crypto.randomUUID — hyphens & case options."
       inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/uuid-generator/" family="Generators" />}
@@ -425,11 +424,11 @@ export default function UuidGeneratorClient() {
 
           {/* Format toggles */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
+            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all">
               <Checkbox checked={hyphenated} onCheckedChange={(v) => setHyphenated(v === true)} />
               <span className="text-[11px] font-medium text-foreground">Hyphenated (8-4-4-4-12)</span>
             </label>
-            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
+            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all">
               <Checkbox checked={uppercase} onCheckedChange={(v) => setUppercase(v === true)} />
               <span className="text-[11px] font-medium text-foreground">Uppercase hex (A-F)</span>
             </label>

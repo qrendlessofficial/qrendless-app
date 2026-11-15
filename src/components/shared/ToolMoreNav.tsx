@@ -51,7 +51,7 @@ export default function ToolMoreNav({ tools, currentHref, family }: ToolMoreNavP
         {prev ? (
           <a
             href={prev.href}
-            className="group flex items-center gap-2.5 rounded-md border border-border bg-card px-3.5 py-2.5 no-underline shadow-sm transition-all hover:-translate-y-0.5 hover:border-foreground/50 hover:shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_18%,transparent)]"
+            className="group flex items-center gap-2.5 rounded-md border border-border bg-card px-3.5 py-2.5 no-underline shadow-sm transition-all hover:-translate-y-0.5 hover:border-foreground/50 hover:shadow-md"
           >
             <ArrowLeft className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
             <span>
@@ -67,7 +67,7 @@ export default function ToolMoreNav({ tools, currentHref, family }: ToolMoreNavP
         {next ? (
           <a
             href={next.href}
-            className="group flex items-center gap-2.5 rounded-md border border-border bg-card px-3.5 py-2.5 text-right no-underline shadow-sm transition-all hover:-translate-y-0.5 hover:border-foreground/50 hover:shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_18%,transparent)]"
+            className="group flex items-center gap-2.5 rounded-md border border-border bg-card px-3.5 py-2.5 text-right no-underline shadow-sm transition-all hover:-translate-y-0.5 hover:border-foreground/50 hover:shadow-md"
           >
             <span>
               <span className="block text-[9.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground">

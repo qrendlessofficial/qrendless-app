@@ -613,7 +613,6 @@ export default function Base64EncoderDecoderClient() {
       seoTitle="Free Base64 Encoder Decoder Online — UTF-8 Safe | QREndless"
       seoDescription="Encode text to Base64 and decode Base64 back to text — UTF-8 safe, supports files up to 50MB, chunked processing for large inputs. 100% browser-based, no signup, no upload, unlimited."
       icon={Binary}
-      bareTool
       statusNote="100% on-device"
       tagline="Unicode-safe encode & decode, instant both directions."
       inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/base64-encoder-decoder/" family="Generators" />}
@@ -662,7 +661,7 @@ export default function Base64EncoderDecoderClient() {
           </div>
 
           {/* File mode toggle */}
-          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all">
+          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all">
             <Checkbox checked={fileMode} onCheckedChange={(v) => setFileMode(v === true)} />
             <span className="text-[11px] font-medium text-foreground">Encode a file instead{mode === 'decode' ? ' (decode → file)' : ''}</span>
           </label>

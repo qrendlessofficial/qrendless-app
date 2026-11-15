@@ -232,7 +232,6 @@ export default function BoxShadowGeneratorClient() {
       seoTitle="Free CSS Box Shadow Generator Online | QREndless"
       seoDescription="Visually generate CSS box-shadow declarations. Drag X/Y offset, blur, spread, color, opacity and inset toggle with a live preview. 8 curated presets. Copy clean CSS instantly. 100% browser-based, free, no signup."
       icon={Palette}
-      bareTool
       statusNote="100% on-device"
       tagline="Layered CSS shadows with a live preview card."
       inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/box-shadow-generator/" family="Generators" />}
@@ -359,7 +358,7 @@ export default function BoxShadowGeneratorClient() {
           </div>
 
           {/* Inset toggle */}
-          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover:shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] transition-all w-fit">
+          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all w-fit">
             <Checkbox checked={inset} onCheckedChange={(v) => setInset(v === true)} />
             <span className="text-[11px] font-medium text-foreground">Inset (inner shadow)</span>
           </label>
