@@ -4,7 +4,8 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -266,7 +267,9 @@ export default function PasswordGeneratorClient() {
         { q: 'What does "exclude ambiguous characters" do?', a: 'It removes characters that look similar (uppercase I, lowercase l, digit 1, uppercase O, digit 0, lowercase o) so the password is easier to read and type.' },
         { q: 'Is there a daily limit?', a: 'No. Generate as many passwords as you want, any time, on any device. The tool is 100% free with no signup and no limit.' },
       ]}
+      icon={KeyRound}
       tagline="Web-Crypto random with entropy meter & character-set control."
+      inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/password-generator/" family="Generators" />}
       toolArea={
         <div className="space-y-4">
           {/* ── Ink password bar (the instrument) ── */}
@@ -295,7 +298,7 @@ export default function PasswordGeneratorClient() {
           </div>
 
           {/* ── Split: controls \u21d4 session + stats ── */}
-          <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+          <div className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
             {/* controls panel */}
             <div className="rounded-lg border border-border bg-card p-5">
               <div className="mb-2 flex items-baseline justify-between">
@@ -310,7 +313,7 @@ export default function PasswordGeneratorClient() {
                 value={length}
                 onChange={(e) => setLength(Number(e.target.value))}
                 aria-label="Password length"
-                className="w-full accent-signal"
+                className="w-full accent-primary"
               />
               <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
                 {([
@@ -325,8 +328,8 @@ export default function PasswordGeneratorClient() {
                     onClick={() => c.set((v) => !v)}
                     className="flex cursor-pointer items-center gap-2.5 text-left"
                   >
-                    <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${c.val ? 'border-signal bg-signal' : 'border-border bg-muted'}`}>
-                      <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${c.val ? 'left-[18px] bg-signal-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                    <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${c.val ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                      <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${c.val ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
                     </span>
                     <span className="text-[13px] font-medium text-foreground">{c.label}</span>
                   </button>
@@ -337,8 +340,8 @@ export default function PasswordGeneratorClient() {
                 onClick={() => setExcludeAmbiguous((v) => !v)}
                 className="mt-3 flex cursor-pointer items-center gap-2.5 text-left"
               >
-                <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${excludeAmbiguous ? 'border-signal bg-signal' : 'border-border bg-muted'}`}>
-                  <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${excludeAmbiguous ? 'left-[18px] bg-signal-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${excludeAmbiguous ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                  <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${excludeAmbiguous ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
                 </span>
                 <span className="text-[13px] font-medium text-foreground">Exclude ambiguous (Il1O0)</span>
               </button>
@@ -347,7 +350,7 @@ export default function PasswordGeneratorClient() {
                 <button
                   type="button"
                   onClick={regen}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-signal px-4 py-2.5 text-[13px] font-bold text-signal-foreground shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] transition-all hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] active:translate-y-0 active:shadow-none"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] transition-all hover:-translate-y-0.5 hover:shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] active:translate-y-0 active:shadow-none"
                 >
                   <RefreshCw className="h-4 w-4" /> Regenerate
                 </button>
@@ -394,7 +397,7 @@ export default function PasswordGeneratorClient() {
                 </div>
                 <div className="rounded-md border border-border bg-card px-3 py-2.5">
                   <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Source</div>
-                  <div className="mt-0.5 font-mono text-lg font-bold text-signal">Web Crypto</div>
+                  <div className="mt-0.5 font-mono text-lg font-bold text-primary">Web Crypto</div>
                 </div>
               </div>
             </div>
@@ -404,7 +407,6 @@ export default function PasswordGeneratorClient() {
       howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedGeneratorTools currentHref="/password-generator/" />}
     />
   );
 }

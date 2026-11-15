@@ -32,6 +32,10 @@ type GeneratorToolShellProps = {
   title: string;
   /** Optional one-line subtitle under the H1 (password tool parity with reference). */
   tagline?: string;
+  /** Optional tool icon rendered as a hard-shadow tile beside the H1 (reference top-left logo). */
+  icon?: ComponentType<{ className?: string }>;
+  /** Optional nav (More-in + Prev/Next) rendered right after the tool — reference position. */
+  inlineNav?: ReactNode;
   /** @deprecated badge line removed — kept for backward compat (ignored) */
   badge?: string;
   toolArea: ReactNode;
@@ -60,6 +64,8 @@ type GeneratorToolShellProps = {
 export default function GeneratorToolShell({
   title,
   tagline,
+  icon: TitleIcon,
+  inlineNav,
   toolArea,
   seoTitle: _seoTitle,
   seoDescription: _seoDesc,
@@ -77,12 +83,21 @@ export default function GeneratorToolShell({
         {/* 1. HERO TITLE — unified hero (big title + tagline, badge line removed) */}
         <section className="border-b border-border bg-background">
           <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
-            <h1 className="max-w-4xl text-left text-2xl font-bold leading-[1.15] tracking-[-0.025em] text-foreground sm:text-3xl">
-              {title}
-            </h1>
-            {tagline ? (
-              <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted-foreground">{tagline}</p>
-            ) : null}
+            <div className="flex items-start gap-3.5">
+              {TitleIcon ? (
+                <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-2 border-foreground bg-primary text-primary-foreground shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]">
+                  <TitleIcon className="h-5 w-5" />
+                </div>
+              ) : null}
+              <div className="min-w-0">
+                <h1 className="max-w-4xl text-left text-2xl font-bold leading-[1.15] tracking-[-0.025em] text-foreground sm:text-3xl">
+                  {title}
+                </h1>
+                {tagline ? (
+                  <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted-foreground">{tagline}</p>
+                ) : null}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -98,6 +113,13 @@ export default function GeneratorToolShell({
             </div>
           </div>
         </section>
+
+        {/* 2.4. INLINE NAV — More-in + Prev/Next right after the tool (reference position) */}
+        {inlineNav ? (
+          <section className="bg-background">
+            <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">{inlineNav}</div>
+          </section>
+        ) : null}
 
         {/* 2.5. DEMO IMAGE — optional clean text-free illustration with SEO microdata */}
         {demoImage}
