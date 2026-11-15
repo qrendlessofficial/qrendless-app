@@ -20,10 +20,10 @@
   --color-foreground: var(--foreground);
   /* ─── UI Redesign 2026: type system ───
      Display: Bricolage Grotesque (headings) · Body: IBM Plex Sans · Mono: JetBrains Mono.
-     next/font variables are wired in src/app/layout.tsx (--ff-display / --ff-body / --ff-mono). */
-  --font-sans: var(--ff-body);
-  --font-display: var(--ff-display);
-  --font-mono: var(--ff-mono);
+     next/font variables are wired in src/app/layout.tsx (--font-geist-sans / --font-geist-mono). */
+  --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -142,7 +142,7 @@
   }
   /* ─── UI Redesign 2026: display face for all headings (biggest single upgrade) ─── */
   h1, h2, h3, h4 {
-    font-family: var(--ff-display);
+    font-family: var(--font-geist-sans);
     letter-spacing: -0.02em;
   }
   ::selection {
@@ -606,7 +606,7 @@ body:has([data-scroll-root]) {
 
   /* Code — subtle inline highlight */
   & code {
-    font-family: var(--ff-mono), monospace;
+    font-family: var(--font-geist-mono), monospace;
     font-size: 0.875rem;
     background: oklch(0.42 0.251 269 / 8%);
     color: var(--primary);
@@ -893,6 +893,12 @@ html {
   }
 }
 
+/* Dot-grid drop texture — opt-in for upload surfaces (image-resizer etc.) */
+.qre-dotgrid {
+  background-image: radial-gradient(color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
 /* Load-in reveal for the SEO content blocks rendered by ToolSeoContent on
    every tool landing page — one gentle cascade as the page arrives. */
 @keyframes qre-fade-up {
@@ -952,64 +958,6 @@ html {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   UI REDESIGN 2026 — GLOBAL DROPZONE AUTO-UPGRADE (fixes ALL legacy upload
-   boxes in one rule — no per-file edits, zero logic/icon changes)
-   ═══════════════════════════════════════════════════════════════════════════
-   Covers 2 legacy families detected in the repo:
-     FAMILY 1 — "gold-standard box" (Image Resizer pattern):
-                .cursor-pointer.rounded-2xl.border-2 … sm:p-14 … hover:shadow-lg
-                → image-resizer, image-cropper, image-flipper, image-rotator…
-     FAMILY 3 — compact dashed boxes (hash-generator, barcode-scanner,
-                barcode-verifier, base64, …): .border-2.border-dashed.cursor-pointer
-   Safety:
-     · Unlayered ON PURPOSE — must win over Tailwind utilities.
-     · :not() guards skip every drag-over state (border-primary / border-signal)
-       and the kit's own redesigned shells (sm:p-12 boxes).
-     · Styles the BOX ELEMENT ONLY — descendant SVG icons, badges and buttons'
-       own classes are untouched (button just gains the signature hard shadow).
-   ═══════════════════════════════════════════════════════════════════════ */
-
-/* FAMILY 1 — gold-standard large boxes → Blueprint Bench */
-.cursor-pointer.rounded-2xl.border-2[class*="sm:p-14"]:not([class*="border-primary"]):not([class*="border-signal"]) {
-  border-style: dashed;
-  background-color: var(--card); /* also fixes hard-coded bg-white in dark mode */
-  background-image: radial-gradient(color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px);
-  background-size: 18px 18px;
-  transition:
-    transform 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
-    box-shadow 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
-    border-color 0.2s ease;
-}
-@media (hover: hover) {
-  .cursor-pointer.rounded-2xl.border-2[class*="sm:p-14"]:not([class*="border-primary"]):not([class*="border-signal"]):hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
-    box-shadow: 0 10px 30px -12px color-mix(in oklab, var(--primary) 35%, transparent);
-  }
-}
-/* Browse button inside legacy boxes gains the signature hard shadow */
-.cursor-pointer.rounded-2xl.border-2[class*="sm:p-14"] span.bg-primary {
-  box-shadow: 3px 3px 0 0 color-mix(in oklab, var(--foreground) 80%, transparent);
-}
-
-/* FAMILY 3 — compact already-dashed boxes → dot-grid texture + indigo hover */
-.cursor-pointer.border-2[class*="border-dashed"]:not([class*="sm:p-12"]):not([class*="sm:p-14"]):not([class*="rounded-2xl"]):not([class*="border-primary"]):not([class*="border-signal"]) {
-  background-image: radial-gradient(color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px);
-  background-size: 18px 18px;
-  transition:
-    transform 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
-    box-shadow 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
-    border-color 0.2s ease;
-}
-@media (hover: hover) {
-  .cursor-pointer.border-2[class*="border-dashed"]:not([class*="sm:p-12"]):not([class*="sm:p-14"]):not([class*="rounded-2xl"]):not([class*="border-primary"]):not([class*="border-signal"]):hover {
-    transform: translateY(-1px);
-    border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
-    box-shadow: 0 8px 22px -10px color-mix(in oklab, var(--primary) 35%, transparent);
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
    UI REDESIGN 2026 — FEEDBACK POLISH (Area 8)
    ═══════════════════════════════════════════════════════════════════════════
    Sonner toasts (used site-wide via <Toaster richColors>) get the Blueprint
@@ -1023,7 +971,7 @@ html {
   border: 2px solid var(--foreground) !important;
   background: var(--card) !important;
   color: var(--foreground) !important;
-  font-family: var(--ff-body) !important;
+  font-family: var(--font-geist-sans) !important;
   box-shadow: 4px 4px 0 0 color-mix(in oklab, var(--foreground) 85%, transparent) !important;
 }
 :where([data-sonner-toast]) [data-title] {
@@ -1048,11 +996,4 @@ html {
 }
 .qre-flash-ok {
   animation: qre-flash-ok 0.9s ease-out both;
-}
-
-/* Overlay drop areas (QR scanner / decoder / bulk / expiry checker):
-   dot-grid texture on the translucent pre-upload veil. */
-.cursor-pointer.border-2[class*="border-dashed"][class*="inset-0"]:not([class*="border-signal"]) {
-  background-image: radial-gradient(color-mix(in oklab, var(--primary) 8%, transparent) 1px, transparent 1px);
-  background-size: 16px 16px;
 }

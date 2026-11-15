@@ -850,7 +850,7 @@ export default function ImageResizerClient() {
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`group relative cursor-pointer rounded-2xl border-2 transition-all p-8 sm:p-14 text-center bg-white dark:bg-background shadow-sm hover:shadow-lg ${dragOver ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border hover:border-primary/50'}`}
+                    className={`group relative cursor-pointer qre-dotgrid overflow-hidden rounded-xl border-2 border-dashed transition-all duration-200 p-8 sm:p-12 text-center bg-card ${dragOver ? 'border-solid border-primary bg-primary/5 scale-[1.01] shadow-[6px_6px_0_0_color-mix(in_oklab,var(--primary)_35%,transparent)]' : 'border-border hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--primary)_35%,transparent)]'}`}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
@@ -870,7 +870,7 @@ export default function ImageResizerClient() {
                     />
 
                     {/* Premium custom image icon (self-contained SVG with blue circle bg) */}
-                    <div className={`inline-flex items-center justify-center mb-4 transition-transform group-hover:scale-105 ${dragOver ? 'scale-110' : ''}`}>
+                    <div className={`inline-flex items-center justify-center rounded-xl border border-border bg-background p-2.5 shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_15%,transparent)] mb-4 transition-transform group-hover:scale-105 ${dragOver ? 'scale-110' : ''}`}>
                       {isProcessing ? (
                         <Loader2 className="h-12 w-12 sm:h-14 sm:w-14 animate-spin text-primary" />
                       ) : (
@@ -930,7 +930,7 @@ export default function ImageResizerClient() {
                     </div>
 
                     {/* Browse button (visual only — entire box is clickable) */}
-                    <span className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs sm:text-sm font-bold shadow-sm transition-transform group-hover:scale-105">
+                    <span className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-bold shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]">
                       <ImageIcon className="h-4 w-4" />
                       Browse Image
                     </span>
