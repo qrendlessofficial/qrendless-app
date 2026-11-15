@@ -16,7 +16,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -365,6 +366,11 @@ export default function MetaTagGeneratorClient() {
       title="Meta Tag Generator"
       seoTitle="Meta Tag Generator"
       seoDescription="Generate SEO meta tags — title, description, Open Graph, Twitter Cards, canonical, robots — as an HTML snippet for your <head>. Live char counters, HTML-escaped output. 100% browser-based, no signup, free."
+      icon={Code2}
+      bareTool
+      statusNote="100% on-device"
+      tagline="SEO meta tags, Open Graph & Twitter cards in seconds."
+      inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/meta-tag-generator/" family="Generators" />}
       features={[
         {
           icon: Tag,
@@ -574,7 +580,7 @@ export default function MetaTagGeneratorClient() {
                 {html.length} chars · live preview
               </span>
             </div>
-            <pre className="rounded-md border-2 border-foreground/25 bg-muted/30 p-3 font-mono text-[10px] sm:text-xs leading-relaxed text-foreground max-h-80 overflow-auto whitespace-pre">
+            <pre className="rounded-lg border border-border bg-muted/30 p-3 font-mono text-[10px] sm:text-xs leading-relaxed text-foreground max-h-80 overflow-auto whitespace-pre">
               {html || '—'}
             </pre>
             {copied && (
@@ -603,7 +609,6 @@ export default function MetaTagGeneratorClient() {
       howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedGeneratorTools currentHref="/meta-tag-generator/" />}
-    />
+          />
   );
 }

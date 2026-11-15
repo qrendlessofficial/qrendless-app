@@ -4,7 +4,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -240,6 +241,11 @@ export default function UrlEncoderDecoderClient() {
       title="URL Encoder / Decoder"
       seoTitle="Free URL Encoder Decoder Online — Percent Encoding | QREndless"
       seoDescription="Encode and decode URLs, query strings, and form data with percent-encoding. Convert special characters to %XX or + form, preserve URL structure, and safely decode invalid input. 100% browser-based, free, no signup."
+      icon={Braces}
+      bareTool
+      statusNote="100% on-device"
+      tagline="Percent-encode components or normalize a full URL."
+      inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/url-encoder-decoder/" family="Generators" />}
       features={[
         { icon: Link, title: 'RFC 3986 Percent-Encoding', desc: 'Implements standard percent-encoding via encodeURIComponent and encodeURI. Reserved and unsafe characters become %XX hex sequences safe for URLs and query strings.' },
         { icon: Shield, title: '100% Private', desc: 'All encoding and decoding runs entirely in your browser. Your text is never uploaded, logged, or sent to any server — no signup, no tracking, no daily limit.' },
@@ -365,7 +371,6 @@ export default function UrlEncoderDecoderClient() {
       howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedGeneratorTools currentHref="/url-encoder-decoder/" />}
-    />
+          />
   );
 }

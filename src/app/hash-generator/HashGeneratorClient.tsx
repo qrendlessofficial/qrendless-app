@@ -4,7 +4,8 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -405,6 +406,11 @@ export default function HashGeneratorClient() {
       title="Hash Generator"
       seoTitle="Hash Generator"
       seoDescription="Generate MD5, SHA-1, SHA-256, SHA-384, SHA-512 hashes of any text or file. 100% browser-based using native Web Crypto API. No upload, no signup, unlimited, free."
+      icon={Database}
+      bareTool
+      statusNote="100% on-device"
+      tagline="MD5, SHA-1, SHA-256, SHA-384 & SHA-512 of any text or file."
+      inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/hash-generator/" family="Generators" />}
       features={[
         {
           icon: Shield,
@@ -508,7 +514,7 @@ export default function HashGeneratorClient() {
                 aria-label="Select file to hash"
               />
               {file ? (
-                <div className="flex items-center gap-3 rounded-md border-2 border-foreground/25 bg-muted/30 px-3 py-3">
+                <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 px-3 py-3">
                   <div className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary shrink-0">
                     <FileText className="h-4 w-4" />
                   </div>
@@ -706,7 +712,6 @@ export default function HashGeneratorClient() {
       howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedGeneratorTools currentHref="/hash-generator/" />}
-    />
+          />
   );
 }

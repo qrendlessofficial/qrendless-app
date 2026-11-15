@@ -20,7 +20,8 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
@@ -471,6 +472,11 @@ export default function DummyDataGeneratorClient() {
       title="Dummy Data Generator"
       seoTitle="Free Dummy Data Generator Online — Fake Test Data | QREndless"
       seoDescription="Generate fake test data for development and testing — names, emails, phones, cities, countries, usernames, passwords, dates of birth, companies, job titles, and UUIDs. Export as JSON, CSV, or SQL INSERT. 100% browser-based, no signup, unlimited."
+      icon={Database}
+      bareTool
+      statusNote="100% on-device"
+      tagline="Names, emails, addresses & JSON for tests and mocks."
+      inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/dummy-data-generator/" family="Generators" />}
       features={[
         { icon: Database, title: 'Realistic Test Data', desc: 'Generate names, emails, phones, addresses, companies, job titles, usernames, passwords, DOB, and UUIDs — perfect for seeding dev databases, demo apps, fixtures, and unit tests.' },
         { icon: Zap, title: '3 Output Formats', desc: 'Export as JSON for APIs and JS fixtures, CSV for spreadsheets and Excel imports, or SQL INSERT statements ready to run against MySQL/PostgreSQL/SQLite. One click switches formats.' },
@@ -587,7 +593,6 @@ export default function DummyDataGeneratorClient() {
       howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedGeneratorTools currentHref="/dummy-data-generator/" />}
-    />
+          />
   );
 }

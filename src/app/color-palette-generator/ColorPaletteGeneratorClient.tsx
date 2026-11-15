@@ -2,7 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { safeCopyToClipboard } from '@/lib/clipboard';
@@ -397,6 +398,11 @@ export default function ColorPaletteGeneratorClient() {
       title="Color Palette Generator"
       seoTitle="Free Color Palette Generator Online — Hex RGB HSL | QREndless"
       seoDescription="Generate harmonious color palettes online — Random, Monochromatic, Complementary, Analogous, and Triadic. Hex, RGB, and HSL values for each swatch. Lock colors, copy as CSS variables, download PNG. 100% browser-based, free, no signup."
+      icon={Palette}
+      bareTool
+      statusNote="100% on-device"
+      tagline="Harmonious palettes from any base color, copy-ready."
+      inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/color-palette-generator/" family="Generators" />}
       features={[
         {
           icon: Palette,
@@ -601,7 +607,6 @@ export default function ColorPaletteGeneratorClient() {
       howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedGeneratorTools currentHref="/color-palette-generator/" />}
-    />
+          />
   );
 }

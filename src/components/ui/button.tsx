@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
  *    tactile press, so every action on the site feels physical.
  *  · ghost / link stay quiet. `destructive` gains a tinted hard shadow.
  */
-const HARD = "shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]"
+const HARD = "shadow-sm"
 
 const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all duration-150 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive hover:-translate-y-px active:translate-y-px active:shadow-none",
@@ -22,7 +22,7 @@ const buttonVariants = cva(
       variant: {
         default: `bg-primary text-primary-foreground ${HARD} hover:bg-primary/90`,
         destructive:
-          "bg-destructive text-white shadow-[2px_2px_0_0_color-mix(in_oklab,var(--destructive)_60%,transparent)] hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "bg-destructive text-white shadow-sm hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
         outline: `border bg-background ${HARD} hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50`,
         secondary: `bg-secondary text-secondary-foreground ${HARD} hover:bg-secondary/80`,
         ghost:

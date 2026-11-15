@@ -2,7 +2,8 @@
 
 import { useState, useCallback, useMemo, useRef } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import {
@@ -282,6 +283,11 @@ export default function CssGradientGeneratorClient() {
       title="CSS Gradient Generator"
       seoTitle="Free CSS Gradient Generator Online — Linear Radial Conic | QREndless"
       seoDescription="Generate linear, radial, and conic CSS gradients with a live preview. Add up to 6 color stops, control angle and center position, and copy clean CSS or Tailwind classes. 100% browser-based, free, no signup."
+      icon={Wand2}
+      bareTool
+      statusNote="100% on-device"
+      tagline="Linear & radial gradients with live CSS output."
+      inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/css-gradient-generator/" family="Generators" />}
       features={[
         { icon: Palette, title: 'Three Gradient Types', desc: 'Switch between Linear, Radial, and Conic gradients with one click. Adjust angle for Linear/Conic, and center position for Radial/Conic — all with smooth sliders and instant preview.' },
         { icon: Zap, title: 'Live Preview', desc: 'See your gradient render in real time as you move sliders or pick colors. Up to 6 color stops with independent 0-100% positions. Add and remove stops freely (min 2, max 6).' },
@@ -428,7 +434,7 @@ export default function CssGradientGeneratorClient() {
           {/* Output CSS code */}
           <div>
             <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Generated CSS</label>
-            <pre className="rounded-md border-2 border-foreground/25 bg-muted/30 p-3 overflow-x-auto">
+            <pre className="rounded-lg border border-border bg-muted/30 p-3 overflow-x-auto">
               <code className="text-[11px] sm:text-xs font-mono text-foreground/90 whitespace-pre-wrap break-all">{cssFull}</code>
             </pre>
           </div>
@@ -458,7 +464,6 @@ export default function CssGradientGeneratorClient() {
       howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedGeneratorTools currentHref="/css-gradient-generator/" />}
-    />
+          />
   );
 }

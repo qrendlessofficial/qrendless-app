@@ -4,7 +4,8 @@ import { useState, useCallback, useMemo, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NumberInput } from '@/components/ui/number-input';
@@ -365,6 +366,11 @@ export default function RobotsTxtGeneratorClient() {
       title="Robots.txt Generator"
       seoTitle="Free Robots.txt Generator Online — SEO Crawler Rules | QREndless"
       seoDescription="Generate a robots.txt file for your website to control search engine crawlers. Add User-agent groups, Allow/Disallow rules, Crawl-delay, and Sitemap URLs. 100% browser-based, no signup."
+      icon={Code2}
+      bareTool
+      statusNote="100% on-device"
+      tagline="Crawler rules with sensible presets, ready to ship."
+      inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/robots-txt-generator/" family="Generators" />}
       features={[
         {
           icon: Bot,
@@ -660,7 +666,6 @@ export default function RobotsTxtGeneratorClient() {
       howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedGeneratorTools currentHref="/robots-txt-generator/" />}
-    />
+          />
   );
 }

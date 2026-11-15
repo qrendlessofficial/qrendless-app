@@ -4,7 +4,8 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -358,6 +359,11 @@ export default function SlugGeneratorClient() {
       title="Slug Generator"
       seoTitle="Free Slug Generator Online — URL Slugs from Text | QREndless"
       seoDescription="Turn any title, heading or product name into a clean, URL-friendly slug. Pick hyphen, underscore or dot separators; lowercase; strip diacritics, stop words, emojis and symbols; set a max length. 100% browser-based, free, no signup."
+      icon={Type}
+      bareTool
+      statusNote="100% on-device"
+      tagline="URL-safe slugs from any title, one click."
+      inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/slug-generator/" family="Generators" />}
       features={[
         {
           icon: Type,
@@ -597,7 +603,6 @@ export default function SlugGeneratorClient() {
       howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedGeneratorTools currentHref="/slug-generator/" />}
-    />
+          />
   );
 }

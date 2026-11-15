@@ -4,7 +4,8 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -273,6 +274,11 @@ export default function PassphraseGeneratorClient() {
       title="Passphrase Generator"
       seoTitle="Free Passphrase Generator Online — Diceware Word Passphrases | QREndless"
       seoDescription="Generate strong, memorable Diceware-style passphrases online. Choose 3-10 words from a 200-word list, separator, optional number & symbol. 100% browser-based using the Web Crypto API. No signup, no upload, unlimited."
+      icon={KeyRound}
+      bareTool
+      statusNote="100% on-device"
+      tagline="Memorable word-based passphrases with real entropy."
+      inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/passphrase-generator/" family="Generators" />}
       features={[
         {
           icon: KeyRound,
@@ -325,7 +331,7 @@ export default function PassphraseGeneratorClient() {
               Generated Passphrase
             </label>
             <div className="flex items-stretch gap-2">
-              <div className="flex-1 min-w-0 rounded-md border-2 border-foreground/25 bg-muted/30 px-3 py-3 font-mono text-sm sm:text-base break-all select-all">
+              <div className="flex-1 min-w-0 rounded-lg border border-border bg-muted/30 px-3 py-3 font-mono text-sm sm:text-base break-all select-all">
                 {passphrase || '—'}
               </div>
               <Button
@@ -442,7 +448,6 @@ export default function PassphraseGeneratorClient() {
       howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedGeneratorTools currentHref="/passphrase-generator/" />}
-    />
+          />
   );
 }

@@ -4,7 +4,8 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -293,6 +294,11 @@ export default function LoremIpsumGeneratorClient() {
       title="Lorem Ipsum Generator"
       seoTitle="Free Lorem Ipsum Generator Online — Placeholder Text | QREndless"
       seoDescription="Generate Lorem ipsum placeholder text in paragraphs, sentences, or words (up to 500). 100% browser-based using the Web Crypto API. No signup, no upload, unlimited. Copy or download as .txt."
+      icon={Type}
+      bareTool
+      statusNote="100% on-device"
+      tagline="Paragraphs, sentences or words of clean placeholder text."
+      inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/lorem-ipsum-generator/" family="Generators" />}
       features={[
         {
           icon: AlignLeft,
@@ -350,7 +356,7 @@ export default function LoremIpsumGeneratorClient() {
               </span>
             </div>
             <div
-              className="rounded-md border-2 border-foreground/25 bg-muted/30 px-3 py-3 text-xs sm:text-sm leading-relaxed text-foreground whitespace-pre-wrap max-h-[400px] overflow-y-auto font-mono selection:bg-primary/20"
+              className="rounded-lg border border-border bg-muted/30 px-3 py-3 text-xs sm:text-sm leading-relaxed text-foreground whitespace-pre-wrap max-h-[400px] overflow-y-auto font-mono selection:bg-primary/20"
               aria-label="Generated lorem ipsum output"
               role="textbox"
               aria-readonly="true"
@@ -455,7 +461,6 @@ export default function LoremIpsumGeneratorClient() {
       howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedGeneratorTools currentHref="/lorem-ipsum-generator/" />}
-    />
+          />
   );
 }

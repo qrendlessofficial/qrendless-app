@@ -4,7 +4,8 @@ import { useState, useCallback, useRef, useMemo } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -230,6 +231,11 @@ export default function BoxShadowGeneratorClient() {
       title="CSS Box Shadow Generator"
       seoTitle="Free CSS Box Shadow Generator Online | QREndless"
       seoDescription="Visually generate CSS box-shadow declarations. Drag X/Y offset, blur, spread, color, opacity and inset toggle with a live preview. 8 curated presets. Copy clean CSS instantly. 100% browser-based, free, no signup."
+      icon={Palette}
+      bareTool
+      statusNote="100% on-device"
+      tagline="Layered CSS shadows with a live preview card."
+      inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/box-shadow-generator/" family="Generators" />}
       features={[
         { icon: Zap, title: 'Live Preview', desc: 'Every slider drag updates the preview box in real time — see exactly how your shadow looks before copying the CSS. No build step, no guesswork.' },
         { icon: Square, title: 'Pixel-Perfect CSS', desc: 'Outputs a clean, copy-ready `box-shadow:` declaration. Spread and blur are in `px`; the color is emitted as `rgba(r, g, b, a)` with the alpha baked in. One click to copy.' },
@@ -269,7 +275,7 @@ export default function BoxShadowGeneratorClient() {
             </div>
             <div className="flex items-stretch gap-2">
               <pre
-                className="flex-1 min-w-0 rounded-md border-2 border-foreground/25 bg-muted/30 px-3 py-3 font-mono text-[11px] sm:text-sm break-all whitespace-pre-wrap select-all overflow-x-auto"
+                className="flex-1 min-w-0 rounded-lg border border-border bg-muted/30 px-3 py-3 font-mono text-[11px] sm:text-sm break-all whitespace-pre-wrap select-all overflow-x-auto"
                 aria-label="Generated CSS box-shadow declaration"
               >
                 {cssDeclaration}
@@ -372,7 +378,6 @@ export default function BoxShadowGeneratorClient() {
       howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedGeneratorTools currentHref="/box-shadow-generator/" />}
-    />
+          />
   );
 }

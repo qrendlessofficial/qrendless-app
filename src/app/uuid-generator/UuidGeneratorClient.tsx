@@ -3,7 +3,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -273,6 +274,11 @@ export default function UuidGeneratorClient() {
       title="UUID Generator"
       seoTitle="UUID Generator"
       seoDescription="Generate UUID v4, v1, and v7 in bulk online. Cryptographically secure via the Web Crypto API (crypto.getRandomValues). Uppercase, hyphenated, copy-all, copy-first. 100% browser-based, no signup, unlimited."
+      icon={Sparkles}
+      bareTool
+      statusNote="100% on-device"
+      tagline="Batch v4 UUIDs from crypto.randomUUID — hyphens & case options."
+      inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/uuid-generator/" family="Generators" />}
       features={[
         {
           icon: Fingerprint,
@@ -336,7 +342,7 @@ export default function UuidGeneratorClient() {
               .uuid-scroll::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,0.55); }
               .uuid-scroll { scrollbar-width: thin; scrollbar-color: rgba(128,128,128,0.35) transparent; }
             `}} />
-            <div className="uuid-scroll rounded-md border-2 border-foreground/25 bg-muted/30 max-h-[300px] overflow-y-auto">
+            <div className="uuid-scroll rounded-lg border border-border bg-muted/30 max-h-[300px] overflow-y-auto">
               <pre className="px-3 py-2.5 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre select-all break-all">
                 {output || '—'}
               </pre>
@@ -433,7 +439,6 @@ export default function UuidGeneratorClient() {
       howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedGeneratorTools currentHref="/uuid-generator/" />}
-    />
+          />
   );
 }

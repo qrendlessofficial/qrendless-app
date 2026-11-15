@@ -1,9 +1,10 @@
 'use client';
-
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -1079,6 +1080,11 @@ export default function SSCCGeneratorClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: RELATED BARCODE TOOLS
             ═══════════════════════════════════════════════════════════════════ */}
+        <div className="bg-background">
+          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
+            <ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/sscc-generator/" family="Generators" />
+          </div>
+        </div>
         <RelatedBarcodeTools currentHref="/sscc-generator/" />
 
 

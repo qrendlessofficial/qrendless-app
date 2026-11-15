@@ -4,7 +4,8 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
-import RelatedGeneratorTools from '@/components/shared/RelatedGeneratorTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -611,6 +612,11 @@ export default function Base64EncoderDecoderClient() {
       title="Base64 Encoder / Decoder"
       seoTitle="Free Base64 Encoder Decoder Online — UTF-8 Safe | QREndless"
       seoDescription="Encode text to Base64 and decode Base64 back to text — UTF-8 safe, supports files up to 50MB, chunked processing for large inputs. 100% browser-based, no signup, no upload, unlimited."
+      icon={Binary}
+      bareTool
+      statusNote="100% on-device"
+      tagline="Unicode-safe encode & decode, instant both directions."
+      inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/base64-encoder-decoder/" family="Generators" />}
       features={[
         { icon: Binary, title: 'UTF-8 Safe Encoding', desc: 'Uses the standard TextEncoder/TextDecoder pipeline — never mangles emoji, CJK, or other multi-byte characters like the naive `btoa(unescape(encodeURIComponent(...)))` shortcut does.' },
         { icon: Shield, title: '100% Private', desc: 'All encoding and decoding happens in your browser. No file is ever uploaded — your text and binary data never leave your device. No signup, no cookies.' },
@@ -681,7 +687,7 @@ export default function Base64EncoderDecoderClient() {
                   <span className="text-[10px] text-muted-foreground">Any file type · up to ~50MB output</span>
                 </div>
               ) : (
-                <div className="rounded-md border-2 border-foreground/25 bg-muted/30 px-3 py-3 flex items-center gap-3">
+                <div className="rounded-lg border border-border bg-muted/30 px-3 py-3 flex items-center gap-3">
                   <div className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
                     <FileBox className="h-4 w-4" />
                   </div>
@@ -731,7 +737,7 @@ export default function Base64EncoderDecoderClient() {
               </span>
             </div>
             {isProcessing ? (
-              <div className="rounded-md border-2 border-foreground/25 bg-muted/30 px-3 py-3 min-h-[120px] sm:min-h-[160px] max-h-96 overflow-y-auto flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="rounded-lg border border-border bg-muted/30 px-3 py-3 min-h-[120px] sm:min-h-[160px] max-h-96 overflow-y-auto flex items-center gap-2 text-xs text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" /> Processing…
               </div>
             ) : (
@@ -803,8 +809,7 @@ export default function Base64EncoderDecoderClient() {
       howItWorks={HOW_IT_WORKS}
       useCases={USE_CASES}
       guide={guideContent}
-      relatedTools={<RelatedGeneratorTools currentHref="/base64-encoder-decoder/" />}
-    />
+          />
   );
 }
 
