@@ -651,7 +651,7 @@ export default function HashGeneratorClient() {
                 return (
                   <div
                     key={algo}
-                    className="rounded-lg border border-border/60 bg-muted/20 overflow-hidden"
+                    className="overflow-hidden rounded-lg border border-border bg-card shadow-sm"
                   >
                     <div className="flex items-center gap-2 px-3 py-2 border-b border-border/40 bg-muted/30">
                       <span className="font-mono text-[11px] font-bold text-foreground">{algo}</span>

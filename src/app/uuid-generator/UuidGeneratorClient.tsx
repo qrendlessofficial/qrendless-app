@@ -342,11 +342,21 @@ export default function UuidGeneratorClient() {
               .uuid-scroll::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,0.55); }
               .uuid-scroll { scrollbar-width: thin; scrollbar-color: rgba(128,128,128,0.35) transparent; }
             `}} />
-            <div className="uuid-scroll rounded-lg border border-border bg-muted/30 max-h-[300px] overflow-y-auto">
-              <pre className="px-3 py-2.5 font-mono text-xs sm:text-sm leading-relaxed whitespace-pre select-all break-all">
-                {output || '—'}
-              </pre>
-            </div>
+            <div className="uuid-scroll max-h-[300px] space-y-1.5 overflow-y-auto pr-1">
+                {uuids.map((uid, i) => (
+                  <button
+                    key={uid + i}
+                    type="button"
+                    onClick={() => safeCopyToClipboard(uid)}
+                    title="Click to copy"
+                    className="group flex w-full cursor-pointer items-center gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5 text-left transition hover:border-foreground/40 hover:bg-muted/30"
+                  >
+                    <span className="w-6 shrink-0 font-mono text-[10px] text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                    <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-foreground/85">{uid}</code>
+                    <span className="shrink-0 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground transition-colors group-hover:text-foreground">Copy</span>
+                  </button>
+                ))}
+              </div>
             {copiedAll && (
               <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                 <Check className="h-3 w-3" /> All {uuids.length} UUIDs copied to clipboard

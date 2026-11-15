@@ -297,7 +297,7 @@ export default function UrlEncoderDecoderClient() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={inputPlaceholder}
-              className="min-h-[120px] font-mono text-xs sm:text-sm resize-y break-all"
+              className="min-h-[120px] resize-y break-all bg-card font-mono text-xs sm:text-sm"
               spellCheck={false}
               autoComplete="off"
               autoCorrect="off"

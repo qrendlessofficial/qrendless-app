@@ -190,9 +190,12 @@ export default function CompoundInterestClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="max-w-4xl">
               <span className="mb-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><TrendingUp className="h-5 w-5" /></div>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">
                 Compound Interest Calculator
               </h1>
+              </div>
               <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
                 Project how your savings grow with compound interest. Enter principal, rate, term, and monthly contribution to see the final balance and total interest earned.
               </p>
@@ -206,11 +209,11 @@ export default function CompoundInterestClient() {
 
               {/* Premium tool card — same rounded-[28px] shell as QR generator /
                   GeneratorToolShell landing pages (unified gold-standard UI) */}
-              <Card className="rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] overflow-hidden">
+              <Card className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
                 <CardContent className="p-4 sm:p-6">
-                  <div className="space-y-5">
+                  <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
                 {/* Inputs */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:col-start-1 lg:row-start-1">
                   <div>
                     <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Principal ($)</label>
                     <div className="relative">
@@ -283,18 +286,18 @@ export default function CompoundInterestClient() {
                 </div>
 
                 {/* Big result */}
-                <div className="rounded-xl border border-border/60 bg-primary/5 p-4 sm:p-5">
+                <div className="rounded-xl border border-border bg-primary/5 p-4 sm:p-5 shadow-sm lg:col-start-2 lg:row-start-1">
                   <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Final Amount</div>
                   <div className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">{fmtUSD(result.finalAmount)}</div>
                   <div className="mt-2 text-[10px] text-muted-foreground">After {years} yrs · {annualRate}% APR · {freq} compounding</div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-lg border border-border/40 bg-muted/30 p-3">
+                <div className="grid grid-cols-2 gap-3 lg:col-start-2">
+                  <div className="rounded-lg border border-border bg-card p-3">
                     <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Total Contributions</div>
                     <div className="text-base sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(result.totalContributions)}</div>
                   </div>
-                  <div className="rounded-lg border border-border/40 bg-muted/30 p-3">
+                  <div className="rounded-lg border border-border/40 bg-card p-3">
                     <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Total Interest Earned</div>
                     <div className="text-base sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(result.totalInterest)}</div>
                   </div>
@@ -302,7 +305,7 @@ export default function CompoundInterestClient() {
 
                 {/* Year-by-year table */}
                 {result.rows.length > 0 && (
-                  <div>
+                  <div className="lg:col-span-2">
                     <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Year-by-Year Growth</div>
                     <div className="max-h-96 overflow-y-auto rounded-lg border border-border/40 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
                       <table className="w-full text-xs">
