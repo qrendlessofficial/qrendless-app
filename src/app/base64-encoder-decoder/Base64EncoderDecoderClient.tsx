@@ -6,9 +6,7 @@ import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, Check, Download, ArrowLeftRight, Upload,
   Shield, Zap, Star, Binary, FileBox, Loader2,
@@ -586,6 +584,9 @@ export default function Base64EncoderDecoderClient() {
         : 'Download .txt';
   const canSwap = !!output && !outputIsBinary;
   const canCopy = !!output;
+  // Presentation-only: short single-line text outputs render as the blueprint ink
+  // bar; long/multiline/binary outputs keep the scrollable panel box for usability.
+  const shortOutput = !!output && !outputIsBinary && !output.includes('\n') && output.length <= 120;
 
   // ===== UI =====
   const inputLabel =
@@ -632,172 +633,204 @@ export default function Base64EncoderDecoderClient() {
         { q: 'Is anything uploaded to a server?', a: 'No. The tool is 100% client-side. There are no API calls, no server actions, no analytics on your input. You can verify this by opening your browser\'s DevTools Network tab — you will see zero requests when you encode or decode, even for very large files.' },
       ]}
       toolArea={
-        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
-          {/* Mode selector */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Mode</label>
-            <div className="grid grid-cols-2 gap-1.5">
-              {(['encode', 'decode'] as const).map((m) => {
-                const active = mode === m;
-                const label = m === 'encode' ? 'Encode' : 'Decode';
-                const tag = m === 'encode' ? 'TEXT → BASE64' : 'BASE64 → TEXT';
-                return (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setMode(m)}
-                    aria-pressed={active}
-                    className={`rounded-lg px-3 py-2 text-left transition-colors ${
-                      active
-                        ? 'bg-primary text-primary-foreground shadow-sm'
-                        : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'
-                    }`}
-                  >
-                    <span className="block text-xs sm:text-sm font-bold">{label}</span>
-                    <span className={`block text-[9px] sm:text-[10px] font-semibold tracking-wider mt-0.5 ${active ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>{tag}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+        <div className="space-y-4">
+          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+            {/* left: input controls panel */}
+            <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Mode</span>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {(['encode', 'decode'] as const).map((m) => {
+                  const active = mode === m;
+                  const label = m === 'encode' ? 'Encode' : 'Decode';
+                  const tag = m === 'encode' ? 'TEXT → BASE64' : 'BASE64 → TEXT';
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setMode(m)}
+                      aria-pressed={active}
+                      className={
+                        active
+                          ? 'inline-flex cursor-pointer flex-col items-start rounded-md border border-primary bg-primary px-3.5 py-2.5 text-left shadow-sm transition hover:bg-primary'
+                          : 'inline-flex cursor-pointer flex-col items-start rounded-md border border-border bg-card px-3.5 py-2.5 text-left transition hover:border-foreground/50 hover:bg-muted/40'
+                      }
+                    >
+                      <span className={`block text-xs font-bold ${active ? 'text-primary-foreground' : 'text-foreground'}`}>{label}</span>
+                      <span className={`mt-0.5 block text-[9px] font-semibold tracking-wider ${active ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>{tag}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-          {/* File mode toggle */}
-          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all">
-            <Checkbox checked={fileMode} onCheckedChange={(v) => setFileMode(v === true)} />
-            <span className="text-[11px] font-medium text-foreground">Encode a file instead{mode === 'decode' ? ' (decode → file)' : ''}</span>
-          </label>
-
-          {/* Input area: textarea OR file dropzone */}
-          {fileMode && mode === 'encode' ? (
-            <div>
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Input file</label>
-              {!file ? (
-                <div
-                  onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-                  onDragLeave={() => setIsDragging(false)}
-                  onDrop={handleDrop}
-                  onClick={() => fileInputRef.current?.click()}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInputRef.current?.click(); } }}
-                  className={`flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 sm:py-12 text-center cursor-pointer transition-colors ${isDragging ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-border hover:bg-muted/40'}`}
+              {/* File mode toggle */}
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={() => setFileMode((v) => !v)}
+                  aria-label="Encode a file instead"
+                  className="flex cursor-pointer items-center gap-2.5 text-left"
                 >
-                  <Upload className="h-6 w-6 text-muted-foreground" />
-                  <span className="text-xs sm:text-sm font-semibold text-foreground">Click or drop a file here</span>
-                  <span className="text-[10px] text-muted-foreground">Any file type · up to ~50MB output</span>
+                  <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${fileMode ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                    <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${fileMode ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                  </span>
+                  <span className="text-[13px] font-medium text-foreground">Encode a file instead{mode === 'decode' ? ' (decode → file)' : ''}</span>
+                </button>
+              </div>
+
+              {/* Input area: textarea OR file dropzone */}
+              {fileMode && mode === 'encode' ? (
+                <div className="mt-4">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input file</span>
+                  {!file ? (
+                    <div
+                      onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                      onDragLeave={() => setIsDragging(false)}
+                      onDrop={handleDrop}
+                      onClick={() => fileInputRef.current?.click()}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInputRef.current?.click(); } }}
+                      className={`mt-2 flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-8 sm:py-12 text-center cursor-pointer transition-colors ${isDragging ? 'border-primary bg-primary/5' : 'border-border/60 hover:border-border hover:bg-muted/40'}`}
+                    >
+                      <Upload className="h-6 w-6 text-muted-foreground" />
+                      <span className="text-xs sm:text-sm font-semibold text-foreground">Click or drop a file here</span>
+                      <span className="text-[10px] text-muted-foreground">Any file type · up to ~50MB output</span>
+                    </div>
+                  ) : (
+                    <div className="mt-2 rounded-lg border border-border bg-muted/30 px-3 py-3 flex items-center gap-3">
+                      <div className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                        <FileBox className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs sm:text-sm font-semibold text-foreground truncate">{file.name}</p>
+                        <p className="text-[10px] text-muted-foreground">{formatBytes(file.size)} · will produce ~{formatBytes(Math.ceil(file.size * 1.34))} Base64</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleRemoveFile}
+                        className="inline-flex shrink-0 cursor-pointer items-center rounded-md border border-border bg-card px-2.5 py-1.5 font-mono text-[11px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    className="hidden"
+                    onChange={handleFileInput}
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
                 </div>
               ) : (
-                <div className="rounded-lg border border-border bg-muted/30 px-3 py-3 flex items-center gap-3">
-                  <div className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                    <FileBox className="h-4 w-4" />
+                <div className="mt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{inputLabel}</label>
+                    <span className="font-mono text-[11px] font-semibold text-muted-foreground">{charCount(input)}</span>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs sm:text-sm font-semibold text-foreground truncate">{file.name}</p>
-                    <p className="text-[10px] text-muted-foreground">{formatBytes(file.size)} · will produce ~{formatBytes(Math.ceil(file.size * 1.34))} Base64</p>
-                  </div>
-                  <Button onClick={handleRemoveFile} variant="secondary" size="sm" className="shrink-0 h-8 px-2.5 text-[11px]">Remove</Button>
+                  <Textarea
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    placeholder={mode === 'encode' ? 'Type or paste text to encode…' : 'Paste a Base64 string to decode…'}
+                    className="min-h-[120px] sm:min-h-[160px] max-h-96 font-mono text-xs sm:text-sm leading-relaxed resize-y"
+                    spellCheck={false}
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                  />
                 </div>
               )}
-              <input
-                ref={fileInputRef}
-                type="file"
-                className="hidden"
-                onChange={handleFileInput}
-                aria-hidden="true"
-                tabIndex={-1}
-              />
             </div>
-          ) : (
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{inputLabel}</label>
-                <span className="text-[10px] text-muted-foreground/70">{charCount(input)}</span>
-              </div>
-              <Textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={mode === 'encode' ? 'Type or paste text to encode…' : 'Paste a Base64 string to decode…'}
-                className="min-h-[120px] sm:min-h-[160px] max-h-96 font-mono text-xs sm:text-sm leading-relaxed resize-y"
-                spellCheck={false}
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-              />
-            </div>
-          )}
 
-          {/* Output area */}
-          <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-full">
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{outputLabel}</label>
-              <span className="text-[10px] text-muted-foreground/70">
-                {outputIsBinary && outputBytes
-                  ? `${formatBytes(outputBytes.length)}`
-                  : charCount(output)}
-              </span>
-            </div>
-            {isProcessing ? (
-              <div className="rounded-lg border border-border bg-muted/30 px-3 py-3 min-h-[120px] sm:min-h-[160px] max-h-96 overflow-y-auto flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Processing…
+            {/* right: output */}
+            <div className="min-w-0">
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{outputLabel}</span>
+                <span className="font-mono text-[11px] font-semibold text-muted-foreground">
+                  {outputIsBinary && outputBytes
+                    ? `${formatBytes(outputBytes.length)}`
+                    : charCount(output)}
+                </span>
               </div>
-            ) : (
-              <Textarea
-                value={output}
-                readOnly
-                placeholder="—"
-                className="min-h-[120px] sm:min-h-[160px] max-h-96 font-mono text-xs sm:text-sm leading-relaxed resize-y bg-muted/30"
-                spellCheck={false}
-              />
-            )}
-            {outputIsBinary && outputBytes && (
-              <p className="mt-1.5 text-[10px] text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1">
-                <Binary className="h-3 w-3" /> Binary output detected ({FORMAT_LABELS[outputExt] || 'Unknown'}) — use Download to save the file.
-              </p>
-            )}
-            {error && (
-              <p className="mt-1.5 text-[10px] text-red-600 dark:text-red-400 font-semibold leading-relaxed">{error}</p>
-            )}
-            {warning && (
-              <p className="mt-1.5 text-[10px] text-amber-600 dark:text-amber-400 font-semibold leading-relaxed">{warning}</p>
-            )}
-            {copied && (
-              <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <Check className="h-3 w-3" /> Copied to clipboard
-              </p>
-            )}
+              {isProcessing ? (
+                <div className="rounded-lg border border-border bg-muted/30 px-3 py-3 min-h-[120px] sm:min-h-[160px] max-h-96 overflow-y-auto flex items-center gap-2 text-xs text-muted-foreground">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Processing…
+                </div>
+              ) : shortOutput ? (
+                <div className="flex items-stretch gap-2 overflow-hidden rounded-lg bg-foreground shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)]">
+                  <code className="min-w-0 flex-1 select-all break-all bg-transparent px-4 py-4 font-mono text-base font-medium text-background sm:text-lg">
+                    {output}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    aria-label="Copy output"
+                    className="m-2 flex shrink-0 cursor-pointer items-center justify-center rounded border border-background/20 bg-background/5 p-2.5 text-background transition hover:bg-background/15 active:scale-95"
+                  >
+                    {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                  </button>
+                </div>
+              ) : (
+                <Textarea
+                  value={output}
+                  readOnly
+                  placeholder="—"
+                  className="min-h-[120px] sm:min-h-[160px] max-h-96 rounded-lg border border-border bg-card font-mono text-xs sm:text-sm leading-relaxed resize-y"
+                  spellCheck={false}
+                />
+              )}
+              {outputIsBinary && outputBytes && (
+                <p className="mt-1.5 text-[10px] text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1">
+                  <Binary className="h-3 w-3" /> Binary output detected ({FORMAT_LABELS[outputExt] || 'Unknown'}) — use Download to save the file.
+                </p>
+              )}
+              {error && (
+                <p className="mt-1.5 text-[10px] text-red-600 dark:text-red-400 font-semibold leading-relaxed">{error}</p>
+              )}
+              {warning && (
+                <p className="mt-1.5 text-[10px] text-amber-600 dark:text-amber-400 font-semibold leading-relaxed">{warning}</p>
+              )}
+              {copied && (
+                <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                  <Check className="h-3 w-3" /> Copied to clipboard
+                </p>
+              )}
+            </div>
           </div>
 
           {/* Action buttons */}
-          <div className="border-t border-border/40 pt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <Button
+          <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+            <button
+              type="button"
               onClick={handleSwap}
-              variant="secondary"
               disabled={!canSwap}
-              className="h-11 font-semibold"
               title={outputIsBinary ? 'Cannot swap — output is binary data' : 'Move output to input and switch mode'}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <ArrowLeftRight className="h-4 w-4 mr-2" /> Swap
-            </Button>
-            <Button
+              <ArrowLeftRight className="h-3.5 w-3.5" /> Swap
+            </button>
+            <button
+              type="button"
               onClick={handleCopy}
-              variant="secondary"
               disabled={!canCopy}
-              className="h-11 font-semibold"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {copied ? <Check className="h-4 w-4 mr-2 text-emerald-400" /> : <Copy className="h-4 w-4 mr-2" />}
+              {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? 'Copied' : 'Copy'}
-            </Button>
-            <Button
+            </button>
+            <button
+              type="button"
               onClick={handleDownload}
               disabled={!canDownload}
-              className="h-11 font-semibold col-span-2 sm:col-span-1"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Download className="h-4 w-4 mr-2" /> {downloadLabel}
-            </Button>
+              <Download className="h-3.5 w-3.5" /> {downloadLabel}
+            </button>
           </div>
 
           {/* Tiny helper hint */}
-          <p className="text-[10px] text-muted-foreground/70 leading-relaxed -mt-2">
+          <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
             {mode === 'encode'
               ? 'Encoding UTF-8 text via TextEncoder → bytes → chunked btoa. Output Base64 is ~33% larger than the input.'
               : fileMode

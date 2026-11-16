@@ -6,9 +6,7 @@ import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, Check, ArrowLeftRight, Shield, Zap, Globe, Link, AlertTriangle,
   Braces, Search, Code2, Mail, Share2,
@@ -225,6 +223,10 @@ export default function UrlEncoderDecoderClient() {
     setCopied(false);
   }, [output]);
 
+  // Presentation-only: short single-line outputs render as the blueprint ink bar;
+  // long or multiline outputs keep the scrollable panel box for usability.
+  const shortOutput = !!output && !output.includes('\n') && output.length <= 120;
+
   const inputPlaceholder =
     mode === 'encode'
       ? 'Enter text or URL to encode\u2026  e.g. https://example.com/search?q=hello world & coffee'
@@ -260,112 +262,172 @@ export default function UrlEncoderDecoderClient() {
         { q: 'Is my data sent to a server?', a: 'No. This tool is 100% browser-based. All encoding and decoding runs as JavaScript inside your browser. Your text never leaves your device, nothing is logged, and there is no signup or daily limit.' },
       ]}
       toolArea={
-        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
-          {/* Mode selector */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Mode</label>
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                type="button"
-                variant={mode === 'encode' ? 'default' : 'secondary'}
-                onClick={() => setMode('encode')}
-                className="h-11 font-semibold"
-                aria-pressed={mode === 'encode'}
-              >
-                Encode
-              </Button>
-              <Button
-                type="button"
-                variant={mode === 'decode' ? 'default' : 'secondary'}
-                onClick={() => setMode('decode')}
-                className="h-11 font-semibold"
-                aria-pressed={mode === 'decode'}
-              >
-                Decode
-              </Button>
-            </div>
-          </div>
-
-          {/* Input */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label htmlFor="ue-input" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Input</label>
-              <span className="text-[10px] text-muted-foreground/70 font-medium tabular-nums">{input.length} chars</span>
-            </div>
-            <Textarea
-              id="ue-input"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={inputPlaceholder}
-              className="min-h-[120px] resize-y break-all bg-card font-mono text-xs sm:text-sm"
-              spellCheck={false}
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="off"
-            />
-          </div>
-
-          {/* Encoding options (only relevant in encode mode) */}
-          {mode === 'encode' && (
-            <div>
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Encoding Options</label>
-              <div className="space-y-2">
-                <label className="flex items-start gap-2.5 cursor-pointer rounded-md border border-border/40 px-2.5 py-2 hover:bg-muted/40 transition-colors">
-                  <Checkbox checked={encodeEntire} onCheckedChange={(v) => setEncodeEntire(v === true)} className="mt-0.5" disabled={preserveStructure} />
-                  <div className="min-w-0">
-                    <span className="text-[11px] font-medium text-foreground block">Encode entire string</span>
-                    <span className="text-[10px] text-muted-foreground/70 block leading-snug">Uses encodeURIComponent — encodes everything except A-Za-z0-9-_.!~*&apos;()</span>
-                  </div>
-                </label>
-                <label className="flex items-start gap-2.5 cursor-pointer rounded-md border border-border/40 px-2.5 py-2 hover:bg-muted/40 transition-colors">
-                  <Checkbox checked={preserveStructure} onCheckedChange={(v) => setPreserveStructure(v === true)} className="mt-0.5" />
-                  <div className="min-w-0">
-                    <span className="text-[11px] font-medium text-foreground block">Preserve URL structure</span>
-                    <span className="text-[10px] text-muted-foreground/70 block leading-snug">Uses encodeURI — keeps ://?&=# intact, only encodes unsafe chars in path/query values</span>
-                  </div>
-                </label>
-                <label className="flex items-start gap-2.5 cursor-pointer rounded-md border border-border/40 px-2.5 py-2 hover:bg-muted/40 transition-colors">
-                  <Checkbox checked={spacesAsPercent20} onCheckedChange={(v) => setSpacesAsPercent20(v === true)} className="mt-0.5" />
-                  <div className="min-w-0">
-                    <span className="text-[11px] font-medium text-foreground block">Encode spaces as %20</span>
-                    <span className="text-[10px] text-muted-foreground/70 block leading-snug">When off, spaces become + (application/x-www-form-urlencoded style)</span>
-                  </div>
-                </label>
+        <div className="space-y-4">
+          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+            {/* left: controls panel */}
+            <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Mode</span>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMode('encode')}
+                  aria-pressed={mode === 'encode'}
+                  className={
+                    mode === 'encode'
+                      ? 'inline-flex cursor-pointer items-center justify-center rounded-md border border-primary bg-primary px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-primary-foreground shadow-sm transition hover:bg-primary'
+                      : 'inline-flex cursor-pointer items-center justify-center rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40'
+                  }
+                >
+                  Encode
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode('decode')}
+                  aria-pressed={mode === 'decode'}
+                  className={
+                    mode === 'decode'
+                      ? 'inline-flex cursor-pointer items-center justify-center rounded-md border border-primary bg-primary px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-primary-foreground shadow-sm transition hover:bg-primary'
+                      : 'inline-flex cursor-pointer items-center justify-center rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40'
+                  }
+                >
+                  Decode
+                </button>
               </div>
-            </div>
-          )}
 
-          {/* Output */}
-          <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-full">
-            <div className="flex items-center justify-between mb-2">
-              <label htmlFor="ue-output" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Output</label>
-              <span className="text-[10px] text-muted-foreground/70 font-medium tabular-nums">{output.length} chars</span>
-            </div>
-            <Textarea
-              id="ue-output"
-              value={output}
-              readOnly
-              placeholder="Result will appear here…"
-              className="min-h-[120px] font-mono text-xs sm:text-sm resize-y bg-muted/30 break-all"
-              aria-invalid={!!error}
-            />
-            {error && (
-              <p className="mt-1.5 text-[11px] text-red-600 dark:text-red-400 font-semibold flex items-center gap-1">
-                <AlertTriangle className="h-3 w-3 shrink-0" /> {error}
-              </p>
-            )}
-          </div>
+              {/* Input */}
+              <div className="mt-4">
+                <div className="flex items-center justify-between mb-2">
+                  <label htmlFor="ue-input" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</label>
+                  <span className="font-mono text-[11px] font-semibold text-muted-foreground tabular-nums">{input.length} chars</span>
+                </div>
+                <Textarea
+                  id="ue-input"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={inputPlaceholder}
+                  className="min-h-[120px] resize-y break-all font-mono text-xs sm:text-sm"
+                  spellCheck={false}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                />
+              </div>
 
-          {/* Action buttons */}
-          <div className="border-t border-border/40 pt-4 flex flex-wrap gap-2">
-            <Button onClick={handleSwap} variant="secondary" className="flex-1 h-11 font-semibold" disabled={!output || !!error}>
-              <ArrowLeftRight className="h-4 w-4 mr-2" /> Swap
-            </Button>
-            <Button onClick={handleCopy} className="flex-1 h-11 font-semibold" disabled={!output}>
-              <Copy className="h-4 w-4 mr-2" /> {copied ? 'Copied!' : 'Copy Output'}
-            </Button>
+              {/* Encoding options (only relevant in encode mode) */}
+              {mode === 'encode' && (
+                <div className="mt-4">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Encoding Options</span>
+                  <div className="mt-2 space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => setEncodeEntire((v) => !v)}
+                      disabled={preserveStructure}
+                      aria-label="Encode entire string"
+                      className="flex cursor-pointer items-start gap-2.5 text-left disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <span className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full border transition-colors ${encodeEntire ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                        <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${encodeEntire ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[13px] font-medium text-foreground">Encode entire string</span>
+                        <span className="block text-[10px] leading-snug text-muted-foreground/70">Uses encodeURIComponent — encodes everything except A-Za-z0-9-_.!~*&apos;()</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreserveStructure((v) => !v)}
+                      aria-label="Preserve URL structure"
+                      className="flex cursor-pointer items-start gap-2.5 text-left"
+                    >
+                      <span className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full border transition-colors ${preserveStructure ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                        <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${preserveStructure ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[13px] font-medium text-foreground">Preserve URL structure</span>
+                        <span className="block text-[10px] leading-snug text-muted-foreground/70">Uses encodeURI — keeps ://?&=# intact, only encodes unsafe chars in path/query values</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSpacesAsPercent20((v) => !v)}
+                      aria-label="Encode spaces as %20"
+                      className="flex cursor-pointer items-start gap-2.5 text-left"
+                    >
+                      <span className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full border transition-colors ${spacesAsPercent20 ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                        <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${spacesAsPercent20 ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[13px] font-medium text-foreground">Encode spaces as %20</span>
+                        <span className="block text-[10px] leading-snug text-muted-foreground/70">When off, spaces become + (application/x-www-form-urlencoded style)</span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Action buttons */}
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+                <button
+                  type="button"
+                  onClick={handleSwap}
+                  disabled={!output || !!error}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ArrowLeftRight className="h-3.5 w-3.5" /> Swap
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  disabled={!output}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Copy className="h-3.5 w-3.5" /> {copied ? 'Copied!' : 'Copy Output'}
+                </button>
+              </div>
+              {copied && (
+                <p className="mt-2 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                  <Check className="h-3 w-3" /> Copied to clipboard
+                </p>
+              )}
+            </div>
+
+            {/* right: output */}
+            <div className="min-w-0">
+              <div className="flex items-center justify-between mb-2">
+                <label htmlFor="ue-output" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Output</label>
+                <span className="font-mono text-[11px] font-semibold text-muted-foreground tabular-nums">{output.length} chars</span>
+              </div>
+              {shortOutput ? (
+                <div className="flex items-stretch gap-2 overflow-hidden rounded-lg bg-foreground shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)]">
+                  <code className="min-w-0 flex-1 select-all break-all bg-transparent px-4 py-4 font-mono text-base font-medium text-background sm:text-lg">
+                    {output}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    aria-label="Copy output"
+                    className="m-2 flex shrink-0 cursor-pointer items-center justify-center rounded border border-background/20 bg-background/5 p-2.5 text-background transition hover:bg-background/15 active:scale-95"
+                  >
+                    {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                  </button>
+                </div>
+              ) : (
+                <Textarea
+                  id="ue-output"
+                  value={output}
+                  readOnly
+                  placeholder="Result will appear here…"
+                  className="min-h-[120px] rounded-lg border border-border bg-card font-mono text-xs sm:text-sm resize-y break-all"
+                  aria-invalid={!!error}
+                />
+              )}
+              {error && (
+                <p className="mt-1.5 text-[11px] text-red-600 dark:text-red-400 font-semibold flex items-center gap-1">
+                  <AlertTriangle className="h-3 w-3 shrink-0" /> {error}
+                </p>
+              )}
+            </div>
           </div>
-          {copied && <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><Check className="h-3 w-3" /> Copied to clipboard</p>}
         </div>
       }
       howItWorks={HOW_IT_WORKS}

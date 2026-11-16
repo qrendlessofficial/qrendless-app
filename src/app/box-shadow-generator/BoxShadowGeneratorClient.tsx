@@ -6,9 +6,6 @@ import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/slider';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Copy, Check, Shuffle, Shield, Zap, Star, Square, Layers, Sparkles, Image, Palette, Gauge, Globe } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -251,127 +248,192 @@ export default function BoxShadowGeneratorClient() {
         { q: 'Is this tool free and private?', a: 'Yes. The Box Shadow Generator is 100% browser-based, free forever, and requires no signup. Your settings and the generated CSS never leave your device — there are no server calls of any kind.' },
       ]}
       toolArea={
-        <div className="space-y-5">
-          {/* Live preview */}
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <Square className="h-3.5 w-3.5 text-muted-foreground" />
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Live Preview</label>
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          {/* ── Controls panel ── */}
+          <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+            {/* X / Y offset */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <div className="mb-2 flex items-baseline justify-between">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">X Offset</span>
+                  <span className="font-mono text-[11px] font-semibold text-muted-foreground">{x}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={-100}
+                  max={100}
+                  step={1}
+                  value={x}
+                  onChange={(e) => setX(Number(e.target.value))}
+                  aria-label="X Offset"
+                  className="w-full accent-primary"
+                />
+                <div className="mt-1 flex justify-between font-mono text-[9px] text-muted-foreground/60"><span>-100</span><span>0</span><span>100</span></div>
+              </div>
+              <div>
+                <div className="mb-2 flex items-baseline justify-between">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Y Offset</span>
+                  <span className="font-mono text-[11px] font-semibold text-muted-foreground">{y}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={-100}
+                  max={100}
+                  step={1}
+                  value={y}
+                  onChange={(e) => setY(Number(e.target.value))}
+                  aria-label="Y Offset"
+                  className="w-full accent-primary"
+                />
+                <div className="mt-1 flex justify-between font-mono text-[9px] text-muted-foreground/60"><span>-100</span><span>0</span><span>100</span></div>
+              </div>
             </div>
-            <div className="rounded-lg border border-border/40 bg-neutral-100 dark:bg-neutral-900 p-6 sm:p-10 flex items-center justify-center min-h-[280px] overflow-hidden">
-              <div
-                className="w-[200px] h-[200px] rounded-xl bg-white"
-                style={{ boxShadow: cssValue }}
-                aria-label="Box shadow preview"
-              />
-            </div>
-          </div>
 
-          {/* CSS output */}
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">CSS Output</label>
-              <span className="ml-auto text-[10px] text-muted-foreground/60 font-mono">read-only</span>
+            {/* Blur / Spread */}
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <div className="mb-2 flex items-baseline justify-between">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Blur Radius</span>
+                  <span className="font-mono text-[11px] font-semibold text-muted-foreground">{blur}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={blur}
+                  onChange={(e) => setBlur(Number(e.target.value))}
+                  aria-label="Blur Radius"
+                  className="w-full accent-primary"
+                />
+                <div className="mt-1 flex justify-between font-mono text-[9px] text-muted-foreground/60"><span>0 (sharp)</span><span>100 (soft)</span></div>
+              </div>
+              <div>
+                <div className="mb-2 flex items-baseline justify-between">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Spread Radius</span>
+                  <span className="font-mono text-[11px] font-semibold text-muted-foreground">{spread}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={-50}
+                  max={50}
+                  step={1}
+                  value={spread}
+                  onChange={(e) => setSpread(Number(e.target.value))}
+                  aria-label="Spread Radius"
+                  className="w-full accent-primary"
+                />
+                <div className="mt-1 flex justify-between font-mono text-[9px] text-muted-foreground/60"><span>-50 (shrink)</span><span>0</span><span>50 (grow)</span></div>
+              </div>
             </div>
-            <div className="flex items-stretch gap-2">
-              <pre
-                className="flex-1 min-w-0 rounded-lg border border-border bg-muted/30 px-3 py-3 font-mono text-[11px] sm:text-sm break-all whitespace-pre-wrap select-all overflow-x-auto"
-                aria-label="Generated CSS box-shadow declaration"
+
+            {/* Color + Opacity */}
+            <div className="mt-4 grid grid-cols-1 items-start gap-3 sm:grid-cols-[auto_1fr]">
+              <div className="flex items-center gap-2.5 rounded-md border border-border px-2.5 py-2">
+                <input
+                  type="color"
+                  value={color}
+                  onChange={(e) => setColor(e.target.value)}
+                  className="h-8 w-8 rounded cursor-pointer border-0 bg-transparent p-0"
+                  aria-label="Shadow color"
+                />
+                <span className="font-mono text-[11px] font-semibold uppercase text-foreground">{color}</span>
+              </div>
+              <div>
+                <div className="mb-2 flex items-baseline justify-between">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Opacity</span>
+                  <span className="font-mono text-[11px] font-semibold text-muted-foreground">{opacity}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={opacity}
+                  onChange={(e) => setOpacity(Number(e.target.value))}
+                  aria-label="Opacity"
+                  className="w-full accent-primary"
+                />
+                <div className="mt-1 flex justify-between font-mono text-[9px] text-muted-foreground/60"><span>0% (transparent)</span><span>100% (opaque)</span></div>
+              </div>
+            </div>
+
+            {/* Inset toggle */}
+            <button
+              type="button"
+              onClick={() => setInset((v) => !v)}
+              aria-label="Inset (inner shadow)"
+              className="mt-4 flex w-fit cursor-pointer items-center gap-2.5 text-left"
+            >
+              <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${inset ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${inset ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+              </span>
+              <span className="text-[13px] font-medium text-foreground">Inset (inner shadow)</span>
+            </button>
+
+            {/* Action buttons */}
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+              <button
+                type="button"
+                onClick={handleRandomPreset}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none"
               >
-                {cssDeclaration}
-              </pre>
-              <Button
+                <Shuffle className="h-4 w-4" /> Random Preset
+              </button>
+              <button
+                type="button"
                 onClick={handleCopy}
-                variant="default"
-                className="shrink-0 h-auto px-3"
-                aria-label="Copy CSS"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
               >
-                {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-              </Button>
-            </div>
-            {copied && (
-              <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <Check className="h-3 w-3" /> Copied to clipboard
-              </p>
-            )}
-          </div>
-
-          {/* X / Y offset */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">X Offset</label>
-                <span className="text-xs font-bold text-foreground">{x}px</span>
-              </div>
-              <Slider value={[x]} min={-100} max={100} step={1} onValueChange={(v) => setX(v[0] ?? 0)} />
-              <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>-100</span><span>0</span><span>100</span></div>
-            </div>
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Y Offset</label>
-                <span className="text-xs font-bold text-foreground">{y}px</span>
-              </div>
-              <Slider value={[y]} min={-100} max={100} step={1} onValueChange={(v) => setY(v[0] ?? 0)} />
-              <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>-100</span><span>0</span><span>100</span></div>
+                <Copy className="h-3.5 w-3.5" /> {copied ? 'Copied!' : 'Copy CSS'}
+              </button>
             </div>
           </div>
 
-          {/* Blur / Spread */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* ── Right column: live preview + CSS output ── */}
+          <div className="space-y-3">
+            {/* Live preview */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Blur Radius</label>
-                <span className="text-xs font-bold text-foreground">{blur}px</span>
+              <div className="mb-2 flex items-center gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Live Preview</span>
               </div>
-              <Slider value={[blur]} min={0} max={100} step={1} onValueChange={(v) => setBlur(v[0] ?? 0)} />
-              <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>0 (sharp)</span><span>100 (soft)</span></div>
+              <div className="rounded-lg border border-border bg-neutral-100 p-4 dark:bg-neutral-900 sm:p-6 flex min-h-[200px] items-center justify-center overflow-hidden">
+                <div
+                  className="h-[200px] w-[200px] rounded-xl bg-white"
+                  style={{ boxShadow: cssValue }}
+                  aria-label="Box shadow preview"
+                />
+              </div>
             </div>
+
+            {/* CSS output — ink bar */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Spread Radius</label>
-                <span className="text-xs font-bold text-foreground">{spread}px</span>
+              <div className="mb-2 flex items-center gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">CSS Output</span>
+                <span className="ml-auto font-mono text-[10px] text-muted-foreground/60">read-only</span>
               </div>
-              <Slider value={[spread]} min={-50} max={50} step={1} onValueChange={(v) => setSpread(v[0] ?? 0)} />
-              <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>-50 (shrink)</span><span>0</span><span>50 (grow)</span></div>
-            </div>
-          </div>
-
-          {/* Color + Opacity */}
-          <div className="grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-3 sm:gap-4 items-start">
-            <div className="flex items-center gap-2.5 rounded-md border border-border/40 px-2.5 py-2">
-              <input
-                type="color"
-                value={color}
-                onChange={(e) => setColor(e.target.value)}
-                className="h-8 w-8 rounded cursor-pointer border-0 bg-transparent p-0"
-                aria-label="Shadow color"
-              />
-              <span className="text-[11px] font-mono font-semibold text-foreground uppercase">{color}</span>
-            </div>
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Opacity</label>
-                <span className="text-xs font-bold text-foreground">{opacity}%</span>
+              <div className="flex items-stretch gap-2 overflow-hidden rounded-lg bg-foreground shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)]">
+                <code
+                  className="min-w-0 flex-1 select-all break-all bg-transparent px-4 py-4 font-mono text-base font-medium text-background sm:text-lg"
+                  aria-label="Generated CSS box-shadow declaration"
+                >
+                  {cssDeclaration}
+                </code>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  aria-label="Copy CSS"
+                  className="m-2 flex shrink-0 cursor-pointer items-center justify-center rounded border border-background/20 bg-background/5 p-2.5 text-background transition hover:bg-background/15 active:scale-95"
+                >
+                  {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                </button>
               </div>
-              <Slider value={[opacity]} min={0} max={100} step={1} onValueChange={(v) => setOpacity(v[0] ?? 0)} />
-              <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>0% (transparent)</span><span>100% (opaque)</span></div>
+              {copied && (
+                <p className="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  <Check className="h-3 w-3" /> Copied to clipboard
+                </p>
+              )}
             </div>
-          </div>
-
-          {/* Inset toggle */}
-          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all w-fit">
-            <Checkbox checked={inset} onCheckedChange={(v) => setInset(v === true)} />
-            <span className="text-[11px] font-medium text-foreground">Inset (inner shadow)</span>
-          </label>
-
-          {/* Action buttons */}
-          <div className="border-t border-border/40 pt-4 flex flex-wrap gap-2">
-            <Button onClick={handleCopy} className="flex-1 h-11 font-semibold">
-              <Copy className="h-4 w-4 mr-2" /> {copied ? 'Copied!' : 'Copy CSS'}
-            </Button>
-            <Button onClick={handleRandomPreset} variant="secondary" className="flex-1 h-11 font-semibold">
-              <Shuffle className="h-4 w-4 mr-2" /> Random Preset
-            </Button>
           </div>
         </div>
       }

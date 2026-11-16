@@ -18,10 +18,8 @@ import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, Check, Download, Shield, Zap, Tag, Code,
   FileText, Globe, Rocket, ShoppingCart, Briefcase, Code2, Share2,
@@ -416,193 +414,218 @@ export default function MetaTagGeneratorClient() {
         },
       ]}
       toolArea={
-        <div className="space-y-5">
-          {/* Page Title */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="mtg-title" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Page Title
-              </label>
-              <span className={`text-[10px] font-bold tabular-nums ${titleColor}`}>
-                {titleLen} / 60
-              </span>
-            </div>
-            <Input
-              id="mtg-title"
-              value={pageTitle}
-              onChange={(e) => setPageTitle(e.target.value)}
-              placeholder="My Awesome Page"
-              className="h-10"
-              autoComplete="off"
-            />
-            <p className="mt-1 text-[10px] text-muted-foreground/70">
-              Recommended ≤ 60 chars — combined with the site name in the title tag.
-            </p>
-          </div>
-
-          {/* Meta Description */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="mtg-desc" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Meta Description
-              </label>
-              <span className={`text-[10px] font-bold tabular-nums ${descColor}`}>
-                {descLen} / 160
-              </span>
-            </div>
-            <Textarea
-              id="mtg-desc"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="A compelling description of the page for search results."
-              className="min-h-[80px] font-mono text-xs sm:text-sm"
-            />
-            <p className="mt-1 text-[10px] text-muted-foreground/70">
-              Recommended 150-160 chars — optimal length for Google search snippets.
-            </p>
-          </div>
-
-          {/* Site URL + Site Name */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          {/* Controls panel (left) */}
+          <div className="space-y-3.5 rounded-xl border border-border bg-card p-4 sm:p-5">
+            {/* Page Title */}
             <div>
-              <label htmlFor="mtg-url" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
-                Site URL
-              </label>
-              <Input
-                id="mtg-url"
-                value={siteUrl}
-                onChange={(e) => setSiteUrl(e.target.value)}
-                placeholder="https://qrendless.pro/"
-                className="h-10"
-                autoComplete="off"
-              />
-            </div>
-            <div>
-              <label htmlFor="mtg-site" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
-                Site Name
-              </label>
-              <Input
-                id="mtg-site"
-                value={siteName}
-                onChange={(e) => setSiteName(e.target.value)}
-                placeholder="My Brand"
-                className="h-10"
-                autoComplete="off"
-              />
-            </div>
-          </div>
-
-          {/* Author + Keywords */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="mtg-author" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
-                Author (optional)
-              </label>
-              <Input
-                id="mtg-author"
-                value={author}
-                onChange={(e) => setAuthor(e.target.value)}
-                placeholder="Jane Doe"
-                className="h-10"
-                autoComplete="off"
-              />
-            </div>
-            <div>
-              <label htmlFor="mtg-kw" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
-                Keywords (comma-separated)
-              </label>
-              <Input
-                id="mtg-kw"
-                value={keywords}
-                onChange={(e) => setKeywords(e.target.value)}
-                placeholder="seo, meta tags, marketing"
-                className="h-10"
-                autoComplete="off"
-              />
-            </div>
-          </div>
-
-          {/* OG Image + Twitter Handle */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="mtg-og" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
-                OG Image URL (1200×630)
-              </label>
-              <Input
-                id="mtg-og"
-                value={ogImage}
-                onChange={(e) => setOgImage(e.target.value)}
-                placeholder="https://qrendless.pro/og-image.jpg"
-                className="h-10"
-                autoComplete="off"
-              />
-            </div>
-            <div>
-              <label htmlFor="mtg-tw" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
-                Twitter Handle
-              </label>
-              <Input
-                id="mtg-tw"
-                value={twitterHandle}
-                onChange={(e) => setTwitterHandle(e.target.value)}
-                placeholder="@mybrand"
-                className="h-10"
-                autoComplete="off"
-              />
-            </div>
-          </div>
-
-          {/* Include Tags Toggles */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-              Include Tags
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {toggleRow.map((c) => (
-                <label
-                  key={c.key}
-                  className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all"
-                >
-                  <Checkbox checked={c.val} onCheckedChange={(v) => c.set(v === true)} />
-                  <span className="text-[11px] font-medium text-foreground">{c.label}</span>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label htmlFor="mtg-title" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Page Title
                 </label>
-              ))}
+                <span className={`text-[10px] font-bold tabular-nums ${titleColor}`}>
+                  {titleLen} / 60
+                </span>
+              </div>
+              <Input
+                id="mtg-title"
+                value={pageTitle}
+                onChange={(e) => setPageTitle(e.target.value)}
+                placeholder="My Awesome Page"
+                className="h-10"
+                autoComplete="off"
+              />
+              <p className="mt-1 text-[10px] text-muted-foreground/70">
+                Recommended ≤ 60 chars — combined with the site name in the title tag.
+              </p>
+            </div>
+
+            {/* Meta Description */}
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label htmlFor="mtg-desc" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Meta Description
+                </label>
+                <span className={`text-[10px] font-bold tabular-nums ${descColor}`}>
+                  {descLen} / 160
+                </span>
+              </div>
+              <Textarea
+                id="mtg-desc"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="A compelling description of the page for search results."
+                className="min-h-[80px] font-mono text-xs sm:text-sm"
+              />
+              <p className="mt-1 text-[10px] text-muted-foreground/70">
+                Recommended 150-160 chars — optimal length for Google search snippets.
+              </p>
+            </div>
+
+            {/* Site URL + Site Name */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="mtg-url" className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Site URL
+                </label>
+                <Input
+                  id="mtg-url"
+                  value={siteUrl}
+                  onChange={(e) => setSiteUrl(e.target.value)}
+                  placeholder="https://qrendless.pro/"
+                  className="h-10"
+                  autoComplete="off"
+                />
+              </div>
+              <div>
+                <label htmlFor="mtg-site" className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Site Name
+                </label>
+                <Input
+                  id="mtg-site"
+                  value={siteName}
+                  onChange={(e) => setSiteName(e.target.value)}
+                  placeholder="My Brand"
+                  className="h-10"
+                  autoComplete="off"
+                />
+              </div>
+            </div>
+
+            {/* Author + Keywords */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="mtg-author" className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Author (optional)
+                </label>
+                <Input
+                  id="mtg-author"
+                  value={author}
+                  onChange={(e) => setAuthor(e.target.value)}
+                  placeholder="Jane Doe"
+                  className="h-10"
+                  autoComplete="off"
+                />
+              </div>
+              <div>
+                <label htmlFor="mtg-kw" className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Keywords (comma-separated)
+                </label>
+                <Input
+                  id="mtg-kw"
+                  value={keywords}
+                  onChange={(e) => setKeywords(e.target.value)}
+                  placeholder="seo, meta tags, marketing"
+                  className="h-10"
+                  autoComplete="off"
+                />
+              </div>
+            </div>
+
+            {/* OG Image + Twitter Handle */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="mtg-og" className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  OG Image URL (1200×630)
+                </label>
+                <Input
+                  id="mtg-og"
+                  value={ogImage}
+                  onChange={(e) => setOgImage(e.target.value)}
+                  placeholder="https://qrendless.pro/og-image.jpg"
+                  className="h-10"
+                  autoComplete="off"
+                />
+              </div>
+              <div>
+                <label htmlFor="mtg-tw" className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Twitter Handle
+                </label>
+                <Input
+                  id="mtg-tw"
+                  value={twitterHandle}
+                  onChange={(e) => setTwitterHandle(e.target.value)}
+                  placeholder="@mybrand"
+                  className="h-10"
+                  autoComplete="off"
+                />
+              </div>
+            </div>
+
+            {/* Include Tags Toggles */}
+            <div>
+              <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                Include Tags
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {toggleRow.map((c) => (
+                  <button
+                    key={c.key}
+                    type="button"
+                    onClick={() => c.set(!c.val)}
+                    aria-pressed={c.val}
+                    aria-label={c.label}
+                    className="flex cursor-pointer items-center gap-2.5 text-left"
+                  >
+                    <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${c.val ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                      <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${c.val ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                    </span>
+                    <span className="text-[13px] font-medium text-foreground">{c.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* Generated HTML Output */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Generated HTML
-              </label>
-              <span className="text-[10px] text-muted-foreground/70 tabular-nums">
-                {html.length} chars · live preview
-              </span>
+          {/* Right column: generated HTML + actions */}
+          <div className="space-y-3">
+            {/* Generated HTML output panel */}
+            <div className="overflow-hidden rounded-lg border border-border bg-card">
+              <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Generated HTML
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] tabular-nums text-muted-foreground/70">
+                    {html.length} chars · live preview
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    aria-label="Copy HTML"
+                    className="flex shrink-0 cursor-pointer items-center justify-center rounded border border-border bg-muted/40 p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-95"
+                  >
+                    {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+              <pre className="max-h-80 overflow-auto whitespace-pre p-3.5 font-mono text-[10px] leading-relaxed text-foreground sm:text-xs">
+                {html || '—'}
+              </pre>
             </div>
-            <pre className="rounded-lg border border-border bg-muted/30 p-3 font-mono text-[10px] sm:text-xs leading-relaxed text-foreground max-h-80 overflow-auto whitespace-pre">
-              {html || '—'}
-            </pre>
             {copied && (
-              <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+              <p className="flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
                 <Check className="h-3 w-3" /> Copied to clipboard
               </p>
             )}
-          </div>
 
-          {/* Action buttons */}
-          <div className="border-t border-border/40 pt-4 grid grid-cols-2 gap-2">
-            <Button onClick={handleCopy} variant="secondary" className="h-11 font-semibold">
-              {copied ? (
-                <Check className="h-4 w-4 mr-2 text-emerald-500" />
-              ) : (
-                <Copy className="h-4 w-4 mr-2" />
-              )}
-              {copied ? 'Copied!' : 'Copy HTML'}
-            </Button>
-            <Button onClick={handleDownload} className="h-11 font-semibold">
-              <Download className="h-4 w-4 mr-2" /> Download .html
-            </Button>
+            {/* Action buttons */}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleDownload}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none"
+              >
+                <Download className="h-4 w-4" /> Download .html
+              </button>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+              >
+                {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />} {copied ? 'Copied!' : 'Copy HTML'}
+              </button>
+            </div>
           </div>
         </div>
       }

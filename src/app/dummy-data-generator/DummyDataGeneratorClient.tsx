@@ -22,8 +22,6 @@ import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Copy, RefreshCw, Check, Shield, Zap, Star, Database, Download,
@@ -492,101 +490,143 @@ export default function DummyDataGeneratorClient() {
         { q: 'Can I download the generated data as a file?', a: 'Yes. The Download button saves the current output as a `.json`, `.csv`, or `.sql` file depending on the selected format, ready to import into your project or database. The Copy Output button also copies the same content to the clipboard.' },
       ]}
       toolArea={
-        <div className="space-y-5">
-          {/* Output Format selector */}
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          {/* ── Controls panel ── */}
+          <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+            <div className="space-y-3.5">
+              {/* Output Format */}
+              <div>
+                <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Output Format</div>
+                <div className="grid grid-cols-3 gap-2">
+                  {FORMATS.map((f) => (
+                    <button
+                      key={f.key}
+                      type="button"
+                      onClick={() => setFormat(f.key)}
+                      aria-pressed={format === f.key}
+                      className={`inline-flex cursor-pointer items-center justify-center rounded-md border px-2.5 py-2.5 font-mono text-[11.5px] font-semibold transition ${
+                        format === f.key
+                          ? 'border-primary bg-primary text-primary-foreground hover:bg-primary'
+                          : 'border-border bg-card text-foreground hover:border-foreground/50 hover:bg-muted/40'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Fields to Include */}
+              <div>
+                <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Fields to Include</div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {FIELDS.map((f) => {
+                    const checked = selectedFields.includes(f.key);
+                    return (
+                      <button
+                        key={f.key}
+                        type="button"
+                        onClick={() => toggleField(f.key)}
+                        aria-pressed={checked}
+                        aria-label={f.label}
+                        className={`inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2.5 text-left font-mono text-[11.5px] font-semibold transition ${
+                          checked
+                            ? 'border-primary bg-primary text-primary-foreground hover:bg-primary'
+                            : 'border-border bg-card text-foreground hover:border-foreground/50 hover:bg-muted/40'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {noFields && (
+                  <p className="mt-1.5 text-[10px] text-amber-600 dark:text-amber-400 font-semibold">
+                    Select at least one field to generate data.
+                  </p>
+                )}
+              </div>
+
+              {/* Row Count */}
+              <div>
+                <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Row Count</div>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                  {ROW_COUNTS.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setCount(n)}
+                      aria-pressed={count === n}
+                      className={`inline-flex cursor-pointer items-center justify-center rounded-md border px-2.5 py-2.5 font-mono text-[11.5px] font-semibold transition ${
+                        count === n
+                          ? 'border-primary bg-primary text-primary-foreground hover:bg-primary'
+                          : 'border-border bg-card text-foreground hover:border-foreground/50 hover:bg-muted/40'
+                      }`}
+                    >
+                      {n.toLocaleString()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+              <button
+                type="button"
+                onClick={regen}
+                disabled={noFields}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <RefreshCw className="h-4 w-4" /> Generate
+              </button>
+              <button
+                type="button"
+                onClick={handleCopy}
+                disabled={!output}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Copy className="h-3.5 w-3.5" /> {copied ? 'Copied!' : 'Copy Output'}
+              </button>
+              <button
+                type="button"
+                onClick={handleDownload}
+                disabled={!output}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Download className="h-3.5 w-3.5" /> Download
+              </button>
+            </div>
+          </div>
+
+          {/* ── Output panel (the instrument) ── */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
-            <div className="grid grid-cols-3 gap-2">
-              {FORMATS.map((f) => (
+            <div className="rounded-lg border border-border bg-card">
+              <div className="flex items-center gap-2 border-b border-border px-3.5 py-2">
+                <span className="min-w-0 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Generated Data ({count.toLocaleString()} {count === 1 ? 'row' : 'rows'} · {format.toUpperCase()})
+                </span>
                 <button
-                  key={f.key}
                   type="button"
-                  onClick={() => setFormat(f.key)}
-                  aria-pressed={format === f.key}
-                  className={`h-10 rounded-md text-xs font-semibold transition-colors ${format === f.key ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                  onClick={handleCopy}
+                  aria-label="Copy output"
+                  className="ml-auto flex shrink-0 cursor-pointer items-center justify-center rounded border border-border bg-muted/40 p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-95"
                 >
-                  {f.label}
+                  {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
                 </button>
-              ))}
+              </div>
+              <Textarea
+                value={output}
+                readOnly
+                placeholder="Select fields above and click Generate to see dummy data here..."
+                className="w-full min-h-[260px] max-h-[420px] font-mono text-[11px] leading-snug resize-y"
+                aria-label="Generated dummy data"
+              />
             </div>
-          </div>
-
-          {/* Field selector */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Fields to Include</label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {FIELDS.map((f) => {
-                const checked = selectedFields.includes(f.key);
-                return (
-                  <label
-                    key={f.key}
-                    className={`flex items-center gap-2 cursor-pointer rounded-md border px-2.5 py-2 transition-colors ${checked ? 'border-primary/60 bg-primary/5' : 'border-border/40 hover:bg-muted/40'}`}
-                  >
-                    <Checkbox
-                      checked={checked}
-                      onCheckedChange={() => toggleField(f.key)}
-                      aria-label={f.label}
-                    />
-                    <span className="text-[11px] font-medium text-foreground">{f.label}</span>
-                  </label>
-                );
-              })}
-            </div>
-            {noFields && (
-              <p className="mt-1.5 text-[10px] text-amber-600 dark:text-amber-400 font-semibold">
-                Select at least one field to generate data.
-              </p>
-            )}
-          </div>
-
-          {/* Row count selector */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Row Count</label>
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-              {ROW_COUNTS.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setCount(n)}
-                  aria-pressed={count === n}
-                  className={`h-10 rounded-md text-xs font-semibold transition-colors ${count === n ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                >
-                  {n.toLocaleString()}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Output */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-              Generated Data ({count.toLocaleString()} {count === 1 ? 'row' : 'rows'} · {format.toUpperCase()})
-            </label>
-            <Textarea
-              value={output}
-              readOnly
-              placeholder="Select fields above and click Generate to see dummy data here..."
-              className="w-full min-h-[260px] max-h-96 font-mono text-[11px] leading-snug resize-y"
-              aria-label="Generated dummy data"
-            />
             {copied && (
               <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                 <Check className="h-3 w-3" /> Copied to clipboard
               </p>
             )}
-          </div>
-
-          {/* Action buttons */}
-          <div className="border-t border-border/40 pt-4 flex flex-wrap gap-2">
-            <Button onClick={regen} className="flex-1 h-11 font-semibold" disabled={noFields}>
-              <RefreshCw className="h-4 w-4 mr-2" /> Generate
-            </Button>
-            <Button onClick={handleCopy} variant="secondary" className="flex-1 h-11 font-semibold" disabled={!output}>
-              <Copy className="h-4 w-4 mr-2" /> {copied ? 'Copied!' : 'Copy Output'}
-            </Button>
-            <Button onClick={handleDownload} variant="secondary" className="flex-1 h-11 font-semibold" disabled={!output}>
-              <Download className="h-4 w-4 mr-2" /> Download
-            </Button>
           </div>
         </div>
       }

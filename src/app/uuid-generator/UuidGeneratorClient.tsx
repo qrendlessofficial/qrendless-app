@@ -5,8 +5,6 @@ import { safeCopyToClipboard } from '@/lib/clipboard';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, RefreshCw, Check, Shield, Zap, Star, Fingerprint,
   Database, Clock, KeyRound, Layers, Braces, Sparkles,
@@ -324,25 +322,123 @@ export default function UuidGeneratorClient() {
         },
       ]}
       toolArea={
-        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
-          {/* Output */}
-          <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-full">
-            <div className="flex items-center gap-2 mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Generated UUIDs
-              </label>
-              <span className="ml-auto text-[10px] font-semibold text-muted-foreground">
-                {uuids.length} {uuids.length === 1 ? 'UUID' : 'UUIDs'} · {version.toUpperCase()}
-              </span>
+        <div className="space-y-4">
+          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+            {/* left: controls panel */}
+            <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Count</span>
+              <div className="mt-2 grid grid-cols-5 gap-2">
+                {COUNTS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setCount(c)}
+                    className={
+                      count === c
+                        ? 'inline-flex h-10 cursor-pointer items-center justify-center rounded-md border border-primary bg-primary px-2 font-mono text-xs font-bold text-primary-foreground shadow-sm transition hover:bg-primary'
+                        : 'inline-flex h-10 cursor-pointer items-center justify-center rounded-md border border-border bg-card px-2 font-mono text-xs font-bold text-foreground transition hover:border-foreground/50 hover:bg-muted/40'
+                    }
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-4">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">UUID Version</span>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {VERSIONS.map((v) => (
+                    <button
+                      key={v.key}
+                      type="button"
+                      onClick={() => setVersion(v.key)}
+                      className={
+                        version === v.key
+                          ? 'inline-flex cursor-pointer flex-col items-center rounded-md border border-primary bg-primary px-2 py-2 text-center shadow-sm transition hover:bg-primary'
+                          : 'inline-flex cursor-pointer flex-col items-center rounded-md border border-border bg-card px-2 py-2 text-center transition hover:border-foreground/50 hover:bg-muted/40'
+                      }
+                    >
+                      <span className={`block text-xs font-bold ${version === v.key ? 'text-primary-foreground' : 'text-foreground'}`}>{v.label}</span>
+                      <span className={`mt-0.5 block text-[9px] font-semibold ${version === v.key ? 'text-primary-foreground/70' : 'text-muted-foreground/70'}`}>
+                        {v.tag}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Format toggles */}
+              <div className="mt-4 space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => setHyphenated((v) => !v)}
+                  aria-label="Hyphenated (8-4-4-4-12)"
+                  className="flex cursor-pointer items-center gap-2.5 text-left"
+                >
+                  <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${hyphenated ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                    <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${hyphenated ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                  </span>
+                  <span className="text-[13px] font-medium text-foreground">Hyphenated (8-4-4-4-12)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUppercase((v) => !v)}
+                  aria-label="Uppercase hex (A-F)"
+                  className="flex cursor-pointer items-center gap-2.5 text-left"
+                >
+                  <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${uppercase ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                    <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${uppercase ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                  </span>
+                  <span className="text-[13px] font-medium text-foreground">Uppercase hex (A-F)</span>
+                </button>
+              </div>
+
+              {/* Copy / Regenerate row */}
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+                <button
+                  type="button"
+                  onClick={handleCopyAll}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+                >
+                  {copiedAll ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                  Copy All
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyFirst}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+                >
+                  {copiedFirst ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                  Copy First
+                </button>
+                <button
+                  type="button"
+                  onClick={regen}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none"
+                >
+                  <RefreshCw className="h-4 w-4" /> Regenerate
+                </button>
+              </div>
             </div>
-            <style dangerouslySetInnerHTML={{ __html: `
-              .uuid-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
-              .uuid-scroll::-webkit-scrollbar-track { background: transparent; }
-              .uuid-scroll::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.35); border-radius: 4px; }
-              .uuid-scroll::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,0.55); }
-              .uuid-scroll { scrollbar-width: thin; scrollbar-color: rgba(128,128,128,0.35) transparent; }
-            `}} />
-            <div className="uuid-scroll max-h-[300px] space-y-1.5 overflow-y-auto pr-1">
+
+            {/* right: output list */}
+            <div className="min-w-0">
+              <div className="mb-2 flex items-center gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Generated UUIDs
+                </span>
+                <span className="ml-auto font-mono text-[11px] font-semibold text-muted-foreground">
+                  {uuids.length} {uuids.length === 1 ? 'UUID' : 'UUIDs'} · {version.toUpperCase()}
+                </span>
+              </div>
+              <style dangerouslySetInnerHTML={{ __html: `
+                .uuid-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+                .uuid-scroll::-webkit-scrollbar-track { background: transparent; }
+                .uuid-scroll::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.35); border-radius: 4px; }
+                .uuid-scroll::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,0.55); }
+                .uuid-scroll { scrollbar-width: thin; scrollbar-color: rgba(128,128,128,0.35) transparent; }
+              `}} />
+              <div className="uuid-scroll max-h-[300px] space-y-1.5 overflow-y-auto pr-1">
                 {uuids.map((uid, i) => (
                   <button
                     key={uid + i}
@@ -357,92 +453,17 @@ export default function UuidGeneratorClient() {
                   </button>
                 ))}
               </div>
-            {copiedAll && (
-              <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <Check className="h-3 w-3" /> All {uuids.length} UUIDs copied to clipboard
-              </p>
-            )}
-            {copiedFirst && (
-              <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <Check className="h-3 w-3" /> First UUID copied to clipboard
-              </p>
-            )}
-          </div>
-
-          {/* Copy / Regenerate row */}
-          <div className="border-t border-border/40 pt-4 flex flex-wrap gap-2">
-            <Button onClick={handleCopyAll} className="flex-1 h-11 font-semibold min-w-[120px]">
-              {copiedAll ? <Check className="h-4 w-4 mr-2 text-emerald-400" /> : <Copy className="h-4 w-4 mr-2" />}
-              Copy All
-            </Button>
-            <Button onClick={handleCopyFirst} variant="secondary" className="flex-1 h-11 font-semibold min-w-[120px]">
-              {copiedFirst ? <Check className="h-4 w-4 mr-2 text-emerald-400" /> : <Copy className="h-4 w-4 mr-2" />}
-              Copy First
-            </Button>
-            <Button onClick={regen} variant="secondary" className="flex-1 h-11 font-semibold min-w-[120px]">
-              <RefreshCw className="h-4 w-4 mr-2" /> Regenerate
-            </Button>
-          </div>
-
-          {/* Count */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-              Count
-            </label>
-            <div className="grid grid-cols-5 gap-1.5">
-              {COUNTS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setCount(c)}
-                  className={`h-10 rounded-md text-xs font-bold transition-colors ${
-                    count === c
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
+              {copiedAll && (
+                <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                  <Check className="h-3 w-3" /> All {uuids.length} UUIDs copied to clipboard
+                </p>
+              )}
+              {copiedFirst && (
+                <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                  <Check className="h-3 w-3" /> First UUID copied to clipboard
+                </p>
+              )}
             </div>
-          </div>
-
-          {/* Version */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-              UUID Version
-            </label>
-            <div className="grid grid-cols-3 gap-1.5">
-              {VERSIONS.map((v) => (
-                <button
-                  key={v.key}
-                  type="button"
-                  onClick={() => setVersion(v.key)}
-                  className={`h-auto py-2 px-2 rounded-md text-center transition-colors ${
-                    version === v.key
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'
-                  }`}
-                >
-                  <span className="block text-xs font-bold">{v.label}</span>
-                  <span className={`block text-[9px] font-semibold mt-0.5 ${version === v.key ? 'text-primary-foreground/70' : 'text-muted-foreground/70'}`}>
-                    {v.tag}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Format toggles */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all">
-              <Checkbox checked={hyphenated} onCheckedChange={(v) => setHyphenated(v === true)} />
-              <span className="text-[11px] font-medium text-foreground">Hyphenated (8-4-4-4-12)</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all">
-              <Checkbox checked={uppercase} onCheckedChange={(v) => setUppercase(v === true)} />
-              <span className="text-[11px] font-medium text-foreground">Uppercase hex (A-F)</span>
-            </label>
           </div>
         </div>
       }

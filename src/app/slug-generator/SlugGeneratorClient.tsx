@@ -6,11 +6,8 @@ import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, Check, Link, Shield, Star, Slash, Type,
   FileText, ShoppingCart, Languages, Code2, Globe, Rocket,
@@ -409,194 +406,185 @@ export default function SlugGeneratorClient() {
         },
       ]}
       toolArea={
-        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
-          {/* INPUT */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-              Input Text
-            </label>
-            <Textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Type or paste a title, heading or product name..."
-              className="min-h-24 resize-y font-medium"
-              aria-label="Input text to slugify"
-            />
-            {/* Example chips */}
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {EXAMPLES.map((ex) => (
-                <button
-                  key={ex}
-                  type="button"
-                  onClick={() => setInput(ex)}
-                  className="rounded-full border border-border/60 bg-muted/30 px-2.5 py-1 text-[10px] font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
-                >
-                  {ex}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* SEPARATOR */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-              Separator
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {separatorOptions.map((opt) => {
-                const active = separator === opt.key;
-                return (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setSeparator(opt.key)}
-                    aria-pressed={active}
-                    className={[
-                      'flex flex-col items-center gap-0.5 rounded-md border px-2 py-2 transition-colors',
-                      active
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-border/40 hover:bg-muted/40 text-foreground',
-                    ].join(' ')}
-                  >
-                    <span className="text-[10px] font-semibold uppercase tracking-wider opacity-70">
-                      {opt.label}
-                    </span>
-                    <span className="font-mono text-sm font-bold">{opt.display}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* OUTPUT */}
-          <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-full">
-            <div className="flex items-center gap-2 mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Generated Slug
-              </label>
-              <span className="ml-auto text-[10px] text-muted-foreground/60 font-medium">
-                {slug.length} chars
-              </span>
-            </div>
-            <div className="flex items-stretch gap-2">
-              <Input
-                value={slug}
-                readOnly
-                placeholder="your-slug-here"
-                className="flex-1 font-mono text-sm sm:text-base font-semibold"
-                aria-label="Generated slug (read-only)"
-              />
-              <Button
-                onClick={handleCopy}
-                variant="default"
-                className="shrink-0 h-auto px-4 font-semibold"
-                aria-label="Copy slug to clipboard"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-4 w-4 mr-1.5 text-emerald-400" /> Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4 mr-1.5" /> Copy Slug
-                  </>
-                )}
-              </Button>
-            </div>
-            {copied && (
-              <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <Check className="h-3 w-3" /> Copied to clipboard
-              </p>
-            )}
-          </div>
-
-          {/* URL PREVIEW */}
-          <div className="rounded-md border border-border/40 bg-muted/30 p-3">
-            <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-              <Link className="h-3 w-3" /> URL Preview
-            </div>
-            <div className="font-mono text-xs sm:text-sm break-all leading-relaxed">
-              <span className="text-muted-foreground">https://example.com/blog/</span>
-              <span className="bg-primary/15 text-primary rounded px-1 py-0.5 font-bold">
-                {slug || 'your-slug-here'}
-              </span>
-            </div>
-          </div>
-
-          {/* OPTIONS */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-              Options
-            </label>
-            <div className="space-y-2">
-              {optionToggles.map((opt) => (
-                <label
-                  key={opt.key}
-                  className="flex items-start gap-2.5 cursor-pointer rounded-md border border-border/40 px-2.5 py-2 hover:bg-muted/40 transition-colors"
-                >
-                  <Checkbox
-                    checked={opt.val}
-                    onCheckedChange={(v) => opt.set(v === true)}
-                    className="mt-0.5"
-                  />
-                  <span className="text-[11px] font-medium text-foreground leading-snug">
-                    {opt.label}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          {/* MAX LENGTH */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Max Length
-              </label>
-              <span className="text-xs font-bold text-foreground">
-                {maxLength === 0 ? 'No limit' : `${maxLength} chars`}
-              </span>
-            </div>
-            <Slider
-              value={[maxLength]}
-              min={0}
-              max={100}
-              step={1}
-              onValueChange={(v) => setMaxLength(v[0] ?? 0)}
-            />
-            <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1">
-              <span>0 (no limit)</span>
-              <span>100 (max)</span>
-            </div>
-          </div>
-
-          {/* ACTION ROW */}
-          <div className="border-t border-border/40 pt-4 flex flex-wrap gap-2">
-            <Button
+        <div className="space-y-4">
+          {/* ── Ink slug bar (the instrument) ── */}
+          <div className="flex items-stretch gap-2 overflow-hidden rounded-lg bg-foreground shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)]">
+            <code className="min-w-0 flex-1 select-all break-all bg-transparent px-4 py-4 font-mono text-base font-medium text-background sm:text-lg">
+              {slug || <span className="text-background/50">your-slug-here</span>}
+            </code>
+            <button
+              type="button"
               onClick={handleCopy}
-              className="flex-1 h-11 font-semibold"
+              aria-label="Copy slug to clipboard"
+              className="m-2 flex shrink-0 cursor-pointer items-center justify-center rounded border border-background/20 bg-background/5 p-2.5 text-background transition hover:bg-background/15 active:scale-95"
             >
-              {copied ? (
-                <>
-                  <Check className="h-4 w-4 mr-2 text-emerald-400" /> Copied!
-                </>
-              ) : (
-                <>
-                  <Copy className="h-4 w-4 mr-2" /> Copy Slug
-                </>
-              )}
-            </Button>
-            <Button
-              variant="secondary"
-              className="flex-1 h-11 font-semibold"
-              onClick={() => {
-                setInput('');
-                setSlug('');
-                setCopied(false);
-              }}
-            >
-              <Slash className="h-4 w-4 mr-2" /> Clear
-            </Button>
+              {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+            </button>
+          </div>
+          {copied && (
+            <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+              <Check className="h-3 w-3" /> Copied to clipboard
+            </p>
+          )}
+
+          {/* ── Split: controls ⇄ preview + actions ── */}
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+            {/* Merged controls panel */}
+            <div className="space-y-3 rounded-xl border border-border bg-card p-4 sm:p-5">
+              <div>
+                <div className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Input Text
+                </div>
+                <Textarea
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Type or paste a title, heading or product name..."
+                  className="min-h-20 resize-y font-medium"
+                  aria-label="Input text to slugify"
+                />
+                {/* Example chips */}
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {EXAMPLES.map((ex) => (
+                    <button
+                      key={ex}
+                      type="button"
+                      onClick={() => setInput(ex)}
+                      className="cursor-pointer rounded-md border border-border bg-card px-2 py-1 font-mono text-[10px] font-semibold text-muted-foreground transition hover:border-foreground/50 hover:bg-muted/40 hover:text-foreground"
+                    >
+                      {ex}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Separator chips row */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Separator
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {separatorOptions.map((opt) => {
+                    const active = separator === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => setSeparator(opt.key)}
+                        aria-pressed={active}
+                        className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 transition ${
+                          active
+                            ? 'border-primary bg-primary text-primary-foreground hover:bg-primary'
+                            : 'border-border bg-card text-foreground hover:border-foreground/50 hover:bg-muted/40'
+                        }`}
+                      >
+                        <span className="font-mono text-sm font-bold">{opt.display}</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider opacity-70">
+                          {opt.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Option toggle pills */}
+              <div>
+                <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Options
+                </div>
+                <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
+                  {optionToggles.map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => opt.set(!opt.val)}
+                      aria-pressed={opt.val}
+                      className="flex cursor-pointer items-center gap-2.5 text-left"
+                    >
+                      <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${opt.val ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                        <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${opt.val ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                      </span>
+                      <span className="text-[13px] font-medium leading-tight text-foreground">{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Max Length slider row */}
+              <div>
+                <div className="flex items-center gap-3">
+                  <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                    Max Length
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <Slider
+                      value={[maxLength]}
+                      min={0}
+                      max={100}
+                      step={1}
+                      onValueChange={(v) => setMaxLength(v[0] ?? 0)}
+                    />
+                  </div>
+                  <span className="shrink-0 font-mono text-[11px] font-semibold text-muted-foreground">
+                    {maxLength === 0 ? 'No limit' : `${maxLength} chars`}
+                  </span>
+                </div>
+                <div className="mt-1 flex justify-between font-mono text-[9px] text-muted-foreground">
+                  <span>0 (no limit)</span>
+                  <span>100 (max)</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right column: URL preview + slug stats + actions */}
+            <div className="space-y-3">
+              <div className="rounded-lg border border-border bg-card px-3.5 py-3">
+                <div className="flex items-center gap-1.5">
+                  <Link className="h-3 w-3 text-muted-foreground" />
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">URL Preview</span>
+                </div>
+                <div className="mt-2 break-all font-mono text-xs leading-relaxed sm:text-sm">
+                  <span className="text-muted-foreground">https://example.com/blog/</span>
+                  <span className="rounded bg-primary/15 px-1 py-0.5 font-bold text-primary">
+                    {slug || 'your-slug-here'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-border bg-card px-3.5 py-3">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Slug length</div>
+                <div className="mt-0.5 font-mono text-lg font-bold text-foreground">{slug.length} chars</div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-4 w-4 text-emerald-400" /> Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4" /> Copy Slug
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInput('');
+                    setSlug('');
+                    setCopied(false);
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+                >
+                  <Slash className="h-4 w-4" /> Clear
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       }

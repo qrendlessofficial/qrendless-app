@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
@@ -345,131 +344,138 @@ export default function UnitConverterClient() {
         { q: 'Are the area conversions exact?', a: 'Yes. 1 ft² = 0.09290304 m² (exactly 0.3048²), 1 acre = 4046.8564224 m², and 1 mi² = 2,589,988.110336 m² (exactly 1609.344²). The hectare is 10,000 m² exactly.' },
       ]}
       toolArea={
-        <div className="space-y-5">
-          {/* Category tabs */}
-          <div className="overflow-x-auto -mx-1 px-1">
-            <Tabs value={catId} onValueChange={setCatId}>
-              <TabsList className="w-max h-auto flex-wrap">
-                {CATEGORIES.map((c) => {
-                  const Icon = c.icon;
-                  return (
-                    <TabsTrigger key={c.id} value={c.id} className="text-[11px] gap-1.5 py-1.5">
-                      <Icon className="h-3.5 w-3.5" />
-                      {c.label}
-                    </TabsTrigger>
-                  );
-                })}
-              </TabsList>
-            </Tabs>
-          </div>
-
-          {/* From / To rows */}
-          <div className="space-y-3">
-            {/* From row */}
-            <div>
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">From</label>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <Input
-                  type="number" inputMode="decimal"
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                  className="flex-1 text-base font-mono"
-                  aria-label="Value to convert from"
-                />
-                <Select value={fromId} onValueChange={setFromId}>
-                  <SelectTrigger className="sm:w-56 w-full" aria-label="From unit">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {cat.units.map((u) => (
-                      <SelectItem key={u.id} value={u.id}>{u.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+        <div className="space-y-4">
+          {/* ── Split: converter controls ⇄ result + reference ── */}
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+            {/* Converter controls panel */}
+            <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+              {/* Category tabs */}
+              <div className="overflow-x-auto -mx-1 px-1 pb-1">
+                <Tabs value={catId} onValueChange={setCatId}>
+                  <TabsList className="h-auto flex-wrap">
+                    {CATEGORIES.map((c) => {
+                      const Icon = c.icon;
+                      return (
+                        <TabsTrigger key={c.id} value={c.id} className="text-[11px] gap-1.5 py-1.5">
+                          <Icon className="h-3.5 w-3.5" />
+                          {c.label}
+                        </TabsTrigger>
+                      );
+                    })}
+                  </TabsList>
+                </Tabs>
               </div>
-            </div>
 
-            {/* Swap button */}
-            <div className="flex justify-center">
-              <Button
-                onClick={swap}
-                variant="outline"
-                size="icon"
-                className="h-8 w-8 rounded-full"
-                aria-label="Swap from and to units"
-              >
-                <ArrowRightLeft className="h-4 w-4" />
-              </Button>
-            </div>
-
-            {/* To row */}
-            <div>
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">To</label>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <div className="flex-1 min-w-0 rounded-md border border-border/60 bg-muted/30 px-3 py-2.5 font-mono text-base break-all">
-                  {fmtNumber(result)}
+              {/* From row */}
+              <div className="mt-4">
+                <div className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">From</div>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    type="number" inputMode="decimal"
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                    className="flex-1 text-base font-mono"
+                    aria-label="Value to convert from"
+                  />
+                  <Select value={fromId} onValueChange={setFromId}>
+                    <SelectTrigger className="sm:w-56 w-full" aria-label="From unit">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {cat.units.map((u) => (
+                        <SelectItem key={u.id} value={u.id}>{u.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                <Select value={toId} onValueChange={setToId}>
-                  <SelectTrigger className="sm:w-56 w-full" aria-label="To unit">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {cat.units.map((u) => (
-                      <SelectItem key={u.id} value={u.id}>{u.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              </div>
+
+              {/* Swap button */}
+              <div className="my-3 flex justify-center">
+                <button
+                  type="button"
+                  onClick={swap}
+                  aria-label="Swap from and to units"
+                  className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none"
+                >
+                  <ArrowRightLeft className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* To row */}
+              <div>
+                <div className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">To</div>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <div className="min-w-0 flex-1 rounded-md border border-border bg-muted/30 px-3 py-2.5 font-mono text-base break-all text-foreground">
+                    {fmtNumber(result)}
+                  </div>
+                  <Select value={toId} onValueChange={setToId}>
+                    <SelectTrigger className="sm:w-56 w-full" aria-label="To unit">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {cat.units.map((u) => (
+                        <SelectItem key={u.id} value={u.id}>{u.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
 
-            {/* Summary line */}
-            <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2.5">
-              <div className="text-[10px] text-muted-foreground mb-0.5 uppercase tracking-wider">Result</div>
-              <p className="text-xs sm:text-sm text-foreground font-mono break-words">
-                <span className="font-bold">{fmtNumber(num)}</span> {fromLabel}
-                <span className="text-muted-foreground mx-2">=</span>
-                <span className="font-bold">{fmtNumber(result)}</span> {toLabel}
-              </p>
-            </div>
+            {/* Right column: ink result bar + unit reference */}
+            <div className="space-y-3">
+              {/* ── Ink result bar (the instrument) ── */}
+              <div className="flex items-stretch gap-2 overflow-hidden rounded-lg bg-foreground shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)]">
+                <code className="min-w-0 flex-1 select-all break-all bg-transparent px-4 py-4 font-mono text-base font-medium text-background sm:text-lg">
+                  <span className="font-bold">{fmtNumber(num)}</span> {fromLabel}
+                  <span className="mx-2 opacity-60">=</span>
+                  <span className="font-bold">{fmtNumber(result)}</span> {toLabel}
+                </code>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  aria-label="Copy result"
+                  className="m-2 flex shrink-0 cursor-pointer items-center justify-center rounded border border-background/20 bg-background/5 p-2.5 text-background transition hover:bg-background/15 active:scale-95"
+                >
+                  {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                </button>
+              </div>
+              {copied && <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><Check className="h-3 w-3" /> Copied to clipboard</p>}
 
-            <Button onClick={handleCopy} variant="default" className="w-full h-11 font-semibold">
-              {copied ? <Check className="h-4 w-4 mr-2 text-emerald-400" /> : <Copy className="h-4 w-4 mr-2" />}
-              {copied ? 'Copied!' : 'Copy result'}
-            </Button>
-            {copied && <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><Check className="h-3 w-3" /> Copied to clipboard</p>}
-          </div>
-
-          {/* Unit reference table */}
-          <div className="border-t border-border/40 pt-4">
-            <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-              {cat.label} Units
-            </div>
-            <div className="max-h-72 overflow-y-auto pr-1 rounded-lg border border-border/40 bg-muted/10">
-              <table className="w-full text-[11px]">
-                <thead className="sticky top-0 bg-muted/80 backdrop-blur">
-                  <tr className="text-left text-muted-foreground">
-                    <th className="px-2.5 py-1.5 font-semibold">Unit</th>
-                    <th className="px-2.5 py-1.5 font-semibold">In base units (1 unit =)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {cat.units.map((u) => {
-                    const base = cat.multipliers
-                      ? cat.multipliers[u.id]
-                      : (cat.toBase ? cat.toBase(1, u.id) : null);
-                    const baseUnit = cat.units[0].id;
-                    const baseUnitLabel = cat.units[0].label.split(' ')[0];
-                    return (
-                      <tr key={u.id} className="border-t border-border/20">
-                        <td className="px-2.5 py-1.5 font-medium text-foreground">{u.label}</td>
-                        <td className="px-2.5 py-1.5 font-mono text-muted-foreground">
-                          {base !== null && base !== undefined ? `${fmtNumber(base)} ${baseUnit === u.id ? '(base)' : baseUnitLabel}` : 'see formula'}
-                        </td>
+              {/* Unit reference table */}
+              <div>
+                <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  {cat.label} Units
+                </div>
+                <div className="max-h-52 overflow-y-auto pr-1 rounded-lg border border-border bg-card">
+                  <table className="w-full text-[11px]">
+                    <thead className="sticky top-0 bg-muted/80 backdrop-blur">
+                      <tr className="text-left text-muted-foreground">
+                        <th className="px-2.5 py-1.5 font-semibold">Unit</th>
+                        <th className="px-2.5 py-1.5 font-semibold">In base units (1 unit =)</th>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    </thead>
+                    <tbody>
+                      {cat.units.map((u) => {
+                        const base = cat.multipliers
+                          ? cat.multipliers[u.id]
+                          : (cat.toBase ? cat.toBase(1, u.id) : null);
+                        const baseUnit = cat.units[0].id;
+                        const baseUnitLabel = cat.units[0].label.split(' ')[0];
+                        return (
+                          <tr key={u.id} className="border-t border-border/20">
+                            <td className="px-2.5 py-1.5 font-medium text-foreground">{u.label}</td>
+                            <td className="px-2.5 py-1.5 font-mono text-muted-foreground">
+                              {base !== null && base !== undefined ? `${fmtNumber(base)} ${baseUnit === u.id ? '(base)' : baseUnitLabel}` : 'see formula'}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
         </div>

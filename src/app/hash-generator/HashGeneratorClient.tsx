@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Copy, Check, Upload, FileText, Shield, Zap, Hash,
@@ -394,6 +393,9 @@ export default function HashGeneratorClient() {
   const selectedAlgos = ALGORITHMS.filter((a) => algos.has(a));
   const hasAnyResult = selectedAlgos.some((a) => results[a]);
   const hasInput = mode === 'text' ? !!text : !!file;
+  // Presentation-only derived values for the ink digest bar + stats cards.
+  const activeAlgo = selectedAlgos[0];
+  const activeValue = activeAlgo ? results[activeAlgo] : undefined;
 
   return (
     <GeneratorToolShell
@@ -456,256 +458,276 @@ export default function HashGeneratorClient() {
         },
       ]}
       toolArea={
-        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
-          {/* Input mode selector */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-              Input Mode
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <Button
+        <div className="space-y-4">
+          {/* ── Ink digest bar (active algorithm) ── */}
+          {selectedAlgos.length > 0 && (
+            <div className="flex items-stretch gap-2 overflow-hidden rounded-lg bg-foreground shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)]">
+              <code className="min-w-0 flex-1 select-all break-all bg-transparent px-4 py-4 font-mono text-base font-medium text-background sm:text-lg">
+                {activeValue && activeValue !== 'Error computing hash' ? (
+                  activeValue
+                ) : activeValue === 'Error computing hash' ? (
+                  <span className="text-red-500">{activeValue}</span>
+                ) : computing ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-background/60" />
+                ) : (
+                  <span className="text-background/40">…</span>
+                )}
+              </code>
+              <button
                 type="button"
-                variant={mode === 'text' ? 'default' : 'outline'}
-                onClick={() => setMode('text')}
-                className="h-10 font-semibold"
+                onClick={() => handleCopy(activeAlgo, activeValue ?? '')}
+                disabled={!activeValue || activeValue === 'Error computing hash'}
+                aria-label={`Copy ${activeAlgo} hash`}
+                className="m-2 flex shrink-0 cursor-pointer items-center justify-center rounded border border-background/20 bg-background/5 p-2.5 text-background transition hover:bg-background/15 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <FileText className="h-4 w-4 mr-2" /> Text
-              </Button>
-              <Button
-                type="button"
-                variant={mode === 'file' ? 'default' : 'outline'}
-                onClick={() => setMode('file')}
-                className="h-10 font-semibold"
-              >
-                <Upload className="h-4 w-4 mr-2" /> File
-              </Button>
+                {copiedAlgo === activeAlgo ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+              </button>
             </div>
-          </div>
+          )}
 
-          {/* Input area */}
-          {mode === 'text' ? (
-            <div>
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-                Text to Hash
-              </label>
-              <Textarea
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder="Type or paste text here…"
-                className="font-mono text-sm min-h-32 resize-y"
-                spellCheck={false}
-              />
-              <p className="text-[10px] text-muted-foreground/70 mt-1.5">
-                {text.length > 0
-                  ? `${text.length.toLocaleString()} characters · ${formatBytes(new TextEncoder().encode(text).length)}`
-                  : 'Hashes compute instantly as you type.'}
-              </p>
-            </div>
-          ) : (
-            <div>
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-                File to Hash
-              </label>
-              <input
-                ref={fileInputRef}
-                type="file"
-                className="hidden"
-                onChange={onFileChange}
-                aria-label="Select file to hash"
-              />
-              {file ? (
-                <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 px-3 py-3">
-                  <div className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary shrink-0">
-                    <FileText className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-foreground truncate">{file.name}</p>
-                    <p className="text-[10px] text-muted-foreground">{formatBytes(file.size)} · {file.type || 'unknown type'}</p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setFile(null)}
-                    className="h-8 w-8 p-0"
-                    aria-label="Remove file"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              ) : (
+          {/* ── Split: input ⇄ digests ── */}
+          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+            {/* left: input + options panel */}
+            <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input Mode</span>
+              <div className="mt-2 grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  onDrop={onDrop}
-                  onDragOver={onDragOver}
-                  onDragLeave={onDragLeave}
-                  className={`w-full rounded-lg border-2 border-dashed px-4 py-8 text-center transition-colors ${
-                    dragOver
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border/60 bg-muted/20 hover:bg-muted/40 hover:border-border'
-                  }`}
-                  aria-label="Drop a file here or click to select"
+                  onClick={() => setMode('text')}
+                  className={
+                    mode === 'text'
+                      ? 'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-primary-foreground shadow-sm transition hover:bg-primary'
+                      : 'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40'
+                  }
                 >
-                  <Upload className="h-6 w-6 mx-auto mb-2 text-muted-foreground" />
-                  <p className="text-xs font-semibold text-foreground">
-                    {dragOver ? 'Drop file to hash' : 'Click to select or drag and drop'}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground/70 mt-1">
-                    Any file type · Max 500 MB
-                  </p>
+                  <FileText className="h-3.5 w-3.5" /> Text
                 </button>
-              )}
-            </div>
-          )}
+                <button
+                  type="button"
+                  onClick={() => setMode('file')}
+                  className={
+                    mode === 'file'
+                      ? 'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-primary-foreground shadow-sm transition hover:bg-primary'
+                      : 'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40'
+                  }
+                >
+                  <Upload className="h-3.5 w-3.5" /> File
+                </button>
+              </div>
 
-          {/* Algorithm selector */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Algorithms
-              </label>
-              <span className="text-[10px] text-muted-foreground/70">
-                {algos.size} selected
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {ALGORITHMS.map((algo) => {
-                const active = algos.has(algo);
-                return (
-                  <Button
-                    key={algo}
-                    type="button"
-                    variant={active ? 'default' : 'outline'}
-                    onClick={() => toggleAlgo(algo)}
-                    className="font-mono text-xs h-9"
-                    aria-pressed={active}
-                  >
-                    {active && <Check className="h-3 w-3 mr-1.5" />}
-                    {algo}
-                  </Button>
-                );
-              })}
-            </div>
-            {algos.has('MD5') && (
-              <p className="text-[10px] text-amber-600 dark:text-amber-500 mt-2 flex items-start gap-1.5">
-                <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
-                <span>
-                  <strong>MD5 is cryptographically broken</strong> — use it only for non-security
-                  checksums and legacy compatibility. For any security-sensitive use, pick SHA-256 or
-                  SHA-512.
-                </span>
-              </p>
-            )}
-          </div>
-
-          {/* Error / warning */}
-          {error && (
-            <div className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/5 px-3 py-2.5">
-              <AlertTriangle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
-              <p className="text-[11px] text-red-700 dark:text-red-400 leading-relaxed">{error}</p>
-            </div>
-          )}
-
-          {/* Output */}
-          <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-full border-t border-border/40 pt-4">
-            <div className="flex items-center justify-between mb-3">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Hash Output
-              </label>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={handleCopyAll}
-                disabled={!hasAnyResult}
-                className="h-8"
-              >
-                {copiedAll ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 mr-1.5 text-emerald-500" /> Copied!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5 mr-1.5" /> Copy All
-                  </>
-                )}
-              </Button>
-            </div>
-
-            <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-              {selectedAlgos.length === 0 && (
-                <div className="text-center py-6 text-xs text-muted-foreground">
-                  Select at least one algorithm to compute hashes.
+              {mode === 'text' ? (
+                <div className="mt-4">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Text to Hash</span>
+                  <Textarea
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    placeholder="Type or paste text here…"
+                    className="mt-2 font-mono text-sm min-h-32 resize-y"
+                    spellCheck={false}
+                  />
+                  <p className="mt-1.5 text-[10px] text-muted-foreground/70">
+                    {text.length > 0
+                      ? `${text.length.toLocaleString()} characters · ${formatBytes(new TextEncoder().encode(text).length)}`
+                      : 'Hashes compute instantly as you type.'}
+                  </p>
                 </div>
-              )}
-              {selectedAlgos.length > 0 && !hasInput && (
-                <div className="text-center py-6 text-xs text-muted-foreground">
-                  {mode === 'text'
-                    ? 'Enter some text to compute hashes.'
-                    : 'Select a file to compute hashes.'}
-                </div>
-              )}
-              {selectedAlgos.map((algo) => {
-                const value = results[algo];
-                return (
-                  <div
-                    key={algo}
-                    className="overflow-hidden rounded-lg border border-border bg-card shadow-sm"
-                  >
-                    <div className="flex items-center gap-2 px-3 py-2 border-b border-border/40 bg-muted/30">
-                      <span className="font-mono text-[11px] font-bold text-foreground">{algo}</span>
-                      <span className="text-[9px] text-muted-foreground/70 uppercase tracking-wider">
-                        {algo === 'MD5' ? '128-bit' : algo === 'SHA-1' ? '160-bit' : algo.replace('SHA-', '') + '-bit'}
-                      </span>
-                      {computing && !value && (
-                        <Loader2 className="h-3 w-3 animate-spin text-muted-foreground ml-1" />
-                      )}
-                      {value === 'Error computing hash' && (
-                        <AlertTriangle className="h-3 w-3 text-red-500 ml-1" />
-                      )}
-                      <Button
+              ) : (
+                <div className="mt-4">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">File to Hash</span>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    className="hidden"
+                    onChange={onFileChange}
+                    aria-label="Select file to hash"
+                  />
+                  {file ? (
+                    <div className="mt-2 flex items-center gap-3 rounded-lg border border-border bg-muted/30 px-3 py-3">
+                      <div className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary shrink-0">
+                        <FileText className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-foreground truncate">{file.name}</p>
+                        <p className="text-[10px] text-muted-foreground">{formatBytes(file.size)} · {file.type || 'unknown type'}</p>
+                      </div>
+                      <button
                         type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleCopy(algo, value ?? '')}
-                        disabled={!value || value === 'Error computing hash'}
-                        className="ml-auto h-7 px-2"
-                        aria-label={`Copy ${algo} hash`}
+                        onClick={() => setFile(null)}
+                        aria-label="Remove file"
+                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition hover:border-foreground/50 hover:bg-muted/40 hover:text-foreground"
                       >
-                        {copiedAlgo === algo ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-500" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                      </Button>
+                        <X className="h-4 w-4" />
+                      </button>
                     </div>
-                    <div className="px-3 py-2.5 font-mono text-[11px] sm:text-xs break-all leading-relaxed text-foreground select-all min-h-[2.25rem] flex items-center">
-                      {value && value !== 'Error computing hash' ? (
-                        value
-                      ) : value === 'Error computing hash' ? (
-                        <span className="text-red-500">{value}</span>
-                      ) : computing ? (
-                        <span className="text-muted-foreground/60">computing…</span>
-                      ) : (
-                        <span className="text-muted-foreground/40">—</span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      onDrop={onDrop}
+                      onDragOver={onDragOver}
+                      onDragLeave={onDragLeave}
+                      className={`mt-2 w-full rounded-lg border-2 border-dashed px-4 py-8 text-center transition-colors ${
+                        dragOver
+                          ? 'border-primary bg-primary/5'
+                          : 'border-border/60 bg-muted/20 hover:bg-muted/40 hover:border-border'
+                      }`}
+                      aria-label="Drop a file here or click to select"
+                    >
+                      <Upload className="h-6 w-6 mx-auto mb-2 text-muted-foreground" />
+                      <p className="text-xs font-semibold text-foreground">
+                        {dragOver ? 'Drop file to hash' : 'Click to select or drag and drop'}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground/70 mt-1">
+                        Any file type · Max 500 MB
+                      </p>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Algorithm selector chips */}
+              <div className="mt-4">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Algorithms</span>
+                  <span className="font-mono text-[11px] font-semibold text-muted-foreground">
+                    {algos.size} selected
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {ALGORITHMS.map((algo) => {
+                    const active = algos.has(algo);
+                    return (
+                      <button
+                        key={algo}
+                        type="button"
+                        onClick={() => toggleAlgo(algo)}
+                        aria-pressed={active}
+                        className={
+                          active
+                            ? 'inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-primary bg-primary px-3.5 py-2 font-mono text-[11.5px] font-semibold text-primary-foreground shadow-sm transition hover:bg-primary'
+                            : 'inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-3.5 py-2 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40'
+                        }
+                      >
+                        {active && <Check className="h-3 w-3" />}
+                        {algo}
+                      </button>
+                    );
+                  })}
+                </div>
+                {algos.has('MD5') && (
+                  <p className="text-[10px] text-amber-600 dark:text-amber-500 mt-2 flex items-start gap-1.5">
+                    <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
+                    <span>
+                      <strong>MD5 is cryptographically broken</strong> — use it only for non-security
+                      checksums and legacy compatibility. For any security-sensitive use, pick SHA-256 or
+                      SHA-512.
+                    </span>
+                  </p>
+                )}
+              </div>
+
+              {/* Error / warning */}
+              {error && (
+                <div className="mt-4 flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/5 px-3 py-2.5">
+                  <AlertTriangle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
+                  <p className="text-[11px] text-red-700 dark:text-red-400 leading-relaxed">{error}</p>
+                </div>
+              )}
             </div>
 
-            {copiedAlgo && (
-              <p className="mt-2 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <Check className="h-3 w-3" /> {copiedAlgo} hash copied to clipboard
-              </p>
-            )}
-            {copiedAll && (
-              <p className="mt-2 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <Check className="h-3 w-3" /> All hashes copied to clipboard
-              </p>
-            )}
+            {/* right: digest list + stats */}
+            <div className="min-w-0">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Hash Output</span>
+                <button
+                  type="button"
+                  onClick={handleCopyAll}
+                  disabled={!hasAnyResult}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {copiedAll ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-400" /> Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" /> Copy All
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="space-y-1.5 max-h-96 overflow-y-auto pr-1">
+                {selectedAlgos.length === 0 && (
+                  <div className="text-center py-6 text-xs text-muted-foreground">
+                    Select at least one algorithm to compute hashes.
+                  </div>
+                )}
+                {selectedAlgos.length > 0 && !hasInput && (
+                  <div className="text-center py-6 text-xs text-muted-foreground">
+                    {mode === 'text'
+                      ? 'Enter some text to compute hashes.'
+                      : 'Select a file to compute hashes.'}
+                  </div>
+                )}
+                {selectedAlgos.slice(1).map((algo) => {
+                  const value = results[algo];
+                  return (
+                    <button
+                      key={algo}
+                      type="button"
+                      onClick={() => handleCopy(algo, value ?? '')}
+                      disabled={!value || value === 'Error computing hash'}
+                      aria-label={`Copy ${algo} hash`}
+                      className="group flex w-full cursor-pointer items-center gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5 text-left transition hover:border-foreground/40 hover:bg-muted/30 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <span className="w-16 shrink-0 font-mono text-[10px] font-bold text-foreground">{algo}</span>
+                      {computing && !value && <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />}
+                      {value === 'Error computing hash' && <AlertTriangle className="h-3 w-3 shrink-0 text-red-500" />}
+                      <code className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-foreground/80">
+                        {value && value !== 'Error computing hash' ? (
+                          value
+                        ) : value === 'Error computing hash' ? (
+                          <span className="text-red-500">{value}</span>
+                        ) : computing ? (
+                          <span className="text-muted-foreground/60">computing…</span>
+                        ) : (
+                          <span className="text-muted-foreground/40">—</span>
+                        )}
+                      </code>
+                      <span className="shrink-0 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground transition-colors group-hover:text-foreground">Copy</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {copiedAlgo && (
+                <p className="mt-2 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                  <Check className="h-3 w-3" /> {copiedAlgo} hash copied to clipboard
+                </p>
+              )}
+              {copiedAll && (
+                <p className="mt-2 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                  <Check className="h-3 w-3" /> All hashes copied to clipboard
+                </p>
+              )}
+
+              {/* Stats */}
+              <div className="mt-4 grid grid-cols-2 gap-2.5">
+                <div className="rounded-lg border border-border bg-card px-3.5 py-3">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Digest size</div>
+                  <div className="mt-0.5 font-mono text-lg font-bold text-foreground">
+                    {activeAlgo ? (activeAlgo === 'MD5' ? '128-bit' : activeAlgo === 'SHA-1' ? '160-bit' : activeAlgo.replace('SHA-', '') + '-bit') : '—'}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-border bg-card px-3.5 py-3">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Source</div>
+                  <div className="mt-0.5 font-mono text-lg font-bold text-primary">
+                    {activeAlgo ? (activeAlgo === 'MD5' ? 'Pure JS' : 'Web Crypto') : '—'}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       }

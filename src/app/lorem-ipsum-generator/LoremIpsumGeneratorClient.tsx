@@ -6,9 +6,7 @@ import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy, RefreshCw, Check, Download, Shield, Zap, Star, Globe,
   AlignLeft, AlignJustify, Type, Layers, FileText, Wrench, Palette, Users,
@@ -344,37 +342,12 @@ export default function LoremIpsumGeneratorClient() {
         },
       ]}
       toolArea={
-        <div className="space-y-5">
-          {/* Output display */}
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Generated Lorem Ipsum
-              </label>
-              <span className="ml-auto text-[10px] font-semibold text-muted-foreground/70">
-                {output.length.toLocaleString()} chars
-              </span>
-            </div>
-            <div
-              className="rounded-lg border border-border bg-muted/30 px-3 py-3 text-xs sm:text-sm leading-relaxed text-foreground whitespace-pre-wrap max-h-[400px] overflow-y-auto font-mono selection:bg-primary/20"
-              aria-label="Generated lorem ipsum output"
-              role="textbox"
-              aria-readonly="true"
-            >
-              {output || '—'}
-            </div>
-            {copied && (
-              <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <Check className="h-3 w-3" /> Copied to clipboard
-              </p>
-            )}
-          </div>
-
-          {/* Unit selector */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          {/* ── Controls panel ── */}
+          <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+            <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
               Generate
-            </label>
+            </div>
             <div className="grid grid-cols-3 gap-2">
               {unitButtons.map((b) => {
                 const Icon = b.icon;
@@ -385,10 +358,10 @@ export default function LoremIpsumGeneratorClient() {
                     type="button"
                     onClick={() => setUnit(b.key)}
                     aria-pressed={active}
-                    className={`inline-flex items-center justify-center gap-1.5 h-10 rounded-md border px-2 text-[11px] font-semibold transition-colors ${
+                    className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border px-2 py-2.5 font-mono text-[11.5px] font-semibold transition ${
                       active
-                        ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                        : 'bg-background text-foreground border-border/60 hover:bg-muted/50'
+                        ? 'border-primary bg-primary text-primary-foreground hover:bg-primary'
+                        : 'border-border bg-card text-foreground hover:border-foreground/50 hover:bg-muted/40'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -397,15 +370,10 @@ export default function LoremIpsumGeneratorClient() {
                 );
               })}
             </div>
-          </div>
 
-          {/* Count slider */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Amount
-              </label>
-              <span className="text-xs font-bold text-foreground">{countLabel}</span>
+            <div className="mb-2 mt-4 flex items-baseline justify-between">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Amount</span>
+              <span className="font-mono text-[11px] font-semibold text-muted-foreground">{countLabel}</span>
             </div>
             <Slider
               value={[sliderValue]}
@@ -415,46 +383,86 @@ export default function LoremIpsumGeneratorClient() {
               onValueChange={(v) => setSliderValue(v[0] ?? 5)}
               aria-label="Amount"
             />
-            <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1">
+            <div className="mt-1 flex justify-between font-mono text-[9px] text-muted-foreground">
               <span>1 {unit === 'words' ? '(5 words)' : `(${unit === 'paragraphs' ? 'paragraph' : 'sentence'})`}</span>
               <span>100 {unit === 'words' ? '(500 words)' : `(${unit})`}</span>
             </div>
+
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={() => setStartWithLorem(!startWithLorem)}
+                aria-pressed={startWithLorem}
+                className="flex cursor-pointer items-center gap-2.5 text-left"
+              >
+                <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${startWithLorem ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                  <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${startWithLorem ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                </span>
+                <span className="text-[13px] font-medium text-foreground">
+                  Start with &ldquo;Lorem ipsum dolor sit amet&hellip;&rdquo;
+                </span>
+              </button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+              <button
+                type="button"
+                onClick={regen}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none"
+              >
+                <RefreshCw className="h-4 w-4" /> Regenerate
+              </button>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+              >
+                {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                {copied ? 'Copied!' : 'Copy'}
+              </button>
+              <button
+                type="button"
+                onClick={handleDownload}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+              >
+                <Download className="h-3.5 w-3.5" /> Download .txt
+              </button>
+            </div>
           </div>
 
-          {/* Start with Lorem */}
-          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all">
-            <Checkbox
-              checked={startWithLorem}
-              onCheckedChange={(v) => setStartWithLorem(v === true)}
-            />
-            <span className="text-[11px] font-medium text-foreground">
-              Start with &ldquo;Lorem ipsum dolor sit amet&hellip;&rdquo;
-            </span>
-          </label>
-
-          {/* Action buttons */}
-          <div className="border-t border-border/40 pt-4 flex flex-wrap gap-2">
-            <Button
-              onClick={regen}
-              className="flex-1 h-11 font-semibold min-w-[120px]"
-            >
-              <RefreshCw className="h-4 w-4 mr-2" /> Regenerate
-            </Button>
-            <Button
-              onClick={handleCopy}
-              variant="secondary"
-              className="flex-1 h-11 font-semibold min-w-[120px]"
-            >
-              {copied ? <Check className="h-4 w-4 mr-2 text-emerald-500" /> : <Copy className="h-4 w-4 mr-2" />}
-              {copied ? 'Copied!' : 'Copy'}
-            </Button>
-            <Button
-              onClick={handleDownload}
-              variant="secondary"
-              className="flex-1 h-11 font-semibold min-w-[120px]"
-            >
-              <Download className="h-4 w-4 mr-2" /> Download .txt
-            </Button>
+          {/* ── Output panel (the instrument) ── */}
+          <div>
+            <div className="rounded-lg border border-border bg-card">
+              <div className="flex items-center gap-2 border-b border-border px-3.5 py-2">
+                <span className="min-w-0 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Generated Lorem Ipsum
+                </span>
+                <span className="ml-auto shrink-0 font-mono text-[11px] font-semibold text-muted-foreground">
+                  {output.length.toLocaleString()} chars
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  aria-label="Copy output"
+                  className="flex shrink-0 cursor-pointer items-center justify-center rounded border border-border bg-muted/40 p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-95"
+                >
+                  {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                </button>
+              </div>
+              <div
+                className="max-h-[360px] overflow-y-auto whitespace-pre-wrap px-4 py-3 font-mono text-xs leading-relaxed text-foreground selection:bg-primary/20 sm:text-sm"
+                aria-label="Generated lorem ipsum output"
+                role="textbox"
+                aria-readonly="true"
+              >
+                {output || '—'}
+              </div>
+            </div>
+            {copied && (
+              <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                <Check className="h-3 w-3" /> Copied to clipboard
+              </p>
+            )}
           </div>
         </div>
       }

@@ -4,8 +4,6 @@ import { useState, useCallback, useMemo, useRef } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/slider';
 import {
   Copy, Check, Plus, Trash2, Shuffle, Shield, Zap, Star, Palette,
   Globe, Sparkles, Image, Layers, Wand2, Shapes,
@@ -302,163 +300,215 @@ export default function CssGradientGeneratorClient() {
         { q: 'Does the Random button use a secure random source?', a: 'Yes — the Random button uses `crypto.getRandomValues` (the Web Crypto API) to pick colors and parameters, the same CSPRNG browsers use for TLS. No Math.random() anywhere in the code path.' },
       ]}
       toolArea={
-        <div className="space-y-5">
-          {/* Gradient type selector */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Gradient Type</label>
-            <div className="grid grid-cols-3 gap-2">
-              {typeButtons.map((b) => {
-                const active = type === b.key;
-                return (
-                  <button
-                    key={b.key}
-                    type="button"
-                    onClick={() => setType(b.key)}
-                    className={`h-11 rounded-lg text-xs font-semibold transition-colors border ${
-                      active
-                        ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                        : 'bg-background text-foreground border-border/60 hover:bg-muted/50'
-                    }`}
-                    aria-pressed={active}
-                  >
-                    {b.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Live preview */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Live Preview</label>
-            <div
-              className="h-48 sm:h-64 w-full rounded-lg border border-border/60 shadow-inner"
-              style={{ background: cssString }}
-              role="img"
-              aria-label="Gradient preview"
-            />
-          </div>
-
-          {/* Color stops */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Color Stops ({stops.length}/{MAX_STOPS})</label>
-              <Button
-                type="button"
-                onClick={addStop}
-                disabled={stops.length >= MAX_STOPS}
-                variant="secondary"
-                size="sm"
-                className="h-7 px-2.5 text-[11px] font-semibold"
-              >
-                <Plus className="h-3.5 w-3.5 mr-1" /> Add Stop
-              </Button>
-            </div>
-            <div className="space-y-2.5">
-              {stops.map((s, i) => (
-                <div key={i} className="rounded-lg border border-border/40 bg-muted/20 p-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <label className="relative shrink-0 inline-flex items-center justify-center h-9 w-9 rounded-md border border-border/60 overflow-hidden cursor-pointer" title="Pick color">
-                      <input
-                        type="color"
-                        value={s.color}
-                        onChange={(e) => updateStop(i, { color: e.target.value })}
-                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                        aria-label={`Color ${i + 1}`}
-                      />
-                      <span className="pointer-events-none h-7 w-7 rounded-sm" style={{ backgroundColor: s.color }} />
-                    </label>
-                    <code className="text-[11px] font-mono text-foreground/80 shrink-0 w-20 uppercase">{s.color}</code>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[9px] text-muted-foreground uppercase tracking-wider">Position</span>
-                        <span className="text-[11px] font-bold text-foreground tabular-nums">{Math.round(s.pos)}%</span>
-                      </div>
-                      <Slider
-                        value={[s.pos]}
-                        min={0}
-                        max={100}
-                        step={1}
-                        onValueChange={(v) => updateStop(i, { pos: v[0] ?? 0 })}
-                      />
-                    </div>
-                    <Button
-                      type="button"
-                      onClick={() => removeStop(i)}
-                      disabled={stops.length <= MIN_STOPS}
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 shrink-0 text-muted-foreground hover:text-red-500"
-                      aria-label={`Remove stop ${i + 1}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Angle (Linear + Conic) */}
-          {showAngle && (
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          {/* Merged controls panel (left): type + stops + angle + center */}
+          <div className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+            {/* Gradient type selector */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Angle</label>
-                <span className="text-xs font-bold text-foreground tabular-nums">{Math.round(angle)}°</span>
-              </div>
-              <Slider value={[angle]} min={0} max={360} step={1} onValueChange={(v) => setAngle(v[0] ?? 0)} />
-              <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>0°</span><span>360°</span></div>
-            </div>
-          )}
-
-          {/* Center position (Radial + Conic) */}
-          {showCenter && (
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Center X</label>
-                  <span className="text-xs font-bold text-foreground tabular-nums">{Math.round(cx)}%</span>
-                </div>
-                <Slider value={[cx]} min={0} max={100} step={1} onValueChange={(v) => setCx(v[0] ?? 50)} />
-              </div>
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Center Y</label>
-                  <span className="text-xs font-bold text-foreground tabular-nums">{Math.round(cy)}%</span>
-                </div>
-                <Slider value={[cy]} min={0} max={100} step={1} onValueChange={(v) => setCy(v[0] ?? 50)} />
+              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Gradient Type</div>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {typeButtons.map((b) => {
+                  const active = type === b.key;
+                  return (
+                    <button
+                      key={b.key}
+                      type="button"
+                      onClick={() => setType(b.key)}
+                      aria-pressed={active}
+                      className={`inline-flex cursor-pointer items-center justify-center rounded-md border px-3.5 py-2.5 font-mono text-[11.5px] font-semibold transition ${
+                        active
+                          ? 'border-primary bg-primary text-primary-foreground hover:bg-primary'
+                          : 'border-border bg-card text-foreground hover:border-foreground/50 hover:bg-muted/40'
+                      }`}
+                    >
+                      {b.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
-          )}
 
-          {/* Output CSS code */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Generated CSS</label>
-            <pre className="rounded-lg border border-border bg-muted/30 p-3 overflow-x-auto">
-              <code className="text-[11px] sm:text-xs font-mono text-foreground/90 whitespace-pre-wrap break-all">{cssFull}</code>
-            </pre>
+            {/* Color stops */}
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Color Stops ({stops.length}/{MAX_STOPS})</span>
+                <button
+                  type="button"
+                  onClick={addStop}
+                  disabled={stops.length >= MAX_STOPS}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-3 py-2 font-mono text-[11px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Stop
+                </button>
+              </div>
+              <div className="mt-3 space-y-2.5">
+                {stops.map((s, i) => (
+                  <div key={i} className="rounded-lg border border-border bg-muted/20 p-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <label className="relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-md border border-border" title="Pick color">
+                        <input
+                          type="color"
+                          value={s.color}
+                          onChange={(e) => updateStop(i, { color: e.target.value })}
+                          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                          aria-label={`Color ${i + 1}`}
+                        />
+                        <span className="pointer-events-none h-7 w-7 rounded-sm" style={{ backgroundColor: s.color }} />
+                      </label>
+                      <code className="w-20 shrink-0 font-mono text-[11px] uppercase text-foreground/80">{s.color}</code>
+                      <div className="min-w-0 flex-1">
+                        <div className="mb-1 flex items-center justify-between">
+                          <span className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Position</span>
+                          <span className="font-mono text-[11px] font-semibold tabular-nums text-muted-foreground">{Math.round(s.pos)}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={s.pos}
+                          onChange={(e) => updateStop(i, { pos: Number(e.target.value) })}
+                          aria-label={`Stop ${i + 1} position`}
+                          className="w-full accent-primary"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeStop(i)}
+                        disabled={stops.length <= MIN_STOPS}
+                        aria-label={`Remove stop ${i + 1}`}
+                        className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border text-muted-foreground transition hover:border-foreground/40 hover:bg-muted/40 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Angle (Linear + Conic) */}
+            {showAngle && (
+              <div>
+                <div className="mb-2 flex items-baseline justify-between">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Angle</span>
+                  <span className="font-mono text-[11px] font-semibold tabular-nums text-muted-foreground">{Math.round(angle)}°</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={360}
+                  step={1}
+                  value={angle}
+                  onChange={(e) => setAngle(Number(e.target.value))}
+                  aria-label="Angle"
+                  className="w-full accent-primary"
+                />
+                <div className="mt-1 flex justify-between font-mono text-[9px] text-muted-foreground/60"><span>0°</span><span>360°</span></div>
+              </div>
+            )}
+
+            {/* Center position (Radial + Conic) */}
+            {showCenter && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <div className="mb-2 flex items-baseline justify-between">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Center X</span>
+                    <span className="font-mono text-[11px] font-semibold tabular-nums text-muted-foreground">{Math.round(cx)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={cx}
+                    onChange={(e) => setCx(Number(e.target.value))}
+                    aria-label="Center X"
+                    className="w-full accent-primary"
+                  />
+                </div>
+                <div>
+                  <div className="mb-2 flex items-baseline justify-between">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Center Y</span>
+                    <span className="font-mono text-[11px] font-semibold tabular-nums text-muted-foreground">{Math.round(cy)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={cy}
+                    onChange={(e) => setCy(Number(e.target.value))}
+                    aria-label="Center Y"
+                    className="w-full accent-primary"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Action buttons */}
-          <div className="border-t border-border/40 pt-4 flex flex-wrap gap-2">
-            <Button onClick={randomize} variant="secondary" className="flex-1 h-11 font-semibold min-w-[120px]">
-              <Shuffle className="h-4 w-4 mr-2" /> Random
-            </Button>
-            <Button onClick={handleCopyCss} className="flex-1 h-11 font-semibold min-w-[120px]">
-              {copied ? <Check className="h-4 w-4 mr-2 text-emerald-300" /> : <Copy className="h-4 w-4 mr-2" />}
-              {copied ? 'Copied!' : 'Copy CSS'}
-            </Button>
-            <Button onClick={handleCopyTailwind} variant="outline" className="flex-1 h-11 font-semibold min-w-[120px]">
-              {copiedTw ? <Check className="h-4 w-4 mr-2 text-emerald-500" /> : <Copy className="h-4 w-4 mr-2" />}
-              {copiedTw ? 'Copied!' : 'Copy as Tailwind'}
-            </Button>
-          </div>
+          {/* Right column: preview + CSS output + actions */}
+          <div className="space-y-3">
+            {/* Live preview */}
+            <div>
+              <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Live Preview</div>
+              <div
+                className="h-40 w-full rounded-lg border border-border shadow-inner sm:h-52"
+                style={{ background: cssString }}
+                role="img"
+                aria-label="Gradient preview"
+              />
+            </div>
 
-          {(copied || copiedTw) && (
-            <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-              <Check className="h-3 w-3" /> Copied to clipboard
-            </p>
-          )}
+            {/* Output CSS code — ink bar */}
+            <div>
+              <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Generated CSS</div>
+              <div className="flex items-stretch gap-2 overflow-hidden rounded-lg bg-foreground shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)]">
+                <code className="min-w-0 flex-1 select-all break-all bg-transparent px-4 py-4 font-mono text-base font-medium text-background sm:text-lg">
+                  {cssFull}
+                </code>
+                <button
+                  type="button"
+                  onClick={handleCopyCss}
+                  aria-label="Copy CSS"
+                  className="m-2 flex shrink-0 cursor-pointer items-center justify-center rounded border border-background/20 bg-background/5 p-2.5 text-background transition hover:bg-background/15 active:scale-95"
+                >
+                  {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Action buttons */}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={randomize}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none"
+              >
+                <Shuffle className="h-4 w-4" /> Random
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyCss}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+              >
+                {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />} {copied ? 'Copied!' : 'Copy CSS'}
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyTailwind}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+              >
+                {copiedTw ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />} {copiedTw ? 'Copied!' : 'Copy as Tailwind'}
+              </button>
+            </div>
+
+            {(copied || copiedTw) && (
+              <p className="flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                <Check className="h-3 w-3" /> Copied to clipboard
+              </p>
+            )}
+          </div>
         </div>
       }
       howItWorks={HOW_IT_WORKS}

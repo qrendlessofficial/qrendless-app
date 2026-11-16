@@ -295,7 +295,7 @@ export default function PasswordGeneratorClient() {
               <div className={`h-full ${strength.color} transition-all duration-300`} style={{ width: `${strength.pct}%` }} />
             </div>
             <span className={`shrink-0 font-mono text-[11px] font-bold ${strength.textColor}`}>
-              {strength.label} \u00b7 {strength.score.toFixed(0)} bits
+              {strength.label} · {strength.score.toFixed(0)} bits
             </span>
           </div>
 
@@ -377,7 +377,7 @@ export default function PasswordGeneratorClient() {
             {/* right column: session history + stats */}
             <div>
               <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Previous in this session</div>
-              <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">Old passwords stay on this page only \u2014 never stored.</p>
+              <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">Old passwords stay on this page only — never stored.</p>
               <div className="mt-3 space-y-1.5">
                 {history.slice(1).map((p) => (
                   <button

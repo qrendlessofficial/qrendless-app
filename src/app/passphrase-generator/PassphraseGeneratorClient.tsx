@@ -6,11 +6,8 @@ import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/slider';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
-  Copy, RefreshCw, Check, Shield, Zap, Star, Globe, KeyRound,
+  Copy, RefreshCw, Check, Shield, Star, Globe, KeyRound,
   Users, Smartphone, Wifi, BookOpen, Briefcase, Lock,
 } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
@@ -324,124 +321,134 @@ export default function PassphraseGeneratorClient() {
         },
       ]}
       toolArea={
-        <div className="space-y-5">
-          {/* Passphrase display */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-              Generated Passphrase
-            </label>
-            <div className="flex items-stretch gap-2">
-              <div className="flex-1 min-w-0 rounded-lg border border-border bg-muted/30 px-3 py-3 font-mono text-sm sm:text-base break-all select-all">
-                {passphrase || '—'}
+        <div className="space-y-4">
+          {/* ── Ink passphrase bar (the instrument) ── */}
+          <div className="flex items-stretch gap-2 overflow-hidden rounded-lg bg-foreground shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)]">
+            <code className="min-w-0 flex-1 select-all break-all bg-transparent px-4 py-4 font-mono text-base font-medium text-background sm:text-lg">
+              {passphrase || <span className="text-background/40">…</span>}
+            </code>
+            <button
+              type="button"
+              onClick={handleCopy}
+              aria-label="Copy passphrase"
+              className="m-2 flex shrink-0 cursor-pointer items-center justify-center rounded border border-background/20 bg-background/5 p-2.5 text-background transition hover:bg-background/15 active:scale-95"
+            >
+              {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+            </button>
+          </div>
+
+          {/* ── Strength meter ── */}
+          <div className="flex items-center gap-3">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full border border-border bg-muted">
+              <div className={`h-full ${strength.color} transition-all duration-300`} style={{ width: `${strength.pct}%` }} />
+            </div>
+            <span className="shrink-0 font-mono text-[11px] font-bold text-foreground">
+              {strength.label} · {entropy.toFixed(0)} bits
+            </span>
+          </div>
+
+          {/* ── Split: controls ⇄ stats ── */}
+          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+            {/* controls panel */}
+            <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="mb-2 flex items-baseline justify-between">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Word count</span>
+                <span className="font-mono text-[11px] font-semibold text-muted-foreground">{wordCount} words</span>
               </div>
-              <Button
-                onClick={handleCopy}
-                variant="default"
-                className="shrink-0 h-auto px-3"
-                aria-label="Copy passphrase"
-              >
-                {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-              </Button>
-              <Button
-                onClick={regen}
-                variant="secondary"
-                className="shrink-0 h-auto px-3"
-                aria-label="Regenerate passphrase"
-              >
-                <RefreshCw className="h-4 w-4" />
-              </Button>
-            </div>
-            {/* Strength meter */}
-            <div className="mt-2.5">
-              <div className="flex items-center justify-between text-[10px] mb-1">
-                <span className="font-semibold text-muted-foreground">Strength</span>
-                <span className="font-bold text-foreground">
-                  {strength.label}{' '}
-                  <span className="text-muted-foreground font-normal">· {entropy.toFixed(0)} bits</span>
-                </span>
+              <input
+                type="range"
+                min={3}
+                max={10}
+                step={1}
+                value={wordCount}
+                onChange={(e) => setWordCount(Number(e.target.value))}
+                aria-label="Word count"
+                className="w-full accent-primary"
+              />
+
+              <div className="mt-4">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Separator</span>
+                <div className="mt-2 grid grid-cols-5 gap-2">
+                  {SEPARATORS.map((s) => {
+                    const selected = s.key === separatorKey;
+                    return (
+                      <button
+                        key={s.key}
+                        type="button"
+                        onClick={() => setSeparatorKey(s.key)}
+                        aria-pressed={selected}
+                        aria-label={`Separator: ${s.key}`}
+                        className={
+                          selected
+                            ? 'inline-flex h-9 cursor-pointer items-center justify-center rounded-md border border-primary bg-primary px-2 font-mono text-xs font-bold text-primary-foreground shadow-sm transition hover:bg-primary'
+                            : 'inline-flex h-9 cursor-pointer items-center justify-center rounded-md border border-border bg-card px-2 font-mono text-xs font-bold text-foreground transition hover:border-foreground/50 hover:bg-muted/40'
+                        }
+                      >
+                        {s.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
-                <div
-                  className={`h-full ${strength.color} transition-all duration-300`}
-                  style={{ width: `${strength.pct}%` }}
-                />
+
+              <div className="mt-4 space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => setAppendNumber((v) => !v)}
+                  aria-label="Append number (0-9999)"
+                  className="flex cursor-pointer items-center gap-2.5 text-left"
+                >
+                  <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${appendNumber ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                    <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${appendNumber ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                  </span>
+                  <span className="text-[13px] font-medium text-foreground">Append number (0-9999)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAppendSymbol((v) => !v)}
+                  aria-label="Append symbol (!@#$…)"
+                  className="flex cursor-pointer items-center gap-2.5 text-left"
+                >
+                  <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${appendSymbol ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                    <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${appendSymbol ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+                  </span>
+                  <span className="text-[13px] font-medium text-foreground">Append symbol (!@#$…)</span>
+                </button>
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+                <button
+                  type="button"
+                  onClick={regen}
+                  aria-label="Regenerate passphrase"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none"
+                >
+                  <RefreshCw className="h-4 w-4" /> Generate New
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+                >
+                  <Copy className="h-3.5 w-3.5" /> {copied ? 'Copied!' : 'Copy'}
+                </button>
               </div>
             </div>
-            {copied && (
-              <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <Check className="h-3 w-3" /> Copied to clipboard
-              </p>
-            )}
-          </div>
 
-          {/* Word count */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-              Word Count
-            </label>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-foreground">{wordCount} words</span>
+            {/* right column: live stats */}
+            <div>
+              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Stats</div>
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
+                <div className="rounded-lg border border-border bg-card px-3.5 py-3">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Entropy</div>
+                  <div className="mt-0.5 font-mono text-lg font-bold text-primary">{entropy.toFixed(0)} bits</div>
+                </div>
+                <div className="rounded-lg border border-border bg-card px-3.5 py-3">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Wordlist</div>
+                  <div className="mt-0.5 font-mono text-lg font-bold text-foreground">{WORDLIST.length} words</div>
+                </div>
+              </div>
             </div>
-            <Slider
-              value={[wordCount]}
-              min={3}
-              max={10}
-              step={1}
-              onValueChange={(v) => setWordCount(v[0] ?? 5)}
-            />
-            <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1">
-              <span>3 (short)</span>
-              <span>10 (max)</span>
-            </div>
-          </div>
-
-          {/* Separator */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-              Separator
-            </label>
-            <div className="grid grid-cols-5 gap-2">
-              {SEPARATORS.map((s) => {
-                const selected = s.key === separatorKey;
-                return (
-                  <button
-                    key={s.key}
-                    type="button"
-                    onClick={() => setSeparatorKey(s.key)}
-                    className={
-                      selected
-                        ? 'h-9 rounded-md bg-primary text-primary-foreground shadow-sm text-xs font-bold font-mono'
-                        : 'h-9 rounded-md bg-muted/50 text-foreground hover:bg-muted border border-border/40 text-xs font-bold font-mono transition-colors'
-                    }
-                    aria-pressed={selected}
-                    aria-label={`Separator: ${s.key}`}
-                  >
-                    {s.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Append options */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all">
-              <Checkbox checked={appendNumber} onCheckedChange={(v) => setAppendNumber(v === true)} />
-              <span className="text-[11px] font-medium text-foreground">Append number (0-9999)</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all">
-              <Checkbox checked={appendSymbol} onCheckedChange={(v) => setAppendSymbol(v === true)} />
-              <span className="text-[11px] font-medium text-foreground">Append symbol (!@#$…)</span>
-            </label>
-          </div>
-
-          <div className="border-t border-border/40 pt-4 flex flex-wrap gap-2">
-            <Button onClick={regen} className="flex-1 h-11 font-semibold">
-              <RefreshCw className="h-4 w-4 mr-2" /> Generate New
-            </Button>
-            <Button onClick={handleCopy} variant="secondary" className="flex-1 h-11 font-semibold">
-              <Copy className="h-4 w-4 mr-2" /> {copied ? 'Copied!' : 'Copy'}
-            </Button>
           </div>
         </div>
       }

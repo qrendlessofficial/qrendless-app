@@ -4,7 +4,6 @@ import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import {
@@ -448,13 +447,14 @@ export default function ColorPaletteGeneratorClient() {
         },
       ]}
       toolArea={
-        <div className="space-y-5">
+        <div className="space-y-3.5">
           {/* Harmony mode selector */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-              Harmony Mode
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                Harmony Mode
+              </span>
+              <div className="flex flex-wrap gap-2">
               {MODES.map((m) => {
                 const active = mode === m.key;
                 return (
@@ -464,34 +464,35 @@ export default function ColorPaletteGeneratorClient() {
                     onClick={() => setMode(m.key)}
                     aria-pressed={active}
                     aria-label={`Harmony mode: ${m.label}`}
-                    className={`rounded-lg border px-3 py-2 text-center transition-all active:scale-95 ${
+                    className={`rounded-md border px-3 py-2.5 text-center transition active:scale-95 ${
                       active
-                        ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                        : 'border-border/60 bg-background hover:bg-muted/40'
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-card text-foreground hover:border-foreground/50 hover:bg-muted/40'
                     }`}
                   >
                     <div className="text-xs font-bold leading-tight">{m.label}</div>
-                    <div className={`text-[9px] leading-tight mt-0.5 ${active ? 'text-primary-foreground/70' : 'text-muted-foreground/70'}`}>
+                    <div className={`mt-0.5 text-[9px] leading-tight ${active ? 'text-primary-foreground/70' : 'text-muted-foreground/70'}`}>
                       {m.hint}
                     </div>
                   </button>
                 );
               })}
+              </div>
             </div>
           </div>
 
           {/* Swatches */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                 Palette
-              </label>
+              </span>
               <span className="text-[10px] text-muted-foreground/70">
                 Click a swatch to copy · Lock to keep
               </span>
             </div>
             <div
-              className="flex flex-col sm:flex-row gap-2 rounded-xl overflow-hidden border border-border/40"
+              className="flex flex-col gap-2 overflow-hidden rounded-xl border border-border sm:flex-row"
               role="list"
               aria-label="Generated color palette"
             >
@@ -578,27 +579,47 @@ export default function ColorPaletteGeneratorClient() {
             </div>
           </div>
 
-          {/* Action buttons */}
-          <div className="border-t border-border/40 pt-4 space-y-2">
-            <Button onClick={regenerate} className="w-full h-11 font-semibold">
-              <RefreshCw className="h-4 w-4 mr-2" /> Regenerate Palette
-            </Button>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <Button onClick={handleCopyAllCss} variant="secondary" className="h-11 font-semibold">
-                <Copy className="h-4 w-4 mr-2" /> Copy All CSS
-              </Button>
-              <Button onClick={handleDownloadPng} variant="secondary" className="h-11 font-semibold">
-                <Download className="h-4 w-4 mr-2" /> Download PNG
-              </Button>
-            </div>
+          {/* Action buttons — single row */}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={regenerate}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none"
+            >
+              <RefreshCw className="h-4 w-4" /> Regenerate Palette
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyAllCss}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+            >
+              <Copy className="h-3.5 w-3.5" /> Copy All CSS
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadPng}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+            >
+              <Download className="h-3.5 w-3.5" /> Download PNG
+            </button>
           </div>
 
-          {/* CSS preview */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-              CSS Variables
-            </label>
-            <pre className="font-mono text-[11px] sm:text-xs bg-muted/30 border border-border/40 rounded-lg p-3 overflow-x-auto max-h-48">
+          {/* CSS variables output panel */}
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                CSS Variables
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyAllCss}
+                aria-label="Copy CSS variables"
+                className="flex shrink-0 cursor-pointer items-center justify-center rounded border border-border bg-muted/40 p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-95"
+              >
+                <Copy className="h-4 w-4" />
+              </button>
+            </div>
+            <pre className="max-h-48 overflow-auto p-3 font-mono text-[11px] text-foreground sm:text-xs">
               {cssBlock}
             </pre>
           </div>

@@ -6,11 +6,9 @@ import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NumberInput } from '@/components/ui/number-input';
 import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Copy,
   Check,
@@ -420,246 +418,256 @@ export default function RobotsTxtGeneratorClient() {
         },
       ]}
       toolArea={
-        <div className="space-y-5">
-          {/* datalist for user-agent suggestions — shared by all UA inputs */}
-          <datalist id="ua-options">
-            {COMMON_UA.map((ua) => (
-              <option key={ua} value={ua} />
-            ))}
-          </datalist>
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          {/* Left column: controls */}
+          <div className="space-y-3">
+            {/* datalist for user-agent suggestions — shared by all UA inputs */}
+            <datalist id="ua-options">
+              {COMMON_UA.map((ua) => (
+                <option key={ua} value={ua} />
+              ))}
+            </datalist>
 
-          {/* Allow-all default toggle */}
-          <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border bg-card px-2.5 py-2 hover:border-primary/50 hover: transition-all">
-            <Checkbox
-              checked={allowAllDefault}
-              onCheckedChange={(v) => setAllowAllDefault(v === true)}
-            />
-            <span className="text-[11px] font-medium text-foreground">
-              Allow all crawlers by default (adds{' '}
-              <code className="font-mono text-primary">User-agent: *</code>{' '}
-              /{' '}
-              <code className="font-mono text-primary">Allow: /</code>)
-            </span>
-          </label>
+            {/* Allow-all default toggle pill */}
+            <button
+              type="button"
+              onClick={() => setAllowAllDefault((v) => !v)}
+              aria-pressed={allowAllDefault}
+              className="flex cursor-pointer items-center gap-2.5 text-left"
+            >
+              <span className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${allowAllDefault ? 'border-primary bg-primary' : 'border-border bg-muted'}`}>
+                <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${allowAllDefault ? 'left-[18px] bg-primary-foreground' : 'left-[3px] bg-muted-foreground/50'}`} />
+              </span>
+              <span className="text-[13px] font-medium text-foreground">
+                Allow all crawlers by default (adds{' '}
+                <code className="font-mono text-primary">User-agent: *</code>{' '}
+                /{' '}
+                <code className="font-mono text-primary">Allow: /</code>)
+              </span>
+            </button>
 
-          {/* User-agent groups */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                User-agent Groups
-              </label>
-              <Button
-                onClick={addGroup}
-                variant="secondary"
-                size="sm"
-                className="h-7 text-[11px]"
-              >
-                <Plus className="h-3 w-3 mr-1" /> Add Group
-              </Button>
-            </div>
-            <div className="space-y-3">
-              {groups.length === 0 && (
-                <p className="text-[11px] text-muted-foreground/70 italic">
-                  No user-agent groups. Click &quot;Add Group&quot; to define
-                  rules for specific crawlers.
-                </p>
-              )}
-              {groups.map((g, gi) => (
-                <div
-                  key={g.id}
-                  className="rounded-lg border border-border/40 p-3 space-y-2.5 bg-muted/10"
+            {/* User-agent groups */}
+            <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  User-agent Groups
+                </span>
+                <button
+                  type="button"
+                  onClick={addGroup}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-3 py-2 font-mono text-[11px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
                 >
-                  {/* UA row */}
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold text-muted-foreground/70 shrink-0">
-                      #{gi + 1}
-                    </span>
+                  <Plus className="h-3.5 w-3.5" /> Add Group
+                </button>
+              </div>
+              <div className="mt-2.5 space-y-2.5">
+                {groups.length === 0 && (
+                  <p className="text-[11px] italic text-muted-foreground/70">
+                    No user-agent groups. Click &quot;Add Group&quot; to define
+                    rules for specific crawlers.
+                  </p>
+                )}
+                {groups.map((g, gi) => (
+                  <div
+                    key={g.id}
+                    className="space-y-2.5 rounded-lg border border-border bg-muted/20 p-3"
+                  >
+                    {/* UA row */}
+                    <div className="flex items-center gap-2">
+                      <span className="shrink-0 font-mono text-[10px] font-bold text-muted-foreground/70">
+                        #{gi + 1}
+                      </span>
+                      <Input
+                        type="text"
+                        list="ua-options"
+                        value={g.userAgent}
+                        onChange={(e) =>
+                          updateGroupUA(g.id, e.target.value)
+                        }
+                        placeholder="* or Googlebot…"
+                        className="h-9 min-w-0 flex-1 font-mono text-xs sm:text-sm"
+                        aria-label="User-agent"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeGroup(g.id)}
+                        aria-label="Remove group"
+                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border text-muted-foreground transition hover:border-foreground/40 hover:bg-muted/40 hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    {/* Rules */}
+                    <div className="space-y-1.5">
+                      {g.rules.map((r) => (
+                        <div
+                          key={r.id}
+                          className="flex items-center gap-1.5"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => toggleRuleType(g.id, r.id)}
+                            className={`shrink-0 h-9 px-2.5 rounded-md text-[11px] font-semibold border transition-colors ${
+                              r.type === 'Allow'
+                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
+                                : 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/30 hover:bg-red-500/20'
+                            }`}
+                            aria-label={`Rule type: ${r.type} — click to toggle`}
+                          >
+                            {r.type}
+                          </button>
+                          <Input
+                            type="text"
+                            value={r.path}
+                            onChange={(e) =>
+                              updateRulePath(g.id, r.id, e.target.value)
+                            }
+                            placeholder="/admin/"
+                            className="h-9 min-w-0 flex-1 font-mono text-xs sm:text-sm"
+                            aria-label="Path"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeRule(g.id, r.id)}
+                            aria-label="Remove rule"
+                            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border text-muted-foreground transition hover:border-foreground/40 hover:bg-muted/40 hover:text-destructive"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => addRule(g.id)}
+                        className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 font-mono text-[10.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+                      >
+                        <Plus className="h-3 w-3" /> Add Rule
+                      </button>
+                    </div>
+
+                    {/* Crawl-delay */}
+                    <div className="flex items-center gap-2">
+                      <span className="shrink-0 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                        Crawl-delay
+                      </span>
+                      <NumberInput
+                        type="number"
+                        min="0"
+                        value={g.crawlDelay}
+                        onChange={(e) =>
+                          updateGroupCrawlDelay(g.id, e.target.value)
+                        }
+                        placeholder="(none)"
+                        className="h-9 w-24 text-xs sm:text-sm"
+                        aria-label="Crawl delay in seconds"
+                      />
+                      <span className="text-[10px] text-muted-foreground/70">
+                        seconds between requests (optional)
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Sitemaps */}
+            <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Sitemap URLs
+                </span>
+                <button
+                  type="button"
+                  onClick={addSitemap}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-3 py-2 font-mono text-[11px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Sitemap
+                </button>
+              </div>
+              <div className="mt-2.5 space-y-1.5">
+                {sitemaps.length === 0 && (
+                  <p className="text-[11px] italic text-muted-foreground/70">
+                    No sitemaps. Click &quot;Add Sitemap&quot; to include a
+                    Sitemap: directive.
+                  </p>
+                )}
+                {sitemaps.map((s) => (
+                  <div key={s.id} className="flex items-center gap-1.5">
                     <Input
-                      type="text"
-                      list="ua-options"
-                      value={g.userAgent}
-                      onChange={(e) =>
-                        updateGroupUA(g.id, e.target.value)
-                      }
-                      placeholder="* or Googlebot…"
-                      className="h-9 flex-1 min-w-0 font-mono text-xs sm:text-sm"
-                      aria-label="User-agent"
+                      type="url"
+                      value={s.url}
+                      onChange={(e) => updateSitemap(s.id, e.target.value)}
+                      placeholder="https://example.com/sitemap.xml"
+                      className="h-9 min-w-0 flex-1 font-mono text-xs sm:text-sm"
+                      aria-label="Sitemap URL"
                     />
-                    <Button
-                      onClick={() => removeGroup(g.id)}
-                      variant="ghost"
-                      size="sm"
-                      className="h-9 w-9 p-0 text-muted-foreground hover:text-destructive"
-                      aria-label="Remove group"
+                    <button
+                      type="button"
+                      onClick={() => removeSitemap(s.id)}
+                      aria-label="Remove sitemap"
+                      className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border text-muted-foreground transition hover:border-foreground/40 hover:bg-muted/40 hover:text-destructive"
                     >
                       <Trash2 className="h-4 w-4" />
-                    </Button>
+                    </button>
                   </div>
-
-                  {/* Rules */}
-                  <div className="space-y-1.5">
-                    {g.rules.map((r) => (
-                      <div
-                        key={r.id}
-                        className="flex items-center gap-1.5"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => toggleRuleType(g.id, r.id)}
-                          className={`shrink-0 h-9 px-2.5 rounded-md text-[11px] font-semibold border transition-colors ${
-                            r.type === 'Allow'
-                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
-                              : 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/30 hover:bg-red-500/20'
-                          }`}
-                          aria-label={`Rule type: ${r.type} — click to toggle`}
-                        >
-                          {r.type}
-                        </button>
-                        <Input
-                          type="text"
-                          value={r.path}
-                          onChange={(e) =>
-                            updateRulePath(g.id, r.id, e.target.value)
-                          }
-                          placeholder="/admin/"
-                          className="h-9 flex-1 min-w-0 font-mono text-xs sm:text-sm"
-                          aria-label="Path"
-                        />
-                        <Button
-                          onClick={() => removeRule(g.id, r.id)}
-                          variant="ghost"
-                          size="sm"
-                          className="h-9 w-9 p-0 text-muted-foreground hover:text-destructive"
-                          aria-label="Remove rule"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    ))}
-                    <Button
-                      onClick={() => addRule(g.id)}
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 text-[11px] text-muted-foreground"
-                    >
-                      <Plus className="h-3 w-3 mr-1" /> Add Rule
-                    </Button>
-                  </div>
-
-                  {/* Crawl-delay */}
-                  <div className="flex items-center gap-2">
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider shrink-0">
-                      Crawl-delay
-                    </label>
-                    <NumberInput
-                      type="number"
-                      min="0"
-                      value={g.crawlDelay}
-                      onChange={(e) =>
-                        updateGroupCrawlDelay(g.id, e.target.value)
-                      }
-                      placeholder="(none)"
-                      className="h-9 w-24 text-xs sm:text-sm"
-                      aria-label="Crawl delay in seconds"
-                    />
-                    <span className="text-[10px] text-muted-foreground/70">
-                      seconds between requests (optional)
-                    </span>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
 
-          {/* Sitemaps */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Sitemap URLs
-              </label>
-              <Button
-                onClick={addSitemap}
-                variant="secondary"
-                size="sm"
-                className="h-7 text-[11px]"
-              >
-                <Plus className="h-3 w-3 mr-1" /> Add Sitemap
-              </Button>
-            </div>
-            <div className="space-y-1.5">
-              {sitemaps.length === 0 && (
-                <p className="text-[11px] text-muted-foreground/70 italic">
-                  No sitemaps. Click &quot;Add Sitemap&quot; to include a
-                  Sitemap: directive.
-                </p>
-              )}
-              {sitemaps.map((s) => (
-                <div key={s.id} className="flex items-center gap-1.5">
-                  <Input
-                    type="url"
-                    value={s.url}
-                    onChange={(e) => updateSitemap(s.id, e.target.value)}
-                    placeholder="https://example.com/sitemap.xml"
-                    className="h-9 flex-1 min-w-0 font-mono text-xs sm:text-sm"
-                    aria-label="Sitemap URL"
-                  />
-                  <Button
-                    onClick={() => removeSitemap(s.id)}
-                    variant="ghost"
-                    size="sm"
-                    className="h-9 w-9 p-0 text-muted-foreground hover:text-destructive"
-                    aria-label="Remove sitemap"
+          {/* Right column: output + actions */}
+          <div className="space-y-3">
+            {/* Output panel */}
+            <div className="overflow-hidden rounded-lg border border-border bg-card">
+              <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  Generated robots.txt
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] tabular-nums text-muted-foreground/70">
+                    {output.length} chars · {lineCount} lines
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    aria-label="Copy robots.txt"
+                    className="flex shrink-0 cursor-pointer items-center justify-center rounded border border-border bg-muted/40 p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-95"
                   >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                    {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                  </button>
                 </div>
-              ))}
+              </div>
+              <Textarea
+                value={output}
+                readOnly
+                className="min-h-48 max-h-[460px] overflow-y-auto rounded-none border-0 bg-transparent font-mono text-xs text-foreground sm:text-sm"
+                aria-label="Generated robots.txt output"
+              />
             </div>
-          </div>
-
-          {/* Output */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Generated robots.txt
-              </label>
-              <span className="text-[10px] text-muted-foreground/70">
-                {output.length} chars · {lineCount} lines
-              </span>
-            </div>
-            <Textarea
-              value={output}
-              readOnly
-              className="font-mono text-xs sm:text-sm min-h-48 max-h-96 overflow-y-auto bg-muted/30"
-              aria-label="Generated robots.txt output"
-            />
             {copied && (
-              <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+              <p className="flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
                 <Check className="h-3 w-3" /> Copied to clipboard
               </p>
             )}
-          </div>
 
-          {/* Actions */}
-          <div className="border-t border-border/40 pt-4 grid grid-cols-2 gap-2">
-            <Button
-              onClick={handleCopy}
-              variant="secondary"
-              className="h-11 font-semibold"
-            >
-              {copied ? (
-                <Check className="h-4 w-4 mr-2 text-emerald-400" />
-              ) : (
-                <Copy className="h-4 w-4 mr-2" />
-              )}{' '}
-              {copied ? 'Copied!' : 'Copy'}
-            </Button>
-            <Button
-              onClick={handleDownload}
-              className="h-11 font-semibold"
-            >
-              <Download className="h-4 w-4 mr-2" /> Download robots.txt
-            </Button>
+            {/* Actions */}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleDownload}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none"
+              >
+                <Download className="h-4 w-4" /> Download robots.txt
+              </button>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+              >
+                {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />} {copied ? 'Copied!' : 'Copy'}
+              </button>
+            </div>
           </div>
         </div>
       }

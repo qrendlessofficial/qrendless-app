@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
-import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Copy, Check, ArrowLeftRight, Type, Shield, Zap, Star,
@@ -401,63 +400,24 @@ export default function TextCaseConverterClient() {
         },
       ]}
       toolArea={
-        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
-          {/* INPUT */}
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Input Text
-              </label>
-              <span className="ml-auto text-[10px] text-muted-foreground/70 font-medium">
-                {wordCount(input)} words · {charCount(input)} chars
-              </span>
-            </div>
-            <Textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Type or paste the text you want to convert..."
-              className="min-h-28 resize-y font-medium"
-              aria-label="Input text to convert"
-            />
-          </div>
-
-          {/* CASE SELECTOR */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-              Case Format
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {CASE_OPTIONS.map((opt) => {
-                const active = selectedCase === opt.key;
-                return (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setSelectedCase(opt.key)}
-                    aria-pressed={active}
-                    className={[
-                      'rounded-md border px-2.5 py-2 text-xs sm:text-sm font-semibold transition-colors',
-                      active
-                        ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                        : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40',
-                    ].join(' ')}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* OUTPUT */}
-          <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-full">
-            <div className="flex items-center gap-2 mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <div className="space-y-4">
+          {/* ── Output panel (the instrument) ── */}
+          <div className="rounded-lg border border-border bg-card">
+            <div className="flex items-center gap-2 border-b border-border px-3.5 py-2">
+              <span className="min-w-0 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                 Converted Output
-              </label>
-              <span className="ml-auto text-[10px] text-muted-foreground/70 font-medium">
+              </span>
+              <span className="ml-auto shrink-0 font-mono text-[11px] font-semibold text-muted-foreground">
                 {wordCount(output)} words · {charCount(output)} chars
               </span>
+              <button
+                type="button"
+                onClick={handleCopy}
+                aria-label="Copy output"
+                className="flex shrink-0 cursor-pointer items-center justify-center rounded border border-border bg-muted/40 p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-95"
+              >
+                {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+              </button>
             </div>
             <Textarea
               value={output}
@@ -466,43 +426,90 @@ export default function TextCaseConverterClient() {
               className="min-h-28 resize-y font-mono text-sm font-medium"
               aria-label="Converted output (read-only)"
             />
-            {copied && (
-              <p className="mt-1.5 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                <Check className="h-3 w-3" /> Copied to clipboard
-              </p>
-            )}
           </div>
+          {copied && (
+            <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+              <Check className="h-3 w-3" /> Copied to clipboard
+            </p>
+          )}
 
-          {/* ACTION ROW */}
-          <div className="border-t border-border/40 pt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <Button
-              onClick={handleCopy}
-              className="h-11 font-semibold col-span-2 sm:col-span-1"
-            >
-              {copied ? (
-                <>
-                  <Check className="h-4 w-4 mr-2 text-emerald-400" /> Copied!
-                </>
-              ) : (
-                <>
-                  <Copy className="h-4 w-4 mr-2" /> Copy Output
-                </>
-              )}
-            </Button>
-            <Button
-              onClick={handleSwap}
-              variant="secondary"
-              className="h-11 font-semibold"
-            >
-              <ArrowLeftRight className="h-4 w-4 mr-2" /> Swap
-            </Button>
-            <Button
-              onClick={handleClear}
-              variant="secondary"
-              className="h-11 font-semibold"
-            >
-              <Type className="h-4 w-4 mr-2" /> Clear
-            </Button>
+          {/* ── Split: input ⇄ case format + actions ── */}
+          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+            {/* Input panel */}
+            <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="mb-2 flex items-baseline justify-between gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input Text</span>
+                <span className="shrink-0 font-mono text-[11px] font-semibold text-muted-foreground">
+                  {wordCount(input)} words · {charCount(input)} chars
+                </span>
+              </div>
+              <Textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Type or paste the text you want to convert..."
+                className="min-h-28 resize-y font-medium"
+                aria-label="Input text to convert"
+              />
+            </div>
+
+            {/* Case format panel */}
+            <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                Case Format
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {CASE_OPTIONS.map((opt) => {
+                  const active = selectedCase === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setSelectedCase(opt.key)}
+                      aria-pressed={active}
+                      className={`inline-flex cursor-pointer items-center justify-center rounded-md border px-2.5 py-2.5 font-mono text-[11.5px] font-semibold transition ${
+                        active
+                          ? 'border-primary bg-primary text-primary-foreground hover:bg-primary'
+                          : 'border-border bg-card text-foreground hover:border-foreground/50 hover:bg-muted/40'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-[13px] font-bold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:shadow-none"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-4 w-4 text-emerald-400" /> Copied!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4" /> Copy Output
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSwap}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+                >
+                  <ArrowLeftRight className="h-3.5 w-3.5" /> Swap
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3.5 py-2.5 font-mono text-[11.5px] font-semibold text-foreground transition hover:border-foreground/50 hover:bg-muted/40"
+                >
+                  <Type className="h-3.5 w-3.5" /> Clear
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       }
