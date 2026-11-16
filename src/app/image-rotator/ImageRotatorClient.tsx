@@ -32,6 +32,7 @@ import {
   ArrowLeft,
   FileImage,
   ChevronDown,
+  Image as ImageIcon,
 } from '@/components/shared/sprite-icons';
 import { jsPDF } from 'jspdf';
 
@@ -637,9 +638,9 @@ export default function ImageRotatorClient() {
       <div className={hasImage ? 'flex h-full flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: ROTATOR TOOL (PRE-UPLOAD) — header + premium dropzone
-            Matches Image Resizer: hero + stats bar removed; the upload box is
-            the first thing the user sees. Custom inline SVG icon + format
-            badges + Browse button. White bg, subtle shadow, clean border.
+            Matches the ImageToolShell reference: flat dashed box, soft icon
+            tile with signal-orange line glyph, bold label, mono format line,
+            mono tip below.
             ═══════════════════════════════════════════════════════════════════ */}
         {!hasImage && (
           <section id="rotator-tool" className="bg-background scroll-mt-14">
@@ -659,7 +660,7 @@ export default function ImageRotatorClient() {
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`group relative cursor-pointer rounded-2xl border-2 transition-all p-8 sm:p-14 text-center bg-white dark:bg-background shadow-sm hover:shadow-lg ${isDragging ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border hover:border-primary/50'}`}
+                  className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 px-6 py-14 text-center transition-colors duration-200 sm:px-10 sm:py-16 ${isDragging ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-dashed border-border bg-card hover:border-primary/60'}`}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -672,47 +673,17 @@ export default function ImageRotatorClient() {
                 >
                   <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
 
-                  {/* Premium custom image icon (self-contained SVG with blue circle bg) */}
-                  <div className={`inline-flex items-center justify-center mb-4 transition-transform group-hover:scale-105 ${isDragging ? 'scale-110' : ''}`}>
-                    <svg viewBox="0 0 64 64" className="h-14 w-14 sm:h-16 sm:w-16 drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
-                      <style>{`.s0{fill:#2c37c9}.s1{opacity:0.2}.s2{fill:#bb3053}.s3{fill:#1faaf4}.s4{fill:#FFFFFF}.s5{fill:#4F5D73}.s6{fill:#F5CF87}`}</style>
-                      <g><circle className="s0" cx="32" cy="32" r="32"/></g>
-                      <g className="s1">
-                        <g><polygon className="s2" points="48,26 48,18 16,18 16,26 16,50 48,50"/></g>
-                        <g><path className="s2" d="M48,14H16c-2.2,0-4,1.8-4,4v8v24c0,2.2,1.8,4,4,4h32c2.2,0,4-1.8,4-4V26v-8C52,15.8,50.2,14,48,14z"/></g>
-                      </g>
-                      <g>
-                        <g><path className="s3" d="M16,50c-1.1,0-2-0.9-2-2V16c0-1.1,0.9-2,2-2h32c1.1,0,2,0.9,2,2v32c0,1.1-0.9,2-2,2H16z"/></g>
-                        <g><path className="s4" d="M48,16v8v24H16V24v-8H48 M48,12H16c-2.2,0-4,1.8-4,4v8v24c0,2.2,1.8,4,4,4h32c2.2,0,4-1.8,4-4V24v-8C52,13.8,50.2,12,48,12L48,12z"/></g>
-                      </g>
-                      <g><rect x="16" y="44" className="s4" width="32" height="4"/></g>
-                      <g><g><path className="s5" d="M14,44h34.9v-2.9c0,0-1.7-3-3.3-4.8c-1.2-1.4-2.9-1.8-4.5-0.1l-2.8,2.6l-6-7.6c-2.2-2.8-5.9-2.8-8.1,0L14,44z"/></g></g>
-                      <g><circle className="s6" cx="40" cy="24" r="3"/></g>
-                      <g><path className="s4" d="M48,16v8v24H16V24v-8H48 M48,12H16c-2.2,0-4,1.8-4,4v8v24c0,2.2,1.8,4,4,4h32c2.2,0,4-1.8,4-4V24v-8C52,13.8,50.2,12,48,12L48,12z"/></g>
-                    </svg>
+                  {/* Icon tile — soft surface, signal-orange line glyph */}
+                  <div className={`inline-flex items-center justify-center rounded-xl border p-4 transition-transform duration-200 ${isDragging ? 'scale-110 border-primary bg-primary/10' : 'border-border bg-background group-hover:scale-105'}`}>
+                    <ImageIcon className="h-9 w-9 text-signal" />
                   </div>
 
-                  <h3 className="text-base sm:text-lg font-bold text-foreground mb-1.5">
+                  <h3 className="mt-4 mb-2.5 text-xl font-bold leading-snug tracking-[-0.01em] text-foreground sm:text-2xl">
                     {isDragging ? 'Drop your image here' : 'Click to upload, or drag & drop'}
                   </h3>
-                  <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto mb-4 leading-relaxed">
-                    Your image never leaves your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac).
+                  <p className="font-mono text-xs text-muted-foreground sm:text-sm">
+                    PNG · JPEG · WebP · GIF · BMP · processed locally, never uploaded
                   </p>
-
-                  {/* Format badges */}
-                  <div className="flex flex-wrap justify-center gap-1.5 mb-4">
-                    {['JPG', 'PNG', 'WebP', 'GIF', 'BMP'].map((fmt) => (
-                      <span key={fmt} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-muted/60 text-muted-foreground border border-border/40">
-                        {fmt}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* Browse button (visual only — entire box is clickable) */}
-                  <span className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs sm:text-sm font-bold shadow-sm transition-transform group-hover:scale-105">
-                    <FileImage className="h-4 w-4" />
-                    Browse Image
-                  </span>
 
                   {error && (
                     <div className="mt-4 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
@@ -720,6 +691,10 @@ export default function ImageRotatorClient() {
                     </div>
                   )}
                 </div>
+
+                <p className="mt-4 font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  Tip: paste straight from your clipboard (Ctrl/⌘+V). Your image is processed locally — it never leaves this tab.
+                </p>
               </div>
             </div>
           </section>

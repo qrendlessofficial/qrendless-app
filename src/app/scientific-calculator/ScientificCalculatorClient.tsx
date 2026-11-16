@@ -6,9 +6,10 @@ import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { FunctionSquare, Shield, Keyboard, MemoryStick, Delete, type LucideIcon,
-  Calculator, Check, GraduationCap, FlaskConical, Ruler, Users, BookOpen,
+  Calculator, Check,
 } from '@/components/shared/sprite-icons';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
@@ -388,45 +389,30 @@ const HOW_IT_WORKS = [
   { icon: Check, title: '3. Get Instant Results', desc: 'The calculator evaluates your expression with full floating-point precision.' },
 ];
 
-const USE_CASES = [
-  { icon: GraduationCap, name: 'Students', desc: 'Solve physics, chemistry, and engineering problems — trig, logs, exponentials.' },
-  { icon: FlaskConical, name: 'Scientists', desc: 'Quick calculations in the lab — no need for a physical scientific calculator.' },
-  { icon: Ruler, name: 'Engineers', desc: 'Run formulas on the fly — structural, electrical, and mechanical calculations.' },
-  { icon: Calculator, name: 'Math Students', desc: 'Verify homework — check trig identities, log calculations, exponential growth.' },
-  { icon: Users, name: 'Programmers', desc: 'Convert between number bases, compute bit operations, verify algorithm math.' },
-  { icon: BookOpen, name: 'Teachers', desc: 'Demonstrate concepts in class — project the calculator for students.' },
+/** One-line hints for the keypad functions shown in the Live Tape panel. */
+const FUNCTION_HINTS: readonly { fn: string; hint: string }[] = [
+  { fn: 'sin(', hint: 'sine (DEG/RAD)' },
+  { fn: 'cos(', hint: 'cosine (DEG/RAD)' },
+  { fn: 'tan(', hint: 'tangent (DEG/RAD)' },
+  { fn: 'log(', hint: 'base-10 logarithm' },
+  { fn: 'ln(', hint: 'natural logarithm' },
+  { fn: 'sqrt(', hint: 'square root' },
+  { fn: '^', hint: 'power (xʸ)' },
+  { fn: 'π', hint: 'pi constant' },
+  { fn: 'e', hint: 'Euler constant' },
 ];
 
-const guideContent = (
-  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
-    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-      <div className="max-w-3xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Scientific Calculator: The Complete Guide</h2>
-        </div>
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
-          <p>A scientific calculator handles trigonometric, logarithmic, and exponential functions — plus powers, roots, factorials, and constants like pi and e. It is essential for science, engineering, and advanced mathematics.</p>
-                <h3>What Is a Scientific Calculator?</h3>
-                <p>A scientific calculator goes beyond basic arithmetic — it handles trig functions (sin, cos, tan), logarithmic functions (log, ln), exponential functions, powers and roots, factorials, and constants.</p>
+/** Pretty-print a stored tape expression with calculator symbols (× ÷ − ^). */
+function prettyTapeExpr(expr: string): string {
+  return expr
+    .replace(/\*\*/g, '^')
+    .replace(/\*/g, '×')
+    .replace(/\//g, '÷')
+    .replace(/(?<!\d|\)|\^)-/g, '−');
+}
 
-                <h3>Trigonometric Functions</h3>
-                <p>Trigonometric functions relate angles to side lengths in right triangles. sin, cos, and tan are the three most commonly used. This calculator supports degrees and radians.</p>
-
-                <h3>Logarithmic Functions</h3>
-                <p>Logarithms answer the question: to what power must I raise the base to get this number? Logs are used in chemistry (pH scale), physics (decibel scale), and finance.</p>
-
-                <h3>Who Uses a Scientific Calculator?</h3>
-                <p>Students, scientists, engineers, math students, programmers, and teachers.</p>
-
-                <h3>Ready to Calculate?</h3>
-                <p>Type your expression above — the calculator handles trig, logs, exponentials, powers, roots, factorials, and constants.</p>
-
-        </article>
-      </div>
-    </div>
-  </section>
-);
+/** Key-chip styling for the reference rows in the Live Tape panel. */
+const KBD_CLASS = 'rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-bold text-foreground';
 
 export default function ScientificCalculatorClient() {
   const [expr, setExpr] = useState('');
@@ -435,6 +421,8 @@ export default function ScientificCalculatorClient() {
   const [memory, setMemory] = useState(0);
   const [justEvaluated, setJustEvaluated] = useState(false);
   const [error, setError] = useState(false);
+  // Live Tape — last 12 evaluated calculations, newest first. Local-only state.
+  const [history, setHistory] = useState<{ expr: string; result: string }[]>([]);
 
   // Live preview is derived — no setState in effect.
   const livePreview = useMemo(() => evaluateScientific(expr, angleMode), [expr, angleMode]);
@@ -481,6 +469,8 @@ export default function ScientificCalculatorClient() {
         setExpr(r);
         setCommitted(r);
         setJustEvaluated(true);
+        // Append to the Live Tape exactly where the result is committed (newest first, capped at 12).
+        setHistory(prev => [{ expr: balanced, result: r }, ...prev].slice(0, 12));
       }
       return;
     }
@@ -524,6 +514,9 @@ export default function ScientificCalculatorClient() {
       return prev + internal;
     });
   }, [expr, angleMode, justEvaluated, memory]);
+
+  // Stable clear-history handler for the Live Tape panel.
+  const clearHistory = useCallback(() => setHistory([]), []);
 
   // Keyboard support: digits/operators/letters/Enter/Esc/Backspace.
   useEffect(() => {
@@ -575,7 +568,7 @@ export default function ScientificCalculatorClient() {
   };
 
   return (
-    <GeneratorToolShell toolFirst={true}
+    <GeneratorToolShell toolFirst={true} bareTool={true}
       demoImage={
         <ToolDemoImage
           src="/images/calculator-tools/scientific-calculator.webp"
@@ -603,7 +596,11 @@ export default function ScientificCalculatorClient() {
         { q: 'Is the calculator safe to use?', a: 'Yes. The expression is sanitized to digits, math operators, parens, and known function names. About 40 dangerous identifiers (window, Math, eval, Function, fetch, localStorage, …) are blocked. Only four narrow math helpers (fact, sinD, cosD, tanD) are in scope at evaluation time. No global access is possible.' },
       ]}
       toolArea={
-        <div className="space-y-2">
+        <div className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+            {/* LEFT — calculator: display + keypad together, classic calculator UX (UNTOUCHED) */}
+            <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="space-y-2">
           {/* Display — min-h-[104px], DEG/RAD badge + scrollable expr + 3-tier auto-shrink result */}
           <div className="relative flex min-h-[104px] flex-col justify-end gap-1 px-5 pb-3 pt-6 text-right">
             <div className="flex min-h-[22px] items-center justify-between gap-2">
@@ -666,11 +663,60 @@ export default function ScientificCalculatorClient() {
               </motion.button>
             ))}
           </div>
+              </div>
+            </div>
+
+            {/* RIGHT — Live Panel: history tape + functions reference */}
+            <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="flex items-center justify-between">
+                <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Live Tape</h2>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearHistory}
+                  aria-label="Clear calculation history"
+                  className="h-7 px-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                >
+                  Clear
+                </Button>
+              </div>
+
+              <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+              {/* History tape — last 12 evaluated calculations, newest first. Local-only. */}
+              <div className="mt-3 space-y-2 max-h-64 overflow-y-auto custom-scrollbar">
+                {history.length === 0 ? (
+                  <p className="py-6 text-center font-mono text-[11px] text-muted-foreground/70">Run a calculation to build your tape.</p>
+                ) : (
+                  history.map((h, i) => (
+                    <div key={`${h.result}-${i}`} className="flex items-baseline justify-between gap-3 rounded-lg border border-border/40 bg-muted/30 px-3 py-2">
+                      <span className="min-w-0 font-mono text-[11px] text-muted-foreground truncate">{prettyTapeExpr(h.expr)}</span>
+                      <span className="min-w-0 break-all text-right font-mono text-[12.5px] font-bold text-foreground tabular-nums">{h.result}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Functions reference */}
+              <div className="mt-5 border-t border-border/40 pt-4">
+                <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Functions</h3>
+                <div className="mt-2 grid grid-cols-2 items-center gap-x-4 gap-y-1.5 font-mono text-[10.5px] text-muted-foreground">
+                  {FUNCTION_HINTS.map((f) => (
+                    <div key={f.fn} className="flex items-center gap-1.5">
+                      <kbd className={KBD_CLASS}>{f.fn}</kbd>
+                      <span className="truncate">{f.hint}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              </div>
+
+              <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">Every keystroke evaluates instantly on-device — nothing is sent to any server.</p>
+            </div>
+          </div>
         </div>
       }
     howItWorks={HOW_IT_WORKS}
-      useCases={USE_CASES}
-      guide={guideContent}
           />
   );
 }

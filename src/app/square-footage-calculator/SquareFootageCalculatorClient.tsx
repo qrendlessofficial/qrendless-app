@@ -10,9 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Ruler, Home, Plus, Trash2, DollarSign, TrendingUp,
-  Calculator, Check, Building2, Package, ShoppingCart,
+  Calculator, Check,
 } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
+import { CompareBars, ChartLabel, CHART_INK, CHART_SIGNAL, CHART_PRIMARY, CHART_MUTED } from '@/components/shared/ToolCharts';
 
 /**
  * Square Footage Calculator — area in sq ft / sq m + multi-room + cost.
@@ -51,46 +52,6 @@ const HOW_IT_WORKS = [
   { icon: Calculator, title: '2. Add Multiple Areas', desc: 'Calculate multiple rooms or sections and add them together for a total.' },
   { icon: Check, title: '3. See Square Footage', desc: 'Get the area in square feet — instantly, with optional cost per sq ft.' },
 ];
-
-const USE_CASES = [
-  { icon: Home, name: 'Homeowners', desc: 'Measure rooms for flooring, painting, or carpeting — know how much material to buy.' },
-  { icon: Building2, name: 'Contractors', desc: 'Estimate material quantities — tile, paint, drywall — from square footage.' },
-  { icon: Ruler, name: 'Real Estate Agents', desc: 'Calculate property square footage for listings — compare price per square foot.' },
-  { icon: Package, name: 'Interior Designers', desc: 'Plan room layouts — calculate floor area for furniture and traffic flow.' },
-  { icon: ShoppingCart, name: 'DIY Renovators', desc: 'Budget renovation costs — calculate materials and labor from area.' },
-  { icon: Calculator, name: 'Appraisers', desc: 'Determine property value — price per square foot comparisons.' },
-];
-
-const guideContent = (
-  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
-    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-      <div className="max-w-3xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Square Footage Calculator: The Complete Guide</h2>
-        </div>
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
-          <p>A square footage calculator computes the area of a room or space from its length and width. Whether you are buying flooring, painting walls, or comparing property prices, knowing the square footage is essential.</p>
-                <h3>How to Calculate Square Footage</h3>
-                <p>For a rectangular room, multiply length by width to get square feet. A 12x15 room is 180 sq ft. For irregular shapes, break the area into rectangles and add them.</p>
-
-                <h3>Why Square Footage Matters</h3>
-                <p>Flooring is sold by the square foot. Paint coverage is about 350 sq ft per gallon. Property value is often expressed as price per square foot. Construction costs are estimated per square foot.</p>
-
-                <h3>Who Uses a Square Footage Calculator?</h3>
-                <p>Homeowners, contractors, real estate agents, interior designers, DIY renovators, and appraisers.</p>
-
-                <h3>Tips for Accurate Measurements</h3>
-                <p>Measure the longest walls. Add 10% extra for flooring (waste from cutting). For painting, subtract doors and windows.</p>
-
-                <h3>Ready to Calculate Square Footage?</h3>
-                <p>Enter your room dimensions above. The calculator shows the area in square feet.</p>
-
-        </article>
-      </div>
-    </div>
-  </section>
-);
 
 export default function SquareFootageCalculatorClient() {
   const [unit, setUnit] = useState<Unit>('feet');
@@ -138,9 +99,11 @@ export default function SquareFootageCalculatorClient() {
     return { totalSqFt, totalSqM };
   }, [rooms, unit]);
 
-  // Combined total: prefer multi-room list if it has entries, else single room
+  // Combined total: prefer multi-room list if it has entries, else single room.
+  // (multi computes totalSqFt/totalSqM; normalized to areaSqFt/areaSqM so every
+  // downstream reader — cost memo + UI — sees one consistent shape.)
   const total = useMemo(() => {
-    if (rooms.length > 0) return multi;
+    if (rooms.length > 0) return { areaSqFt: multi.totalSqFt, areaSqM: multi.totalSqM };
     return single;
   }, [rooms.length, multi, single]);
 
@@ -168,7 +131,7 @@ export default function SquareFootageCalculatorClient() {
   const clearRooms = () => setRooms([]);
 
   return (
-    <GeneratorToolShell toolFirst={true}
+    <GeneratorToolShell toolFirst={true} bareTool={true}
       demoImage={
         <ToolDemoImage
           src="/images/calculator-tools/square-footage-calculator.webp"
@@ -196,10 +159,14 @@ export default function SquareFootageCalculatorClient() {
         { q: 'Why is square footage important?', a: 'Real estate listing values, property tax assessments, construction estimates, flooring/painting quotes, HVAC sizing, and rent are all based on square footage. Measuring it accurately matters for fair pricing and code compliance.' },
       ]}
       toolArea={
-        <div className="space-y-5">
+        <div className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+            {/* LEFT — inputs + live results */}
+            <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="space-y-4">
           {/* Unit toggle */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Measurement Unit</label>
+            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Measurement Unit</label>
             <Tabs value={unit} onValueChange={(v) => setUnit(v as Unit)}>
               <TabsList className="h-9">
                 <TabsTrigger value="feet" className="text-xs px-4">Feet (ft)</TabsTrigger>
@@ -210,7 +177,7 @@ export default function SquareFootageCalculatorClient() {
 
           {/* Single room inputs */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Single Room — Length × Width ({unit === 'feet' ? 'ft' : 'm'})</label>
+            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Single Room — Length × Width ({unit === 'feet' ? 'ft' : 'm'})</label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="relative">
                 <Ruler className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -235,9 +202,9 @@ export default function SquareFootageCalculatorClient() {
                 />
               </div>
             </div>
-            <div className="mt-2 flex items-center justify-between">
-              <p className="text-[10px] text-muted-foreground/70">Area of this room: <span className="font-semibold text-foreground">{fmtNum(single.areaSqFt)} sq ft</span> · {fmtNum(single.areaSqM)} sq m</p>
-              <Button type="button" variant="secondary" size="sm" className="h-7 text-[10px] font-semibold" onClick={addRoom}>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <p className="min-w-0 break-all text-[10px] text-muted-foreground/70">Area of this room: <span className="font-semibold text-foreground">{fmtNum(single.areaSqFt)} sq ft</span> · {fmtNum(single.areaSqM)} sq m</p>
+              <Button type="button" variant="secondary" size="sm" className="h-7 shrink-0 text-[10px] font-semibold" onClick={addRoom}>
                 <Plus className="h-3 w-3 mr-1" /> Add to Multi-Room
               </Button>
             </div>
@@ -246,7 +213,7 @@ export default function SquareFootageCalculatorClient() {
           {/* Multi-room list */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Multi-Room List</label>
+              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Multi-Room List</label>
               {rooms.length > 0 && (
                 <Button type="button" variant="ghost" size="sm" className="h-7 text-[10px] font-semibold text-muted-foreground hover:text-destructive" onClick={clearRooms}>
                   <Trash2 className="h-3 w-3 mr-1" /> Clear All
@@ -303,15 +270,6 @@ export default function SquareFootageCalculatorClient() {
             )}
           </div>
 
-          {/* Big result: total area */}
-          <div className="rounded-xl border border-border/60 bg-primary/5 p-4 sm:p-5">
-            <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
-              Total Area {rooms.length > 0 ? `(${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'})` : '(single room)'}
-            </div>
-            <div className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">{fmtNum(total.areaSqFt)} <span className="text-base sm:text-lg font-bold text-muted-foreground">sq ft</span></div>
-            <div className="mt-1 text-sm font-semibold text-muted-foreground tabular-nums">= {fmtNum(total.areaSqM)} sq m</div>
-          </div>
-
           {/* Cost estimator (optional toggle) */}
           <div>
             <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border/40 px-2.5 py-2 hover:bg-muted/40 transition-colors">
@@ -326,37 +284,72 @@ export default function SquareFootageCalculatorClient() {
           </div>
 
           {includeCost && (
-            <div className="space-y-3 rounded-lg border border-border/40 bg-muted/20 p-3">
-              <div>
-                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Price per Sq Ft ($)</label>
-                <div className="relative">
-                  <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                  <NumberInput
-                    type="number" inputMode="decimal" step="0.01" min={0}
-                    value={pricePerSqFt || ''}
-                    onChange={(e) => setPricePerSqFt(parseNum(e.target.value))}
-                    className="pl-8"
-                    placeholder="5.00"
-                  />
-                </div>
-                <p className="text-[10px] text-muted-foreground/70 mt-1.5">Materials + labor per square foot (flooring, paint, tile, concrete, sod, rent, etc).</p>
+            <div className="rounded-lg border border-border/40 bg-muted/30 p-3">
+              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Price per Sq Ft ($)</label>
+              <div className="relative">
+                <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                <NumberInput
+                  type="number" inputMode="decimal" step="0.01" min={0}
+                  value={pricePerSqFt || ''}
+                  onChange={(e) => setPricePerSqFt(parseNum(e.target.value))}
+                  className="pl-8"
+                  placeholder="5.00"
+                />
               </div>
-              <div className="rounded-md border border-border/40 bg-background p-3">
-                <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Estimated Total Cost</div>
-                <div className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{fmtUSD(totalCost)}</div>
-                <div className="mt-1 text-[10px] text-muted-foreground">{fmtNum(total.areaSqFt)} sq ft × {fmtUSD(pricePerSqFt)}/sq ft</div>
-              </div>
+              <p className="text-[10px] text-muted-foreground/70 mt-1.5">Materials + labor per square foot (flooring, paint, tile, concrete, sod, rent, etc).</p>
             </div>
           )}
 
-          <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
+          {/* Live stat cards */}
+          <div className="grid grid-cols-3 gap-2.5 border-t border-border pt-4">
+            <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+              <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Total Area{rooms.length > 0 ? ` · ${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'}` : ' · single room'}
+              </div>
+              <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-signal tabular-nums">{fmtNum(total.areaSqFt)} <span className="text-xs font-semibold text-muted-foreground">sq ft</span></div>
+            </div>
+            <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+              <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">In Sq Meters</div>
+              <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtNum(total.areaSqM)} <span className="text-xs font-semibold text-muted-foreground">sq m</span></div>
+            </div>
+            <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+              <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Est. Cost</div>
+              <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{includeCost ? fmtUSD(totalCost) : '—'}</div>
+              {includeCost && (
+                <div className="mt-0.5 text-[9px] text-muted-foreground/70">{fmtNum(total.areaSqFt)} sq ft × {fmtUSD(pricePerSqFt)}/sq ft</div>
+              )}
+            </div>
+          </div>
+
+          {/* Note */}
+          <p className="rounded-lg border border-border/40 bg-muted/30 px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
             Estimate only. Real square footage should be measured by a professional for legal, real estate, or construction purposes — irregular layouts, wall thickness, and excluded spaces (stairs, voids, low ceilings) affect official totals. Cost estimates exclude permits, prep, disposal, and taxes.
           </p>
+              </div>
+            </div>
+
+            {/* RIGHT — live area bars */}
+            <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              <ChartLabel>Live Breakdown</ChartLabel>
+              <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+              <CompareBars
+                ariaLabel="Total area compared across square feet, square meters, square yards, and acres"
+                rows={[
+                  { label: 'Sq ft', value: total.areaSqFt, formatted: `${fmtNum(total.areaSqFt)} sq ft`, color: CHART_INK },
+                  { label: 'Sq m', value: total.areaSqM, formatted: `${fmtNum(total.areaSqM)} sq m`, color: CHART_PRIMARY },
+                  { label: 'Sq yd', value: total.areaSqFt / 9, formatted: `${fmtNum(total.areaSqFt / 9)} sq yd`, color: CHART_MUTED },
+                  { label: 'Acres', value: total.areaSqFt / 43560, formatted: `${fmtNum(total.areaSqFt / 43560, 3)} ac`, color: CHART_SIGNAL },
+                ]}
+              />
+              </div>
+              <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+                Updates live as you edit — bars compare the total area in every unit; add rooms on the left to grow the total.
+              </p>
+            </div>
+          </div>
         </div>
       }
     howItWorks={HOW_IT_WORKS}
-      useCases={USE_CASES}
-      guide={guideContent}
           />
   );
 }

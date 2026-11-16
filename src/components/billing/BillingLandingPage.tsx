@@ -39,7 +39,8 @@ import { staggerContainer, staggerChild } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
-import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
 
 const BillingAppClient = dynamic(
   () => import('@/app/barcode-billing-scanner/BillingAppClient'),
@@ -538,7 +539,7 @@ export default function BillingLandingPage() {
       <SecuritySection />
       <UseCasesSection />
       <FAQSection />
-      <RelatedBarcodeTools currentHref="/barcode-billing-scanner/" />
+      <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-billing-scanner/" family="Barcode Tools" />
       <FinalCTASection />
 
       <PremiumFooter />

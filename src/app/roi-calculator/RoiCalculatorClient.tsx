@@ -5,10 +5,8 @@ import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Input } from '@/components/ui/input';
-import {
-  TrendingUp, TrendingDown, DollarSign, Calendar,
-  Calculator, Briefcase, Home, ShoppingCart, Building2, Users,
-} from '@/components/shared/sprite-icons';
+import { CompareBars, ChartLabel, CHART_INK, CHART_SIGNAL } from '@/components/shared/ToolCharts';
+import { TrendingUp, TrendingDown, DollarSign, Calendar, Calculator } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /**
@@ -51,46 +49,6 @@ const HOW_IT_WORKS = [
   { icon: Calendar, title: '3. Add Time Period', desc: 'Enter the investment period to see annualized ROI for fair comparisons.' },
 ];
 
-const USE_CASES = [
-  { icon: TrendingUp, name: 'Investors', desc: 'Compare investment returns — stocks vs real estate vs business ventures.' },
-  { icon: Briefcase, name: 'Business Owners', desc: 'Evaluate business investments — equipment, marketing, hiring — by ROI.' },
-  { icon: Home, name: 'Real Estate Investors', desc: 'Calculate property investment returns — rental yield vs appreciation.' },
-  { icon: ShoppingCart, name: 'Marketing Teams', desc: 'Measure campaign ROI — ad spend vs revenue generated.' },
-  { icon: Building2, name: 'Project Managers', desc: 'Compare project proposals — which delivers the best return on capital?' },
-  { icon: Users, name: 'Stock Traders', desc: 'Track trade performance — see which strategies deliver the best ROI.' },
-];
-
-const guideContent = (
-  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
-    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-      <div className="max-w-3xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">ROI Calculator: The Complete Guide</h2>
-        </div>
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
-          <p>An ROI calculator measures the profitability of an investment as a percentage. By comparing your gain to the initial cost, ROI helps you evaluate and compare investment opportunities.</p>
-                <h3>What Is ROI?</h3>
-                <p>ROI stands for Return on Investment. The formula is ROI = (Return - Investment) / Investment x 100. If you invest $1,000 and get $1,500 back, your ROI is 50%.</p>
-
-                <h3>Annualized ROI</h3>
-                <p>A 50% ROI over 1 year is excellent. A 50% ROI over 10 years is mediocre. Annualized ROI divides the total ROI by the number of years for fair comparison.</p>
-
-                <h3>Who Uses an ROI Calculator?</h3>
-                <p>Investors, business owners, real estate investors, marketing teams, project managers — anyone evaluating investment profitability.</p>
-
-                <h3>ROI Limitations</h3>
-                <p>ROI does not account for risk or the time value of money. For a complete picture, use ROI alongside NPV and IRR.</p>
-
-                <h3>Ready to Calculate Your ROI?</h3>
-                <p>Enter your investment amount and return above. The calculator shows your ROI percentage.</p>
-
-        </article>
-      </div>
-    </div>
-  </section>
-);
-
 export default function RoiCalculatorClient() {
   const [initial, setInitial] = useState<number>(10000);
   const [finalValue, setFinalValue] = useState<number>(18500);
@@ -124,7 +82,7 @@ export default function RoiCalculatorClient() {
   }, [initial, finalValue, years]);
 
   return (
-    <GeneratorToolShell toolFirst={true}
+    <GeneratorToolShell toolFirst={true} bareTool={true}
       demoImage={
         <ToolDemoImage
           src="/images/calculator-tools/roi-calculator.webp"
@@ -152,11 +110,15 @@ export default function RoiCalculatorClient() {
         { q: 'Is my financial information private?', a: 'Yes. All calculations run entirely in your browser using JavaScript. Your investment amounts never leave your device — no signup, no server, no tracking.' },
       ]}
       toolArea={
-        <div className="space-y-5">
+        <div className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+            {/* LEFT — inputs + live results */}
+            <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="space-y-4">
           {/* Inputs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Initial Investment ($)</label>
+              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Initial Investment ($)</label>
               <div className="relative">
                 <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
@@ -169,7 +131,7 @@ export default function RoiCalculatorClient() {
               </div>
             </div>
             <div>
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Final Value ($)</label>
+              <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Final Value ($)</label>
               <div className="relative">
                 <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
@@ -185,7 +147,7 @@ export default function RoiCalculatorClient() {
 
           {/* Duration */}
           <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Investment Duration (years)</label>
+            <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Investment Duration (years)</label>
             <div className="relative">
               <Calendar className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
@@ -198,53 +160,36 @@ export default function RoiCalculatorClient() {
             </div>
           </div>
 
-          {/* Big result — total ROI */}
-          <div className={`rounded-xl border p-4 sm:p-5 ${
-            calc.isGain
-              ? 'border-emerald-500/40 bg-emerald-500/5'
-              : calc.isLoss
-                ? 'border-red-500/40 bg-red-500/5'
-                : 'border-border/60 bg-muted/20'
-          }`}>
-            <div className="flex items-center justify-between gap-2 mb-1">
-              <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Total ROI</div>
-              <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+          {/* Live stat mini-cards */}
+          <div className="grid grid-cols-2 gap-2.5 border-t border-border pt-4">
+            <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Total ROI</div>
+                <div className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold ${
+                  calc.isGain
+                    ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400'
+                    : calc.isLoss
+                      ? 'bg-red-500/20 text-red-700 dark:text-red-400'
+                      : 'bg-muted text-muted-foreground'
+                }`}>
+                  {calc.isGain && <TrendingUp className="h-2.5 w-2.5" />}
+                  {calc.isLoss && <TrendingDown className="h-2.5 w-2.5" />}
+                  {calc.isGain ? 'Gain' : calc.isLoss ? 'Loss' : 'Break-even'}
+                </div>
+              </div>
+              <div className={`mt-0.5 break-all text-[15px] sm:text-lg font-bold tabular-nums ${
                 calc.isGain
-                  ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400'
+                  ? 'text-emerald-700 dark:text-emerald-400'
                   : calc.isLoss
-                    ? 'bg-red-500/20 text-red-700 dark:text-red-400'
-                    : 'bg-muted text-muted-foreground'
+                    ? 'text-red-700 dark:text-red-400'
+                    : 'text-foreground'
               }`}>
-                {calc.isGain && <TrendingUp className="h-3 w-3" />}
-                {calc.isLoss && <TrendingDown className="h-3 w-3" />}
-                {calc.isGain ? 'Gain' : calc.isLoss ? 'Loss' : 'Break-even'}
+                {fmtPct(calc.roi)}
               </div>
             </div>
-            <div className={`text-2xl sm:text-3xl font-bold tabular-nums ${
-              calc.isGain
-                ? 'text-emerald-700 dark:text-emerald-400'
-                : calc.isLoss
-                  ? 'text-red-700 dark:text-red-400'
-                  : 'text-foreground'
-            }`}>
-              {fmtPct(calc.roi)}
-            </div>
-            <div className="mt-2 text-[10px] text-muted-foreground">
-              {fmtUSD(calc.inv)} → {fmtUSD(calc.fv)} over {calc.yrs} year{calc.yrs === 1 ? '' : 's'} · {calc.factor.toFixed(2)}× your money
-            </div>
-          </div>
-
-          {/* 3-card grid: net profit, annualized, factor */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className={`rounded-lg border p-3 ${
-              calc.isGain
-                ? 'border-emerald-500/30 bg-emerald-500/5'
-                : calc.isLoss
-                  ? 'border-red-500/30 bg-red-500/5'
-                  : 'border-border/40 bg-muted/30'
-            }`}>
-              <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Net Profit</div>
-              <div className={`text-base sm:text-lg font-bold tabular-nums ${
+            <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+              <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Net Profit</div>
+              <div className={`mt-0.5 break-all text-[15px] sm:text-lg font-bold tabular-nums ${
                 calc.isGain
                   ? 'text-emerald-700 dark:text-emerald-400'
                   : calc.isLoss
@@ -254,9 +199,9 @@ export default function RoiCalculatorClient() {
                 {calc.netProfit >= 0 ? '+' : ''}{fmtUSD(calc.netProfit)}
               </div>
             </div>
-            <div className="rounded-lg border border-border/40 bg-muted/30 p-3">
-              <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Annualized ROI (CAGR)</div>
-              <div className={`text-base sm:text-lg font-bold tabular-nums ${
+            <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+              <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Annualized ROI (CAGR)</div>
+              <div className={`mt-0.5 break-all text-[15px] sm:text-lg font-bold tabular-nums ${
                 calc.isGain
                   ? 'text-emerald-700 dark:text-emerald-400'
                   : calc.isLoss
@@ -265,69 +210,80 @@ export default function RoiCalculatorClient() {
               }`}>
                 {fmtPct(calc.annualized)}
               </div>
-              <div className="text-[10px] text-muted-foreground mt-0.5">per year compounded</div>
+              <div className="text-[9px] text-muted-foreground mt-0.5">per year compounded</div>
             </div>
-            <div className="rounded-lg border border-border/40 bg-muted/30 p-3">
-              <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Multiplication Factor</div>
-              <div className="text-base sm:text-lg font-bold text-foreground tabular-nums">
-                {calc.factor.toFixed(2)}×
-              </div>
-              <div className="text-[10px] text-muted-foreground mt-0.5">final / initial</div>
+            <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+              <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Multiplication Factor</div>
+              <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{calc.factor.toFixed(2)}×</div>
+              <div className="text-[9px] text-muted-foreground mt-0.5">final / initial</div>
             </div>
           </div>
 
-          {/* Interpretation banner */}
-          <div className={`rounded-lg border p-4 ${
+          {/* Note — interpretation */}
+          <p className={`rounded-lg border px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground ${
             calc.isGain
               ? 'border-emerald-500/30 bg-emerald-500/5'
               : calc.isLoss
                 ? 'border-red-500/30 bg-red-500/5'
-                : 'border-border/40 bg-muted/20'
+                : 'border-border/40 bg-muted/30'
           }`}>
-            <div className="flex items-start gap-2.5">
-              {calc.isGain && <TrendingUp className="h-5 w-5 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />}
-              {calc.isLoss && <TrendingDown className="h-5 w-5 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />}
-              {calc.isFlat && <DollarSign className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />}
-              <div className="text-[11px] leading-relaxed">
-                <div className="font-semibold text-foreground mb-1">
-                  {calc.isGain && 'Profitable investment — you gained money.'}
-                  {calc.isLoss && 'Unprofitable investment — you lost money.'}
-                  {calc.isFlat && 'Break-even — no gain, no loss.'}
-                </div>
-                <p className="text-muted-foreground">
-                  {calc.isGain && (
-                    <>
-                      Your investment grew by <span className="font-semibold text-emerald-700 dark:text-emerald-400">{fmtUSD(calc.netProfit)}</span> over {calc.yrs} year{calc.yrs === 1 ? '' : 's'} — a total ROI of <span className="font-semibold text-emerald-700 dark:text-emerald-400">{fmtPct(calc.roi)}</span> ({fmtPct(calc.annualized)} per year compounded).
-                    </>
-                  )}
-                  {calc.isLoss && (
-                    <>
-                      Your investment lost <span className="font-semibold text-red-700 dark:text-red-400">{fmtUSD(Math.abs(calc.netProfit))}</span> over {calc.yrs} year{calc.yrs === 1 ? '' : 's'} — a total ROI of <span className="font-semibold text-red-700 dark:text-red-400">{fmtPct(calc.roi)}</span> ({fmtPct(calc.annualized)} per year compounded).
-                    </>
-                  )}
-                  {calc.isFlat && (
-                    <>
-                      Your investment returned exactly the same amount you put in ({fmtUSD(calc.inv)}) over {calc.yrs} year{calc.yrs === 1 ? '' : 's'}.
-                    </>
-                  )}
-                </p>
+            <span className="font-bold text-foreground">
+              {calc.isGain && 'Profitable investment — you gained money.'}
+              {calc.isLoss && 'Unprofitable investment — you lost money.'}
+              {calc.isFlat && 'Break-even — no gain, no loss.'}
+            </span>{' '}
+            {calc.isGain && (
+              <>
+                Your investment grew by <span className="font-bold text-foreground">{fmtUSD(calc.netProfit)}</span> over {calc.yrs} year{calc.yrs === 1 ? '' : 's'} — a total ROI of <span className="font-bold text-signal">{fmtPct(calc.roi)}</span> ({fmtPct(calc.annualized)} per year compounded).
+              </>
+            )}
+            {calc.isLoss && (
+              <>
+                Your investment lost <span className="font-bold text-foreground">{fmtUSD(Math.abs(calc.netProfit))}</span> over {calc.yrs} year{calc.yrs === 1 ? '' : 's'} — a total ROI of <span className="font-bold text-signal">{fmtPct(calc.roi)}</span> ({fmtPct(calc.annualized)} per year compounded).
+              </>
+            )}
+            {calc.isFlat && (
+              <>
+                Your investment returned exactly the same amount you put in ({fmtUSD(calc.inv)}) over {calc.yrs} year{calc.yrs === 1 ? '' : 's'}.
+              </>
+            )}
+          </p>
               </div>
+            </div>
+
+            {/* RIGHT — live comparison bars */}
+            <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              <ChartLabel>Live Breakdown</ChartLabel>
+              <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+                <CompareBars
+                  ariaLabel={`Bar comparison: ${fmtUSD(calc.inv)} invested versus ${fmtUSD(calc.fv)} final value`}
+                  rows={[
+                    { label: 'Total Invested', value: calc.inv, formatted: fmtUSD(calc.inv), color: CHART_INK },
+                    { label: 'Final Value', value: calc.fv, formatted: fmtUSD(calc.fv), color: CHART_SIGNAL },
+                  ]}
+                />
+              </div>
+              <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+                Updates live as you edit — net profit{' '}
+                <span className="font-bold text-foreground">{calc.netProfit >= 0 ? '+' : ''}{fmtUSD(calc.netProfit)}</span>{' '}
+                is the gap between the bars ({fmtPct(calc.roi)} ROI).
+              </p>
             </div>
           </div>
 
-          {/* Formula reference */}
-          <div className="rounded-lg border border-border/40 bg-muted/20 p-3 text-[10px] text-muted-foreground leading-relaxed font-mono">
-            <div className="font-semibold text-foreground mb-1.5">Formulas used</div>
-            <div>ROI % = ((final − initial) / initial) × 100</div>
-            <div>Net Profit = final − initial</div>
-            <div>Annualized ROI = ((final / initial)^(1/years) − 1) × 100</div>
-            <div>Factor = final / initial</div>
+          {/* Formulas used — full width */}
+          <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-2">Formulas Used</div>
+            <div className="rounded-lg border border-border/40 bg-muted/30 p-3.5 text-[11px] text-muted-foreground leading-relaxed font-mono">
+              <div>ROI % = ((final − initial) / initial) × 100</div>
+              <div>Net Profit = final − initial</div>
+              <div>Annualized ROI = ((final / initial)^(1/years) − 1) × 100</div>
+              <div>Factor = final / initial</div>
+            </div>
           </div>
         </div>
       }
     howItWorks={HOW_IT_WORKS}
-      useCases={USE_CASES}
-      guide={guideContent}
           />
   );
 }

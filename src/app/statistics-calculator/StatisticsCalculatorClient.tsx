@@ -10,9 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
   BarChart3, Sigma, Shield, Copy, Check, Trash2, TrendingUp, Activity,
-  Hash, Calculator, GraduationCap, FlaskConical, Briefcase, Users,
+  Hash, Calculator,
 } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
+import { ChartLabel, ColumnChart, CHART_SIGNAL } from '@/components/shared/ToolCharts';
 
 /**
  * Statistics Calculator — 100% browser-based, pure JS Math.
@@ -109,52 +110,36 @@ const HOW_IT_WORKS = [
   { icon: BarChart3, title: '3. See All Stats', desc: 'View all descriptive statistics — including quartiles and IQR — in one place.' },
 ];
 
-const USE_CASES = [
-  { icon: BarChart3, name: 'Data Analysts', desc: 'Quickly summarize datasets — get mean, median, and standard deviation without Excel.' },
-  { icon: GraduationCap, name: 'Students', desc: 'Check statistics homework — verify manual calculations of mean, median, mode.' },
-  { icon: FlaskConical, name: 'Researchers', desc: 'Summarize experimental results — compute central tendency and dispersion.' },
-  { icon: Briefcase, name: 'Business Analysts', desc: 'Analyze sales, revenue, or customer data — find averages and variability.' },
-  { icon: Users, name: 'Quality Control', desc: 'Monitor production metrics — calculate process mean and standard deviation.' },
-  { icon: Calculator, name: 'Teachers', desc: 'Analyze test scores — find class average, median, and grade distribution.' },
-];
-
-const guideContent = (
-  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
-    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-      <div className="max-w-3xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Statistics Calculator: The Complete Guide</h2>
-        </div>
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
-          <p>A statistics calculator computes descriptive statistics for any dataset. Enter your numbers and instantly see the mean, median, mode, range, variance, standard deviation, and more.</p>
-                <h3>What Are Descriptive Statistics?</h3>
-                <p>Descriptive statistics summarize a dataset with key numbers. The mean is the average. The median is the middle value when sorted. The mode is the most frequent value. Standard deviation measures spread.</p>
-
-                <h3>Mean vs Median: When to Use Which?</h3>
-                <p>The mean is sensitive to outliers. The median is resistant to outliers. For income data, use the median. For symmetric distributions, mean and median are similar.</p>
-
-                <h3>Standard Deviation and Variance</h3>
-                <p>Standard deviation measures how spread out your data is around the mean. A small SD means tightly clustered. A large SD means spread out. Variance is the square of the SD.</p>
-
-                <h3>Who Uses a Statistics Calculator?</h3>
-                <p>Data analysts, students, researchers, business analysts, quality control teams, and teachers.</p>
-
-                <h3>Ready to Analyze Your Data?</h3>
-                <p>Enter your numbers above — separated by commas, spaces, or new lines. The calculator shows mean, median, mode, range, variance, and standard deviation.</p>
-
-        </article>
-      </div>
-    </div>
-  </section>
-);
-
 export default function StatisticsCalculatorClient() {
   const [raw, setRaw] = useState('4, 8, 15, 16, 23, 42');
   const [copied, setCopied] = useState(false);
 
   const nums = useMemo(() => parseNumbers(raw), [raw]);
   const stats = useMemo(() => computeStats(nums), [nums]);
+
+  // Presentation-only: bin the dataset into 6 equal-width buckets between min
+  // and max for the live histogram (labels are the bin centers).
+  const histogramRows = (() => {
+    if (!stats || stats.n < 2) return [];
+    const binCount = 6;
+    const lo = stats.min;
+    const hi = stats.max;
+    if (hi === lo) return [];
+    const width = (hi - lo) / binCount;
+    const counts = new Array<number>(binCount).fill(0);
+    for (const v of stats.sorted) {
+      let idx = Math.floor((v - lo) / width);
+      if (idx >= binCount) idx = binCount - 1; // include the max in the last bin
+      if (idx < 0) idx = 0;
+      counts[idx]++;
+    }
+    return counts.map((cnt, i) => ({
+      label: fmt(lo + (i + 0.5) * width, 2),
+      value: cnt,
+      formatted: `${cnt}`,
+      color: CHART_SIGNAL,
+    }));
+  })();
 
   const handleCopy = useCallback(async () => {
     if (!stats) return;
@@ -169,7 +154,7 @@ export default function StatisticsCalculatorClient() {
   }, [stats]);
 
   return (
-    <GeneratorToolShell toolFirst={true}
+    <GeneratorToolShell toolFirst={true} bareTool={true}
       demoImage={
         <ToolDemoImage
           src="/images/calculator-tools/statistics-calculator.webp"
@@ -197,104 +182,135 @@ export default function StatisticsCalculatorClient() {
         { q: 'What is "sum of squares"?', a: 'Sum of squares is the sum of the squares of each value (Σx²). It is distinct from the sum of squared deviations (Σ(x−mean)²), which is used to compute variance. Both are intermediate quantities that other statistics build on.' },
       ]}
       toolArea={
-        <div className="space-y-5">
-          {/* Input */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Numbers</label>
-              <button
-                type="button"
-                onClick={() => setRaw('')}
-                className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted-foreground hover:text-foreground"
-                aria-label="Clear input"
-              >
-                <Trash2 className="h-3 w-3" /> Clear
-              </button>
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+          {/* LEFT — input + live stats */}
+          <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+            <div className="space-y-4">
+              {/* Input */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Numbers</label>
+                  <button
+                    type="button"
+                    onClick={() => setRaw('')}
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted-foreground hover:text-foreground"
+                    aria-label="Clear input"
+                  >
+                    <Trash2 className="h-3 w-3" /> Clear
+                  </button>
+                </div>
+                <Textarea
+                  value={raw}
+                  onChange={(e) => setRaw(e.target.value)}
+                  placeholder="Enter numbers separated by commas, spaces, or newlines — e.g. 4, 8, 15, 16, 23, 42"
+                  className="min-h-[100px] font-mono text-sm"
+                  aria-label="Numbers input"
+                />
+                <p className="text-[10px] text-muted-foreground/70 mt-1">
+                  {nums.length} valid number{nums.length === 1 ? '' : 's'} parsed.
+                </p>
+              </div>
+
+              {/* Results */}
+              <div className="border-t border-border pt-4 space-y-4">
+                {stats ? (
+                  <>
+                    {/* Headline (mean) */}
+                    <div className="flex items-stretch gap-2">
+                      <div className="flex-1 min-w-0 rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                        <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                          <TrendingUp className="h-3 w-3" /> Mean (Average)
+                        </div>
+                        <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-signal tabular-nums break-all">{fmt(stats.mean)}</div>
+                      </div>
+                      <Button onClick={handleCopy} variant="default" className="shrink-0 h-auto px-3" aria-label="Copy summary">
+                        {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                      </Button>
+                    </div>
+
+                    {/* Stats grid */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <Stat label="Count (n)" value={String(stats.n)} />
+                      <Stat label="Sum (Σx)" value={fmt(stats.sum)} />
+                      <Stat label="Mean (x̄)" value={fmt(stats.mean)} />
+                      <Stat label="Median" value={fmt(stats.median)} />
+                      <Stat label="Min" value={fmt(stats.min)} />
+                      <Stat label="Max" value={fmt(stats.max)} />
+                      <Stat label="Range" value={fmt(stats.range)} />
+                      <Stat label="Sum of Squares (Σx²)" value={fmt(stats.sumOfSquares)} />
+                      <Stat label="Mode" value={stats.modes.length === 0 ? 'No mode' : stats.modes.map((m) => fmt(m)).join(', ')} small />
+                    </div>
+
+                    {/* Variance + Std Dev */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2.5">
+                        <div className="text-[10px] text-muted-foreground mb-1 uppercase tracking-wider">Population</div>
+                        <div className="space-y-1">
+                          <Row label="Variance (σ²)" value={fmt(stats.popVariance)} />
+                          <Row label="Std Dev (σ)" value={fmt(stats.popStdDev)} />
+                        </div>
+                      </div>
+                      <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2.5">
+                        <div className="text-[10px] text-muted-foreground mb-1 uppercase tracking-wider">Sample</div>
+                        <div className="space-y-1">
+                          <Row label="Variance (s²)" value={stats.sampVariance === null ? 'N/A (n<2)' : fmt(stats.sampVariance)} />
+                          <Row label="Std Dev (s)" value={stats.sampStdDev === null ? 'N/A (n<2)' : fmt(stats.sampStdDev)} />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Sorted list */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Sorted (ascending)</label>
+                        <span className="text-[10px] text-muted-foreground/70">{stats.sorted.length} value{stats.sorted.length === 1 ? '' : 's'}</span>
+                      </div>
+                      <div className="max-h-40 overflow-y-auto pr-1 rounded-lg border border-border/40 bg-muted/10 px-3 py-2.5">
+                        <div className="font-mono text-xs text-foreground break-words leading-relaxed">
+                          {stats.sorted.map((v) => fmt(v)).join(', ')}
+                        </div>
+                      </div>
+                    </div>
+
+                    {copied && <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><Check className="h-3 w-3" /> Copied to clipboard</p>}
+
+                    {/* Note */}
+                    <p className="rounded-lg border border-border/40 bg-muted/30 px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
+                      <span className="font-bold text-foreground">{stats.n}</span> numbers parsed — mean{' '}
+                      <span className="font-bold text-signal">{fmt(stats.mean)}</span>, median{' '}
+                      <span className="font-bold text-foreground">{fmt(stats.median)}</span>, population σ{' '}
+                      <span className="font-bold text-foreground">{fmt(stats.popStdDev)}</span>. The histogram on the right groups them into 6 equal-width bins.
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-xs text-muted-foreground">Enter at least one valid number to see statistics.</p>
+                )}
+              </div>
             </div>
-            <Textarea
-              value={raw}
-              onChange={(e) => setRaw(e.target.value)}
-              placeholder="Enter numbers separated by commas, spaces, or newlines — e.g. 4, 8, 15, 16, 23, 42"
-              className="min-h-[100px] font-mono text-sm"
-              aria-label="Numbers input"
-            />
-            <p className="text-[10px] text-muted-foreground/70 mt-1">
-              {nums.length} valid number{nums.length === 1 ? '' : 's'} parsed.
-            </p>
           </div>
 
-          {/* Results */}
-          <div className="border-t border-border/40 pt-4 space-y-4">
-            {stats ? (
-              <>
-                {/* Headline (mean) */}
-                <div className="flex items-stretch gap-2">
-                  <div className="flex-1 min-w-0 rounded-lg border border-primary/40 bg-primary/10 px-3 py-3">
-                    <div className="text-[10px] text-muted-foreground mb-1 uppercase tracking-wider flex items-center gap-1">
-                      <TrendingUp className="h-3 w-3" /> Mean (Average)
-                    </div>
-                    <div className="font-mono text-2xl sm:text-3xl font-bold text-primary break-all">{fmt(stats.mean)}</div>
-                  </div>
-                  <Button onClick={handleCopy} variant="default" className="shrink-0 h-auto px-3" aria-label="Copy summary">
-                    {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-                  </Button>
-                </div>
-
-                {/* Stats grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  <Stat label="Count (n)" value={String(stats.n)} />
-                  <Stat label="Sum (Σx)" value={fmt(stats.sum)} />
-                  <Stat label="Mean (x̄)" value={fmt(stats.mean)} />
-                  <Stat label="Median" value={fmt(stats.median)} />
-                  <Stat label="Min" value={fmt(stats.min)} />
-                  <Stat label="Max" value={fmt(stats.max)} />
-                  <Stat label="Range" value={fmt(stats.range)} />
-                  <Stat label="Sum of Squares (Σx²)" value={fmt(stats.sumOfSquares)} />
-                  <Stat label="Mode" value={stats.modes.length === 0 ? 'No mode' : stats.modes.map((m) => fmt(m)).join(', ')} small />
-                </div>
-
-                {/* Variance + Std Dev */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2.5">
-                    <div className="text-[10px] text-muted-foreground mb-1 uppercase tracking-wider">Population</div>
-                    <div className="space-y-1">
-                      <Row label="Variance (σ²)" value={fmt(stats.popVariance)} />
-                      <Row label="Std Dev (σ)" value={fmt(stats.popStdDev)} />
-                    </div>
-                  </div>
-                  <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2.5">
-                    <div className="text-[10px] text-muted-foreground mb-1 uppercase tracking-wider">Sample</div>
-                    <div className="space-y-1">
-                      <Row label="Variance (s²)" value={stats.sampVariance === null ? 'N/A (n<2)' : fmt(stats.sampVariance)} />
-                      <Row label="Std Dev (s)" value={stats.sampStdDev === null ? 'N/A (n<2)' : fmt(stats.sampStdDev)} />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Sorted list */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Sorted (ascending)</label>
-                    <span className="text-[10px] text-muted-foreground/70">{stats.sorted.length} value{stats.sorted.length === 1 ? '' : 's'}</span>
-                  </div>
-                  <div className="max-h-40 overflow-y-auto pr-1 rounded-lg border border-border/40 bg-muted/10 px-3 py-2.5">
-                    <div className="font-mono text-xs text-foreground break-words leading-relaxed">
-                      {stats.sorted.map((v) => fmt(v)).join(', ')}
-                    </div>
-                  </div>
-                </div>
-
-                {copied && <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><Check className="h-3 w-3" /> Copied to clipboard</p>}
-              </>
+          {/* RIGHT — live histogram */}
+          <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+            <ChartLabel>Live Breakdown</ChartLabel>
+            <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+            {histogramRows.length > 0 ? (
+              <ColumnChart
+                rows={histogramRows}
+                ariaLabel="Live histogram of the entered dataset, grouped into equal-width bins"
+              />
             ) : (
-              <p className="text-xs text-muted-foreground">Enter at least one valid number to see statistics.</p>
+              <div className="rounded-lg border border-dashed border-border/60 px-4 py-8 text-center text-xs text-muted-foreground">
+                Enter at least 2 different numbers to see the live histogram.
+              </div>
             )}
+            </div>
+            <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+              Updates live as you edit — each column counts the values falling in one equal-width bin between the min and the max (labels are bin centers).
+            </p>
           </div>
         </div>
       }
     howItWorks={HOW_IT_WORKS}
-      useCases={USE_CASES}
-      guide={guideContent}
           />
   );
 }

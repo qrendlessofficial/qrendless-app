@@ -4,7 +4,9 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,17 +28,9 @@ import {
   Link2,
   RotateCw,
   Settings2,
-  ShoppingCart,
-  Package,
-  Building2,
-  Smartphone,
-  Users,
   FileDown,
   MousePointerClick,
   Sparkles,
-  BookOpen,
-  Boxes,
-  Pill,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -94,17 +88,6 @@ const HOW_IT_WORKS = [
     title: '3. Copy Code or Download PNG',
     desc: 'Copy the embed code (data-URI or hosted-URL mode), download the PNG, or copy the direct image URL. Paste it into your website HTML — the barcode appears automatically.',
   },
-];
-
-const USE_CASES = [
-  { icon: ShoppingCart, name: 'Retail Product Pages', desc: 'Embed EAN-13 or UPC-A barcodes on product detail pages so customers can scan-and-buy in-store. No API key, no rate limit.' },
-  { icon: Package, name: 'Shipping & Logistics', desc: 'Embed Code128 or GS1-128 barcodes on tracking pages, return labels, and warehouse pick-lists rendered as static HTML.' },
-  { icon: Building2, name: 'Manufacturing & Parts', desc: 'Embed Data Matrix codes for parts identification, quality control, and traceability on internal documentation portals.' },
-  { icon: Smartphone, name: 'Mobile Tickets & Passes', desc: 'Embed Aztec or QR codes on event tickets, boarding passes, and transit passes served from your own CMS.' },
-  { icon: Users, name: 'Libraries & Archives', desc: 'Embed Codabar or Telepen barcodes on book detail pages so patrons can scan a book and pull up its catalog record.' },
-  { icon: Boxes, name: 'Inventory & Warehousing', desc: 'Embed ITF-14 or Code 25 barcodes on bin labels, cycle-count sheets, and stock-location pages served from your WMS.' },
-  { icon: BookOpen, name: 'Publishing & Books', desc: 'Embed ISBN-13 barcodes on book product pages. Connect the barcode to a purchase link so customers can buy with one scan.' },
-  { icon: Pill, name: 'Pharmaceuticals', desc: 'Embed Pharmacode or PZN barcodes on medication information pages for patient safety verification and recall lookups.' },
 ];
 
 const PRESETS = [
@@ -504,26 +487,36 @@ ${imgTag}
             ═══════════════════════════════════════════════════════════════════ */}
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1.5: HERO TITLE
+            SECTION 1.5: HEADER (Blueprint Bench)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
-                Barcode Embed — Add Barcodes to Any Website
-              </h1>
-              <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
-                Generate an HTML or img embed tag for any barcode type. Copy and paste into your website, email, or document.
-              </p>
+        <section className="qre-grid">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Code2 className="h-5 w-5" /></div>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Embed — Add Barcodes to Any Website</h1>
+                </div>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Generate an HTML or img embed tag for any barcode type. Copy and paste into your website, email, or document.</p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" id="embed-tool">
+        <section className="qre-grid scroll-mt-14" id="embed-tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-6xl mx-auto">
+            <div className="w-full">
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+
+                {/* ── LEFT panel — presets + barcode settings + embed styling ── */}
+                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
 
               {/* Presets row */}
               <div className="mb-4 sm:mb-6">
@@ -553,12 +546,6 @@ ${imgTag}
                 </div>
               </div>
 
-              {/* Main grid: settings + preview (left) | code + url + download (right) */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                {/* ── LEFT: Settings + Live Preview ── */}
-                <div className="space-y-4">
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
                       <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
                         <Settings2 className="h-4 w-4" aria-hidden="true" /> Barcode Settings
                       </h3>
@@ -727,91 +714,8 @@ ${imgTag}
                           </Button>
                         </div>
                       </div>
-                    </CardContent>
-                  </Card>
 
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
-                      <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
-                        <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
-                          <ImageIcon className="h-4 w-4" aria-hidden="true" /> Live Preview
-                        </h3>
-                        <div className="flex items-center gap-1.5">
-                          {isRendering && (
-                            <Badge variant="outline" className="text-[10px] gap-1">
-                              <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden="true" /> Rendering…
-                            </Badge>
-                          )}
-                          {hasResult && !isRendering && (
-                            <>
-                              <Badge variant="outline" className="text-[10px] gap-1 text-emerald-600 dark:text-emerald-400">
-                                <Check className="h-2.5 w-2.5" aria-hidden="true" /> {renderResult?.width}×{renderResult?.height}px · {dataUrlBytesLabel}
-                              </Badge>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={handleOpenInNewTab}
-                                className="h-7 px-2 text-[10px]"
-                                aria-label="Open preview in new tab"
-                              >
-                                <ExternalLink className="h-3 w-3 mr-1" aria-hidden="true" /> New tab
-                              </Button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex flex-col items-center justify-center min-h-[180px] bg-white rounded-lg border border-border/40 p-4 relative overflow-hidden">
-                        {/* bwip-js engine load error */}
-                        {bwipError && !bwipReady && (
-                          <div className="text-center p-3" role="alert">
-                            <AlertCircle className="h-6 w-6 text-red-500 mx-auto mb-1" aria-hidden="true" />
-                            <p className="text-[11px] text-red-700 dark:text-red-300 leading-relaxed">{bwipError}</p>
-                          </div>
-                        )}
-                        {/* Loading engine */}
-                        {!bwipReady && !bwipError && (
-                          <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                            <p className="text-[10px]">Loading bwip-js barcode engine…</p>
-                          </div>
-                        )}
-                        {/* Canvas (always in DOM, hidden when no result yet) */}
-                        <canvas
-                          ref={canvasRef}
-                          className={`max-w-full max-h-[240px] ${hasResult ? '' : 'hidden'}`}
-                          aria-label={`Live preview of ${currentType?.name || selectedType} barcode for ${data}`}
-                          role="img"
-                        />
-                        {/* Loading shimmer when re-rendering */}
-                        {isRendering && bwipReady && (
-                          <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] flex items-center justify-center">
-                            <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
-                          </div>
-                        )}
-                        {/* Render error */}
-                        {showRenderError && (
-                          <div className="text-center p-3" role="alert">
-                            <AlertTriangle className="h-5 w-5 text-amber-500 mx-auto mb-1" aria-hidden="true" />
-                            <p className="text-[11px] text-amber-700 dark:text-amber-300 leading-relaxed">
-                              {renderError}
-                            </p>
-                            <p className="text-[9px] text-muted-foreground mt-1 leading-relaxed">
-                              Try a preset above or check the format hint under the data input.
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                      <p className="mt-2 text-[10px] text-muted-foreground text-center leading-relaxed">
-                        Rendered in your browser by <a href="https://github.com/metafloor/bwip-js" target="_blank" rel="noopener noreferrer" className="text-primary/80 hover:text-primary underline underline-offset-2">bwip-js</a> — the same engine powering our Barcode Generator. This is exactly what your visitors will see.
-                      </p>
-                    </CardContent>
-                  </Card>
-                </div>
-
-                {/* ── RIGHT: Embed styling + Embed code + Direct URL + Download ── */}
-                <div className="space-y-4">
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
+                  <div className="mt-4 border-t border-border/40 pt-4">
                       <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
                         <Palette className="h-4 w-4" aria-hidden="true" /> Embed Styling
                       </h3>
@@ -956,12 +860,87 @@ ${imgTag}
                           )}
                         </div>
                       </div>
-                    </CardContent>
-                  </Card>
+                  </div>
+                </div>
 
-                  {/* Embed mode toggle */}
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
+                {/* ── RIGHT panel — live preview + embed code + direct image URL ── */}
+                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Output</div>
+
+                      <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
+                        <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+                          <ImageIcon className="h-4 w-4" aria-hidden="true" /> Live Preview
+                        </h3>
+                        <div className="flex items-center gap-1.5">
+                          {isRendering && (
+                            <Badge variant="outline" className="text-[10px] gap-1">
+                              <Loader2 className="h-2.5 w-2.5 animate-spin" aria-hidden="true" /> Rendering…
+                            </Badge>
+                          )}
+                          {hasResult && !isRendering && (
+                            <>
+                              <Badge variant="outline" className="text-[10px] gap-1 text-emerald-600 dark:text-emerald-400">
+                                <Check className="h-2.5 w-2.5" aria-hidden="true" /> {renderResult?.width}×{renderResult?.height}px · {dataUrlBytesLabel}
+                              </Badge>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={handleOpenInNewTab}
+                                className="h-7 px-2 text-[10px]"
+                                aria-label="Open preview in new tab"
+                              >
+                                <ExternalLink className="h-3 w-3 mr-1" aria-hidden="true" /> New tab
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex flex-col items-center justify-center min-h-[180px] bg-white rounded-lg border border-border/40 p-4 relative overflow-hidden">
+                        {/* bwip-js engine load error */}
+                        {bwipError && !bwipReady && (
+                          <div className="text-center p-3" role="alert">
+                            <AlertCircle className="h-6 w-6 text-red-500 mx-auto mb-1" aria-hidden="true" />
+                            <p className="text-[11px] text-red-700 dark:text-red-300 leading-relaxed">{bwipError}</p>
+                          </div>
+                        )}
+                        {/* Loading engine */}
+                        {!bwipReady && !bwipError && (
+                          <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                            <p className="text-[10px]">Loading bwip-js barcode engine…</p>
+                          </div>
+                        )}
+                        {/* Canvas (always in DOM, hidden when no result yet) */}
+                        <canvas
+                          ref={canvasRef}
+                          className={`max-w-full max-h-[240px] ${hasResult ? '' : 'hidden'}`}
+                          aria-label={`Live preview of ${currentType?.name || selectedType} barcode for ${data}`}
+                          role="img"
+                        />
+                        {/* Loading shimmer when re-rendering */}
+                        {isRendering && bwipReady && (
+                          <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] flex items-center justify-center">
+                            <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
+                          </div>
+                        )}
+                        {/* Render error */}
+                        {showRenderError && (
+                          <div className="text-center p-3" role="alert">
+                            <AlertTriangle className="h-5 w-5 text-amber-500 mx-auto mb-1" aria-hidden="true" />
+                            <p className="text-[11px] text-amber-700 dark:text-amber-300 leading-relaxed">
+                              {renderError}
+                            </p>
+                            <p className="text-[9px] text-muted-foreground mt-1 leading-relaxed">
+                              Try a preset above or check the format hint under the data input.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                      <p className="mt-2 text-[10px] text-muted-foreground text-center leading-relaxed">
+                        Rendered in your browser by <a href="https://github.com/metafloor/bwip-js" target="_blank" rel="noopener noreferrer" className="text-primary/80 hover:text-primary underline underline-offset-2">bwip-js</a> — the same engine powering our Barcode Generator. This is exactly what your visitors will see.
+                      </p>
+
+                  <div className="mt-4 border-t border-border/40 pt-4">
                       <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
                         <Code2 className="h-4 w-4" aria-hidden="true" /> Embed Code
                       </h3>
@@ -1036,12 +1015,9 @@ ${imgTag}
                       <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed">
                         Paste this snippet into your website&apos;s HTML, a custom HTML widget in WordPress, a Shopify theme file, or any CMS that accepts raw HTML. No JavaScript needed — just an <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">&lt;img&gt;</code> tag.
                       </p>
-                    </CardContent>
-                  </Card>
+                  </div>
 
-                  {/* Direct image URL + download PNG */}
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
+                  <div className="mt-4 border-t border-border/40 pt-4">
                       <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
                         <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
                           <Link2 className="h-4 w-4" aria-hidden="true" /> Direct Image URL
@@ -1082,8 +1058,7 @@ ${imgTag}
                       <code className="block text-[9px] sm:text-[10px] font-mono text-foreground break-all p-2.5 bg-muted/30 border border-border/40 rounded leading-relaxed" role="region" aria-label="Direct image URL">
                         {directImageUrl}
                       </code>
-                    </CardContent>
-                  </Card>
+                  </div>
                 </div>
               </div>
 
@@ -1104,7 +1079,15 @@ ${imgTag}
                   );
                 })}
               </div>
+
             </div>
+          </div>
+        </section>
+
+        {/* More-in + Prev/Next — right after the tool (reference position) */}
+        <section className="qre-grid">
+          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
+            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-embed/" family="Barcode Tools" />
           </div>
         </section>
 
@@ -1198,319 +1181,6 @@ ${imgTag}
             </div>
           </div>
         </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6: USE CASES
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Barcode Embeds for Every Industry
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From retail product pages to library catalogs and pharmaceutical safety pages — embed barcodes anywhere HTML lives.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 5.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to barcode embed widget">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Complete Guide
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Barcode Embed Widget: The Complete A-to-Z Guide
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about embedding barcodes in your website, blog, or WordPress site.
-                </p>
-              </div>
-
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
-                <h3>What Is a Barcode Embed Widget?</h3>
-                <p>
-                  A barcode embed widget is a small piece of HTML code. You copy this code and paste it into your
-                  website. The code shows a barcode on your page. The best part is that you do not need to upload a
-                  new picture every time you change your data. You just change the data in the tool, copy the new
-                  code, and paste it again. The barcode updates without you having to redeploy your whole website.
-                </p>
-                <p>
-                  Many people think a barcode embed widget is hard to use. It is not. If you can copy and paste text,
-                  you can use it. You do not need to know how to code. You do not need to hire a developer. The
-                  widget does the hard work for you and gives you a clean HTML snippet that any website can read.
-                </p>
-
-                <h3>Why Use Our Free Barcode Embed Widget?</h3>
-                <p>There are many reasons to use our tool. Here are the top five:</p>
-                <ul>
-                  <li>
-                    You can change colors and sizes to match your brand. Pick any color for the bars and any color
-                    for the background.
-                  </li>
-                  <li>
-                    You can pick from many barcode types. We support EAN-13, UPC-A, Code 128, QR Code, Data Matrix,
-                    PDF417, and 100+ more.
-                  </li>
-                  <li>
-                    You just copy and paste a simple HTML snippet. No coding skill needed. The code works on any site
-                    that lets you add HTML.
-                  </li>
-                  <li>
-                    The tool runs entirely in your browser. Your data never leaves your device. This is good for privacy.
-                  </li>
-                  <li>
-                    It is free forever. No API key, no credit card. Use it as many times as you want.
-                  </li>
-                </ul>
-
-                <h3>How the Embed Widget Works: A Simple Explanation</h3>
-                <p>
-                  It is very simple. First, you pick a barcode type and enter your data. Then you choose colors and
-                  size. The tool makes an HTML snippet for you. You copy this snippet and paste it into your website
-                  or blog. When a visitor opens your page, the snippet shows the barcode in their browser.
-                </p>
-                <p>
-                  The barcode is drawn on the spot, which means it is always sharp and never breaks. You do not
-                  store any picture file on your server. The barcode is made of code, not of a saved image. This is
-                  why it always looks clean. Even if a visitor zooms in, the bars stay sharp. The widget uses bwip-js,
-                  the same open-source tool that powers many big barcode websites.
-                </p>
-
-                <h3>Step-by-Step: Using the Barcode Embed Widget</h3>
-                <p>Follow these four easy steps:</p>
-                <ol>
-                  <li>
-                    Pick a barcode type. Choose from 100+ types like EAN-13, UPC-A, Code 128, QR Code, and Data
-                    Matrix. If you sell products, pick EAN-13 or UPC-A. If you ship boxes, pick Code 128.
-                  </li>
-                  <li>
-                    Enter your data. Type the number or text you want the barcode to hold. For EAN-13, type 12 or 13
-                    digits. For Code 128, type any text.
-                  </li>
-                  <li>
-                    Customize colors and size. Match your website style with the right color and width. Use brand
-                    colors so the barcode looks like part of your site.
-                  </li>
-                  <li>
-                    Copy the HTML code and paste into your site. The barcode shows up right away. You can paste it
-                    into any HTML block, custom widget, or page builder.
-                  </li>
-                </ol>
-
-                <h3>Real-World Examples of Embedded Barcodes</h3>
-                <p>Here are three simple ways people use the embed widget:</p>
-                <ul>
-                  <li>
-                    <strong>A retail website embeds a UPC-A on a product page.</strong> Shoppers can scan the
-                    barcode in the store to check the price. The store owner can change the price without changing
-                    the barcode, because the UPC-A number stays the same.
-                  </li>
-                  <li>
-                    <strong>A logistics blog embeds a Code 128 sample.</strong> Readers can see how shipping labels
-                    look in real life. The blog author can show many barcodes without uploading any pictures.
-                  </li>
-                  <li>
-                    <strong>A library website embeds an ISBN-13.</strong> Students can scan the book barcode to find
-                    it on the shelf. The library can update the book list and the barcodes will update too.
-                  </li>
-                </ul>
-
-                <h3>Who Uses a Barcode Embed Widget? Industries and Roles</h3>
-                <p>Many people use this tool. Here are five common industries:</p>
-                <ul>
-                  <li>
-                    <strong>E-commerce:</strong> Online stores embed barcodes on product pages to help buyers scan
-                    and check items. The barcode makes the product page look professional.
-                  </li>
-                  <li>
-                    <strong>Blogging:</strong> Bloggers embed barcodes in posts to share links, coupons, or event
-                    codes. Readers can scan with their phone to open the link.
-                  </li>
-                  <li>
-                    <strong>Education:</strong> Schools and teachers embed barcodes in study sheets and worksheets
-                    for quick access to links. Students can scan to open a video or a quiz.
-                  </li>
-                  <li>
-                    <strong>Documentation:</strong> Software teams embed barcodes in help pages so users can scan to
-                    download files or open pages. This is faster than typing a long URL.
-                  </li>
-                  <li>
-                    <strong>Marketing:</strong> Marketers use barcodes in landing pages to track campaigns and offer
-                    quick app downloads. A scan takes the user right to the app store.
-                  </li>
-                </ul>
-
-                <h3>Barcode Embed Glossary: Key Terms Explained</h3>
-                <p>Here are simple meanings for words you will see in this guide:</p>
-                <dl>
-                  <dt>
-                    <strong>Embed Widget</strong>
-                  </dt>
-                  <dd>
-                    A small tool you add to your website to show content from another source. The widget runs the
-                    code for you.
-                  </dd>
-                  <dt>
-                    <strong>HTML Snippet</strong>
-                  </dt>
-                  <dd>
-                    A short piece of HTML code that you copy and paste into your site. It is usually a few lines
-                    long.
-                  </dd>
-                  <dt>
-                    <strong>iframe</strong>
-                  </dt>
-                  <dd>
-                    A box on your web page that shows another web page inside it. Some sites block iframes for
-                    safety.
-                  </dd>
-                  <dt>
-                    <strong>Data URI</strong>
-                  </dt>
-                  <dd>
-                    A way to put a picture inside the HTML code as text, so you do not need a separate file. The
-                    barcode loads in one piece.
-                  </dd>
-                  <dt>
-                    <strong>Customization</strong>
-                  </dt>
-                  <dd>Changing how the barcode looks, like color, size, or shape. You can match your brand style.</dd>
-                  <dt>
-                    <strong>Cross-Origin</strong>
-                  </dt>
-                  <dd>
-                    When a website asks for files from another website address. Some browsers block this for safety.
-                    Data URIs avoid this problem.
-                  </dd>
-                </dl>
-
-                <h3>Tips for Getting the Best Results</h3>
-                <p>Follow these five tips to get great barcodes:</p>
-                <ul>
-                  <li>
-                    <strong>Pick the right size for your layout.</strong> Too small barcodes do not scan well. A
-                    good rule is to make the barcode at least 1 inch wide on screen.
-                  </li>
-                  <li>
-                    <strong>Test on mobile.</strong> Most visitors will use a phone, so check the size looks good on
-                    a small screen. A barcode that looks fine on a computer may be too tiny on a phone.
-                  </li>
-                  <li>
-                    <strong>Use brand colors.</strong> Match the barcode colors to your website style. But make
-                    sure the bars are dark and the background is light, so scanners can read them.
-                  </li>
-                  <li>
-                    <strong>Validate the data first.</strong> Make sure your number is correct before you copy the
-                    code. A wrong digit will make a barcode that does not scan.
-                  </li>
-                  <li>
-                    <strong>Keep the snippet updated.</strong> If your data changes, copy a new snippet and replace
-                    the old one. The old code will still show the old barcode.
-                  </li>
-                </ul>
-
-                <h3>Common Mistakes to Avoid</h3>
-                <p>Watch out for these four mistakes:</p>
-                <ul>
-                  <li>
-                    <strong>Too-small barcode:</strong> If the bars are too thin, scanners cannot read them. Use a
-                    bigger size. Phone cameras need at least some space between bars to read them well.
-                  </li>
-                  <li>
-                    <strong>Wrong type for the use case:</strong> EAN-13 is for store products, not for shipping
-                    boxes. Pick the right type. Code 128 is good for shipping. QR Code is good for links.
-                  </li>
-                  <li>
-                    <strong>Broken HTML when pasting into a CMS:</strong> Some site builders strip code out. Use a
-                    &quot;custom HTML&quot; block. WordPress has one. So does Shopify and Wix.
-                  </li>
-                  <li>
-                    <strong>Forgetting to update when data changes:</strong> If your product number changes, you
-                    need a new embed code. The old code still shows the old number. Make a habit of checking.
-                  </li>
-                </ul>
-
-                <h3>Barcode Embed Widget vs Image Download</h3>
-                <p>
-                  You have two choices. You can embed a live widget, or you can download a static PNG picture.
-                </p>
-                <p>
-                  A live widget is small and updates fast. You change the data, copy new code, and your site shows
-                  the new barcode. You do not save any file on your server. The downside is that the snippet can be a
-                  bit long, especially in data-URI mode. Some email tools also strip data URIs out, so for emails,
-                  you may want to use the hosted-URL mode.
-                </p>
-                <p>
-                  A static PNG download is a simple picture file. You upload it to your site like any other image.
-                  The downside is that if your data changes, you have to make a new picture, upload it again, and
-                  replace the old one. This takes more time and can lead to old barcodes staying on your site by
-                  mistake.
-                </p>
-                <p>
-                  For most websites, the embed widget is faster and easier. For emails and PDFs, the PNG download is
-                  often safer. You can use both, depending on what you need.
-                </p>
-
-                <h3>Ready to Embed a Barcode?</h3>
-                <p>
-                  You are now ready to embed a barcode on your website. Scroll up to the embed widget, pick your
-                  barcode type, enter your data, choose your colors and size, and copy the HTML code. Paste it into
-                  your site, and your barcode will show up right away.
-                </p>
-                <p>
-                  It is free, fast, and works on any website, blog, or WordPress site. You do not need to
-                  pay. You do not need to know how to code. The widget does all the hard work for you.
-                </p>
-                <p>
-                  If you want to go back to the tool now, click the link below. Your barcode is just a few clicks
-                  away.
-                </p>
-                <p>
-                  <a href="#embed-tool">Jump back to the embed widget above ↑</a>
-                </p>
-              </article>
-            </div>
-          </div>
-        </section>
-
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6.5: RELATED BARCODE TOOLS
-            ═══════════════════════════════════════════════════════════════════ */}
-        <RelatedBarcodeTools currentHref="/barcode-embed/" />
-
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: FAQ

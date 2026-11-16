@@ -3,7 +3,9 @@
 import { useState, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,12 +20,6 @@ import {
   ArrowRight,
   Check,
   CheckCheck,
-  ShoppingCart,
-  Package,
-  BookOpen,
-  Library,
-  Building2,
-  Boxes,
   Sparkles,
   RefreshCw,
   AlertCircle,
@@ -237,15 +233,6 @@ const HOW_IT_WORKS = [
     title: '3. See the Verdict',
     desc: 'Green checkmark = the check digit math checks out. Red X = the barcode is malformed. Copy the result or cross-link to the lookup tool for product details.',
   },
-];
-
-const USE_CASES = [
-  { icon: ShoppingCart, name: 'Retail & Grocery', desc: 'Validate EAN-13 and UPC-A barcodes before printing product labels — a wrong check digit causes scanner failures at retail checkout.' },
-  { icon: Package, name: 'Shipping & Logistics', desc: 'Validate SSCC-18 serial shipping container codes before applying them to pallets and shipping containers.' },
-  { icon: BookOpen, name: 'Books & Publishing', desc: 'Validate ISBN-10 and ISBN-13 barcodes before submitting to Bowker, Nielsen, or your national ISBN agency.' },
-  { icon: Library, name: 'Libraries & Archives', desc: 'Validate ISSN-8 barcodes for periodicals, journals, and serial publications.' },
-  { icon: Building2, name: 'Manufacturing', desc: 'Validate GTIN-14 outer-case barcodes before they enter your warehouse management system.' },
-  { icon: Boxes, name: 'Inventory Management', desc: 'Audit your entire barcode database by running bulk validation — catch typos before they cause scanner failures.' },
 ];
 
 const FAQ_ITEMS = [
@@ -512,26 +499,37 @@ export default function BarcodeValidatorClient() {
             ═══════════════════════════════════════════════════════════════════ */}
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1.5: HERO TITLE
+            SECTION 1.5: HEADER (Blueprint Bench)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
-                Barcode Validator — Check Digit &amp; Format Validation
-              </h1>
-              <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
-                Validate any barcode number. Check the check digit, verify the format (EAN-13, UPC-A, Code 128, etc.).
-              </p>
+        <section className="qre-grid">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><ShieldCheck className="h-5 w-5" /></div>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Validator — Check Digit &amp; Format Validation</h1>
+                </div>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Validate any barcode number. Check the check digit, verify the format (EAN-13, UPC-A, Code 128, etc.).</p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" id="tool">
+        <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-6xl mx-auto">
+            <div className="w-full">
+              {/* Blueprint Bench two-column tool area */}
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+                {/* ── LEFT: Input + format ── */}
+                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
+
               {/* Examples row */}
               <div className="mb-4 sm:mb-6">
                 <div className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
@@ -552,11 +550,7 @@ export default function BarcodeValidatorClient() {
                 </div>
               </div>
 
-              {/* Main grid: input + format (left) | verdict (right) */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-                {/* ── LEFT: Input + format ── */}
-                <Card className="border-border/40 shadow-sm">
-                  <CardContent className="p-4 sm:p-6">
+              <div className="border-t border-border/40 pt-4">
                     <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
                       <Hash className="h-4 w-4" aria-hidden="true" /> Full Barcode
                     </h3>
@@ -623,20 +617,20 @@ export default function BarcodeValidatorClient() {
                         </Button>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
 
                 {/* ── RIGHT: Verdict ── */}
-                <Card
-                  className={`border-border/40 shadow-sm transition-colors ${
+                <div
+                  className={`rounded-xl border bg-card p-5 sm:p-6 transition-colors ${
                     isValid
                       ? 'border-emerald-500/40 bg-emerald-500/[0.03]'
                       : isInvalid
                         ? 'border-red-500/40 bg-red-500/[0.03]'
-                        : ''
+                        : 'border-border'
                   }`}
                 >
-                  <CardContent className="p-4 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Result</div>
                     <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
                       <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
                         <CheckCheck className="h-4 w-4" aria-hidden="true" /> Validation Result
@@ -707,7 +701,7 @@ export default function BarcodeValidatorClient() {
                               <span className="text-[9px] text-muted-foreground uppercase tracking-wider">
                                 Computed check digit:
                               </span>
-                              <code className="text-base font-bold text-foreground tabular-nums tracking-wider font-mono px-1.5 py-0.5 rounded bg-muted/60 border border-border/40">
+                              <code className="min-w-0 break-all text-base font-bold text-foreground tabular-nums tracking-wider font-mono px-1.5 py-0.5 rounded bg-muted/60 border border-border/40">
                                 {outcome.computedCheckDigit}
                               </code>
                             </div>
@@ -758,7 +752,7 @@ export default function BarcodeValidatorClient() {
                             <div className="text-[9px] text-muted-foreground uppercase tracking-wider mb-0.5">
                               GS1 prefix
                             </div>
-                            <code className="text-xs font-mono font-bold text-foreground">{outcome.gs1Prefix}</code>
+                            <code className="min-w-0 break-all text-xs font-mono font-bold text-foreground">{outcome.gs1Prefix}</code>
                             <a
                               href={prefixLookupHref}
                               className="block mt-1 text-[9px] text-primary hover:underline"
@@ -772,7 +766,7 @@ export default function BarcodeValidatorClient() {
                             <div className="text-[9px] text-muted-foreground uppercase tracking-wider mb-0.5">
                               GS1 AI prefix
                             </div>
-                            <code className="text-xs font-mono font-bold text-foreground">AI({outcome.aiPrefix})</code>
+                            <code className="min-w-0 break-all text-xs font-mono font-bold text-foreground">AI({outcome.aiPrefix})</code>
                             <span className="block mt-1 text-[9px] text-muted-foreground">
                               Stripped before validation
                             </span>
@@ -829,10 +823,20 @@ export default function BarcodeValidatorClient() {
                         </div>
                       </div>
                     )}
-                  </CardContent>
-                </Card>
+
+                    <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+                      A valid check digit only means the barcode is mathematically well-formed — the last digit matches what the algorithm predicts given the previous digits. It does NOT guarantee the barcode is actually assigned to a real product.
+                    </p>
+                  </div>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* More-in + Prev/Next — right after the tool */}
+        <section className="qre-grid">
+          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
+            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-validator/" family="Barcode Tools" />
           </div>
         </section>
 
@@ -931,179 +935,6 @@ export default function BarcodeValidatorClient() {
             </div>
           </div>
         </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6: USE CASES
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Barcode Validation for Every Industry
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From retail shelves to library stacks — every GS1 / ISBN / ISSN barcode depends on a correct check digit.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to barcode validator">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Complete Guide
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Barcode Validator: The Complete A-to-Z Guide
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about barcode validation, checksums, and how to check if any barcode is real or fake.
-                </p>
-              </div>
-
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
-
-                <h3>What Is a Barcode Validator?</h3>
-                <p>
-                  A <strong>barcode validator</strong> is a small online tool that checks if a barcode is real or fake. Every barcode ends with a special digit called the <strong>check digit</strong>. The check digit is calculated from the other digits using a known math rule. If the math works out, the barcode is valid. If it does not, the barcode is fake or has a typo. People use a barcode validator before they print product labels, ship packages, or sell books. It takes one second and saves you from printing ten thousand bad labels.
-                </p>
-
-                <h3>Why Use Our Free Barcode Validator?</h3>
-                <ul>
-                  <li><strong>Supports 8 formats</strong> — GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13 / ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, and ISSN-8.</li>
-                  <li><strong>Instant results</strong> — type one digit, see Valid or Invalid right away. No buttons, no waiting.</li>
-                  <li><strong>Runs in your browser</strong> — no barcode ever leaves your device. No server, no API, no logs.</li>
-                  <li><strong>Free forever</strong> — no account, no rate limit. Validate one barcode or one million.</li>
-                  <li><strong>Real mod-10 and mod-11 math</strong> — the exact same formulas used by GS1 and the ISBN agency.</li>
-                </ul>
-
-                <h3>How Barcode Validation Works: A Simple Explanation</h3>
-                <p>
-                  Every barcode is built the same way. The first digits carry the real information (product code, country, company). The very last digit is the <strong>check digit</strong>. That check digit is chosen so a simple math rule always works on the full barcode.
-                </p>
-                <p>
-                  When you type a barcode into the validator, the tool redoes the math. It uses the same rule that was used to create the barcode. Then it compares its result with the last digit you typed. If they match, the barcode is valid. If they do not, the barcode is invalid (someone made a typo).
-                </p>
-                <p>
-                  The two main rules are called <strong>mod-10</strong> and <strong>mod-11</strong>. Mod-10 is used by the entire GTIN family (EAN-13, UPC-A, GTIN-8, GTIN-14, SSCC-18, ISBN-13). Mod-11 is used for ISBN-10 and ISSN-8. The difference is small but very important. That is why our barcode checksum checker picks the right rule for each format.
-                </p>
-
-                <h3>Step-by-Step: Using the Barcode Validator</h3>
-                <ol>
-                  <li><strong>Pick the format.</strong> Choose EAN-13, UPC-A, ISBN-10, ISBN-13, ISSN-8, GTIN-14, or SSCC-18. If you are not sure, leave it on Auto and the tool will guess from the length.</li>
-                  <li><strong>Type the full barcode.</strong> Enter every digit, including the last one (the check digit). Do not add spaces or dashes.</li>
-                  <li><strong>See the result instantly.</strong> The tool shows a green checkmark (Valid) or a red cross (Invalid) the moment you finish typing.</li>
-                  <li><strong>Fix any typos.</strong> If the barcode is invalid, check your digits one by one. Most of the time it is just one wrong number.</li>
-                </ol>
-
-                <h3>Real-World Examples of Barcode Validation</h3>
-                <p>Here are three real barcodes you can try right now:</p>
-                <ul>
-                  <li><strong>Nutella EAN-13 (3017620422003)</strong> — a real Ferrero product sold worldwide. Type it and the EAN-13 validator shows <em>Valid</em>.</li>
-                  <li><strong>Nutella with one wrong digit (3017620422004)</strong> — we changed the last digit from 3 to 4. Type it and the barcode validator shows <em>Invalid</em>. That is exactly how a typo looks in real life.</li>
-                  <li><strong>Wikipedia ISBN-10 (0306406152)</strong> — the example ISBN used on the Wikipedia ISBN page. Type it and the ISBN validator shows <em>Valid</em>. The last digit is 2 — that is the check digit, and it matches what the mod-11 math predicts.</li>
-                </ul>
-
-                <h3>Who Uses a Barcode Validator? Industries and Roles</h3>
-                <p>Barcode validation is used in many different jobs:</p>
-                <ul>
-                  <li><strong>Retail and Grocery</strong> — every product on a supermarket shelf carries an EAN-13 or UPC-A. Stores validate barcodes before they scan at checkout.</li>
-                  <li><strong>Publishing</strong> — every book has an ISBN-10 or ISBN-13 on the back cover. Publishers validate ISBNs before they print the cover.</li>
-                  <li><strong>Periodicals</strong> — magazines and journals use ISSN-8. Libraries and printers check the ISSN before they catalogue or print.</li>
-                  <li><strong>Logistics</strong> — every shipping carton has an SSCC-18. Warehouses validate SSCCs before they load a truck.</li>
-                  <li><strong>Manufacturing</strong> — every outer case has a GTIN-14 (ITF-14). Factories validate the GTIN before the case leaves the line.</li>
-                </ul>
-
-                <h3>Barcode Validator Glossary: Key Terms Explained</h3>
-                <dl>
-                  <dt><strong>Check digit</strong></dt>
-                  <dd>The last digit of any barcode. It is calculated from the other digits so the full barcode is self-checking.</dd>
-                  <dt><strong>Mod-10</strong></dt>
-                  <dd>The GS1 algorithm used by every GTIN-family barcode (EAN-13, UPC-A, GTIN-8, GTIN-14, SSCC-18, ISBN-13). It multiplies digits by 3 and 1 in turn, sums, and takes mod 10.</dd>
-                  <dt><strong>Mod-11</strong></dt>
-                  <dd>The algorithm used by ISBN-10 and ISSN-8. It multiplies digits by descending weights (10, 9, 8 for ISBN-10; 8, 7, 6 for ISSN-8), sums, and takes mod 11. The result 10 is written as the letter X.</dd>
-                  <dt><strong>GTIN</strong></dt>
-                  <dd>Global Trade Item Number. The umbrella term for the whole GS1 product family — GTIN-8, GTIN-12, GTIN-13, and GTIN-14.</dd>
-                  <dt><strong>EAN-13</strong></dt>
-                  <dd>The 13-digit European Article Number. The most common retail barcode outside North America. Same as GTIN-13.</dd>
-                  <dt><strong>SSCC-18</strong></dt>
-                  <dd>Serial Shipping Container Code. An 18-digit number used on logistics cartons and pallets. Always uses mod-10.</dd>
-                </dl>
-
-                <h3>Tips for Getting the Best Results</h3>
-                <ul>
-                  <li><strong>Type digits only.</strong> No spaces, no dashes, no dots. The validator ignores them but they slow you down.</li>
-                  <li><strong>Pick the right format.</strong> If you know it is an ISBN-10, choose ISBN-10. If you leave it on Auto, the tool guesses from the length.</li>
-                  <li><strong>Watch for the X in ISBN-10.</strong> An ISBN-10 check digit can be 0 to 9 or the letter X. X means the math produced 10. It is valid.</li>
-                  <li><strong>Check the format if the validator says Invalid.</strong> An EAN-13 typed as UPC-A will always be Invalid. Switch format and try again.</li>
-                  <li><strong>Validate before you print.</strong> Always validate barcodes before sending them to a label printer or a packaging line. One bad digit means thousands of wasted labels.</li>
-                </ul>
-
-                <h3>Common Mistakes to Avoid</h3>
-                <ul>
-                  <li><strong>Using the wrong format for the barcode type.</strong> EAN-13 needs to be validated as GTIN-13 or EAN-13, not UPC-A. The math is the same, but the length check fails.</li>
-                  <li><strong>Forgetting the X in ISBN-10.</strong> If you skip the last character of an ISBN-10 that ends in X, the ISBN validator will say Invalid even though the real barcode is fine.</li>
-                  <li><strong>Including spaces or dashes.</strong> 978-0-14-032872-1 is correct for humans, but the barcode validator wants 9780140328721. Strip the dashes first.</li>
-                  <li><strong>Validating the wrong length.</strong> A 12-digit barcode validated as EAN-13 will always fail. Count the digits first, then pick the format.</li>
-                </ul>
-
-                <h3>Barcode Validator vs Other Methods</h3>
-                <p>
-                  There are many ways to check a barcode. You could buy paid barcode software for hundreds of dollars per year. You could open a spreadsheet and write the mod-10 formula by hand. You could even call a shipping carrier API and pay per check. None of those are quick, free, or private.
-                </p>
-                <p>
-                  Our free barcode validator does the same math in your browser in one second. No subscription, no spreadsheet, no API key. The math is the exact same algorithm GS1 uses, so the result is just as accurate as any paid tool. The only thing paid software adds is a database of real product names, which is a different job. For pure check-digit math, a free online barcode integrity checker is the right answer.
-                </p>
-
-                <h3>Ready to Validate Your Barcode?</h3>
-                <p>
-                  Now you know what a barcode validator does, how it works, and how to use it. The tool on this page is free, runs in your browser, and uses the real GS1 mod-10 and mod-11 algorithms. Type your barcode above, pick the format, and see the answer instantly. Whether you are checking an EAN-13, UPC-A, ISBN-10, ISBN-13, ISSN-8, GTIN-14, or SSCC-18, our barcode checksum checker will tell you in one second if your barcode is good to print.
-                </p>
-                <p>
-                  <a href="#tool">Jump back to the validator above ↑</a>
-                </p>
-
-              </article>
-            </div>
-          </div>
-        </section>
-
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 7.5: RELATED BARCODE TOOLS
-            ═══════════════════════════════════════════════════════════════════ */}
-        <RelatedBarcodeTools currentHref="/barcode-validator/" />
-
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ

@@ -50,7 +50,8 @@ import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
-import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
 
 // ─── Section Header ──────────────────────────────────────────────────────────
 
@@ -1469,7 +1470,7 @@ export default function EnhancerLandingPage() {
           <ProblemsSolvedSection />
           <FreeFeaturesSection />
           <FAQSection />
-          <RelatedBarcodeTools currentHref="/barcode-enhancer/" />
+          <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-enhancer/" family="Barcode Tools" />
           <FinalCTASection />
         </div>
       )}

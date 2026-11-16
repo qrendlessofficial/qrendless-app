@@ -20,13 +20,73 @@
  * when provided. Non-calculator tools that don't pass them are unaffected.
  */
 
-import type { ReactNode, ComponentType } from 'react';
+import { type ReactNode, type ComponentType, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
-import { ArrowRight, ChevronDown } from '@/components/shared/sprite-icons';
+import { ArrowRight, ChevronDown, Star } from '@/components/shared/sprite-icons';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
+
+/**
+ * StarButton — reference-design header chip ("☆ Star"). Bookmarks the current
+ * tool per-path in localStorage. 100% client-side: no network, no backend,
+ * no tracking. Uses useSyncExternalStore so the server snapshot (unfilled)
+ * and client snapshot stay in sync with zero effect-setState cascades.
+ */
+const starListeners = new Set<() => void>();
+
+function subscribeStar(onChange: () => void): () => void {
+  starListeners.add(onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    starListeners.delete(onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+function readStar(): boolean {
+  try {
+    return window.localStorage.getItem('qrendless:star') === window.location.pathname;
+  } catch {
+    return false; /* storage unavailable (private mode) */
+  }
+}
+
+function emitStar(): void {
+  starListeners.forEach((cb) => cb());
+}
+
+export function StarButton() {
+  const starred = useSyncExternalStore(subscribeStar, readStar, () => false);
+
+  const toggle = () => {
+    try {
+      if (readStar()) window.localStorage.removeItem('qrendless:star');
+      else window.localStorage.setItem('qrendless:star', window.location.pathname);
+    } catch {
+      /* ignore — visual state still updates */
+    }
+    emitStar();
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={starred}
+      aria-label={starred ? 'Remove this tool from starred tools' : 'Star this tool'}
+      className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 font-mono text-[11.5px] font-bold transition-all hover:-translate-y-0.5 hover:shadow-sm active:scale-95 ${
+        starred
+          ? 'border-foreground bg-foreground text-background'
+          : 'border-border bg-card text-foreground hover:border-foreground/40'
+      }`}
+    >
+      <Star className={`h-3.5 w-3.5 ${starred ? 'fill-current' : ''}`} aria-hidden="true" />
+      {starred ? 'Starred' : 'Star'}
+    </button>
+  );
+}
 
 type GeneratorToolShellProps = {
   title: string;
@@ -114,15 +174,18 @@ export default function GeneratorToolShell({
                 ) : null}
                 </div>
               </div>
-              {statusNote ? (
-                <span className="mt-1 inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                  <span className="relative flex h-1.5 w-1.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                {statusNote ? (
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    </span>
+                    {statusNote}
                   </span>
-                  {statusNote}
-                </span>
-              ) : null}
+                ) : null}
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>

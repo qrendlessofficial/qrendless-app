@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
@@ -24,12 +25,9 @@ import {
   ArrowRight,
   Calculator,
   Calendar,
-  FileText,
-  Plane,
-  Baby,
-  GraduationCap,
 } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
+import { CompareBars, ChartLabel, CHART_INK, CHART_SIGNAL, CHART_PRIMARY, CHART_MUTED } from '@/components/shared/ToolCharts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -56,39 +54,6 @@ const HOW_IT_WORKS = [
     icon: CalendarDays,
     title: "3. See the Result",
     desc: "The target date updates as you type. Or switch modes to count the days between two dates instead.",
-  },
-];
-
-const USE_CASES = [
-  {
-    icon: Calendar,
-    name: "Project Planning",
-    desc: "Add 30, 60, 90 days to a start date to hit deadlines, deliverables, and milestone reviews.",
-  },
-  {
-    icon: FileText,
-    name: "Contracts & Deadlines",
-    desc: "Compute contract end dates, notice periods, response deadlines, and statute-of-limitations cutoffs.",
-  },
-  {
-    icon: Plane,
-    name: "Trip Planning",
-    desc: "Work out the days between departure and return, or count days until a vacation starts.",
-  },
-  {
-    icon: CalendarDays,
-    name: "Anniversary Tracking",
-    desc: "See exactly how many days you have been with a partner, employed, or sober \u2014 to the day.",
-  },
-  {
-    icon: Baby,
-    name: "Pregnancy & Baby",
-    desc: "Calculate a due date 280 days from the last menstrual period, or track a baby's age in weeks.",
-  },
-  {
-    icon: GraduationCap,
-    name: "Academic Calendars",
-    desc: "Work out semester end dates, exam dates, and submission deadlines from a term start date.",
   },
 ];
 
@@ -228,15 +193,31 @@ export default function DateCalculatorClient() {
     }
   }, [mode, diff, resultDate, resultDateLong]);
 
+  // Presentation-only: duration bars derived from the existing diff result
+  // (calendar breakdown years/months + computed total days / weeks).
+  const diffRows = diff
+    ? [
+        { label: 'Days', value: Math.abs(diff.totalDays), formatted: `${Math.abs(diff.totalDays).toLocaleString()} d`, color: CHART_INK },
+        { label: 'Weeks', value: diff.weeks, formatted: `${diff.weeks.toLocaleString()} wk`, color: CHART_PRIMARY },
+        { label: 'Months', value: diff.years * 12 + diff.months, formatted: `${(diff.years * 12 + diff.months).toLocaleString()} mo`, color: CHART_MUTED },
+        { label: 'Years', value: diff.years + diff.months / 12, formatted: `${(diff.years + diff.months / 12).toFixed(1)} yr`, color: CHART_SIGNAL },
+      ]
+    : [
+        { label: 'Days', value: 0, formatted: '—', color: CHART_INK },
+        { label: 'Weeks', value: 0, formatted: '—', color: CHART_PRIMARY },
+        { label: 'Months', value: 0, formatted: '—', color: CHART_MUTED },
+        { label: 'Years', value: 0, formatted: '—', color: CHART_SIGNAL },
+      ];
+
   return (
   <ContentPageShell>
     <div className="flex min-h-dvh flex-col">
 
         <section className="qre-grid">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="max-w-4xl">
-              <span className="mb-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
-              <div className="flex items-center gap-3">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                            <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Calendar className="h-5 w-5" /></div>
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">
                 Date Calculator
@@ -245,41 +226,46 @@ export default function DateCalculatorClient() {
               <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
                 Add or subtract days, weeks, months, or years from any date. Or compute the exact number of days, weeks, and months between two dates. Handles leap years and month-end edge cases.
               </p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
 
         <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
+            <div className="w-full">
 
-              {/* Premium tool card — same rounded-[28px] shell as QR generator /
-                  GeneratorToolShell landing pages (unified gold-standard UI) */}
-              <Card className="rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] overflow-hidden">
-                <CardContent className="p-4 sm:p-6">
-                  <div className="space-y-5">
+              {/* Blueprint Bench tool area — pickers left, live duration bars right */}
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+                {/* LEFT — date pickers + results */}
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="space-y-4">
                 <Tabs value={mode} onValueChange={(v) => setMode(v as 'diff' | 'addsub')}>
-                  <TabsList className="w-full">
-                    <TabsTrigger value="diff" className="flex-1 text-xs"><CalendarRange className="h-3.5 w-3.5 mr-1.5" /> Difference between dates</TabsTrigger>
-                    <TabsTrigger value="addsub" className="flex-1 text-xs"><CalendarDays className="h-3.5 w-3.5 mr-1.5" /> Add / subtract days</TabsTrigger>
+                  <TabsList className="h-auto w-full">
+                    <TabsTrigger value="diff" className="h-auto flex-1 whitespace-normal text-xs leading-tight"><CalendarRange className="h-3.5 w-3.5 mr-1.5" /> Difference between dates</TabsTrigger>
+                    <TabsTrigger value="addsub" className="h-auto flex-1 whitespace-normal text-xs leading-tight"><CalendarDays className="h-3.5 w-3.5 mr-1.5" /> Add / subtract days</TabsTrigger>
                   </TabsList>
 
                   {/* Mode A: diff */}
                   <TabsContent value="diff" className="mt-4 space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Start date</label>
+                        <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Start date</label>
                         <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} aria-label="Start date" />
                       </div>
                       <div>
-                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">End date</label>
+                        <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">End date</label>
                         <Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} aria-label="End date" />
                       </div>
                     </div>
 
                     <div className="border-t border-border/40 pt-4">
                       <div className="flex items-center justify-between mb-2">
-                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Difference</label>
+                        <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Difference</label>
                         <Button onClick={handleCopy} variant="default" size="sm" className="h-7 px-2 text-[11px]" aria-label="Copy result">
                           {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
                         </Button>
@@ -320,11 +306,11 @@ export default function DateCalculatorClient() {
                   <TabsContent value="addsub" className="mt-4 space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Start date</label>
+                        <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Start date</label>
                         <Input type="date" value={base} onChange={(e) => setBase(e.target.value)} aria-label="Start date" />
                       </div>
                       <div>
-                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Days to add / subtract</label>
+                        <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Days to add / subtract</label>
                         <div className="flex items-center gap-2">
                           <Button
                             type="button"
@@ -360,7 +346,7 @@ export default function DateCalculatorClient() {
 
                     <div className="border-t border-border/40 pt-4">
                       <div className="flex items-center justify-between mb-2">
-                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Resulting Date</label>
+                        <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Resulting Date</label>
                         <Button onClick={handleCopy} variant="default" size="sm" className="h-7 px-2 text-[11px]" aria-label="Copy result">
                           {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
                         </Button>
@@ -383,8 +369,22 @@ export default function DateCalculatorClient() {
 
                 {copied && <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><Check className="h-3 w-3" /> Copied to clipboard</p>}
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+
+                {/* RIGHT — live duration bars */}
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <ChartLabel>Live Breakdown</ChartLabel>
+                  <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+                  <CompareBars
+                    rows={diffRows}
+                    ariaLabel="Duration between the two dates compared in days, weeks, months, and years"
+                  />
+                  </div>
+                  <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+                    Updates live in “Difference between dates” mode — bars compare the span between your two dates in every unit.
+                  </p>
+                </div>
+              </div>
 
             </div>
           </div>
@@ -459,125 +459,6 @@ export default function DateCalculatorClient() {
             </div>
           </div>
         </section>
-
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Date Math for Every Situation
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to date calculator">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Complete Guide
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Date Calculator: The Complete A-to-Z Guide
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about date arithmetic, calendar-aware month addition, leap years, and counting days between dates.
-                </p>
-              </div>
-
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
-                <h3>What Is a Date Calculator?</h3>
-                <p>A <strong>date calculator</strong> performs two jobs: <strong>add or subtract</strong> a number of days, weeks, months, or years to a starting date, and <strong>find the difference</strong> in days, weeks, months, or years between two dates. The trick is doing calendar-aware math so adding 1 month to January 31 does not produce February 31 (which does not exist) — it produces February 28 (or 29 in a leap year).</p>
-
-                <h3>Why Use Our Date Calculator?</h3>
-                <p>Here is what makes this the right tool for date math:</p>
-                <ul>
-                  <li><strong>Calendar-aware month addition</strong> — Jan 31 + 1 month = Feb 28 (or 29), not Mar 3.</li>
-                  <li><strong>Any unit</strong> — days, weeks, months, years. Add or subtract.</li>
-                  <li><strong>Difference mode</strong> — count days, weeks, and months between two dates.</li>
-                  <li><strong>Leap-year correct</strong> — handles Feb 29 correctly in both add and difference modes.</li>
-                  <li><strong>Any date range</strong> — past, present, or future dates.</li>
-                  <li><strong>Private</strong> — your dates never leave your browser.</li>
-                </ul>
-
-                <h3>How Calendar-Aware Month Addition Works</h3>
-                <p>When you add N months to a date, the calculator advances the month by N. If the resulting day-of-month is greater than the target month's length, it clips to the month's last day. So Jan 31 + 1 month = Feb 28 (or 29 in a leap year), and Mar 31 + 1 month = Apr 30. This matches what banks, payroll systems, and government agencies do.</p>
-                <p>When subtracting, the same rule applies backwards: Mar 31 - 1 month = Feb 28 (or 29), and Aug 31 - 1 month = Jul 31.</p>
-
-                <h3>Counting Days Between Two Dates</h3>
-                <p>Total days between two dates is computed by subtracting Unix milliseconds and dividing by 86,400,000 (ms per day). For Jan 1 2024 to Dec 31 2024, that is 365 days (2024 was a leap year, so it should be 366 — the calculator counts the leap day too). Total weeks is total days divided by 7 (integer division). Total months is harder — the calculator counts full calendar months and reports the leftover days.</p>
-
-                <h3>Who Uses a Date Calculator?</h3>
-                <p>Many people run date math every day:</p>
-                <ul>
-                  <li><strong>Project managers</strong> — add 30/60/90 days to a start date for milestones.</li>
-                  <li><strong>Lawyers and paralegals</strong> — compute response deadlines, notice periods, statute of limitations.</li>
-                  <li><strong>Travelers</strong> — count days between departure and return.</li>
-                  <li><strong>Couples</strong> — exact day count since meeting, marrying, or first date.</li>
-                  <li><strong>Expectant parents</strong> — estimate due date (LMP + 280 days) and track pregnancy weeks.</li>
-                  <li><strong>Students</strong> — work out semester end dates, exam dates, and submission deadlines.</li>
-                </ul>
-
-                <h3>Leap Years and Edge Cases</h3>
-                <p>Leap years occur every 4 years — except for end-of-century years not divisible by 400. So 2000 was a leap year, but 1900 was not, and 2100 will not be. This calculator handles leap years correctly in both add and difference modes. If you add 1 year to Feb 29, 2024, you get Feb 28, 2025 (since 2025 is not a leap year). Date libraries in most programming languages handle this the same way.</p>
-
-                <h3>Tips for Accurate Date Math</h3>
-                <ol>
-                  <li>When adding months, expect day-of-month clipping if your start date is the 29th, 30th, or 31st.</li>
-                  <li>For '90 days from today' calculations, use the days unit, not months — months vary in length.</li>
-                  <li>If counting business days, this calculator gives calendar days — subtract weekends and holidays separately.</li>
-                  <li>For age or anniversary math, the difference mode is more accurate than dividing total days by 365.</li>
-                  <li>Time zones can shift a date by 1 day near midnight UTC. This calculator uses your local time zone.</li>
-                </ol>
-
-                <h3>Frequently Asked Questions About Date Math</h3>
-                <p><strong>How does the calculator handle Feb 29?</strong> — Adding 1 year to Feb 29 produces Feb 28 in a non-leap year. Subtracting 1 year from Feb 29 also produces Feb 28.</p>
-                <p><strong>Does the calculator count the start date or the end date?</strong> — The difference is end-date minus start-date in calendar days. If you want inclusive counting (both endpoints), add 1.</p>
-                <p><strong>Are time zones considered?</strong> — Yes. All math uses your local time zone. Crossing midnight UTC can shift the day by 1.</p>
-                <p><strong>What is the maximum date range?</strong> — Plus or minus 100 million days from January 1, 1970 — well beyond any practical need.</p>
-
-                <h3>Comparing Date Calculators</h3>
-                <p>When picking a date calculator, look for one that supports:</p>
-                <ul>
-                  <li><strong>Calendar-aware month addition</strong>, not just 30-day blocks.</li>
-                  <li><strong>Both add/subtract and difference modes</strong>.</li>
-                  <li><strong>Days, weeks, months, and years</strong> as units.</li>
-                  <li><strong>Leap-year correct</strong> handling of Feb 29.</li>
-                  <li><strong>Browser-only math</strong> — your dates should never leave your device.</li>
-                </ul>
-
-                <h3>Ready to Calculate Dates?</h3>
-                <p>Pick your start date, choose add or subtract, enter the number and unit above to see the result instantly. Or switch to difference mode to count days between two dates. <a href="#tool">Jump back to the calculator above ↑</a></p>
-              </article>
-            </div>
-          </div>
-        </section>
-
 
         <section className="bg-muted/20 scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">

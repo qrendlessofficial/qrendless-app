@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
@@ -24,13 +25,9 @@ import {
   ArrowRight,
   Plus,
   Hash,
-  GraduationCap,
-  BookOpen,
-  Ruler,
-  Library,
-  Beaker,
 } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
+import { ChartLabel, CompareBars, CHART_INK, CHART_SIGNAL, CHART_PRIMARY } from '@/components/shared/ToolCharts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -57,39 +54,6 @@ const HOW_IT_WORKS = [
     icon: Hash,
     title: "3. See Steps and Answer",
     desc: "The result appears as a reduced fraction AND a mixed number. Step-by-step work is shown below.",
-  },
-];
-
-const USE_CASES = [
-  {
-    icon: GraduationCap,
-    name: "Elementary & Middle School",
-    desc: "Students check homework on adding, subtracting, multiplying, and dividing fractions \u2014 with steps.",
-  },
-  {
-    icon: BookOpen,
-    name: "Baking & Cooking",
-    desc: "Halve, double, or triple a recipe that uses fractional cup and tablespoon measurements.",
-  },
-  {
-    icon: Ruler,
-    name: "Carpentry & Construction",
-    desc: "Add and subtract fractional inch measurements on a tape measure without mental arithmetic.",
-  },
-  {
-    icon: Calculator,
-    name: "Math Homework Helper",
-    desc: "Verify each step of a fraction problem \u2014 find where you went wrong before submitting.",
-  },
-  {
-    icon: Library,
-    name: "Adult Education & GED",
-    desc: "Returning students relearn fractions without a tutor \u2014 the step-by-step work shows the method.",
-  },
-  {
-    icon: Beaker,
-    name: "Science & Chemistry",
-    desc: "Compute molar ratios, dilution factors, and unit conversions expressed as fractions.",
   },
 ];
 
@@ -201,6 +165,12 @@ export default function FractionCalculatorClient() {
 
   const decimal = result ? (result.num / result.den) : NaN;
 
+  // Presentation-only: decimal values of A and B for the live comparison chart.
+  const decA = a.den !== 0 ? a.num / a.den : NaN;
+  const decB = b.den !== 0 ? b.num / b.den : NaN;
+  const fmtDec = (v: number): string => (isFinite(v) ? v.toFixed(6).replace(/\.?0+$/, '') : '—');
+  const chartReady = Boolean(result) && isFinite(decA) && isFinite(decB) && isFinite(decimal);
+
   const handleCopy = useCallback(async () => {
     if (!result) return;
     const text = `${formatFrac(result)} (${decimal.toFixed(6).replace(/\.?0+$/, '')})`;
@@ -218,10 +188,10 @@ export default function FractionCalculatorClient() {
     <div className="flex min-h-dvh flex-col">
 
         <section className="qre-grid">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="max-w-4xl">
-              <span className="mb-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
-              <div className="flex items-center gap-3">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                            <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Divide className="h-5 w-5" /></div>
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">
                 Fraction Calculator
@@ -230,22 +200,28 @@ export default function FractionCalculatorClient() {
               <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
                 Add, subtract, multiply, or divide fractions with steps. Enter mixed numbers, improper fractions, or whole numbers. Get the answer in lowest terms and as a mixed number.
               </p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
 
         <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
+            <div className="w-full">
 
-              {/* Premium tool card — same rounded-[28px] shell as QR generator /
-                  GeneratorToolShell landing pages (unified gold-standard UI) */}
-              <Card className="rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] overflow-hidden">
-                <CardContent className="p-4 sm:p-6">
-                  <div className="space-y-5">
+              {/* Blueprint Bench two-column tool area (canonical calculator layout) */}
+              <div className="space-y-4">
+                <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+                  {/* LEFT — inputs + live result */}
+                  <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                    <div className="space-y-4">
                 {/* Inputs */}
                 <div>
-                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Fractions</label>
+                  <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Fractions</label>
                   <div className="flex flex-wrap items-end gap-2 sm:gap-3">
                     {/* Fraction 1 */}
                     <div className="flex flex-col items-center">
@@ -351,9 +327,46 @@ export default function FractionCalculatorClient() {
                     ))}
                   </div>
                 </div>
+
+                <p className="rounded-lg border border-border/40 bg-muted/30 px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
+                  {chartReady ? (
+                    <>
+                      <span className="font-bold text-foreground">{fmtDec(decA)}</span> and{' '}
+                      <span className="font-bold text-foreground">{fmtDec(decB)}</span> combine to{' '}
+                      <span className="font-bold text-signal">{fmtDec(decimal)}</span> — fractions are reduced to lowest terms with the sign kept in the numerator.
+                    </>
+                  ) : (
+                    <>Enter valid numerators and denominators (non-zero) — the answer is reduced to lowest terms and shown as a fraction and a decimal.</>
+                  )}
+                </p>
+                    </div>
+                  </div>
+
+                  {/* RIGHT — live comparison graph */}
+                  <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                    <ChartLabel>Live Breakdown</ChartLabel>
+                    <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+                      {chartReady ? (
+                        <CompareBars
+                          ariaLabel={`Bar comparison: fraction A is ${fmtDec(decA)}, fraction B is ${fmtDec(decB)}, result is ${fmtDec(decimal)}`}
+                          rows={[
+                            { label: 'Fraction A', value: Math.max(0, decA), formatted: fmtDec(decA), color: CHART_INK },
+                            { label: 'Fraction B', value: Math.max(0, decB), formatted: fmtDec(decB), color: CHART_SIGNAL },
+                            { label: 'Result', value: Math.max(0, decimal), formatted: fmtDec(decimal), color: CHART_PRIMARY },
+                          ]}
+                        />
+                      ) : (
+                        <div className="rounded-lg border border-dashed border-border/60 px-4 py-8 text-center text-xs text-muted-foreground">
+                          Enter valid numerators and denominators (non-zero) to compare A, B, and the result.
+                        </div>
+                      )}
+                    </div>
+                    <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+                      Updates live as you edit — bars compare the decimal value of each fraction against the decimal value of the result.
+                    </p>
+                  </div>
+                </div>
               </div>
-                </CardContent>
-              </Card>
 
             </div>
           </div>
@@ -428,127 +441,6 @@ export default function FractionCalculatorClient() {
             </div>
           </div>
         </section>
-
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Fraction Math for Every Student
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to fraction calculator">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Complete Guide
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Fraction Calculator: The Complete A-to-Z Guide
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about fractions, LCD, GCD, mixed numbers, improper fractions, and how the four fraction operations work.
-                </p>
-              </div>
-
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
-                <h3>What Is a Fraction Calculator?</h3>
-                <p>A <strong>fraction calculator</strong> performs the four basic arithmetic operations — add, subtract, multiply, divide — on fractions, mixed numbers, and whole numbers. The result is shown as a reduced fraction, a mixed number, and a decimal approximation. Crucially, a good calculator shows the <strong>step-by-step work</strong> so you can learn how the answer was reached.</p>
-
-                <h3>Why Use Our Fraction Calculator?</h3>
-                <p>Here is what makes this the right tool for fraction math:</p>
-                <ul>
-                  <li><strong>Four operations</strong> — add, subtract, multiply, divide.</li>
-                  <li><strong>Mixed numbers</strong> — enter 2 3/4 as 2 (whole), 3 (num), 4 (denom).</li>
-                  <li><strong>Improper fractions</strong> — leave the whole-number field blank for 7/4.</li>
-                  <li><strong>Reduction</strong> — results are reduced to lowest terms using GCD.</li>
-                  <li><strong>Step-by-step work</strong> — see exactly how the LCD was found and the answer computed.</li>
-                  <li><strong>Decimal approximation</strong> — see the same answer as a decimal for sanity check.</li>
-                </ul>
-
-                <h3>How Adding Fractions Works</h3>
-                <p>To add two fractions, find a common denominator (preferably the least common multiple, LCM). Then convert each fraction to an equivalent fraction with that denominator and add the numerators. For <code>1/4 + 1/6</code>: LCM of 4 and 6 is 12. <code>1/4 = 3/12</code>, <code>1/6 = 2/12</code>. Sum = <code>5/12</code>.</p>
-                <p>For mixed numbers, first convert to improper fractions, find the LCD, add, then convert back. <code>2 1/3 + 1 3/4 = 7/3 + 7/4 = 28/12 + 21/12 = 49/12 = 4 1/12</code>.</p>
-
-                <h3>How Multiplying and Dividing Fractions Works</h3>
-                <p>Multiplying is simpler than adding — no common denominator needed. Just multiply numerators, then multiply denominators. <code>2/3 × 4/5 = 8/15</code>. Reduce if possible.</p>
-                <p>Dividing is multiplying by the reciprocal of the divisor. <code>2/3 ÷ 4/5 = 2/3 × 5/4 = 10/12 = 5/6</code> (reduced by GCD 2).</p>
-
-                <h3>Who Uses a Fraction Calculator?</h3>
-                <p>Many people run fraction math every day:</p>
-                <ul>
-                  <li><strong>Elementary and middle school students</strong> — check homework on fraction operations.</li>
-                  <li><strong>Bakers and cooks</strong> — scale recipes up or down with fractional cup and spoon measures.</li>
-                  <li><strong>Carpenters</strong> — add and subtract fractional inches on a tape measure.</li>
-                  <li><strong>Math students</strong> — verify each step of a problem before submitting.</li>
-                  <li><strong>Adult education learners</strong> — relearn fractions without a tutor.</li>
-                  <li><strong>Science students</strong> — compute molar ratios, dilution factors, and unit conversions.</li>
-                </ul>
-
-                <h3>Mixed Numbers vs Improper Fractions</h3>
-                <p><strong>Mixed number</strong> — a whole number plus a proper fraction, like <code>2 1/3</code>. <strong>Improper fraction</strong> — a single fraction with numerator larger than denominator, like <code>7/3</code>. They are equivalent: <code>2 1/3 = 7/3</code>. Most school math prefers mixed numbers as the final answer; algebra and beyond prefer improper fractions.</p>
-
-                <h3>Tips for Working with Fractions</h3>
-                <ol>
-                  <li>Always reduce your final answer to lowest terms — divide numerator and denominator by their GCD.</li>
-                  <li>When adding, find the LCM of the denominators (not just any common multiple).</li>
-                  <li>When subtracting, you may need to borrow from the whole number in mixed-number form.</li>
-                  <li>When multiplying, you can cross-simplify before multiplying — divide a numerator and the opposite denominator by their GCD.</li>
-                  <li>When dividing by a fraction, invert the divisor and multiply.</li>
-                  <li>Mixed numbers must be converted to improper fractions before multiplying or dividing.</li>
-                </ol>
-
-                <h3>Frequently Asked Questions About Fractions</h3>
-                <p><strong>What is the least common denominator (LCD)?</strong> — The smallest number that is a multiple of both denominators. The LCM of 4 and 6 is 12.</p>
-                <p><strong>How do I reduce a fraction?</strong> — Divide numerator and denominator by their greatest common divisor (GCD). 8/12 reduces to 2/3 because GCD(8,12) = 4.</p>
-                <p><strong>Can I divide by zero?</strong> — No. Division by zero is undefined. The calculator will warn you.</p>
-                <p><strong>Does the calculator show steps?</strong> — Yes. Each step — finding LCD, converting, operating, reducing — is shown below the result.</p>
-
-                <h3>Comparing Fraction Calculators</h3>
-                <p>When picking a fraction calculator, look for one that supports:</p>
-                <ul>
-                  <li><strong>All four operations</strong> with proper step-by-step work.</li>
-                  <li><strong>Mixed numbers AND improper fractions</strong> as input.</li>
-                  <li><strong>Automatic reduction</strong> to lowest terms.</li>
-                  <li><strong>Decimal approximation</strong> alongside the fractional answer.</li>
-                  <li><strong>Browser-only math</strong> — your homework stays private.</li>
-                </ul>
-
-                <h3>Ready to Calculate Fractions?</h3>
-                <p>Enter your fractions, pick the operation above to see the reduced answer, mixed-number form, and step-by-step work. <a href="#tool">Jump back to the calculator above ↑</a></p>
-              </article>
-            </div>
-          </div>
-        </section>
-
 
         <section className="bg-muted/20 scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">

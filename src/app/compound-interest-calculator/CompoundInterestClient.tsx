@@ -3,11 +3,13 @@
 import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { GrowthLineChart, CompareBars, ChartLabel, CHART_INK, CHART_SIGNAL } from '@/components/shared/ToolCharts';
 import {
   TrendingUp,
   DollarSign,
@@ -15,17 +17,8 @@ import {
   Table as TableIcon,
   ArrowRight,
   Calculator,
-  Wallet,
   PiggyBank,
-  Banknote,
-  Landmark,
-  Briefcase,
-  Building2,
-  Users,
   Plus,
-  Home,
-  GraduationCap,
-  BarChart3,
 } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -54,39 +47,6 @@ const HOW_IT_WORKS = [
     icon: Plus,
     title: "3. Add Monthly Contribution",
     desc: "Optionally add a monthly contribution. Final balance and total interest earned appear instantly.",
-  },
-];
-
-const USE_CASES = [
-  {
-    icon: PiggyBank,
-    name: "Long-Term Savings",
-    desc: "See how a small lump sum grows over 10, 20, or 30 years of compounding.",
-  },
-  {
-    icon: Landmark,
-    name: "Retirement Planning",
-    desc: "Project your 401(k) or IRA balance at retirement age based on monthly contributions.",
-  },
-  {
-    icon: GraduationCap,
-    name: "College Funds",
-    desc: "Parents estimate how much a 529 plan will be worth when their child turns 18.",
-  },
-  {
-    icon: Home,
-    name: "Down Payment Savings",
-    desc: "Work out how much to save each month to afford a house down payment in N years.",
-  },
-  {
-    icon: BarChart3,
-    name: "Investment Comparison",
-    desc: "Compare bond, CD, and stock returns side by side before choosing where to put your money.",
-  },
-  {
-    icon: Wallet,
-    name: "Debt vs Save",
-    desc: "Decide whether to pay off a low-interest loan early or invest the extra cash instead.",
   },
 ];
 
@@ -119,6 +79,14 @@ function fmtUSD(n: number): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency', currency: 'USD',
     minimumFractionDigits: 2, maximumFractionDigits: 2,
+  }).format(n);
+}
+
+function fmtUSD0(n: number): string {
+  if (!isFinite(n) || isNaN(n)) return '$0';
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency', currency: 'USD',
+    maximumFractionDigits: 0,
   }).format(n);
 }
 
@@ -182,15 +150,28 @@ export default function CompoundInterestClient() {
     return { finalAmount, totalContributions, totalInterest, rows };
   }, [principal, annualRate, freq, years, monthlyContribution]);
 
+  // Presentation-only: evenly sampled balance curve for the live chart —
+  // the exact futureValue() formula the useMemo above applies, sampled at
+  // evenly spaced year marks — plus the interest share of the final balance.
+  const sampledYears = Math.min(MAX_YEARS, Math.max(0, years));
+  const growthSteps = Math.min(35, Math.max(8, sampledYears));
+  const growthPoints: number[] = [];
+  for (let i = 0; i <= growthSteps; i++) {
+    growthPoints.push(
+      futureValue(Math.max(0, principal), Math.max(0, annualRate), freq, (sampledYears * i) / growthSteps, Math.max(0, monthlyContribution)),
+    );
+  }
+  const interestSharePct = result.finalAmount > 0 ? Math.round((result.totalInterest / result.finalAmount) * 100) : 0;
+
   return (
   <ContentPageShell>
     <div className="flex min-h-dvh flex-col">
 
         <section className="qre-grid">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="max-w-4xl">
-              <span className="mb-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
-              <div className="flex items-center gap-3">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                            <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><TrendingUp className="h-5 w-5" /></div>
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">
                 Compound Interest Calculator
@@ -199,23 +180,29 @@ export default function CompoundInterestClient() {
               <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
                 Project how your savings grow with compound interest. Enter principal, rate, term, and monthly contribution to see the final balance and total interest earned.
               </p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
 
         <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
+            <div className="w-full">
 
-              {/* Premium tool card — same rounded-[28px] shell as QR generator /
-                  GeneratorToolShell landing pages (unified gold-standard UI) */}
-              <Card className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-                <CardContent className="p-4 sm:p-6">
-                  <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+              {/* Blueprint Bench tool area — controls LEFT, live breakdown RIGHT */}
+              <div className="space-y-4">
+                    <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+                      {/* LEFT — inputs + live results */}
+                      <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                        <div className="space-y-4">
                 {/* Inputs */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:col-start-1 lg:row-start-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Principal ($)</label>
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Principal ($)</label>
                     <div className="relative">
                       <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                       <NumberInput
@@ -228,7 +215,7 @@ export default function CompoundInterestClient() {
                     </div>
                   </div>
                   <div>
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Annual Rate (%)</label>
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Annual Rate (%)</label>
                     <NumberInput
                       type="number" inputMode="decimal" step="0.01" min={0}
                       value={annualRate || ''}
@@ -241,7 +228,7 @@ export default function CompoundInterestClient() {
                 {/* Frequency + years */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Compounding Frequency</label>
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Compounding Frequency</label>
                     <Tabs value={freq} onValueChange={(v) => setFreq(v as Freq)}>
                       <TabsList className="h-9 w-full grid grid-cols-5">
                         <TabsTrigger value="daily" className="text-[10px] px-1">Daily</TabsTrigger>
@@ -253,7 +240,7 @@ export default function CompoundInterestClient() {
                     </Tabs>
                   </div>
                   <div>
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Years</label>
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Years</label>
                     <NumberInput
                       type="number" inputMode="numeric" min={1} max={MAX_YEARS}
                       value={years || ''}
@@ -272,7 +259,7 @@ export default function CompoundInterestClient() {
 
                 {/* Monthly contribution */}
                 <div>
-                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Monthly Contribution ($, optional)</label>
+                  <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Monthly Contribution ($, optional)</label>
                   <div className="relative">
                     <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                     <NumberInput
@@ -285,53 +272,93 @@ export default function CompoundInterestClient() {
                   </div>
                 </div>
 
-                {/* Big result */}
-                <div className="rounded-xl border border-border bg-primary/5 p-4 sm:p-5 shadow-sm lg:col-start-2 lg:row-start-1">
-                  <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Final Amount</div>
-                  <div className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">{fmtUSD(result.finalAmount)}</div>
-                  <div className="mt-2 text-[10px] text-muted-foreground">After {years} yrs · {annualRate}% APR · {freq} compounding</div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 lg:col-start-2">
-                  <div className="rounded-lg border border-border bg-card p-3">
-                    <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Total Contributions</div>
-                    <div className="text-base sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(result.totalContributions)}</div>
+                {/* Live stat mini-cards */}
+                <div className="grid grid-cols-3 gap-2.5 border-t border-border pt-4">
+                  <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                    <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Final Amount</div>
+                    <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-signal tabular-nums">{fmtUSD(result.finalAmount)}</div>
                   </div>
-                  <div className="rounded-lg border border-border/40 bg-card p-3">
-                    <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Total Interest Earned</div>
-                    <div className="text-base sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(result.totalInterest)}</div>
+                  <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                    <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Total Contributions</div>
+                    <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(result.totalContributions)}</div>
+                  </div>
+                  <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                    <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Interest Earned</div>
+                    <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(result.totalInterest)}</div>
                   </div>
                 </div>
 
-                {/* Year-by-year table */}
-                {result.rows.length > 0 && (
-                  <div className="lg:col-span-2">
-                    <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Year-by-Year Growth</div>
-                    <div className="max-h-96 overflow-y-auto rounded-lg border border-border/40 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-                      <table className="w-full text-xs">
-                        <thead className="bg-muted/40 sticky top-0">
-                          <tr>
-                            <th className="px-2.5 py-2 text-left font-semibold text-muted-foreground">Year</th>
-                            <th className="px-2.5 py-2 text-right font-semibold text-muted-foreground">Balance</th>
-                            <th className="px-2.5 py-2 text-right font-semibold text-muted-foreground">Interest This Year</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {result.rows.map((r) => (
-                            <tr key={r.year} className="border-t border-border/30">
-                              <td className="px-2.5 py-2 text-foreground">{r.year}</td>
-                              <td className="px-2.5 py-2 text-right tabular-nums font-semibold text-foreground">{fmtUSD(r.balance)}</td>
-                              <td className="px-2.5 py-2 text-right tabular-nums text-emerald-600 dark:text-emerald-400">+{fmtUSD(r.interest)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                {/* Note */}
+                <p className="rounded-lg border border-border/40 bg-muted/30 px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
+                  <span className="font-bold text-foreground">{fmtUSD(principal)}</span> at <span className="font-bold text-foreground">{annualRate}%</span> compounded{' '}
+                  <span className="font-bold text-foreground">{freq}</span> for <span className="font-bold text-foreground">{years} years</span> with{' '}
+                  <span className="font-bold text-foreground">{fmtUSD(monthlyContribution)}/mo</span> added grows to{' '}
+                  <span className="font-bold text-signal">{fmtUSD(result.finalAmount)}</span> — <span className="font-bold text-signal">{interestSharePct}%</span> of that balance is interest earned.
+                </p>
+                      </div>
+                    </div>
+
+                    {/* RIGHT — live growth curve + deposit split */}
+                    <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                      <ChartLabel>Live Growth Curve</ChartLabel>
+                      <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+                        <GrowthLineChart
+                          points={growthPoints}
+                          color={CHART_SIGNAL}
+                          formatY={fmtUSD0}
+                          xLabels={['Year 0', `Year ${years}`]}
+                          ariaLabel={`Line chart: savings balance grows from ${fmtUSD0(Math.max(0, principal))} to ${fmtUSD0(result.finalAmount)} over ${years} years`}
+                          baselineZero={true}
+                        />
+                        <div className="mt-5">
+                          <CompareBars
+                            ariaLabel="Bar comparison: total deposits versus interest earned"
+                            rows={[
+                              { label: 'Total Deposits', value: result.totalContributions, formatted: fmtUSD(result.totalContributions), color: CHART_INK },
+                              { label: 'Interest Earned', value: result.totalInterest, formatted: fmtUSD(result.totalInterest), color: CHART_SIGNAL },
+                            ]}
+                          />
+                        </div>
+                      </div>
+                      <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+                        Updates live as you edit — the curve samples the same compound formula as the results, and the bars split your final balance between deposits and interest.
+                      </p>
                     </div>
                   </div>
-                )}
+
+                  {/* Year-by-year table — full width */}
+                  {result.rows.length > 0 && (
+                    <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                      <div className="mb-2 flex items-baseline justify-between gap-2">
+                        <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Year-by-Year Growth</div>
+                        <div className="font-mono text-[10px] text-muted-foreground/70">balance = principal + contributions + interest</div>
+                      </div>
+                      <div className="max-h-96 overflow-y-auto rounded-lg border border-border/40 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+                        <table className="w-full text-xs">
+                          <thead className="bg-muted/40 sticky top-0">
+                            <tr>
+                              <th className="px-2 sm:px-2.5 py-2 text-left font-semibold text-muted-foreground">Year</th>
+                              <th className="px-2 sm:px-2.5 py-2 text-right font-semibold text-muted-foreground">Balance</th>
+                              <th className="px-2 sm:px-2.5 py-2 text-right font-semibold text-muted-foreground">Interest This Year</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {result.rows.map((r) => (
+                              <tr key={r.year} className="border-t border-border/30">
+                                <td className="px-2 sm:px-2.5 py-2 text-foreground">{r.year}</td>
+                                <td className="px-2 sm:px-2.5 py-2 text-right break-all tabular-nums font-semibold text-foreground">{fmtUSD(r.balance)}</td>
+                                <td className="px-2 sm:px-2.5 py-2 text-right break-all tabular-nums text-emerald-600 dark:text-emerald-400">+{fmtUSD(r.interest)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground/70">
+                        Interest earned per year accelerates as the balance grows — the snowball effect of compounding.
+                      </p>
+                    </div>
+                  )}
                   </div>
-                </CardContent>
-              </Card>
 
             </div>
           </div>
@@ -406,133 +433,6 @@ export default function CompoundInterestClient() {
             </div>
           </div>
         </section>
-
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Compound Interest for Every Saver
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to compound interest calculator">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Complete Guide
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Compound Interest Calculator: The Complete A-to-Z Guide
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about compound interest, the compounding formula, frequency, APY vs APR, and how small contributions compound over time.
-                </p>
-              </div>
-
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
-                <h3>What Is Compound Interest?</h3>
-                <p><strong>Compound interest</strong> is interest earned on both the principal AND the interest already accrued. Albert Einstein is said to have called it 'the eighth wonder of the world' — your money grows exponentially instead of linearly. The formula is <code>A = P × (1 + r/n)^(n × t)</code>, where A is the final amount, P is the principal, r is the annual interest rate, n is the number of compounding periods per year, and t is the number of years.</p>
-
-                <h3>Why Use Our Compound Interest Calculator?</h3>
-                <p>Here is what makes this the right tool for savings math:</p>
-                <ul>
-                  <li><strong>Real compound formula</strong> — A = P × (1 + r/n)^(n × t), not the simple-interest shortcut.</li>
-                  <li><strong>Compounding frequency</strong> — daily, monthly, quarterly, semiannually, or annually.</li>
-                  <li><strong>Monthly contributions</strong> — add a recurring deposit and the calculator compounds it correctly.</li>
-                  <li><strong>Total interest earned</strong> — see how much of your final balance came from interest, not contributions.</li>
-                  <li><strong>Any term</strong> — 1 month to 50 years.</li>
-                  <li><strong>Private</strong> — every calc runs in your browser. Your financial info never leaves.</li>
-                </ul>
-
-                <h3>How the Compound Interest Formula Works</h3>
-                <p>For a $10,000 principal at 6% APY compounded monthly for 10 years: <code>A = 10000 × (1 + 0.06/12)^(12 × 10) = 10000 × (1.005)^120 ≈ 10000 × 1.8194 = $18,194</code>. The interest earned is $8,194 — your money nearly doubled without any extra contributions.</p>
-                <p>If you add a $100 monthly contribution on top of the $10,000 principal, the future value formula gets a second term: <code>A = P × (1 + r/n)^(nt) + PMT × [((1 + r/n)^(nt) - 1) / (r/n)]</code>. With PMT = $100, the contribution term adds about $16,388 — total final balance about $34,582.</p>
-
-                <h3>APY vs APR: What's the Difference?</h3>
-                <p><strong>APR (Annual Percentage Rate)</strong> is the simple yearly rate without compounding. <strong>APY (Annual Percentage Yield)</strong> includes the effect of compounding within the year. A 6% APR compounded monthly has APY = (1 + 0.06/12)^12 - 1 = 6.168%. When comparing bank accounts or CDs, always compare APYs, not APRs. Enter the APY in this calculator.</p>
-
-                <h3>Who Uses a Compound Interest Calculator?</h3>
-                <p>Many people run savings math every day:</p>
-                <ul>
-                  <li><strong>Long-term savers</strong> — see how a lump sum grows over decades.</li>
-                  <li><strong>Retirement planners</strong> — project 401(k) and IRA balances at retirement age.</li>
-                  <li><strong>Parents</strong> — estimate 529 plan value when a child starts college.</li>
-                  <li><strong>Future home buyers</strong> — work out how much to save monthly for a down payment.</li>
-                  <li><strong>Investors</strong> — compare bond, CD, savings, and stock returns before allocating.</li>
-                  <li><strong>Personal finance coaches</strong> — show clients the power of compounding to motivate saving.</li>
-                </ul>
-
-                <h3>Compounding Frequency: Does It Matter?</h3>
-                <p>More frequent compounding produces a slightly higher return. For a $10,000 principal at 6% APR over 10 years:</p>
-                <ul>
-                  <li><strong>Annual</strong> — $17,908.48</li>
-                  <li><strong>Semiannual</strong> — $18,061.11</li>
-                  <li><strong>Quarterly</strong> — $18,140.18</li>
-                  <li><strong>Monthly</strong> — $18,193.97</li>
-                  <li><strong>Daily</strong> — $18,219.39</li>
-                </ul>
-                <p>Going from annual to daily compounding adds only $310 over 10 years on a $10,000 balance. Frequency matters most at high rates and long terms.</p>
-
-                <h3>Tips for Accurate Savings Projections</h3>
-                <ol>
-                  <li>Use APY (not APR) when comparing bank products — APY already includes compounding effects.</li>
-                  <li>For investment accounts, use a conservative expected return (e.g. 7% for stocks, 4% for bonds).</li>
-                  <li>If you make contributions at the start of each month (annuity due), your balance is slightly higher than end-of-month contributions.</li>
-                  <li>Subtract inflation from your return — a 6% nominal return at 3% inflation is only a 2.9% real return.</li>
-                  <li>Re-run the calc each year as your balance and contribution change.</li>
-                </ol>
-
-                <h3>Frequently Asked Questions About Compound Interest</h3>
-                <p><strong>Is compound interest better than simple interest?</strong> — Always, for the saver. Compound interest earns interest on interest; simple interest only earns on the principal. Over 30 years at 6%, $10,000 grows to $57,435 with compound interest vs $28,000 with simple.</p>
-                <p><strong>What is the rule of 72?</strong> — Divide 72 by the interest rate to get the doubling time. At 6%, your money doubles in 12 years. At 8%, it doubles in 9 years.</p>
-                <p><strong>Does the calculator include taxes?</strong> — No. Subtract your marginal tax rate from the interest rate to estimate after-tax growth.</p>
-                <p><strong>What about inflation?</strong> — To estimate real (inflation-adjusted) growth, subtract expected inflation from the nominal rate.</p>
-
-                <h3>Comparing Compound Interest Calculators</h3>
-                <p>When picking a compound interest calculator, look for one that supports:</p>
-                <ul>
-                  <li><strong>Compounding frequency</strong> — daily, monthly, quarterly, annually.</li>
-                  <li><strong>Monthly contributions</strong> — most calculators skip this and only handle a lump sum.</li>
-                  <li><strong>Total interest earned</strong> output, not just final balance.</li>
-                  <li><strong>Any term length</strong> in years or months.</li>
-                  <li><strong>Browser-only math</strong> — your financial data is private.</li>
-                </ul>
-
-                <h3>Ready to Project Your Savings?</h3>
-                <p>Enter your principal, rate, term, compounding frequency, and optional monthly contribution above to see your final balance and total interest earned. <a href="#tool">Jump back to the calculator above ↑</a></p>
-              </article>
-            </div>
-          </div>
-        </section>
-
 
         <section className="bg-muted/20 scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">

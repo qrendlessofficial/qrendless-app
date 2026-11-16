@@ -30,12 +30,6 @@ import {
   ArrowRight,
   CheckCircle2,
   XCircle,
-  ShoppingCart,
-  Warehouse,
-  BookOpen,
-  HeartPulse,
-  Truck,
-  Ticket,
   Repeat,
   Search,
   Lock,
@@ -48,6 +42,9 @@ import { Textarea } from '@/components/ui/textarea';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MARKETING LANDING SECTIONS
@@ -175,39 +172,6 @@ const RETAIL_FEATURES = [
     icon: Search,
     title: 'Barcode Lookup Ready',
     desc: 'Every decoded barcode value is shown in monospace and one click away from being copied. Paste the GTIN / EAN-13 / UPC-A into Google Shopping, Amazon, Barcode Lookup, or your internal PIM to instantly identify the product, fetch pricing, or verify shelf placement.',
-  },
-];
-
-const USE_CASES = [
-  {
-    icon: ShoppingCart,
-    name: 'Retail & Shopping Malls',
-    desc: 'Scan EAN-13, UPC-A, and UPC-E product barcodes at point of sale or during cycle counts. Use the keyboard tab with a Honeywell or Zebra handheld scanner for high-throughput checkout and inventory audits without buying a dedicated POS terminal.',
-  },
-  {
-    icon: Warehouse,
-    name: 'Warehouse & Inventory',
-    desc: 'Bulk-scan 100+ Code128 / GS1-128 / ITF carton labels in one upload. Continuous camera mode with the beep on gives audible confirmation for each pick. CSV export drops straight into your WMS (SAP, NetSuite, Fishbowl) for stock reconciliation.',
-  },
-  {
-    icon: BookOpen,
-    name: 'Libraries & Book Stores',
-    desc: 'Codabar is the de-facto library barcode — scan book covers, member cards, and ISBN labels (EAN-13 starting with 978/979). Continuous mode with duplicate counting makes checkout and returns fast, and CSV exports feed your ILS (Koha, Evergreen, Sierra).',
-  },
-  {
-    icon: HeartPulse,
-    name: 'Healthcare & Pharma',
-    desc: 'Decode Data Matrix HIBC and GS1 GTIN codes on medication blister packs, vials, and surgical instruments. The browser-based scanner keeps PHI on-device — no scanned drug data ever leaves the workstation, satisfying HIPAA-safe workflows.',
-  },
-  {
-    icon: Truck,
-    name: 'Shipping & Logistics',
-    desc: 'Scan PDF417 shipping labels, Code128 tracking numbers, and GS1-128 SSCC pallet labels. Paste tracking URLs from carrier APIs to bulk-decode consignment numbers, then export CSV for customs paperwork and last-mile delivery manifests.',
-  },
-  {
-    icon: Ticket,
-    name: 'Events & Tickets',
-    desc: 'Read PDF417 and Aztec codes on boarding passes, concert wristbands, and event tickets. Live camera mode with bounding-box reticle verifies each attendee in real time, and the duplicate counter flags fraudulent re-entries instantly at the gate.',
   },
 ];
 
@@ -621,44 +585,6 @@ function RetailFeaturesSection() {
   );
 }
 
-// ─── Section 7: Use Cases ─────────────────────────────────────────────────────
-
-function UseCasesSection() {
-  return (
-    <section className="bg-muted/20 scroll-mt-14">
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-        <SectionHeader
-          badge="Use Cases"
-          title="Barcode Scanner for Every Industry"
-          description="From retail checkout to hospital pharma labels — one free tool covers every barcode scanning workflow in retail, warehouse, library, healthcare, shipping, and events."
-        />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          {USE_CASES.map((uc) => {
-            const Icon = uc.icon;
-            return (
-              <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                <CardContent className="p-4 sm:p-5">
-                  <div className="flex items-start gap-3">
-                    <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white shadow-sm shrink-0">
-                      <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{uc.name}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
-                        {uc.desc}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 // ─── Section 8: Free Features (Free vs Paid comparison) ───────────────────────
 
 function FreeFeaturesSection() {
@@ -718,142 +644,6 @@ function FreeFeaturesSection() {
               </div>
             </CardContent>
           </Card>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ─── A-to-Z Guide Section (SEO long-form content) ─────────────────────────────
-
-function AToZGuideSection() {
-  return (
-    <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to barcode scanner">
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-5 sm:mb-8">
-            <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-              Complete Guide
-            </div>
-            <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-              Barcode Scanner: The Complete A-to-Z Guide
-            </h2>
-            <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-              Everything you need to know about barcode scanning, formats, and how to scan barcodes free online.
-            </p>
-          </div>
-
-          <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
-            <h3>What Is a Barcode Scanner?</h3>
-            <p>
-              A barcode scanner is a tool that reads a barcode from a picture or your camera. A barcode is a small pattern of black and white lines or squares printed on a product, a box, or a ticket. The scanner looks at the pattern and turns it into plain text. The text can be a number (like a product code), a website link, or any other data. Think of it as a translator between the stripes and your screen. You scan the code, and the scanner shows you the message hidden inside. People use a barcode scanner at the store, in a warehouse, or at home to read a QR Code on a poster.
-            </p>
-
-            <h3>Why Use Our Free Barcode Scanner?</h3>
-            <p>
-              Our free barcode scanner is built for everyone — shoppers, store clerks, drivers, nurses, and curious people. It runs in any modern web browser on a phone, tablet, laptop, or desktop. There is nothing to install and nothing to pay. Here are five reasons people pick this tool:
-            </p>
-            <ul>
-              <li><strong>Powered by ZXing</strong> — the same open-source engine used by Android and many big enterprise apps.</li>
-              <li><strong>Reads 100+ barcode formats</strong> — EAN-13, UPC-A, Code 128, QR Code, Data Matrix, PDF417, and many more.</li>
-              <li><strong>Two ways to scan</strong> — use your device camera for live scans, or upload an image file from your device.</li>
-              <li><strong>Runs in your browser</strong> — your pictures never leave your device, so your data stays private.</li>
-              <li><strong>No cost, no limit</strong> — scan as many barcodes as you want, today and forever.</li>
-            </ul>
-
-            <h3>How Barcode Scanning Works: A Simple Explanation</h3>
-            <p>
-              When you point your camera at a barcode (or upload a picture), the scanner first grabs a snapshot of the image. The ZXing engine then studies the bars or squares and measures how wide each black bar is and how wide each white gap is. The engine also notes where the code starts and ends. Next, it matches the pattern to a known barcode type, like EAN-13 or Code 128. Each barcode type has its own rules, so the engine picks the right rule book for the shape it sees. The matched pattern is then turned into letters, numbers, or a website link. Finally, the text appears on your screen in about one second. There is no magic and no mystery — just careful math happening inside your web browser, completely free.
-            </p>
-
-            <h3>Step-by-Step: Using the Barcode Scanner</h3>
-            <p>
-              Using the scanner is easy. You do not need any special skills or training. Just follow these four simple steps:
-            </p>
-            <ol>
-              <li><strong>Pick a mode</strong> — click the Camera tab to scan a live barcode, or click the Upload tab to use a saved picture from your phone or computer.</li>
-              <li><strong>Allow camera access</strong> (for camera mode) or drag and drop your image file into the upload box. The browser will ask for camera permission the first time.</li>
-              <li><strong>Frame the barcode</strong> — center it inside the viewfinder rectangle, or wait for the upload to finish so the scanner can read the file.</li>
-              <li><strong>Read the result</strong> — the decoded text and the barcode type appear in the results list right away. Tap Copy to save the text to your clipboard.</li>
-            </ol>
-
-            <h3>Real-World Examples of Barcode Scanning</h3>
-            <p>
-              Here are three quick examples of what the scanner can read for you:
-            </p>
-            <ul>
-              <li><strong>Grocery store checkout:</strong> You scan a Nutella jar EAN-13 barcode. The scanner shows <code>3017620422003</code> — the 13-digit European product code. A store database can look up the price from this number.</li>
-              <li><strong>Restaurant menu:</strong> You scan a QR Code printed on a table card. The scanner shows <code>https://menu.pizzapalace.com</code> — tap the link to open the full menu on your phone.</li>
-              <li><strong>Shipping department:</strong> You scan a Code 128 label on a delivery box. The scanner shows <code>1Z999AA10123456784</code> — the carrier tracking number. You can paste it into the shipping website to track the package.</li>
-            </ul>
-
-            <h3>Who Uses a Barcode Scanner? Industries and Roles</h3>
-            <p>
-              Barcodes are everywhere, so scanners are used by people in many jobs. Here are five common groups:
-            </p>
-            <ul>
-              <li><strong>Retail:</strong> Store clerks scan items to check prices and ring up sales at the register. Managers scan shelves to count stock.</li>
-              <li><strong>Warehousing:</strong> Workers scan boxes to add new stock, find missing items, and prepare orders for shipping.</li>
-              <li><strong>Logistics:</strong> Delivery drivers scan labels to track packages from pickup to drop-off and prove a parcel arrived.</li>
-              <li><strong>Healthcare:</strong> Nurses scan patient wristbands to confirm identity before giving medicine or drawing blood.</li>
-              <li><strong>Consumers:</strong> Everyday shoppers scan a product to look up reviews, check prices at other stores, or open a website link.</li>
-            </ul>
-
-            <h3>Barcode Scanner Glossary: Key Terms Explained</h3>
-            <p>
-              Some words in this guide may be new to you. Here is a simple list:
-            </p>
-            <dl>
-              <dt>Scanner</dt>
-              <dd>The tool (or app) that reads a barcode from a picture or a camera feed.</dd>
-              <dt>ZXing</dt>
-              <dd>A free, open-source barcode library that powers this scanner. The name means zebra crossing in German.</dd>
-              <dt>Decode</dt>
-              <dd>Turn a barcode pattern into plain readable text that you can copy and share.</dd>
-              <dt>Camera API</dt>
-              <dd>The browser feature that lets a website ask for and use your device camera safely.</dd>
-              <dt>Data Matrix</dt>
-              <dd>A 2D barcode made of small black-and-white squares in a square grid. Used on tiny parts and circuit boards.</dd>
-              <dt>PDF417</dt>
-              <dd>A 2D barcode stacked in many rows. Used on driver licenses, boarding passes, and shipping forms because it holds a lot of data.</dd>
-            </dl>
-
-            <h3>Tips for Getting the Best Results</h3>
-            <p>
-              A few small habits make every scan sharper. Follow these tips for the best results:
-            </p>
-            <ul>
-              <li><strong>Use good lighting</strong> — bright, even light helps the scanner see the bars and squares clearly. Daylight by a window works great.</li>
-              <li><strong>Hold steady</strong> — a shaky hand blurs the lines and slows down the decoder. Rest your hand on a table if needed.</li>
-              <li><strong>Fill the frame</strong> — make the barcode big in the viewfinder, but keep all four edges visible so the engine can find it.</li>
-              <li><strong>Clean your camera lens</strong> — a smudged lens makes every scan look fuzzy. Wipe it with a soft cloth first.</li>
-              <li><strong>Use sharp images</strong> — for uploads, pick a clear PNG or JPG with strong black-and-white contrast. Avoid blurry photos.</li>
-            </ul>
-
-            <h3>Common Mistakes to Avoid</h3>
-            <p>
-              Even with a great scanner, a few mistakes can break a scan. Watch out for these:
-            </p>
-            <ul>
-              <li><strong>Blurry image</strong> — blurry bars confuse the engine. Take a fresh picture, hold still, and try again.</li>
-              <li><strong>Bad lighting</strong> — strong glare or deep shadows can hide parts of the code. Move to a softer light source.</li>
-              <li><strong>Too far away</strong> — tiny barcodes are hard to read. Move closer until the code fills more of the frame.</li>
-              <li><strong>Dirty lens</strong> — a fingerprint on the lens looks like a smudge on every barcode. Wipe the lens and try again.</li>
-            </ul>
-
-            <h3>Barcode Scanner vs Mobile Apps</h3>
-            <p>
-              This free web tool opens in any modern browser — Chrome, Safari, Edge, or Firefox — on a phone, tablet, laptop, or desktop. You do not install anything, you give no permissions beyond a one-time camera access prompt, and you pay nothing. Updates happen on our side, so you always have the latest version without lifting a finger. There are no ads inside the scanner, and your images never leave your device. The tool is perfect for quick scans at home, at school, or in a small shop.
-            </p>
-            <p>
-              Native mobile scanner apps live on your phone home screen and can scan offline, work faster with hardware buttons (like a trigger on a rugged case), and link to other phone features such as contacts, calendar, or storage. Many of those apps are great, but some show ads, ask for an account, demand location access, or push you toward a paid premium tier. For daily heavy scanning in a busy store or warehouse, a native app or a dedicated handheld scanner may fit better. For everyone else, this free web tool is more than enough.
-            </p>
-
-            <h3>Ready to Scan a Barcode?</h3>
-            <p>
-              You have read the guide. You know what a barcode scanner is, how it works, who uses it, and how to get the best results. Now it is time to try one for yourself. Scroll back to the top of this page, point your camera at any barcode, or drop an image into the upload box. The decoded text will appear on your screen in seconds — and you can copy it, share it, or export it as a CSV file. It is free, private, and works on any device with a browser. <a href="#tool">Jump back to the scanner above ↑</a>
-            </p>
-          </article>
         </div>
       </div>
     </section>
@@ -1416,79 +1206,71 @@ export default function BarcodeScannerClient() {
     <ContentPageShell>
       <>
         {/* ═══════════════════════════════════════════════════════════════════
-            FULL-SCREEN NO-SCROLL WRAPPER (fits viewport — footer is a sibling, revealed on scroll)
+            PAGE WRAPPER (Blueprint Bench — normal document scroll)
             ═══════════════════════════════════════════════════════════════════ */}
-        <div className="flex flex-col h-full">
+        <div className="flex min-h-dvh flex-col">
           {/* ═══════════════════════════════════════════════════════════════════
-              COMPACT HERO (primary gradient, just badge + title)
+              HEADER (Blueprint Bench — logo icon + tagline + badges)
               ═══════════════════════════════════════════════════════════════════ */}
-          <section className="relative shrink-0 overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-            <div
-              className="absolute inset-0 opacity-20 pointer-events-none"
-              style={{
-                backgroundImage:
-                  'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.25) 1px, transparent 0)',
-                backgroundSize: '24px 24px',
-              }}
-              aria-hidden="true"
-            />
-            <div className="relative z-10 flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3.5">
-              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 border border-white/20">
-                  <ScanLine className="h-5 w-5 sm:h-6 sm:w-6 text-white" aria-hidden="true" />
-                </div>
+          <section className="qre-grid">
+            <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+              <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                 <div className="min-w-0">
-                  <Badge
-                    variant="secondary"
-                    className="mb-0.5 text-[9px] sm:text-[10px] bg-white/10 text-white border-white/20"
-                  >
-                    1D + 2D
-                  </Badge>
-                  <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold tracking-tight text-white leading-tight truncate">
-                    Barcode Scanner
-                  </h1>
-                </div>
-              </div>
-              <div className="hidden sm:flex items-center gap-2 shrink-0">
-                {cameraActive && (
-                  <div className="flex items-center gap-1.5 rounded-full px-2.5 py-1 bg-emerald-500/90 border border-emerald-300/30 backdrop-blur-sm">
-                    <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
-                    <span className="text-[10px] font-bold text-white tracking-wide">
-                      ● READY TO SCAN
-                    </span>
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><ScanLine className="h-5 w-5" /></div>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Scanner</h1>
                   </div>
-                )}
-                <button
-                  onClick={() => setSoundEnabled(v => !v)}
-                  className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 border transition-all ${
-                    soundEnabled
-                      ? 'bg-emerald-500/90 border-emerald-300/30'
-                      : 'bg-white/10 border-white/15'
-                  }`}
-                  title={soundEnabled ? 'Sound ON — click to mute' : 'Sound OFF — click to enable beep'}
-                >
-                  {soundEnabled
-                    ? <Volume2 className="h-3 w-3 text-white" aria-hidden="true" />
-                    : <VolumeX className="h-3 w-3 text-white/60" aria-hidden="true" />}
-                  <span className="text-[10px] font-semibold text-white">{soundEnabled ? 'Sound ON' : 'Sound OFF'}</span>
-                </button>
+                  <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Camera live scanning, 100+ image bulk upload, paste URL fetch-and-decode, and USB / Bluetooth keyboard scanner support — every workflow in one free tool.</p>
+                </div>
+                <div className="mt-1 flex shrink-0 items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                  <StarButton />
+                </div>
               </div>
             </div>
           </section>
 
           {/* ═══════════════════════════════════════════════════════════════════
-              SCANNER + RESULTS SPLIT VIEW (fits viewport, no page scroll)
-              Desktop: scanner (45%) | results (55%)
-              Mobile:  scanner (48vh) on top / results below
+              TOOL SPLIT VIEW (Blueprint Bench): scanner (left) | results (right)
               ═══════════════════════════════════════════════════════════════════ */}
-          <div id="tool" className="flex-1 min-h-0 flex flex-col md:flex-row gap-2 sm:gap-3 p-2 sm:p-3 md:p-4 overflow-hidden">
-            {/* ─── LEFT/TOP: Scanner area ─── */}
-            <div className="md:w-[45%] md:shrink-0 h-[48vh] md:h-auto md:min-h-0 flex flex-col min-h-0">
-              <Tabs
-                defaultValue="upload"
-                onValueChange={(v) => setKeyboardListening(v === 'keyboard')}
-                className="flex-1 min-h-0 flex flex-col gap-2"
-              >
+          <section className="qre-grid scroll-mt-14" id="tool">
+            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+              <div className="w-full">
+                <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+                  {/* ─── LEFT: Scanner input + camera preview ─── */}
+                  <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
+                      <div className="flex items-center gap-2">
+                        {cameraActive && (
+                          <div className="flex items-center gap-1.5 rounded-full px-2.5 py-1 bg-emerald-500/90 border border-emerald-300/30">
+                            <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
+                            <span className="text-[10px] font-bold text-white tracking-wide">
+                              ● READY TO SCAN
+                            </span>
+                          </div>
+                        )}
+                        <button
+                          onClick={() => setSoundEnabled(v => !v)}
+                          className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 border transition-all ${
+                            soundEnabled
+                              ? 'bg-emerald-500/90 border-emerald-300/30'
+                              : 'bg-muted/40 border-border'
+                          }`}
+                          title={soundEnabled ? 'Sound ON — click to mute' : 'Sound OFF — click to enable beep'}
+                        >
+                          {soundEnabled
+                            ? <Volume2 className="h-3 w-3 text-white" aria-hidden="true" />
+                            : <VolumeX className="h-3 w-3 text-muted-foreground" aria-hidden="true" />}
+                          <span className={`text-[10px] font-semibold ${soundEnabled ? 'text-white' : 'text-muted-foreground'}`}>{soundEnabled ? 'Sound ON' : 'Sound OFF'}</span>
+                        </button>
+                      </div>
+                    </div>
+                    <Tabs
+                      defaultValue="upload"
+                      onValueChange={(v) => setKeyboardListening(v === 'keyboard')}
+                      className="flex flex-col gap-2 h-[24rem]"
+                    >
                 <TabsList className="grid grid-cols-4 h-auto w-full p-1 shrink-0">
                   <TabsTrigger
                     value="upload"
@@ -1788,13 +1570,14 @@ export default function BarcodeScannerClient() {
                     </p>
                   </div>
                 </TabsContent>
-              </Tabs>
-            </div>
+                    </Tabs>
+                  </div>
 
-            {/* ─── RIGHT/BOTTOM: Results list (internal scroll only) ─── */}
-            <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-border/60 bg-card overflow-hidden">
-              {/* Stats + actions */}
-              <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 p-2.5 sm:p-3 border-b border-border/60">
+                  {/* ─── RIGHT: Scan results / decoded output ─── */}
+                  <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                    <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Results</div>
+                    {/* Stats + actions */}
+                    <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-border/60">
                 <div className="flex items-center gap-2 text-xs">
                   <span className="font-semibold text-foreground">{totalCount} scanned</span>
                   <span className="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400">
@@ -1834,7 +1617,7 @@ export default function BarcodeScannerClient() {
               </div>
 
               {/* Scrollable results list */}
-              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-2 space-y-1.5">
+              <div className="overflow-y-auto custom-scrollbar max-h-[24rem] p-2 space-y-1.5">
                 {results.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center gap-2 p-4">
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted/60">
@@ -1921,9 +1704,19 @@ export default function BarcodeScannerClient() {
                   ))
                 )}
               </div>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
+          </section>
         </div>
+
+        {/* More-in + Prev/Next — right after the tool (reference position) */}
+        <section className="qre-grid">
+          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
+            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-scanner/" family="Barcode Tools" />
+          </div>
+        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             HERO IMAGE (Google Discover friendly)
@@ -1960,9 +1753,7 @@ export default function BarcodeScannerClient() {
         <BulkScannerSection />
         <SecuritySection />
         <RetailFeaturesSection />
-        <UseCasesSection />
         <FreeFeaturesSection />
-        <AToZGuideSection />
         <FAQSection />
         <CTASection />
 

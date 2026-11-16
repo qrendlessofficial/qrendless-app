@@ -8,9 +8,10 @@ import { NumberInput } from '@/components/ui/number-input';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DonutChart, ChartLabel, CHART_INK, CHART_SIGNAL } from '@/components/shared/ToolCharts';
 import {
   DollarSign, BadgePercent, Percent, TrendingUp, Tag, Receipt,
-  Calculator, ShoppingCart, Store, Building2, Users,
+  Calculator,
 } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -42,46 +43,6 @@ const HOW_IT_WORKS = [
   { icon: Percent, title: '2. Set Tax Rate', desc: 'Enter the sales tax percentage for your location.' },
   { icon: Calculator, title: '3. See Final Price', desc: 'Get the tax amount and total price — instantly.' },
 ];
-
-const USE_CASES = [
-  { icon: ShoppingCart, name: 'Shoppers', desc: 'Calculate final prices before checkout — know the true cost including tax.' },
-  { icon: Store, name: 'Retailers', desc: 'Verify POS tax calculations — ensure your register charges the right amount.' },
-  { icon: Receipt, name: 'E-commerce Sellers', desc: 'Calculate tax for different states — know what to charge customers.' },
-  { icon: Building2, name: 'Business Owners', desc: 'Budget for business purchases — include sales tax in expense projections.' },
-  { icon: Calculator, name: 'Accountants', desc: 'Verify tax filings — reconcile sales tax collected with calculated amounts.' },
-  { icon: Users, name: 'Travelers', desc: 'Compare sales tax rates across states — plan purchases in lower-tax locations.' },
-];
-
-const guideContent = (
-  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
-    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-      <div className="max-w-3xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Sales Tax Calculator: The Complete Guide</h2>
-        </div>
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
-          <p>A sales tax calculator computes the tax amount and final price for any purchase. By entering the pre-tax price and the sales tax rate, you can see exactly what you will pay at the register.</p>
-                <h3>How Sales Tax Works</h3>
-                <p>Sales tax is a percentage added to the price of goods at the point of sale. The formula is Tax = Price x (Rate / 100). Final Price = Price + Tax.</p>
-
-                <h3>State vs Local Sales Tax</h3>
-                <p>Most states have a base rate (e.g., 6% in California). Counties and cities add their own rates on top. Some states have no sales tax at all (Oregon, Montana, etc.).</p>
-
-                <h3>Who Uses a Sales Tax Calculator?</h3>
-                <p>Shoppers, retailers, e-commerce sellers, business owners, accountants, and travelers.</p>
-
-                <h3>Sales Tax Exemptions</h3>
-                <p>Many states exempt groceries, prescription drugs, and clothing from sales tax. Some have tax-free weekends for back-to-school shopping.</p>
-
-                <h3>Ready to Calculate Sales Tax?</h3>
-                <p>Enter the price and sales tax rate above. The calculator shows the tax amount and total price.</p>
-
-        </article>
-      </div>
-    </div>
-  </section>
-);
 
 export default function SalesTaxCalculatorClient() {
   const [mode, setMode] = useState<Mode>('add');
@@ -119,7 +80,7 @@ export default function SalesTaxCalculatorClient() {
   ];
 
   return (
-    <GeneratorToolShell toolFirst={true}
+    <GeneratorToolShell toolFirst={true} bareTool={true}
       demoImage={
         <ToolDemoImage
           src="/images/calculator-tools/sales-tax-calculator.webp"
@@ -147,106 +108,129 @@ export default function SalesTaxCalculatorClient() {
         { q: 'Is my data private?', a: 'Yes. All calculations run entirely in your browser. No prices or tax amounts are sent anywhere.' },
       ]}
       toolArea={
-        <div className="space-y-5">
-          {/* Mode tabs */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Mode</label>
-            <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
-              <TabsList className="h-9 w-full grid grid-cols-2">
-                <TabsTrigger value="add" className="text-xs">Add Tax (Pre-Tax → Total)</TabsTrigger>
-                <TabsTrigger value="reverse" className="text-xs">Reverse Tax (Total → Pre-Tax)</TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </div>
+        <div className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+            {/* LEFT — inputs + live results */}
+            <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="space-y-4">
+                {/* Mode tabs */}
+                <div>
+                  <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Mode</label>
+                  <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
+                    <TabsList className="h-9 w-full grid grid-cols-2">
+                      <TabsTrigger value="add" className="text-xs">Add Tax (Pre-Tax → Total)</TabsTrigger>
+                      <TabsTrigger value="reverse" className="text-xs">Reverse Tax (Total → Pre-Tax)</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                </div>
 
-          {/* Amount input — label changes by mode */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
-              {mode === 'add' ? 'Pre-Tax Amount ($)' : 'Total Amount with Tax ($)'}
-            </label>
-            <div className="relative">
-              <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-              <NumberInput
-                type="number" inputMode="decimal" step="0.01" min={0}
-                value={(mode === 'add' ? preTax : total) || ''}
-                onChange={(e) => {
-                  const v = parseNum(e.target.value);
-                  if (mode === 'add') setPreTax(v);
-                  else setTotal(v);
-                }}
-                className="pl-8"
-                placeholder={mode === 'add' ? '100.00' : '107.25'}
-              />
-            </div>
-          </div>
+                {/* Amount input — label changes by mode */}
+                <div>
+                  <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">
+                    {mode === 'add' ? 'Pre-Tax Amount ($)' : 'Total Amount with Tax ($)'}
+                  </label>
+                  <div className="relative">
+                    <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                    <NumberInput
+                      type="number" inputMode="decimal" step="0.01" min={0}
+                      value={(mode === 'add' ? preTax : total) || ''}
+                      onChange={(e) => {
+                        const v = parseNum(e.target.value);
+                        if (mode === 'add') setPreTax(v);
+                        else setTotal(v);
+                      }}
+                      className="pl-8"
+                      placeholder={mode === 'add' ? '100.00' : '107.25'}
+                    />
+                  </div>
+                </div>
 
-          {/* Rate slider */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Tax Rate (%)</label>
-              <span className="text-sm font-bold text-foreground tabular-nums">{rate.toFixed(2)}%</span>
-            </div>
-            <Slider value={[rate]} min={0} max={15} step={0.05} onValueChange={(v) => setRate(v[0] ?? 7.25)} />
-            <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>0%</span><span>7.5%</span><span>15%</span></div>
-          </div>
+                {/* Rate slider */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Tax Rate (%)</label>
+                    <span className="text-sm font-bold text-foreground tabular-nums">{rate.toFixed(2)}%</span>
+                  </div>
+                  <Slider value={[rate]} min={0} max={15} step={0.05} onValueChange={(v) => setRate(v[0] ?? 7.25)} />
+                  <div className="flex justify-between text-[9px] text-muted-foreground/60 mt-1"><span>0%</span><span>7.5%</span><span>15%</span></div>
+                </div>
 
-          {/* Quick state rate buttons */}
-          <div>
-            <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Quick State Rates</div>
-            <div className="grid grid-cols-5 gap-2">
-              {quickStates.map((s) => (
-                <Button
-                  key={s.label}
-                  type="button"
-                  variant={rate === s.rate ? 'default' : 'secondary'}
-                  className="h-auto py-2 px-1 text-[10px] sm:text-xs font-semibold leading-tight"
-                  onClick={() => setRate(s.rate)}
-                >
-                  <span className="block">
-                    {s.label}
-                    <span className="block text-[9px] font-normal opacity-70">{s.rate}%</span>
-                  </span>
-                </Button>
-              ))}
-            </div>
-          </div>
+                {/* Quick state rate buttons */}
+                <div>
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5">Quick State Rates</div>
+                  <div className="grid grid-cols-5 gap-2">
+                    {quickStates.map((s) => (
+                      <Button
+                        key={s.label}
+                        type="button"
+                        variant={rate === s.rate ? 'default' : 'secondary'}
+                        className="h-auto py-2 px-1 text-[10px] sm:text-xs font-semibold leading-tight"
+                        onClick={() => setRate(s.rate)}
+                      >
+                        <span className="block">
+                          {s.label}
+                          <span className="block text-[9px] font-normal opacity-70">{s.rate}%</span>
+                        </span>
+                      </Button>
+                    ))}
+                  </div>
+                </div>
 
-          {/* Big result */}
-          <div className="rounded-xl border border-border/60 bg-primary/5 p-4 sm:p-5">
-            <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
-              {mode === 'add' ? 'Total (With Tax)' : 'Pre-Tax Amount'}
-            </div>
-            <div className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">
-              {fmtUSD(mode === 'add' ? calc.tot : calc.pre)}
-            </div>
-            <div className="mt-2 text-[10px] text-muted-foreground">
-              {rate.toFixed(2)}% tax on {fmtUSD(mode === 'add' ? calc.pre : calc.tot)}
-            </div>
-          </div>
+                {/* Live stat cards */}
+                <div className="grid grid-cols-3 gap-2.5 border-t border-border pt-4">
+                  <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                    <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">
+                      {mode === 'add' ? 'Total (With Tax)' : 'Pre-Tax Amount'}
+                    </div>
+                    <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-signal tabular-nums">
+                      {fmtUSD(mode === 'add' ? calc.tot : calc.pre)}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                    <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Tax Amount</div>
+                    <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(calc.tax)}</div>
+                  </div>
+                  <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                    <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">
+                      {mode === 'add' ? 'Pre-Tax Amount' : 'Total with Tax'}
+                    </div>
+                    <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">
+                      {fmtUSD(mode === 'add' ? calc.pre : calc.tot)}
+                    </div>
+                  </div>
+                </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-lg border border-border/40 bg-muted/30 p-3">
-              <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
-                {mode === 'add' ? 'Pre-Tax Amount' : 'Total with Tax'}
+                {/* Note */}
+                <p className="rounded-lg border border-border/40 bg-muted/30 px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
+                  <span className="font-bold text-signal">{rate.toFixed(2)}%</span> tax on{' '}
+                  <span className="font-bold text-foreground">{fmtUSD(mode === 'add' ? calc.pre : calc.tot)}</span> ={' '}
+                  <span className="font-bold text-foreground">{fmtUSD(calc.tax)}</span> tax. Estimate only — actual tax may add county, city, and special district components; some items may be exempt.
+                </p>
               </div>
-              <div className="text-base sm:text-lg font-bold text-foreground tabular-nums">
-                {fmtUSD(mode === 'add' ? calc.pre : calc.tot)}
-              </div>
             </div>
-            <div className="rounded-lg border border-border/40 bg-muted/30 p-3">
-              <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Tax Amount</div>
-              <div className="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{fmtUSD(calc.tax)}</div>
+
+            {/* RIGHT — live donut graph */}
+            <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              <ChartLabel>Live Breakdown</ChartLabel>
+              <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+                <DonutChart
+                  ariaLabel={`Donut chart: tax rate ${rate.toFixed(2)}%, tax amount ${fmtUSD(calc.tax)}`}
+                  segments={[
+                    { label: 'Net Price', value: Math.max(0, calc.pre), formatted: fmtUSD(Math.max(0, calc.pre)), color: CHART_INK },
+                    { label: 'Tax', value: Math.max(0, calc.tax), formatted: fmtUSD(Math.max(0, calc.tax)), color: CHART_SIGNAL },
+                  ]}
+                  centerLabel="Tax rate"
+                  centerValue={`${rate.toFixed(2)}%`}
+                />
+              </div>
+              <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+                Updates live as you edit — the ring splits every dollar of the total between the net price and the tax.
+              </p>
             </div>
           </div>
-
-          <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
-            Estimate only. Actual sales tax may include state, county, city, and special district components, and some items (groceries, prescription drugs) may be exempt. Use the slider to enter your exact combined local rate.
-          </p>
         </div>
       }
     howItWorks={HOW_IT_WORKS}
-      useCases={USE_CASES}
-      guide={guideContent}
           />
   );
 }

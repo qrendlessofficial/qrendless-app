@@ -6,7 +6,9 @@ import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
+import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,15 +25,9 @@ import {
   Globe,
   ArrowRight,
   ArrowLeft,
-  Users,
-  Package,
-  ShoppingCart,
-  Building2,
-  Smartphone,
   MousePointerClick,
   FileDown,
   RotateCcw,
-  X,
   Printer,
   Search,
   ImageIcon,
@@ -183,15 +179,6 @@ const FEATURE_CARDS = [
   { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Offline with PWA.', color: 'from-teal-600 to-teal-500' },
 ];
 
-const USE_CASES = [
-  { icon: ShoppingCart, name: 'Retail Products', desc: 'Generate EAN-13, UPC-A barcodes for product packaging, shelf labels, and point-of-sale scanning.' },
-  { icon: Package, name: 'Shipping & Logistics', desc: 'Create Code128, GS1-128 barcodes for shipping labels, tracking numbers, and warehouse management.' },
-  { icon: Building2, name: 'Manufacturing', desc: 'Print Data Matrix codes for parts tracking, quality control, and production line identification.' },
-  { icon: Smartphone, name: 'Mobile Tickets', desc: 'Generate Aztec codes for boarding passes, event tickets, and transport passes.' },
-  { icon: Users, name: 'Libraries', desc: 'Create Telepen, Codabar barcodes for book tracking, member cards, and inventory management.' },
-  { icon: Globe, name: 'Postal Services', desc: 'Generate Royal Mail, USPS, PostNet barcodes for mail sorting and delivery tracking.' },
-];
-
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Choose Your Type', desc: `Select from ${TOTAL_BARCODE_TYPES}+ barcode types — Code128, EAN-13, Data Matrix, PDF417, GS1 DataBar, HIBC, postal codes and more. Each type is optimized for its use case.` },
   { icon: Settings2, title: '2. Enter Your Data', desc: 'Type the text, number, or code you want to encode. Adjust colors, size, and scale. See your barcode update instantly.' },
@@ -264,8 +251,6 @@ export default function BarcodeGeneratorClient({
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [view, setView] = useState<'marketing' | 'tool'>(initialView);
-  const [mobileTab, setMobileTab] = useState<'types' | 'data' | 'customize'>('data');
-  const [showTypesDrawer, setShowTypesDrawer] = useState(false);
   const [bwipReady, setBwipReady] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mobileCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -686,17 +671,36 @@ export default function BarcodeGeneratorClient({
               ═══════════════════════════════════════════════════════════════════ */}
 
         {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 1: CANONICAL HEADER (Blueprint Bench)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="qre-grid">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Barcode className="h-5 w-5" /></div>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">
+                    Barcode Generator — Create 100+ Barcode Types Online
+                  </h1>
+                </div>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
+                  Generate EAN-13, UPC-A, Code 128, Data Matrix, PDF417, GS1 DataBar, and 100+ barcode types. Download as PNG or SVG.
+                </p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 2.5: HERO IMAGE (Google Discover friendly)
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background" aria-label="Barcode generator illustration">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
             <div className="max-w-4xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5 text-center">
-                Barcode Generator — Create 100+ Barcode Types Online
-              </h1>
-              <p className="text-[13px] sm:text-sm text-muted-foreground text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-                Generate EAN-13, UPC-A, Code 128, Data Matrix, PDF417, GS1 DataBar, and 100+ barcode types. Download as PNG or SVG.
-              </p>
               <div className="flex justify-center mb-4 sm:mb-6">
                 <button
                   onClick={() => enterTool()}
@@ -786,43 +790,6 @@ export default function BarcodeGeneratorClient({
           </section>
 
           {/* ═══════════════════════════════════════════════════════════════════
-              SECTION 5: USE CASES
-              ═══════════════════════════════════════════════════════════════════ */}
-          <section className="bg-background scroll-mt-14">
-            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-              <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Barcodes for Every Industry
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  From retail products to postal services — generate the right barcode type for your needs.
-                </p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                {USE_CASES.map((uc) => {
-                  const Icon = uc.icon;
-                  return (
-                    <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                      <CardContent className="p-4">
-                        <div className="flex items-start gap-3">
-                          <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                            <Icon className="h-4 w-4 text-primary" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                            <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-
-          {/* ═══════════════════════════════════════════════════════════════════
               SECTION 6: BARCODE TYPES (clickable → enter tool with that type)
               ═══════════════════════════════════════════════════════════════════ */}
           <section id="types" className="bg-muted/20 scroll-mt-14">
@@ -868,277 +835,6 @@ export default function BarcodeGeneratorClient({
             </div>
           </section>
 
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to barcode generator">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Complete Guide
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Barcode Generator: The Complete A-to-Z Guide
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about barcode types, generation, and how to create free barcodes online.
-                </p>
-              </div>
-
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
-
-                <h3>What Is a Barcode Generator?</h3>
-                <p>
-                  A <strong>barcode generator</strong> is a tool that turns your text or numbers into a scannable
-                  barcode picture. You type in a value like <code>3017620422003</code>, pick a barcode type like
-                  EAN-13, and the tool draws the black and white bars that a scanner can read. The picture is a
-                  small image file that you can save, print, or put on a product, box, or ticket.
-                </p>
-                <p>
-                  Our generator supports <strong>100+ barcode types</strong>. That includes the most common
-                  retail barcodes (EAN-13, UPC-A, EAN-8), the shipping workhorses (Code 128, GS1-128, ITF-14),
-                  2D codes like Data Matrix and PDF417, and postal codes from around the world. Whatever
-                  barcode you need, this tool can probably make it.
-                </p>
-
-                <h3>Why Use Our Free Barcode Generator?</h3>
-                <p>Here are five reasons people pick our tool:</p>
-                <ul>
-                  <li>
-                    <strong>100+ barcode types in one place.</strong> EAN-13, UPC-A, Code 128, ITF-14, GS1-128,
-                    Data Matrix, PDF417, Aztec, postal codes, and many more — all free, all in one tool.
-                  </li>
-                  <li>
-                    <strong>Instant PNG, SVG, and JPG download.</strong> Pick the format that fits your job. PNG
-                    for the web, SVG for sharp print at any size, JPG for emails, and even GIF or PDF if you
-                    need them.
-                  </li>
-                  <li>
-                    <strong>Private by design.</strong> Nothing is sent to a server. The barcode is drawn
-                    right inside your browser using a small open-source library called bwip-js. Your data stays
-                    on your computer.
-                  </li>
-                  <li>
-                    <strong>Open and go.</strong> No account, no email, no credit card. The tool is free for
-                    everyone, forever.
-                  </li>
-                  <li>
-                    <strong>Unlimited.</strong> Make one barcode or one thousand. No daily limit, no hidden
-                    upgrade prompt. What you see is what you get.
-                  </li>
-                </ul>
-
-                <h3>How Barcode Generation Works: A Simple Explanation</h3>
-                <p>
-                  Every barcode is built using a set of rules. The rules are called a <strong>symbology</strong>
-                  or barcode standard. EAN-13 has one set of rules. Code 128 has another. The rules tell the
-                  computer how wide to make each bar, how much space to leave between bars, and how to add a
-                  check digit so a scanner can tell if the barcode was read correctly.
-                </p>
-                <p>
-                  When you type your data into the box and pick a type, our generator passes both to bwip-js.
-                  The library reads the rules for that type, draws the bars on a small canvas inside your
-                  browser, and shows the picture on your screen. If your type includes human-readable text
-                  (like the 13 digits under an EAN-13), that text is part of the standard and is drawn at the
-                  same time. You do not need to add it yourself.
-                </p>
-
-                <h3>Step-by-Step: Using the Barcode Generator</h3>
-                <p>It only takes four steps to make a barcode:</p>
-                <ol>
-                  <li>
-                    <strong>Pick a barcode type.</strong> Choose from the type list at the top. The most popular
-                    types are EAN-13 (retail in Europe and most of the world), UPC-A (retail in North America),
-                    and Code 128 (shipping and logistics). Each type has its own rules.
-                  </li>
-                  <li>
-                    <strong>Type your data.</strong> Put your numbers or text in the data box. For EAN-13, that
-                    is 12 or 13 digits. For Code 128, it can be letters, numbers, or symbols. The sample value
-                    that loads with each type shows you what good data looks like.
-                  </li>
-                  <li>
-                    <strong>See the live preview.</strong> As you type, the barcode draws itself again. If the
-                    data is wrong for the type, you will see an error message. Fix the data and the preview
-                    updates.
-                  </li>
-                  <li>
-                    <strong>Download PNG, SVG, or JPG.</strong> Pick the format you need and click Download.
-                    The file saves to your device in a second. PNG for the web, SVG for print, JPG for email.
-                  </li>
-                </ol>
-
-                <h3>Real-World Examples of Barcodes</h3>
-                <p>Here are three real barcodes you can generate right now:</p>
-                <ul>
-                  <li>
-                    <strong>Nutella EAN-13 — 3017620422003.</strong> This is the real barcode on a Nutella jar
-                    sold in Europe. Pick EAN-13, type <code>3017620422003</code>, and you get the same bars that
-                    appear on the jar. The last digit (3) is the check digit.
-                  </li>
-                  <li>
-                    <strong>Code 128 shipping label — ABC-1234.</strong> Many shipping labels use Code 128
-                    because it handles letters and numbers. Pick Code 128, type <code>ABC-1234</code>, and you
-                    get a clean barcode ready for a courier label.
-                  </li>
-                  <li>
-                    <strong>ITF-14 outer case — 01234567890128.</strong> Big cardboard shipping cases use ITF-14.
-                    Pick ITF-14, type <code>01234567890128</code>, and you get the thick bars you see on the side
-                    of wholesale boxes.
-                  </li>
-                </ul>
-
-                <h3>Who Uses a Barcode Generator? Industries and Roles</h3>
-                <p>Lots of jobs need barcodes. Here are five big ones:</p>
-                <ul>
-                  <li>
-                    <strong>Retail.</strong> Shops and brands put EAN-13 or UPC-A barcodes on every product so
-                    the cash register can scan the price. A small maker selling soap at a market needs the same
-                    EAN-13 as a giant brand.
-                  </li>
-                  <li>
-                    <strong>Logistics.</strong> Shipping companies use Code 128 and GS1-128 on labels so
-                    packages can be tracked from warehouse to doorstep. SSCC-18 numbers label every pallet.
-                  </li>
-                  <li>
-                    <strong>Manufacturing.</strong> Factories tag parts, tools, and work-in-progress with Code
-                    39 or Data Matrix barcodes so the line can scan them at each step.
-                  </li>
-                  <li>
-                    <strong>Publishing.</strong> Every book has an ISBN, which becomes an EAN-13 barcode
-                    starting with 978 or 979. Bookstores and warehouses scan it to identify the title.
-                  </li>
-                  <li>
-                    <strong>Healthcare.</strong> Hospitals use HIBC barcodes on medicine and patient wristbands
-                    so the right drug goes to the right person. Pharmacy chains scan GS1-128 on every pack.
-                  </li>
-                </ul>
-
-                <h3>Barcode Generator Glossary: Key Terms Explained</h3>
-                <p>These six words come up a lot. Here is what each one means:</p>
-                <dl>
-                  <div>
-                    <dt><strong>Barcode</strong></dt>
-                    <dd>A picture of black and white bars (or squares) that a scanner can read and turn back into
-                    text or numbers.</dd>
-                  </div>
-                  <div>
-                    <dt><strong>Symbology</strong></dt>
-                    <dd>The set of rules for one barcode type. EAN-13 is a symbology. Code 128 is another. Each
-                    symbology says how to draw the bars and how to add a check digit.</dd>
-                  </div>
-                  <div>
-                    <dt><strong>EAN-13</strong></dt>
-                    <dd>The 13-digit retail barcode used in Europe and most of the world. The first digits are
-                    the country prefix, the next ones are the maker code, and the last is a check digit.</dd>
-                  </div>
-                  <div>
-                    <dt><strong>UPC-A</strong></dt>
-                    <dd>The 12-digit retail barcode used in the United States and Canada. Same idea as EAN-13,
-                    just shorter. A UPC-A can be turned into an EAN-13 by adding a leading zero.</dd>
-                  </div>
-                  <div>
-                    <dt><strong>Code 128</strong></dt>
-                    <dd>A flexible barcode that holds letters, numbers, and symbols. Common on shipping labels
-                    and any time you need more than just digits.</dd>
-                  </div>
-                  <div>
-                    <dt><strong>Quiet Zone</strong></dt>
-                    <dd>The blank white space around the bars. Scanners need it to find where the barcode
-                    starts and ends. Too little quiet zone is a top cause of failed scans.</dd>
-                  </div>
-                </dl>
-
-                <h3>Tips for Getting the Best Results</h3>
-                <p>Five tips that will help your barcodes scan cleanly every time:</p>
-                <ul>
-                  <li>
-                    <strong>Pick the right type for your use case.</strong> Use EAN-13 for European retail, UPC-A
-                    for North American retail, Code 128 for shipping, ITF-14 for outer cases, and Data Matrix
-                    for tiny labels.
-                  </li>
-                  <li>
-                    <strong>Validate check digits first.</strong> EAN-13, UPC-A, ITF-14, and SSCC-18 all end in
-                    a check digit. Run your number through a check-digit calculator first so the barcode is
-                    not rejected at the till.
-                  </li>
-                  <li>
-                    <strong>Leave the quiet zone alone.</strong> The blank space around the bars is part of the
-                    standard. Do not crop it tight or cover it with text. A safe rule is at least 10x the
-                    narrowest bar width.
-                  </li>
-                  <li>
-                    <strong>Test scan before you print.</strong> Always scan a sample with a real scanner or a
-                    phone camera app before you print a thousand labels. Better to find a problem now than at
-                    the cash register.
-                  </li>
-                  <li>
-                    <strong>Use vector SVG for print.</strong> SVG stays sharp at any size. PNG can look blurry
-                    when scaled up. For anything that goes on a real product, label, or box, choose SVG.
-                  </li>
-                </ul>
-
-                <h3>Common Mistakes to Avoid</h3>
-                <p>Four mistakes cause most barcode problems:</p>
-                <ul>
-                  <li>
-                    <strong>Using the wrong type for the country.</strong> EAN-13 is the standard in Europe and
-                    most of the world. UPC-A is the standard in the United States and Canada. Pick the wrong
-                    one and your product may not scan at foreign retailers.
-                  </li>
-                  <li>
-                    <strong>Wrong data length.</strong> EAN-13 needs 12 or 13 digits, no letters. UPC-A needs
-                    11 or 12 digits. Code 128 takes letters too. If your data is the wrong length, the generator
-                    will show an error.
-                  </li>
-                  <li>
-                    <strong>No quiet zone.</strong> If you crop the white border off the barcode, the scanner
-                    cannot find the start and end of the bars. Always keep the quiet zone the standard asks for.
-                  </li>
-                  <li>
-                    <strong>Low-resolution PNG for print.</strong> A small PNG looks fuzzy when printed on a
-                    product box. For anything that goes on a real product, label, or box, choose SVG or use a
-                    high scale.
-                  </li>
-                </ul>
-
-                <h3>Barcode Generator vs Other Methods</h3>
-                <p>
-                  There are paid barcode programs like <strong>BarTender</strong> and <strong>TEC-IT</strong>.
-                  They are good if you need to link barcodes to a database, print to a special label printer,
-                  or follow strict enterprise rules. They cost money, need a license, and often run on one
-                  computer. For a quick barcode or a small batch, they are overkill.
-                </p>
-                <p>
-                  There are also online barcode services that send your data to a server. Our tool is different.
-                  It runs entirely in your browser, and your data never leaves your device. For most jobs — a
-                  product launch, a shipping label, a school project, a one-off asset tag — this free tool
-                  does exactly what you need with no strings attached.
-                </p>
-
-                <h3>Ready to Generate Your Barcode?</h3>
-                <p>
-                  You now know what a barcode generator is, how it works, who uses it, and what mistakes to
-                  avoid. The next step is to try it yourself. Pick a barcode type from the list, type your data,
-                  watch the live preview, and download in your favorite format. It is free, private, and runs
-                  fully inside your browser.
-                </p>
-                <p>
-                  <a href="#tool">Jump back to the generator above ↑</a>
-                </p>
-
-              </article>
-            </div>
-          </div>
-        </section>
-
-
-          {/* ═══════════════════════════════════════════════════════════════════
-              SECTION 7.5: RELATED BARCODE TOOLS
-              ═══════════════════════════════════════════════════════════════════ */}
-          <RelatedBarcodeTools currentHref="/barcode-generator/" />
-
-
           {/* ═══════════════════════════════════════════════════════════════════
               SECTION 7: FAQ
               ═══════════════════════════════════════════════════════════════════ */}
@@ -1164,7 +860,16 @@ export default function BarcodeGeneratorClient({
                 </div>
               </div>
             </div>
-          </section>          {/* ═══════════════════════════════════════════════════════════════════
+          </section>        {/* ═══════════════════════════════════════════════════════════════════
+            SECTION 7.5: MORE IN BARCODE TOOLS + PREV/NEXT
+            ═══════════════════════════════════════════════════════════════════ */}
+        <section className="qre-grid">
+          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
+            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-generator/" family="Barcode Tools" />
+          </div>
+        </section>
+
+          {/* ═══════════════════════════════════════════════════════════════════
               SECTION 8: FINAL CTA
               ═══════════════════════════════════════════════════════════════════ */}
           <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
@@ -1213,113 +918,94 @@ export default function BarcodeGeneratorClient({
         </>
       ) : (
         <>
-          {/* ═══════════════════════════════════════════════════════════════════
-              TOOL VIEW — matches QR generator download page background layout
-              Desktop: left showcase (primary gradient) + right controls (soft gradient)
-              Mobile:  top showcase (primary gradient, 42vh) + bottom controls (bg-background, rounded overlap)
-              ═══════════════════════════════════════════════════════════════════ */}
-          {/* DESKTOP TOOL VIEW — unchanged, 3-column layout */}
-          <div className="hidden md:block h-full">
-          <div className="h-full flex flex-col">
-            {/* Full-screen 3-part layout (top bar removed for premium full-screen feel, matching QR download page) */}
+        <section className="qre-grid scroll-mt-14" id="tool">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+            <div className="w-full">
 
-            {/* 3-part layout: preview (1st) → data+settings (2nd) → barcode list (3rd) */}
-            <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
-              {/* ── Part 1: Preview — primary gradient (bottom mobile / right desktop) — order-3 md:order-3 ── */}
-              <div className="relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to shrink-0 h-[30vh] sm:h-[36vh] md:h-auto md:w-[42%] xl:w-[40%] md:flex md:flex-col order-1 md:order-3">
-                <div className="h-full md:flex-1 flex flex-col items-center justify-center p-3 sm:p-4 md:p-5">
-                  {/* preview canvas (always mounted so canvasRef stays valid across error→success) */}
-                  <div className="relative flex flex-col items-center justify-center min-h-[120px] sm:min-h-[160px]">
-                    <canvas
-                      ref={canvasRef}
-                      className={`max-w-full rounded-md shadow-lg shadow-black/20 ${transparent ? '' : 'bg-white'}`}
-                      style={{ imageRendering: 'auto', display: error || isLoading ? 'none' : 'block', ...(transparent ? CHECKER_BG : {}) }}
-                      aria-label={`${currentType?.name || 'Barcode'} preview`}
-                    />
-                    {isLoading && (
-                      <Loader2 className="absolute h-6 w-6 animate-spin text-white/90" />
-                    )}
-                    {error && (
-                      <div className="absolute inset-0 flex items-center justify-center p-4">
-                        <div className="text-center text-xs text-white/90 max-w-xs bg-black/25 backdrop-blur-sm rounded-lg p-3 border border-white/20">
-                          {error}
-                        </div>
-                      </div>
+              {/* Canonical Blueprint Bench header on the dedicated tool view */}
+              <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 mb-4 sm:mb-5">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Barcode className="h-5 w-5" /></div>
+                    {view === 'tool' ? (
+                      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Create Your Barcode</h1>
+                    ) : (
+                      <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Create Your Barcode</h2>
                     )}
                   </div>
-                  {currentType && (
-                    <p className="mt-3 text-center text-[10px] sm:text-xs text-white/70 font-medium">{currentType.desc}</p>
-                  )}
-                  {/* Download (default GIF, best quality) + Link button — Customize moved to data input section */}
-                  <div className="flex flex-wrap gap-2 mt-3 justify-center items-center">
-                    <button
-                      type="button"
-                      onClick={handleDownload}
-                      disabled={isLoading}
-                      aria-busy={isLoading}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-5 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 disabled:opacity-60 disabled:pointer-events-none"
-                    >
-                      <Download className="h-4 w-4" /> Download {downloadFormat.toUpperCase()}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={printBarcode}
-                      disabled={isLoading}
-                      aria-busy={isLoading}
-                      title="Print this barcode"
-                      aria-label="Print barcode"
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
-                    >
-                      <Printer className="h-3.5 w-3.5" /> Print
-                    </button>
-                    <button
-                      type="button"
-                      onClick={copyImage}
-                      disabled={isLoading}
-                      aria-busy={isLoading}
-                      title="Copy barcode image to clipboard"
-                      aria-label="Copy barcode image to clipboard"
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
-                    >
-                      {copiedImg ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <ImageIcon className="h-3.5 w-3.5" />}
-                      {copiedImg ? 'Copied' : 'Image'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={copyEmbedLink}
-                      disabled={isLoading}
-                      aria-busy={isLoading}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
-                    >
-                      {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copied ? 'Copied' : 'Link'}
-                    </button>
-                  </div>
+                  <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Enter data, then download.</p>
+                </div>
+                <div className="mt-1 flex shrink-0 items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                  <StarButton />
                 </div>
               </div>
 
-              {/* ── Part 2: Data input + Settings (second on mobile, center desktop) — order-2 ── */}
-              <div className="order-3 md:flex-1 md:min-h-0 md:overflow-y-auto md:border-r md:border-border/40 bg-background md:bg-gradient-to-bl md:from-slate-50 md:via-white md:to-primary-gradient-to/30 dark:md:from-slate-950 dark:md:via-background dark:md:to-primary-gradient-to/10 md:rounded-none relative z-10 md:shadow-none">
-                  <div className="px-3 sm:px-5 md:px-5 xl:px-6 pt-4 sm:pt-5 md:pt-6 pb-4 sm:pb-8">
-                    {/* heading — compact on mobile, prominent on desktop */}
-                    <div className="mb-3 sm:mb-5">
-                      {view === 'tool' ? (
-                      <h1 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Create Your Barcode</h1>
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+                {/* ── LEFT panel — symbology picker + data + customize ── */}
+                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                    <Barcode className="h-3.5 w-3.5" /> Barcode Types
+                  </div>
+                    {/* N1: instant search across all barcode types */}
+                    <div className="relative mb-2">
+                      <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                      <Input value={typeSearch} onChange={(e) => setTypeSearch(e.target.value)} placeholder={`Search ${TOTAL_BARCODE_TYPES} types…`} aria-label="Search barcode types" className="h-8 pl-7 text-xs" />
+                    </div>
+                    {/* back-to-overview: clean link on the [type] route, state toggle on the main route */}
+                    {isTypeRoute ? (
+                      <a
+                        href="/barcode-generator/"
+                        className="w-full inline-flex items-center justify-center gap-1.5 mb-3 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 no-underline"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
+                      </a>
                     ) : (
-                      <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Create Your Barcode</h2>
+                      <button
+                        onClick={exitTool}
+                        className="w-full inline-flex items-center justify-center gap-1.5 mb-3 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
+                      </button>
                     )}
-                      <p className="text-xs sm:text-sm text-muted-foreground mt-1 sm:mt-1.5">Enter data, then download.</p>
+                    {filteredCategories.length === 0 && (
+                      <p className="text-[11px] text-muted-foreground py-4 text-center">No barcode type matches &ldquo;{typeSearch}&rdquo;</p>
+                    )}
+                    <div className="space-y-3 max-h-[320px] overflow-y-auto lg:max-h-[520px]" style={{ scrollbarWidth: 'thin' }}>
+                      {/* sticky mini-header so category labels stay visible while scrolling the list */}
+                      {filteredCategories.map((cat) => (
+                        <div key={cat.label}>
+                          <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1">{cat.label}</div>
+                          <div className="space-y-0.5">
+                            {cat.types.map((t) => (
+                              <button
+                                key={t.id}
+                                onClick={() => goToType(t.id)}
+                                className={`w-full text-left p-1.5 rounded-lg border transition-all ${
+                                  selectedType === t.id ? 'border-primary bg-primary/5 shadow-sm' : 'border-transparent hover:bg-accent/40'
+                                }`}
+                              >
+                                <div className="text-[10px] sm:text-xs font-semibold text-foreground leading-tight">{t.name}</div>
+                                <div className="text-[8px] sm:text-[9px] text-muted-foreground/60 leading-tight">{t.desc}</div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
                     </div>
 
+                  <div className="mt-5 border-t border-border/40 pt-4">
                     {/* Data input — boxed & prominent, compact on mobile */}
-                    <div className="mb-3 sm:mb-5 rounded-xl border border-border bg-card p-3 sm:p-5 shadow-sm">
+                    <div className="rounded-xl border border-border bg-muted/20 p-3 sm:p-5 shadow-sm">
                       <Label htmlFor="bc-data" className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-2">
                         <Settings2 className="h-4 w-4" /> Data
                       </Label>
                       <Input id="bc-data" value={data} onChange={(e) => setData(e.target.value)} placeholder="Enter data..." inputMode={NUMERIC_ONLY_TYPES.has(selectedType) ? 'numeric' : 'text'} className="text-sm h-11 sm:h-12 font-mono" />
                       <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs text-muted-foreground/70">{currentType ? `Format: ${currentType.hint}` : 'Text or numbers to encode.'}</p>
                     </div>
+                  </div>
 
+                  <div className="mt-4">
                     {/* Settings — hidden by default, toggled by the gear (Customize) icon. TEC-IT style. */}
                     {showSettings && (
                     <div>
@@ -1489,6 +1175,7 @@ export default function BarcodeGeneratorClient({
                       </div>
                     </div>
                     )}
+                  </div>
 
                     {/* Customize button — moved from preview section to bottom of data input section. Toggles the settings panel above. */}
                     <div className="mt-3 sm:mt-5 pt-3 sm:pt-4 border-t border-border/40">
@@ -1505,448 +1192,96 @@ export default function BarcodeGeneratorClient({
                         <Settings2 className="h-4 w-4" /> {showSettings ? 'Hide Settings' : 'Customize'}
                       </button>
                     </div>
-                  </div>
                 </div>
 
-                {/* ── Part 3: Barcode type list (left desktop / bottom mobile) — order-3 md:order-1 ── */}
-                <div className="order-2 md:order-1 md:w-[280px] xl:w-[300px] md:shrink-0 md:min-h-0 md:overflow-y-auto max-h-[30vh] md:max-h-none overflow-y-auto">
-                  <div className="px-3 sm:px-4 md:px-4 pt-4 sm:pt-4 md:pt-6 pb-3 sm:pb-4">
-                    <h3 className="text-[10px] sm:text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
-                      <Barcode className="h-4 w-4" /> Barcode Types
-                    </h3>
-                    {/* N1: instant search across all barcode types */}
-                    <div className="relative mb-2">
-                      <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                      <Input value={typeSearch} onChange={(e) => setTypeSearch(e.target.value)} placeholder={`Search ${TOTAL_BARCODE_TYPES} types…`} aria-label="Search barcode types" className="h-8 pl-7 text-xs" />
-                    </div>
-                    {/* back-to-overview: clean link on the [type] route, state toggle on the main route */}
-                    {isTypeRoute ? (
-                      <a
-                        href="/barcode-generator/"
-                        className="w-full inline-flex items-center justify-center gap-1.5 mb-3 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95 no-underline"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
-                      </a>
-                    ) : (
-                      <button
-                        onClick={exitTool}
-                        className="w-full inline-flex items-center justify-center gap-1.5 mb-3 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] sm:text-xs font-semibold transition-colors active:scale-95"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
-                      </button>
+                {/* ── RIGHT panel — live preview + download ── */}
+                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Preview</div>
+                  {/* preview canvas (always mounted so canvasRef stays valid across error→success) */}
+                  <div className="relative flex flex-col items-center justify-center min-h-[120px] sm:min-h-[160px]">
+                    <canvas
+                      ref={canvasRef}
+                      className={`max-w-full rounded-md shadow-lg shadow-black/20 ${transparent ? '' : 'bg-white'}`}
+                      style={{ imageRendering: 'auto', display: error || isLoading ? 'none' : 'block', ...(transparent ? CHECKER_BG : {}) }}
+                      aria-label={`${currentType?.name || 'Barcode'} preview`}
+                    />
+                    {isLoading && (
+                      <Loader2 className="absolute h-6 w-6 animate-spin text-muted-foreground" />
                     )}
-                    {filteredCategories.length === 0 && (
-                      <p className="text-[11px] text-muted-foreground py-4 text-center">No barcode type matches &ldquo;{typeSearch}&rdquo;</p>
-                    )}
-                    <div className="space-y-3" style={{ scrollbarWidth: 'thin' }}>
-                      {/* sticky mini-header so category labels stay visible while scrolling the list */}
-                      {filteredCategories.map((cat) => (
-                        <div key={cat.label}>
-                          <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1">{cat.label}</div>
-                          <div className="space-y-0.5">
-                            {cat.types.map((t) => (
-                              <button
-                                key={t.id}
-                                onClick={() => goToType(t.id)}
-                                className={`w-full text-left p-1.5 rounded-lg border transition-all ${
-                                  selectedType === t.id ? 'border-primary bg-primary/5 shadow-sm' : 'border-transparent hover:bg-accent/40'
-                                }`}
-                              >
-                                <div className="text-[10px] sm:text-xs font-semibold text-foreground leading-tight">{t.name}</div>
-                                <div className="text-[8px] sm:text-[9px] text-muted-foreground/60 leading-tight">{t.desc}</div>
-                              </button>
-                            ))}
-                          </div>
+                    {error && (
+                      <div className="absolute inset-0 flex items-center justify-center p-4">
+                        <div className="text-center text-xs text-foreground max-w-xs bg-muted/70 backdrop-blur-sm rounded-lg p-3 border border-border">
+                          {error}
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-            </div>
-          </div>
-          </div>
-          {/* MOBILE TOOL VIEW — tab-based layout (mobile only) */}
-          <div className="md:hidden flex flex-col h-full">
-            {/* Preview at top — always visible */}
-            <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to h-[35vh]">
-              {/* Home button — top-left, always visible on mobile */}
-              <button
-                onClick={exitTool}
-                className="absolute top-2 left-2 z-20 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 border border-white/20 text-white text-[10px] font-semibold backdrop-blur-sm active:scale-95 transition-all"
-                aria-label="Back to overview / Home"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" /> Home
-              </button>
-              <div className="h-full flex flex-col items-center justify-center p-3">
-                <div className="relative flex flex-col items-center justify-center min-h-[120px]">
-                  <canvas
-                    ref={mobileCanvasRef}
-                    className={`max-w-full rounded-md shadow-lg shadow-black/20 ${transparent ? '' : 'bg-white'}`}
-                    style={{ imageRendering: 'auto', display: error || isLoading ? 'none' : 'block', ...(transparent ? CHECKER_BG : {}) }}
-                    aria-label={`${currentType?.name || 'Barcode'} preview`}
-                  />
-                  {isLoading && <Loader2 className="absolute h-6 w-6 animate-spin text-white/90" />}
-                  {error && (
-                    <div className="absolute inset-0 flex items-center justify-center p-4">
-                      <div className="text-center text-xs text-white/90 max-w-xs bg-black/25 backdrop-blur-sm rounded-lg p-3 border border-white/20">
-                        {error}
                       </div>
-                    </div>
+                    )}
+                  </div>
+
+                  {/* Secondary canvas — kept mounted so generateBarcode's dual-canvas render
+                      path (canvasRef + mobileCanvasRef) stays byte-identical. Hidden: the
+                      unified preview shows canvasRef at every breakpoint. */}
+                  <canvas ref={mobileCanvasRef} className="hidden" aria-hidden="true" />
+                  {currentType && (
+                    <p className="mt-3 text-center text-[10px] sm:text-xs text-muted-foreground font-medium">{currentType.desc}</p>
                   )}
-                </div>
-                {currentType && (
-                  <p className="mt-2 text-center text-[10px] text-white/70 font-medium">{currentType.desc}</p>
-                )}
-                <div className="flex flex-wrap gap-2 mt-2 justify-center items-center">
-                  <button
-                    type="button"
-                    onClick={handleDownload}
-                    disabled={isLoading}
-                    aria-busy={isLoading}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-white text-primary hover:bg-white/90 text-xs font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 disabled:opacity-60 disabled:pointer-events-none"
-                  >
-                    <Download className="h-4 w-4" /> {downloadFormat.toUpperCase()}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={printBarcode}
-                    disabled={isLoading}
-                    aria-busy={isLoading}
-                    title="Print this barcode"
-                    aria-label="Print barcode"
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
-                  >
-                    <Printer className="h-3.5 w-3.5" /> Print
-                  </button>
-                  <button
-                    type="button"
-                    onClick={copyImage}
-                    disabled={isLoading}
-                    aria-busy={isLoading}
-                    title="Copy barcode image to clipboard"
-                    aria-label="Copy barcode image to clipboard"
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
-                  >
-                    {copiedImg ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <ImageIcon className="h-3.5 w-3.5" />}
-                    {copiedImg ? 'Copied' : 'Image'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={copyEmbedLink}
-                    disabled={isLoading}
-                    aria-busy={isLoading}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
-                  >
-                    {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
-                    {copied ? 'Copied' : 'Link'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          
-            {/* Tab content — shows one section at a time */}
-            <div className="flex-1 min-h-0 overflow-y-auto bg-background">
-              {mobileTab === 'data' && (
-                <div className="p-3">
-                  <h2 className="text-lg font-bold tracking-[-0.03em] text-foreground mb-1">Data Input</h2>
-                  <p className="text-xs text-muted-foreground mb-3">Enter data, then download.</p>
-                  <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
-                    <Label htmlFor="bc-data-mobile" className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-2">
-                      <Settings2 className="h-4 w-4" /> Data
-                    </Label>
-                    <Input id="bc-data-mobile" value={data} onChange={(e) => setData(e.target.value)} placeholder="Enter data..." inputMode={NUMERIC_ONLY_TYPES.has(selectedType) ? 'numeric' : 'text'} className="text-sm h-11 font-mono" />
-                    <p className="mt-1.5 text-[11px] text-muted-foreground/70">{currentType ? `Format: ${currentType.hint}` : 'Text or numbers to encode.'}</p>
-                  </div>
-                </div>
-              )}
-          
-              {mobileTab === 'customize' && (
-                <div className="p-3">
-                  <h3 className="text-[10px] font-bold text-foreground mb-2 flex items-center gap-1.5">
-                    <Palette className="h-3.5 w-3.5" /> Customize
-                  </h3>
-                  <div className="space-y-2.5">
-                    <div>
-                      <Label className="text-[10px] font-semibold">Download format</Label>
-                      <select value={downloadFormat} onChange={(e) => setDownloadFormat(e.target.value as 'gif' | 'png' | 'jpg' | 'webp' | 'svg' | 'pdf')} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-2">
-                        <option value="gif">GIF (default)</option>
-                        <option value="png">PNG</option>
-                        <option value="jpg">JPG</option><option value="webp">WebP</option>
-                        <option value="svg">SVG (vector)</option>
-                        <option value="pdf">PDF (print)</option>
-                      </select>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <Label className="text-[10px] font-semibold">Scale</Label>
-                        <Input type="number" min={1} max={10} value={scale} onChange={(e) => setScale(Math.min(10, Math.max(1, parseInt(e.target.value || '3', 10) || 3)))} className="mt-1 text-xs" />
-                      </div>
-                      <div>
-                        {heightApplies ? (
-                          <>
-                            <Label className="text-[10px] font-semibold">Height</Label>
-                            <Input type="number" min={1} max={50} value={height} onChange={(e) => setHeight(Math.min(50, Math.max(1, parseInt(e.target.value || '10', 10) || 10)))} className="mt-1 text-xs" />
-                          </>
-                        ) : (
-                          <>
-                            <Label className="text-[10px] font-semibold">Height</Label>
-                            <div className="mt-1 h-[38px] flex items-center px-2 rounded border border-input bg-muted/40 text-[10px] text-muted-foreground" aria-label="Height is automatic for 2D matrix codes">Auto — 2D size follows data</div>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <Label className="text-[10px] font-semibold flex items-center gap-1"><Palette className="h-3 w-3" /> Bars</Label>
-                        <div className="flex gap-1 mt-1">
-                          <input type="color" value={barColor} onChange={(e) => setBarColor(e.target.value)} className="h-8 w-8 rounded border border-input cursor-pointer" />
-                          <Input value={barColor} onChange={(e) => setBarColor(e.target.value)} className="text-[10px] font-mono" />
-                        </div>
-                      </div>
-                      <div>
-                        <Label className="text-[10px] font-semibold flex items-center gap-1"><Palette className="h-3 w-3" /> Bg</Label>
-                        <div className="flex gap-1 mt-1">
-                          <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="h-8 w-8 rounded border border-input cursor-pointer" />
-                          <Input value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="text-[10px] font-mono" />
-                        </div>
-                      </div>
-                    </div>
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input type="checkbox" checked={includetext} onChange={(e) => setIncludetext(e.target.checked)} className="h-4 w-4 rounded border-input" />
-                      <span className="text-[10px] font-medium text-foreground">Show text</span>
-                    </label>
-
-                    {/* U2: invalid-color hint (mobile) */}
-                    {(barColorInvalid || bgColorInvalid) && (
-                      <p className="text-[9px] text-amber-600 dark:text-amber-400">Invalid color — use hex like #000000 or #ffffff</p>
-                    )}
-
-                    {/* N3/N4: ECC + Columns (mobile) — only for verified encoders */}
-                    {ECC_CONFIG[selectedType] && (
-                      <div>
-                        <Label htmlFor="bc-ecc-m" className="text-[10px] font-semibold">Error correction (ECC)</Label>
-                        <select id="bc-ecc-m" value={eclevel} onChange={(e) => setEclevel(e.target.value)} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-1" aria-label="Error correction level">
-                          <option value="">Auto (recommended)</option>
-                          {ECC_CONFIG[selectedType].values.map((v) => (
-                            <option key={v} value={v}>{v}</option>
-                          ))}
-                        </select>
-                        <p className="text-[9px] text-muted-foreground/70 mt-0.5">{ECC_HINT[ECC_CONFIG[selectedType].kind]}</p>
-                      </div>
-                    )}
-                    {COLUMNS_TYPES.has(selectedType) && (
-                      <div>
-                        <Label htmlFor="bc-columns-m" className="text-[10px] font-semibold">Columns</Label>
-                        <Input id="bc-columns-m" type="number" min={0} max={30} value={columns} onChange={(e) => setColumns(Math.min(30, Math.max(0, parseInt(e.target.value || '0', 10) || 0)))} className="mt-1 text-xs" aria-label="PDF417 columns, 0 is automatic" />
-                        <p className="text-[9px] text-muted-foreground/70 mt-0.5">0 = automatic layout</p>
-                      </div>
-                    )}
-                    <div className="pt-2 mt-2 border-t border-border/30">
-                      <button type="button" onClick={() => setShowAdvanced((v) => !v)} className="w-full flex items-center justify-between text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-2">
-                        <span>Advanced Settings</span>
-                        <ArrowRight className={`h-3 w-3 transition-transform ${showAdvanced ? 'rotate-90' : ''}`} />
-                      </button>
-                      {showAdvanced && (
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <Label className="text-[10px] font-semibold">Text align</Label>
-                            <select value={textXalign} onChange={(e) => setTextXalign(e.target.value as 'left' | 'center' | 'right')} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-1">
-                              <option value="left">Left</option>
-                              <option value="center">Center</option>
-                              <option value="right">Right</option>
-                            </select>
-                          </div>
-                          <div>
-                            <Label className="text-[10px] font-semibold">Rotate</Label>
-                            <select value={rotate} onChange={(e) => setRotate(e.target.value as 'N' | 'R' | 'L' | 'I')} className="mt-1 w-full h-8 rounded border border-input bg-background text-xs px-1">
-                              <option value="N">0°</option>
-                              <option value="R">90° right</option>
-                              <option value="L">90° left</option>
-                              <option value="I">180°</option>
-                            </select>
-                          </div>
-                          <div>
-                            <Label className="text-[10px] font-semibold">Text size</Label>
-                            <Input type="number" min={0} max={30} value={textSize} onChange={(e) => setTextSize(Math.min(30, Math.max(0, parseInt(e.target.value || '0', 10) || 0)))} className="mt-1 text-xs" />
-                          </div>
-                          <div>
-                            <Label className="text-[10px] font-semibold">Text gap</Label>
-                            <Input type="number" min={0} max={20} value={textGap} onChange={(e) => setTextGap(Math.min(20, Math.max(0, parseInt(e.target.value || '3', 10) || 3)))} className="mt-1 text-xs" />
-                          </div>
-                          <div className="col-span-2">
-                            <div className="grid grid-cols-2 gap-2">
-                              <div>
-                                <Label className="text-[10px] font-semibold">Text color</Label>
-                                <div className="flex gap-1 mt-1">
-                                  <input type="color" value={textColor || '#000000'} onChange={(e) => setTextColor(e.target.value)} className="h-8 w-8 rounded border border-input cursor-pointer" aria-label="Text color picker" />
-                                  <Input value={textColor} onChange={(e) => setTextColor(e.target.value)} placeholder="Default (bars)" className="text-[10px] font-mono" aria-label="Text color hex value" />
-                                </div>
-                              </div>
-                              <div>
-                                <Label className="text-[10px] font-semibold">Text Y offset</Label>
-                                <Input type="number" min={-20} max={50} value={textYoffset} onChange={(e) => setTextYoffset(Math.min(50, Math.max(-20, parseInt(e.target.value || '0', 10) || 0)))} className="mt-1 text-xs" aria-label="Text vertical offset" />
-                              </div>
-                            </div>
-                          </div>
-                          <div className="col-span-2">
-                            <Label className="text-[10px] font-semibold">Padding (margins)</Label>
-                            <Input type="number" min={0} max={50} value={padding} onChange={(e) => setPadding(Math.min(50, Math.max(0, parseInt(e.target.value || '10', 10) || 10)))} className="mt-1 text-xs" aria-label="Padding margins" />
-                          </div>
-                        </div>
-                      )}
-                      <label className="flex items-center gap-2 cursor-pointer mt-2">
-                        <input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} className="h-4 w-4 rounded border-input" />
-                        <span className="text-[10px] font-medium text-foreground">Transparent background (PNG/SVG/GIF/WebP)</span>
-                      </label>
-                      {/* REG-2: dark ink + transparent = invisible on dark surfaces — say so, never silently (mobile) */}
-                      {transparentDarkInk && (
-                        <p className="text-[9px] text-amber-600 dark:text-amber-400" role="note">
-                          Heads-up: dark ink on a transparent background is invisible on dark surfaces — use lighter bars/text, or untick transparent.
-                        </p>
-                      )}
-                      <button type="button" onClick={resetToDefaults} className="w-full mt-2 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[10px] font-semibold transition-colors active:scale-95">
-                        <RotateCcw className="h-3 w-3" /> Reset to defaults
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          
-            {/* Barcode Types horizontal scroll — always visible at bottom (last end part) */}
-            <div className="shrink-0 border-t border-border bg-muted/30">
-              <div className="px-2 py-1.5">
-                <div className="flex overflow-x-auto gap-1.5 pb-0.5" style={{ scrollbarWidth: 'thin', WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
-                  {filteredCategories.flatMap((cat) => cat.types).map((t) => (
+                  {/* Download (default GIF, best quality) + Link button — Customize moved to data input section */}
+                  <div className="flex flex-wrap gap-2 mt-3 justify-center items-center">
                     <button
-                      key={t.id}
-                      onClick={() => goToType(t.id)}
-                      className={`shrink-0 px-2.5 py-1.5 rounded-lg border text-[10px] font-semibold transition-all whitespace-nowrap ${
-                        selectedType === t.id
-                          ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                          : 'border-border bg-background text-foreground hover:bg-accent/40'
-                      }`}
+                      type="button"
+                      onClick={handleDownload}
+                      disabled={isLoading}
+                      aria-busy={isLoading}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-5 sm:py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 disabled:opacity-60 disabled:pointer-events-none"
                     >
-                      {t.name}
+                      <Download className="h-4 w-4" /> Download {downloadFormat.toUpperCase()}
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      onClick={printBarcode}
+                      disabled={isLoading}
+                      aria-busy={isLoading}
+                      title="Print this barcode"
+                      aria-label="Print barcode"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted/60 border-2 border-border text-foreground hover:bg-muted text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
+                    >
+                      <Printer className="h-3.5 w-3.5" /> Print
+                    </button>
+                    <button
+                      type="button"
+                      onClick={copyImage}
+                      disabled={isLoading}
+                      aria-busy={isLoading}
+                      title="Copy barcode image to clipboard"
+                      aria-label="Copy barcode image to clipboard"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted/60 border-2 border-border text-foreground hover:bg-muted text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
+                    >
+                      {copiedImg ? <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> : <ImageIcon className="h-3.5 w-3.5" />}
+                      {copiedImg ? 'Copied' : 'Image'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={copyEmbedLink}
+                      disabled={isLoading}
+                      aria-busy={isLoading}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted/60 border-2 border-border text-foreground hover:bg-muted text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
+                    >
+                      {copied ? <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copied ? 'Copied' : 'Link'}
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Bottom tab bar — fixed at bottom */}
-            <div className="shrink-0 border-t border-border bg-background">
-              <div className="grid grid-cols-3">
-                <button
-                  onClick={() => setShowTypesDrawer(true)}
-                  className={`flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors text-muted-foreground`}
-                >
-                  <Barcode className="h-4 w-4" />
-                  Types
-                </button>
-                <button
-                  onClick={() => setMobileTab('data')}
-                  className={`flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors ${mobileTab === 'data' ? 'text-primary' : 'text-muted-foreground'}`}
-                >
-                  <Settings2 className="h-4 w-4" />
-                  Data
-                </button>
-                <button
-                  onClick={() => setMobileTab('customize')}
-                  className={`flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors ${mobileTab === 'customize' ? 'text-primary' : 'text-muted-foreground'}`}
-                >
-                  <Palette className="h-4 w-4" />
-                  Customize
-                </button>
-              </div>
             </div>
           </div>
+        </section>
 
-          {/* ═══════════════════════════════════════════════════════════════════
-              MOBILE: Types Drawer — slides in from the right side
-              Opens when user taps "Types" tab. Full-height, ~85% width.
-              Tap a type → select it + close drawer. Tap backdrop → close.
-              ═══════════════════════════════════════════════════════════════════ */}
-          {showTypesDrawer && (
-            <>
-            <style>{`
-              @keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
-              @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-            `}</style>
-            <div className="md:hidden fixed inset-0 top-14 z-[200] flex" onClick={() => setShowTypesDrawer(false)}>
-              {/* Backdrop — fade in */}
-              <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" style={{ animation: 'fadeIn 0.2s ease-out' }} />
-              {/* Drawer panel — slides in from right with curve */}
-              <div
-                className="relative ml-auto w-[80%] max-w-xs h-full bg-background shadow-2xl flex flex-col overflow-hidden rounded-l-2xl"
-                style={{ animation: 'slideInRight 0.3s cubic-bezier(0.22, 1, 0.36, 1)', willChange: 'transform' }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                {/* Drawer header */}
-                <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-border">
-                  <div className="flex items-center gap-2">
-                    <Barcode className="h-5 w-5 text-primary" />
-                    <h3 className="text-sm font-bold text-foreground">Barcode Types</h3>
-                  </div>
-                  <button
-                    onClick={() => setShowTypesDrawer(false)}
-                    className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors"
-                    aria-label="Close barcode types drawer"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-
-                {/* Back to Overview button */}
-                <div className="shrink-0 px-3 pt-3">
-                  {isTypeRoute ? (
-                    <a href="/barcode-generator/" className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] font-semibold transition-colors no-underline">
-                      <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
-                    </a>
-                  ) : (
-                    <button onClick={exitTool} className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted text-foreground text-[11px] font-semibold transition-colors">
-                      <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
-                    </button>
-                  )}
-                </div>
-
-                {/* N1: type search (mobile drawer) */}
-                <div className="shrink-0 px-3 pt-3">
-                  <div className="relative">
-                    <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                    <Input value={typeSearch} onChange={(e) => setTypeSearch(e.target.value)} placeholder={`Search ${TOTAL_BARCODE_TYPES} types…`} aria-label="Search barcode types" className="h-9 pl-7 text-xs" />
-                  </div>
-                </div>
-
-                {/* Types list — scrollable, full vertical list grouped by category */}
-                <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3" style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' }}>
-                  <div className="space-y-4">
-                    {filteredCategories.length === 0 && (
-                      <p className="text-[11px] text-muted-foreground py-4 text-center">No barcode type matches &ldquo;{typeSearch}&rdquo;</p>
-                    )}
-                    {filteredCategories.map((cat) => (
-                      <div key={cat.label}>
-                        <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">{cat.label}</div>
-                        <div className="space-y-0.5">
-                          {cat.types.map((t) => (
-                            <button
-                              key={t.id}
-                              onClick={() => { goToType(t.id); setShowTypesDrawer(false); }}
-                              className={`w-full text-left p-2.5 rounded-lg border transition-all ${selectedType === t.id ? 'border-primary bg-primary/5 shadow-sm' : 'border-transparent hover:bg-accent/40'}`}
-                            >
-                              <div className="text-[11px] font-semibold text-foreground leading-tight">{t.name}</div>
-                              <div className="text-[9px] text-muted-foreground/70 leading-tight mt-0.5">{t.desc}</div>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-            </>
-          )}
+        {/* More-in + Prev/Next on the dedicated tool view */}
+        <section className="qre-grid">
+          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
+            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-generator/" family="Barcode Tools" />
+          </div>
+        </section>
         </>
       )}
 

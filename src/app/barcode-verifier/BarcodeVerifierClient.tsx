@@ -3,7 +3,9 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -22,12 +24,6 @@ import {
   ArrowRight,
   RefreshCw,
   Sparkles,
-  ShoppingCart,
-  Pill,
-  Package,
-  Building2,
-  Hospital,
-  Printer,
   Info,
 } from '@/components/shared/sprite-icons';
 
@@ -78,39 +74,6 @@ const HOW_IT_WORKS = [
     icon: Gauge,
     title: '3. Get Your Grade',
     desc: 'Soft A-F grade with per-parameter breakdown. Use this as a pre-print check before mass production — for ISO compliance audits, use a hardware verifier.',
-  },
-];
-
-const USE_CASES = [
-  {
-    icon: ShoppingCart,
-    name: 'Retail Packaging',
-    desc: 'Verify your EAN-13 / UPC-A barcodes meet the minimum quality grade required by major retailers (Walmart mandates grade C or better, Target mandates B).',
-  },
-  {
-    icon: Pill,
-    name: 'Pharmaceuticals',
-    desc: 'Soft-verify Data Matrix codes for DSCSA and FMD compliance before releasing a batch. Pair with a hardware verifier for audit-grade certification.',
-  },
-  {
-    icon: Package,
-    name: 'Shipping Labels',
-    desc: 'Verify SSCC-18 and Code 128 barcodes on shipping labels before mass-printing — catch quiet-zone or contrast issues before the carrier rejects them.',
-  },
-  {
-    icon: Building2,
-    name: 'Manufacturing',
-    desc: 'Soft-verify parts-tracking barcodes (Data Matrix, Code 39) before applying them to production-line inventory. Avoid scan failures downstream.',
-  },
-  {
-    icon: Hospital,
-    name: 'Healthcare UDI',
-    desc: 'Soft-verify GS1 DataMatrix UDI labels for medical devices — catch print-quality issues before they cause scan failures at the point of care.',
-  },
-  {
-    icon: Printer,
-    name: 'Print Pre-Flight',
-    desc: 'Use as a pre-flight check before mass-printing barcode labels. Catch low contrast, narrow quiet zones, or barcode defects before committing to a print run.',
   },
 ];
 
@@ -982,26 +945,31 @@ export default function BarcodeVerifierClient() {
             ═══════════════════════════════════════════════════════════════════ */}
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1.5: HERO TITLE
+            SECTION 1.5: HEADER (Blueprint Bench)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
-                Barcode Verifier — Soft-Verify Any Barcode
-              </h1>
-              <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
-                Soft-verify barcode quality: check edge sharpness, modulation, defect rate, and quiet zones. Visual grading like a verifier wand.
-              </p>
+        <section className="qre-grid">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Gauge className="h-5 w-5" /></div>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Verifier — Soft-Verify Any Barcode</h1>
+                </div>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Soft-verify barcode quality: check edge sharpness, modulation, defect rate, and quiet zones. Visual grading like a verifier wand.</p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" id="tool">
+        <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-6xl mx-auto">
+            <div className="w-full">
               {/* Soft verification disclaimer (always visible above the tool) */}
               <div
                 className="mb-4 sm:mb-6 flex items-start gap-2.5 p-3 sm:p-4 rounded-lg border border-amber-300/60 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-700/40"
@@ -1021,11 +989,10 @@ export default function BarcodeVerifierClient() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
                 {/* ── LEFT: Upload zone + actions ── */}
-                <div className="space-y-4">
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
+                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
                       <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
                         <Upload className="h-4 w-4" aria-hidden="true" /> Upload Barcode Image
                       </h3>
@@ -1124,12 +1091,9 @@ export default function BarcodeVerifierClient() {
                           </p>
                         )}
                       </div>
-                    </CardContent>
-                  </Card>
 
                   {/* Action buttons */}
-                  <Card className="border-border/40 shadow-sm">
-                    <CardContent className="p-4 sm:p-6">
+                  <div className="mt-4 border-t border-border/40 pt-4">
                       <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
                         <Gauge className="h-4 w-4" aria-hidden="true" /> Verification Actions
                       </h3>
@@ -1173,51 +1137,14 @@ export default function BarcodeVerifierClient() {
                         The verification pipeline runs ZXing decode + Canvas pixel analysis. For a 6-megapixel
                         image the analysis typically completes in &lt; 500 ms — entirely in your browser.
                       </p>
-                    </CardContent>
-                  </Card>
-
-                  {/* Image analysis overlay canvas (only shown after verification) */}
-                  {hasResult && verifyResult && (
-                    <Card className="border-border/40 shadow-sm">
-                      <CardContent className="p-4 sm:p-6">
-                        <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
-                          <Eye className="h-4 w-4" aria-hidden="true" /> Image Analysis Overlay
-                        </h3>
-                        <div
-                          className="relative rounded-lg border border-border/40 bg-[repeating-conic-gradient(#f5f5f5_0_25%,#e5e5e5_0_50%)] dark:bg-[repeating-conic-gradient(#1a1a1a_0_25%,#222_0_50%)] bg-[length:16px_16px] overflow-hidden flex items-center justify-center p-2"
-                          role="img"
-                          aria-label="Barcode image with verification overlay: red bounding box, green quiet-zone lines, yellow bar-space boundary lines"
-                        >
-                          <canvas
-                            ref={displayCanvasRef}
-                            className="max-w-full h-auto block"
-                            style={{ maxHeight: '320px' }}
-                          />
-                        </div>
-                        <div className="mt-3 grid grid-cols-3 gap-2 text-[10px] sm:text-[11px]">
-                          <div className="flex items-center gap-1.5">
-                            <span className="inline-block h-2 w-3 rounded-sm bg-red-500" aria-hidden="true" />
-                            <span className="text-muted-foreground">Bounding box</span>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <span className="inline-block h-2 w-3 rounded-sm bg-green-500" aria-hidden="true" />
-                            <span className="text-muted-foreground">Quiet zones</span>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <span className="inline-block h-2 w-3 rounded-sm bg-yellow-500" aria-hidden="true" />
-                            <span className="text-muted-foreground">Bar-space edges</span>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
+                  </div>
                 </div>
 
                 {/* ── RIGHT: Results panel ── */}
-                <div className="space-y-4">
+                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Result</div>
                   {!hasResult && !showVerifyError && (
-                    <Card className="border-border/40 shadow-sm">
-                      <CardContent className="p-8 sm:p-12 text-center">
+                    <div className="py-8 sm:py-12 text-center">
                         <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-muted/60 mb-3">
                           <Gauge className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground" aria-hidden="true" />
                         </div>
@@ -1229,13 +1156,11 @@ export default function BarcodeVerifierClient() {
                             ? 'Click “Verify Barcode” to run the 6-parameter soft verification pipeline. Results appear here in seconds.'
                             : 'Upload a barcode image (or load a sample), then click “Verify Barcode” to get a soft A-F grade with per-parameter breakdown.'}
                         </p>
-                      </CardContent>
-                    </Card>
+                    </div>
                   )}
 
                   {showVerifyError && (
-                    <Card className="border-red-300/60 shadow-sm">
-                      <CardContent className="p-4 sm:p-6">
+                    <div className="rounded-lg border border-red-300/60 p-4">
                         <div className="flex items-start gap-2.5">
                           <AlertCircle className="h-5 w-5 text-red-500 shrink-0 mt-0.5" aria-hidden="true" />
                           <div>
@@ -1256,15 +1181,13 @@ export default function BarcodeVerifierClient() {
                             </Button>
                           </div>
                         </div>
-                      </CardContent>
-                    </Card>
+                    </div>
                   )}
 
                   {hasResult && verifyResult && (
                     <div className="space-y-4" role="region" aria-label="Soft verification results">
                       {/* Overall grade */}
-                      <Card className="border-border/40 shadow-sm">
-                        <CardContent className="p-4 sm:p-6">
+                      <div className="rounded-lg border border-border/40 p-4 sm:p-6">
                           <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
                             <div className="flex flex-col items-center text-center sm:text-left sm:flex-row sm:items-center gap-3 sm:gap-4">
                               <span
@@ -1295,12 +1218,14 @@ export default function BarcodeVerifierClient() {
                               </div>
                             </div>
                           </div>
-                        </CardContent>
-                      </Card>
+                      </div>
+
+                      <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+                        Most major retailers mandate grade C or better (Walmart, Target, Costco). Aerospace (ATA Spec 2000) mandates B. Pharmaceutical DSCSA mandates B.
+                      </p>
 
                       {/* Decoded text + format */}
-                      <Card className="border-border/40 shadow-sm">
-                        <CardContent className="p-4 sm:p-6">
+                      <div className="rounded-lg border border-border/40 p-4 sm:p-6">
                           <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
                             <ScanLine className="h-4 w-4" aria-hidden="true" /> Decoded Result
                           </h3>
@@ -1338,12 +1263,44 @@ export default function BarcodeVerifierClient() {
                               </div>
                             </div>
                           )}
-                        </CardContent>
-                      </Card>
+                      </div>
+
+                      {/* Image analysis overlay canvas (only shown after verification) */}
+                      {hasResult && verifyResult && (
+                        <div className="rounded-lg border border-border/40 p-4 sm:p-6">
+                          <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
+                            <Eye className="h-4 w-4" aria-hidden="true" /> Image Analysis Overlay
+                          </h3>
+                          <div
+                            className="relative rounded-lg border border-border/40 bg-[repeating-conic-gradient(#f5f5f5_0_25%,#e5e5e5_0_50%)] dark:bg-[repeating-conic-gradient(#1a1a1a_0_25%,#222_0_50%)] bg-[length:16px_16px] overflow-hidden flex items-center justify-center p-2"
+                            role="img"
+                            aria-label="Barcode image with verification overlay: red bounding box, green quiet-zone lines, yellow bar-space boundary lines"
+                          >
+                            <canvas
+                              ref={displayCanvasRef}
+                              className="max-w-full h-auto block"
+                              style={{ maxHeight: '320px' }}
+                            />
+                          </div>
+                          <div className="mt-3 grid grid-cols-3 gap-2 text-[10px] sm:text-[11px]">
+                            <div className="flex items-center gap-1.5">
+                              <span className="inline-block h-2 w-3 rounded-sm bg-red-500" aria-hidden="true" />
+                              <span className="text-muted-foreground">Bounding box</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="inline-block h-2 w-3 rounded-sm bg-green-500" aria-hidden="true" />
+                              <span className="text-muted-foreground">Quiet zones</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="inline-block h-2 w-3 rounded-sm bg-yellow-500" aria-hidden="true" />
+                              <span className="text-muted-foreground">Bar-space edges</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
 
                       {/* Per-parameter breakdown */}
-                      <Card className="border-border/40 shadow-sm">
-                        <CardContent className="p-4 sm:p-6">
+                      <div className="rounded-lg border border-border/40 p-4 sm:p-6">
                           <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
                             <Gauge className="h-4 w-4" aria-hidden="true" /> Parameter Breakdown (6)
                           </h3>
@@ -1363,7 +1320,7 @@ export default function BarcodeVerifierClient() {
                                   <p className="text-[11px] sm:text-xs font-bold text-foreground leading-tight">
                                     {p.name}
                                   </p>
-                                  <p className="text-[10px] sm:text-[11px] text-foreground/80 font-mono mt-0.5 break-words leading-tight">
+                                  <p className="min-w-0 text-[10px] sm:text-[11px] text-foreground/80 font-mono mt-0.5 break-words leading-tight">
                                     {p.value}
                                   </p>
                                   <p className="text-[9px] sm:text-[10px] text-muted-foreground/80 mt-1 leading-snug">
@@ -1373,8 +1330,7 @@ export default function BarcodeVerifierClient() {
                               </div>
                             ))}
                           </div>
-                        </CardContent>
-                      </Card>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1398,6 +1354,13 @@ export default function BarcodeVerifierClient() {
                 })}
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* More-in + Prev/Next — right after the tool */}
+        <section className="qre-grid">
+          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
+            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-verifier/" family="Barcode Tools" />
           </div>
         </section>
 
@@ -1497,202 +1460,6 @@ export default function BarcodeVerifierClient() {
             </div>
           </div>
         </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6: USE CASES
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Soft-Verify Before You Mass-Print
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From retail packaging to pharma DSCSA, shipping labels to UDI medical-device codes — catch
-                print-quality issues before they cost you a rejected batch.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to barcode verifier">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Complete Guide
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Barcode Verifier: The Complete A-to-Z Guide
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about barcode verification, ISO 15415 / 15416 quality grades, and how to test barcode print quality free.
-                </p>
-              </div>
-
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
-
-                <p>
-                  New to barcode verification? This guide explains everything in simple words — no jargon, no math. You will learn what an A-to-F grade means, how to read the six quality parameters, and how to fix a failing barcode before you print thousands of copies. Everything here lines up with our free online soft barcode verifier above.
-                </p>
-
-                <h3>What Is a Barcode Verifier?</h3>
-                <p>
-                  A barcode verifier is a tool that grades the print quality of a barcode. A normal barcode scanner only reads the data. A verifier goes one step further — it tells you if a barcode will scan well at a retail store or a warehouse dock. Big retailers like Walmart, Target, and Costco require grade C or better on every product barcode they sell.
-                </p>
-                <p>
-                  There are two main rules for barcode quality. <strong>ISO 15415</strong> covers 2D barcodes like QR and Data Matrix. <strong>ISO 15416</strong> covers 1D barcodes like Code 128 and EAN-13. These rules need special hardware with controlled 45&deg; light, a set distance, and a fixed lens. <strong>Important:</strong> This tool is a <strong>soft verifier</strong>. It gives you a soft A-to-F grade using ZXing decode and Canvas pixel analysis. It is NOT an ISO-certified verifier. Use it as a quick pre-print check, not for official audits.
-                </p>
-
-                <h3>Why Use Our Free Soft Barcode Verifier?</h3>
-                <ul>
-                  <li><strong>Six quality parameters graded:</strong> Decode, Contrast, Quiet Zone, Modulation, Defects, and Edge Acuity.</li>
-                  <li><strong>A-to-F grade scale</strong> — the same scale that ISO 15415 and ISO 15416 use.</li>
-                  <li><strong>Runs in your browser</strong> — no upload, no server, no logging. Your image never leaves your device.</li>
-                  <li><strong>Free forever</strong> — no API key, no credit card.</li>
-                  <li><strong>Any image format</strong> — PNG, JPG, WebP, GIF, or BMP all work.</li>
-                </ul>
-                <p>
-                  This tool is a soft verifier, not ISO certified. Think of it as a quick smoke test before you print a big batch. If your barcode fails the soft check, you know you need to fix the artwork before spending money on a full print run.
-                </p>
-
-                <h3>How Barcode Verification Works: A Simple Explanation</h3>
-                <p>
-                  The verifier works in two simple steps. Step one: it uses ZXing (an open-source decoder) to read the barcode. If ZXing cannot read it, the Decode parameter fails with grade F. If ZXing reads it well, the Decode grade is A.
-                </p>
-                <p>
-                  Step two: it loads the image to a Canvas and reads every pixel. Then it checks five more parameters. <strong>Contrast</strong> measures light vs dark. <strong>Quiet Zone</strong> checks the blank space on the sides. <strong>Modulation</strong> is the smallest dark-light gap. <strong>Defects</strong> looks for extra marks or holes. <strong>Edge Acuity</strong> measures how sharp the bar edges are.
-                </p>
-                <p>
-                  Each parameter gets an A-to-F grade. The overall grade is the worst one of all six. This is the same idea used by ISO 15415 and ISO 15416, but without the controlled lighting and calibrated hardware. That is why we call it a soft verification, not an ISO certification.
-                </p>
-
-                <h3>Step-by-Step: Using the Barcode Verifier</h3>
-                <ol>
-                  <li><strong>Upload your barcode image.</strong> Drag and drop a PNG, JPG, WebP, GIF, or BMP into the upload box. You can also click the box to pick a file from your device.</li>
-                  <li><strong>Use a sample</strong> (optional). If you have no image, click the &ldquo;Generate Sample&rdquo; button to make a clean test Code 128 barcode.</li>
-                  <li><strong>Click &ldquo;Verify Barcode&rdquo;.</strong> The tool runs ZXing decode and Canvas pixel analysis right inside your browser. No network call is made.</li>
-                  <li><strong>Read the results.</strong> Look at the A-to-F grade for each of the six parameters. Then check the overall grade at the top. The overall grade is always the worst (lowest) of the six.</li>
-                </ol>
-
-                <h3>Real-World Examples of Barcode Verification</h3>
-                <p>
-                  <strong>Clean Code 128 sample.</strong> A 600 DPI black-on-white barcode with a 5&nbsp;mm quiet zone and sharp edges. Result: grade A on all six parameters. This barcode will scan at any retail checkout, self-checkout kiosk, or warehouse scanner.
-                </p>
-                <p>
-                  <strong>Blurry retail EAN-13.</strong> A photo of a barcode on a cereal box. The lighting was poor and the phone moved a little. Result: Decode grade A (ZXing read it), but Modulation grade C and Defects grade C. Overall grade = C. It will scan at most retail checkouts, but it may fail at older self-checkout kiosks.
-                </p>
-                <p>
-                  <strong>Damaged warehouse label.</strong> An SSCC-18 pallet label got smeared by a forklift and the bars are partly missing. Result: Decode grade F (ZXing cannot read it). Overall grade = F. This label must be reprinted before the pallet can ship.
-                </p>
-
-                <h3>Who Uses a Barcode Verifier? Industries and Roles</h3>
-                <p>
-                  <strong>Retail.</strong> Stores like Walmart, Target, and Costco require grade C or better on every product barcode. This is part of the Sunrise 2027 plan that moves from UPC-A to GS1 DataBar and 2D barcodes.
-                </p>
-                <p>
-                  <strong>Pharmaceuticals.</strong> Drug makers must mark every pack with a Data Matrix (GS1) for DSCSA track-and-trace. Most drug supply chains require grade B or better on every pack.
-                </p>
-                <p>
-                  <strong>Logistics.</strong> Pallet labels use SSCC-18 (the GS1 Logistics Label). Truck yards use a verifier to make sure labels scan on the dock without re-printing.
-                </p>
-                <p>
-                  <strong>Manufacturing.</strong> Part marks (Code 39, Data Matrix) on car parts and airplane parts must hit grade B per ATA Spec 2000.
-                </p>
-                <p>
-                  <strong>Healthcare.</strong> Patient wristbands use Code 128. A grade B wristband helps a nurse scan on the first try at the bedside, which saves time and prevents errors.
-                </p>
-
-                <h3>Barcode Verifier Glossary: Key Terms Explained</h3>
-                <dl>
-                  <dt><strong>Verification</strong></dt>
-                  <dd>The act of grading a barcode&rsquo;s print quality, not just reading the data.</dd>
-                  <dt><strong>ISO 15415</strong></dt>
-                  <dd>The international standard for grading 2D barcodes (QR, Data Matrix). It needs a calibrated hardware verifier with controlled light.</dd>
-                  <dt><strong>ISO 15416</strong></dt>
-                  <dd>The international standard for grading 1D barcodes (EAN, Code 128). It also needs a hardware verifier.</dd>
-                  <dt><strong>A-to-F Grade</strong></dt>
-                  <dd>The ISO quality scale. A = best, F = fail. Most retailers demand C or better. Aerospace and pharma often demand B.</dd>
-                  <dt><strong>Quiet Zone</strong></dt>
-                  <dd>The empty space around the barcode. Too small a quiet zone is one of the most common causes of scan failure.</dd>
-                  <dt><strong>Modulation</strong></dt>
-                  <dd>The smallest difference between a dark bar and a light space. Low modulation gives a grade F.</dd>
-                  <dt><strong>Soft Verification</strong></dt>
-                  <dd>A software-only check that gives an A-to-F grade using decode plus pixel analysis. It is not ISO-certified, but it catches most common print issues.</dd>
-                </dl>
-
-                <h3>Tips for Getting the Best Results</h3>
-                <ol>
-                  <li><strong>Use a high-resolution image.</strong> Aim for 300 DPI or more. Low-res images always score low on Edge Acuity and Modulation.</li>
-                  <li><strong>Crop to the barcode only.</strong> Extra white space around the image changes the quiet zone reading and can drop your grade.</li>
-                  <li><strong>Use even lighting</strong> if you scan with a phone. No shadows, no glare, no flash spot on the barcode.</li>
-                  <li><strong>Check the quiet zone.</strong> The blank space on each side should be at least 10&times; the narrowest bar width.</li>
-                  <li><strong>Always test before mass-printing.</strong> A 30-second soft check can save a full print run of 10,000 boxes. Fixing a barcode at the design stage is much cheaper than reprinting later.</li>
-                </ol>
-
-                <h3>Common Mistakes to Avoid</h3>
-                <ul>
-                  <li><strong>Thinking soft verification equals ISO certification.</strong> It does not. A soft grade is a useful sanity check, but it is not a legal audit.</li>
-                  <li><strong>Uploading low-resolution images.</strong> A 72 DPI web thumbnail will always score F on Edge Acuity. Use the original print-ready file when you can.</li>
-                  <li><strong>Ignoring the quiet zone.</strong> Many people crop too tight. Without a quiet zone, no scanner can find the start of the barcode.</li>
-                  <li><strong>Printing without testing.</strong> A soft check takes 30 seconds. Re-printing 5,000 labels takes days. When in doubt, fix the artwork and re-test before you commit to a print run.</li>
-                </ul>
-
-                <h3>Soft Verifier vs ISO-Certified Verifier</h3>
-                <p>
-                  This free soft tool gives you a useful A-to-F grade in seconds. It runs ZXing for decode and Canvas for pixel analysis. It will catch the most common issues — low contrast, narrow quiet zone, bad modulation, and visible defects. For most small teams, indie sellers, and quick artwork checks, this is enough to catch problems before they cost money.
-                </p>
-                <p>
-                  But it cannot replace a $1,500+ ISO-certified hardware verifier. Tools like the <strong>Axicon 6510</strong>, <strong>Cognex DataVu</strong>, and <strong>Honeywell VM1</strong> use controlled 45&deg; lighting, a calibrated lens, and a fixed aperture. That is the only way to produce a grade that an auditor or retailer will accept as official. Use this soft verifier for fast pre-print checks during artwork design. Use an ISO-certified verifier for official compliance audits, retailer audits, and new-product qualifications.
-                </p>
-
-                <h3>Ready to Verify Your Barcode?</h3>
-                <p>
-                  You now know what a barcode verifier does, how the soft check works, and how to read an A-to-F grade. Scroll up to the tool, drop in your image, and click Verify Barcode. The whole check runs in your browser in under a second, and your image never leaves your device. If you get grade C or better, you are good to ship. If you get D or F, fix the artwork and try again.
-                </p>
-                <p>
-                  Ready to test? <a href="#tool">Jump back to the verifier above &uarr;</a>
-                </p>
-
-              </article>
-            </div>
-          </div>
-        </section>
-
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 7.5: RELATED BARCODE TOOLS
-            ═══════════════════════════════════════════════════════════════════ */}
-        <RelatedBarcodeTools currentHref="/barcode-verifier/" />
-
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ

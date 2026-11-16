@@ -3,10 +3,12 @@
 import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { CompareBars, ChartLabel, CHART_INK, CHART_SIGNAL, CHART_PRIMARY, CHART_MUTED } from '@/components/shared/ToolCharts';
 import {
   Calendar,
   Star,
@@ -15,10 +17,6 @@ import {
   Hourglass,
   ArrowRight,
   Calculator,
-  Users,
-  FileText,
-  Baby,
-  Heart,
 } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -47,39 +45,6 @@ const HOW_IT_WORKS = [
     icon: Cake,
     title: "3. See Your Exact Age",
     desc: "Years, months, and days appear instantly along with totals, the weekday you were born on, and your next-birthday countdown.",
-  },
-];
-
-const USE_CASES = [
-  {
-    icon: Users,
-    name: "Personal Milestones",
-    desc: "Find out exactly how old you are in years, months, and days \u2014 or how old you will be on a future date like a wedding or graduation.",
-  },
-  {
-    icon: Cake,
-    name: "Birthday Countdowns",
-    desc: "See how many days remain until your next birthday and which day of the week it falls on. Never miss a celebration again.",
-  },
-  {
-    icon: FileText,
-    name: "Forms & Legal Documents",
-    desc: "Compute your age as of a specific date for visa applications, school enrolment, insurance forms, pension eligibility, and contests.",
-  },
-  {
-    icon: Baby,
-    name: "Baby & Child Tracking",
-    desc: "Track a baby's age in weeks and months for pediatric visits, vaccination schedules, and developmental milestones.",
-  },
-  {
-    icon: Heart,
-    name: "Anniversaries & Relationships",
-    desc: "Work out exactly how long you have been with a partner, employed at a job, or living in a city \u2014 in years, months, and days.",
-  },
-  {
-    icon: Calculator,
-    name: "Quick Date Math",
-    desc: "Skip the mental arithmetic. Get precise day counts between any two dates without worrying about leap years or month lengths.",
   },
 ];
 
@@ -185,10 +150,10 @@ export default function AgeCalculatorClient() {
     <div className="flex min-h-dvh flex-col">
 
         <section className="qre-grid">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="max-w-4xl">
-              <span className="mb-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
-              <div className="flex items-center gap-3">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                            <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Calendar className="h-5 w-5" /></div>
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">
                 Age Calculator
@@ -197,27 +162,32 @@ export default function AgeCalculatorClient() {
               <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
                 Enter your birthdate to get exact age in years, months, and days, plus total days/weeks/hours, day of week born, and days until your next birthday.
               </p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
 
         <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
+            <div className="w-full">
 
-              {/* Premium tool card — same rounded-[28px] shell as QR generator /
-                  GeneratorToolShell landing pages (unified gold-standard UI) */}
-              <Card className="rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] overflow-hidden">
-                <CardContent className="p-4 sm:p-6">
-                  <div className="space-y-5">
+              {/* Blueprint Bench tool area — controls left, live bars right */}
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+                {/* LEFT — inputs + live results */}
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="space-y-4">
                 {/* Inputs */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Birthdate</label>
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Birthdate</label>
                     <Input type="date" value={birthStr} onChange={e => setBirthStr(e.target.value)} className={inputCls} max={todayStr} />
                   </div>
                   <div>
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Age at Date</label>
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Age at Date</label>
                     <Input type="date" value={atStr} onChange={e => setAtStr(e.target.value)} className={inputCls} />
                   </div>
                 </div>
@@ -237,7 +207,7 @@ export default function AgeCalculatorClient() {
                 )}
 
                 {/* Result */}
-                {result && !('invalid' in result) && (
+                {result && !result.invalid && (
                   <>
                     {/* Primary age display */}
                     <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-center">
@@ -260,8 +230,8 @@ export default function AgeCalculatorClient() {
                       </div>
                     </div>
 
-                    {/* Totals grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {/* Totals stat cards */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 border-t border-border pt-4">
                       {[
                         { icon: Hourglass, label: 'Total Days', value: result.totalDays.toLocaleString() },
                         { icon: Calendar, label: 'Total Weeks', value: result.totalWeeks.toLocaleString() },
@@ -270,10 +240,10 @@ export default function AgeCalculatorClient() {
                       ].map(t => {
                         const Icon = t.icon;
                         return (
-                          <div key={t.label} className="rounded-lg border border-border/40 bg-muted/30 p-3 text-center">
-                            <Icon className="h-4 w-4 text-muted-foreground mx-auto mb-1.5" />
-                            <div className="text-base sm:text-lg font-bold font-mono text-foreground leading-tight break-all">{t.value}</div>
-                            <div className="text-[9px] text-muted-foreground font-semibold uppercase tracking-wide mt-1">{t.label}</div>
+                          <div key={t.label} className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                            <Icon className="h-3.5 w-3.5 text-muted-foreground mb-1" aria-hidden="true" />
+                            <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">{t.label}</div>
+                            <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums break-all">{t.value}</div>
                           </div>
                         );
                       })}
@@ -302,11 +272,42 @@ export default function AgeCalculatorClient() {
                         </div>
                       </div>
                     </div>
+
+                    {/* Note */}
+                    <p className="rounded-lg border border-border/40 bg-muted/30 px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
+                      Born on a <span className="font-bold text-foreground">{result.weekdayBorn}</span> —{' '}
+                      <span className="font-bold text-signal">{result.next.daysUntil.toLocaleString()} days</span> until your next
+                      birthday on <span className="font-bold text-foreground">{fmtDate(result.next.date)}</span>.
+                    </p>
                   </>
                 )}
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+
+                {/* RIGHT — live totals bars */}
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <ChartLabel>Live Breakdown</ChartLabel>
+                  <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+                  {result && !result.invalid ? (
+                    <CompareBars
+                      ariaLabel={`Your age compared across time units: ${result.years} years, ${result.totalMonths} months, ${result.totalWeeks} weeks, ${result.totalDays} days, ${result.totalHours} hours`}
+                      rows={[
+                        { label: 'Years', value: result.years, formatted: result.years.toLocaleString(), color: CHART_INK },
+                        { label: 'Months', value: result.totalMonths, formatted: result.totalMonths.toLocaleString(), color: CHART_PRIMARY },
+                        { label: 'Weeks', value: result.totalWeeks, formatted: result.totalWeeks.toLocaleString(), color: CHART_MUTED },
+                        { label: 'Days', value: result.totalDays, formatted: result.totalDays.toLocaleString(), color: CHART_SIGNAL },
+                        { label: 'Hours', value: result.totalHours, formatted: result.totalHours.toLocaleString(), color: CHART_PRIMARY },
+                      ]}
+                    />
+                  ) : (
+                    <p className="text-[11px] leading-relaxed text-muted-foreground/70">Enter a birthdate to plot your age across every time unit.</p>
+                  )}
+                  </div>
+                  <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+                    Updates live as you edit the dates — bars compare your age in years, months, weeks, days, and hours.
+                  </p>
+                </div>
+              </div>
 
             </div>
           </div>
@@ -381,128 +382,6 @@ export default function AgeCalculatorClient() {
             </div>
           </div>
         </section>
-
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Age Calculation for Every Situation
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to age calculator">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Complete Guide
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Age Calculator: The Complete A-to-Z Guide
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about calculating age, calendar math, and how this calculator handles leap years, month-end edge cases, and next-birthday countdowns.
-                </p>
-              </div>
-
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
-                <h3>What Is an Age Calculator?</h3>
-                <p>An <strong>age calculator</strong> works out the exact time between two dates — typically your birthdate and today. Instead of just dividing total days by 365.25 and rounding, a good calculator walks calendar months one at a time. That way the years, months, and days breakdown stays correct even when month lengths change (28, 29, 30, or 31 days) or when a leap day falls in between.</p>
-
-                <h3>Why Use Our Age Calculator?</h3>
-                <p>Here is what makes this tool the right choice for age math:</p>
-                <ul>
-                  <li><strong>Exact years / months / days</strong> — walked over real calendar months, not estimated from total days.</li>
-                  <li><strong>Totals row</strong> — total days, total weeks, total months, and total hours since your birthdate.</li>
-                  <li><strong>Day of week born</strong> — find out whether you were born on a Monday, Tuesday, or any other weekday.</li>
-                  <li><strong>Next-birthday countdown</strong> — see the date and the number of days until your next birthday.</li>
-                  <li><strong>Any target date</strong> — compute your age on a past or future date, not just today.</li>
-                  <li><strong>Private</strong> — every calculation runs in your browser. Your birthdate is never uploaded.</li>
-                </ul>
-
-                <h3>How the Age Math Works</h3>
-                <p>The calculator starts from your birthdate and walks forward one calendar month at a time until it reaches the target date. Each time the month-day of your birthday rolls around, the years counter goes up by one. The remaining months and days are then counted directly.</p>
-                <p>If the day-of-month underflows (for example, you were born on the 31st but the target month only has 30 days), the calculator borrows days from the previous month's length. This handles the February 28/29 and April 30 / May 31 edge cases that trip up naive calculators.</p>
-                <p>Total days is computed exactly by subtracting the birthdate's Unix milliseconds from the target date's milliseconds and dividing by 86,400,000 (the number of milliseconds in a day). Total weeks is total days divided by 7 (integer division). Total hours is total days × 24.</p>
-
-                <h3>Why the Day Count Is Not Years × 365</h3>
-                <p>Calendar years average about 365.2425 days long. Leap years add an extra day every 4 years, but the Gregorian rule skips 3 leap years every 400 years. Over a 30-year lifespan, this drift adds up to about 7 extra days. That is why your total-days count usually exceeds years × 365 — the math is exact, not estimated.</p>
-
-                <h3>Who Uses an Age Calculator?</h3>
-                <p>Many people need exact age math every day:</p>
-                <ul>
-                  <li><strong>Parents</strong> — track a baby's age in weeks and months for pediatric milestones and vaccination schedules.</li>
-                  <li><strong>Students and applicants</strong> — fill in age on school enrolment, scholarship, visa, and contest forms that require age as of a specific date.</li>
-                  <li><strong>Couples</strong> — count exactly how long they have been together, married, or engaged.</li>
-                  <li><strong>HR and payroll teams</strong> — verify age for retirement, pension, and dependent-benefits eligibility.</li>
-                  <li><strong>Event planners</strong> — count down to a milestone birthday, anniversary, or reunion.</li>
-                  <li><strong>Genealogists</strong> — work out ages at death, marriage, or immigration for family-history research.</li>
-                </ul>
-
-                <h3>Leap Years and Edge Cases</h3>
-                <p>Leap years occur when a year is divisible by 4 — except for end-of-century years which must be divisible by 400. So 2000 was a leap year, but 1900 was not. If you were born on February 29, your legal birthday in non-leap years is usually considered March 1 (or February 28, depending on jurisdiction). This calculator uses the same month-and-day in the current year for the next-birthday countdown, so it will correctly say there are 365+ days until your next real February 29 celebration in a non-leap year.</p>
-                <p>Month-end edge cases (born on the 31st of a long month, target date in a short month) are handled by borrowing days from the previous month's length. This is the same approach used by date libraries like Python's dateutil and PHP's Carbon — and it matches how most governments compute age for legal purposes.</p>
-
-                <h3>Tips for Accurate Results</h3>
-                <ol>
-                  <li>Type your birthdate in the date picker rather than typing it freehand — the picker enforces a valid date.</li>
-                  <li>If your country uses a non-Gregorian calendar (Hijri, Hebrew, Persian), convert to the Gregorian equivalent first. This calculator only understands Gregorian dates.</li>
-                  <li>Set the target date explicitly when filling out a form that asks for your age as of a specific day. Otherwise the calculator uses today.</li>
-                  <li>For a baby under 1 year, the months and days breakdown is what pediatricians care about. Years will read 0 — that is correct.</li>
-                  <li>If you were born late at night and your target is early morning, the day count may differ from what you expect by 1 day. The calculator compares calendar days, not 24-hour windows.</li>
-                </ol>
-
-                <h3>Frequently Asked Questions About Age Math</h3>
-                <p><strong>Why does my age in months look wrong?</strong> — The months figure is the leftover months after counting full years. So a 25-year-old born 3 months ago today will read 25 years, 3 months, 0 days. That is correct, not 25 × 12 + 3 = 303 months total — that is what the Total Months figure shows.</p>
-                <p><strong>Does the calculator store my birthdate?</strong> — No. All date math runs in your browser. No server, no cookies, no logs.</p>
-                <p><strong>Can I compute age in the past?</strong> — Yes. Change the Age At Date to any past date and the calculator will show your age on that day.</p>
-                <p><strong>Does it work for babies under 1 year?</strong> — Yes. The years figure reads 0 and the months/days figures show the precise age pediatricians use for vaccinations and milestones.</p>
-
-                <h3>Comparing Age Calculators: What to Look For</h3>
-                <p>Most online age calculators give you only years and total days. That is fine for casual curiosity but breaks down for legal forms, baby tracking, and anniversaries. When comparing calculators, look for:</p>
-                <ul>
-                  <li><strong>Years / months / days breakdown</strong>, not just years and total days.</li>
-                  <li><strong>Total weeks and total hours</strong> for milestone tracking.</li>
-                  <li><strong>Day of week born</strong> — a small but fun detail many calculators skip.</li>
-                  <li><strong>Next-birthday countdown</strong> with the actual date, not just a days-remaining number.</li>
-                  <li><strong>Custom target date</strong> so you can compute age as of any past or future day.</li>
-                  <li><strong>Browser-only math</strong> — your birthdate is personal; it should never leave your device.</li>
-                </ul>
-
-                <h3>Ready to Calculate Your Age?</h3>
-                <p>Type your birthdate above and the calculator will instantly show your exact age in years, months, and days, plus totals, the day of the week you were born, and the countdown to your next birthday. <a href="#tool">Jump back to the calculator above ↑</a></p>
-              </article>
-            </div>
-          </div>
-        </section>
-
 
         <section className="bg-muted/20 scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">

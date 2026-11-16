@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
@@ -27,11 +28,9 @@ import {
   ArrowRight,
   Calculator,
   BarChart3,
-  BookOpen,
-  Users,
-  ClipboardList,
 } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
+import { ChartLabel, ColumnChart, CHART_SIGNAL } from '@/components/shared/ToolCharts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -58,39 +57,6 @@ const HOW_IT_WORKS = [
     icon: BarChart3,
     title: "3. See Your GPA",
     desc: "Semester GPA, total credits, and grade points appear instantly as you type. Add or remove courses freely.",
-  },
-];
-
-const USE_CASES = [
-  {
-    icon: GraduationCap,
-    name: "College Students",
-    desc: "Track semester GPA in real time as grades come in \u2014 know before the transcript posts whether you made the dean's list.",
-  },
-  {
-    icon: BookOpen,
-    name: "High School Students",
-    desc: "Compute unweighted GPA for college applications and see how each class affects it.",
-  },
-  {
-    icon: Award,
-    name: "Scholarship Tracking",
-    desc: "Verify you are above the GPA cutoff for merit scholarships before the registrar's office posts official numbers.",
-  },
-  {
-    icon: BarChart3,
-    name: "Grad School Applicants",
-    desc: "Compute your GPA on different scales \u2014 4.0, 4.3, percentage \u2014 to fill out graduate applications.",
-  },
-  {
-    icon: Users,
-    name: "Parents & Advisors",
-    desc: "Quickly explain how one bad grade affects a semester GPA \u2014 and what it would take to recover.",
-  },
-  {
-    icon: ClipboardList,
-    name: "What-If Scenarios",
-    desc: "Plan next semester's schedule \u2014 see what grades you need in each class to hit a target GPA.",
   },
 ];
 
@@ -195,6 +161,15 @@ export default function GpaCalculatorClient() {
   const result = useMemo(() => compute(courses, scale), [courses, scale]);
   const displayGpa = weighted ? result.weightedGpa : result.gpa;
 
+  // Presentation-only: one column per course row using its grade-point value
+  // (honors bump included when weighted mode is active).
+  const courseChartRows = courses.map((c, i) => {
+    const base = GRADE_POINTS[c.grade] ?? 0;
+    const eff = weighted && c.honors ? Math.min(base + 1, scale) : base;
+    const label = c.name.trim() ? c.name.trim().slice(0, 3) : String(i + 1).padStart(2, '0');
+    return { label, value: Math.max(0, eff), formatted: eff.toFixed(1), color: CHART_SIGNAL };
+  });
+
   const addCourse = useCallback(() => {
     setCourses((cs) => [...cs, { id: nextId(), name: '', grade: 'A', credits: '3', honors: false }]);
   }, []);
@@ -223,10 +198,10 @@ export default function GpaCalculatorClient() {
     <div className="flex min-h-dvh flex-col">
 
         <section className="qre-grid">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="max-w-4xl">
-              <span className="mb-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
-              <div className="flex items-center gap-3">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                            <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><GraduationCap className="h-5 w-5" /></div>
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">
                 GPA Calculator
@@ -235,19 +210,25 @@ export default function GpaCalculatorClient() {
               <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
                 Compute your Grade Point Average from any number of courses. Enter the letter grade and credit hours for each class — see your semester and cumulative GPA instantly.
               </p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
 
         <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
+            <div className="w-full">
 
-              {/* Premium tool card — same rounded-[28px] shell as QR generator /
-                  GeneratorToolShell landing pages (unified gold-standard UI) */}
-              <Card className="rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] overflow-hidden">
-                <CardContent className="p-4 sm:p-6">
-                  <div className="space-y-5">
+              {/* Blueprint Bench two-column tool area (canonical calculator layout) */}
+              <div className="space-y-4">
+                <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+                  {/* LEFT — controls + live results */}
+                  <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                    <div className="space-y-4">
                 {/* Weighted mode toggle + scale selector */}
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-2 cursor-pointer rounded-md border border-border/40 px-2.5 py-2 hover:bg-muted/40 transition-colors">
@@ -270,7 +251,7 @@ export default function GpaCalculatorClient() {
                 {/* Courses list */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Courses</label>
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Courses</label>
                     <span className="text-[10px] text-muted-foreground/70">{courses.length} course{courses.length === 1 ? '' : 's'}</span>
                   </div>
                   <div className="space-y-2">
@@ -367,9 +348,33 @@ export default function GpaCalculatorClient() {
                   </div>
                   {copied && <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><Check className="h-3 w-3" /> Copied to clipboard</p>}
                 </div>
+
+                {/* Note */}
+                <p className="rounded-lg border border-border/40 bg-muted/30 px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
+                  <span className="font-bold text-foreground">{result.courseCount}</span> course{result.courseCount === 1 ? '' : 's'} worth{' '}
+                  <span className="font-bold text-foreground">{result.totalCredits.toFixed(1)}</span> credits —{' '}
+                  {weighted ? 'weighted' : 'unweighted'} GPA{' '}
+                  <span className="font-bold text-signal">{displayGpa.toFixed(2)}</span>
+                  {weighted && result.hasHonors ? ' (includes the +1 honors bump per credit)' : ''}. The columns on the right show each course's grade-point value.
+                </p>
+                    </div>
+                  </div>
+
+                  {/* RIGHT — live per-course graph */}
+                  <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                    <ChartLabel>Live Breakdown</ChartLabel>
+                    <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+                      <ColumnChart
+                        rows={courseChartRows}
+                        ariaLabel="Column chart of grade-point value per course row"
+                      />
+                    </div>
+                    <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+                      Updates live as you add or edit courses — one column per course row, using its grade-point value on the current scale.
+                    </p>
+                  </div>
+                </div>
               </div>
-                </CardContent>
-              </Card>
 
             </div>
           </div>
@@ -445,132 +450,6 @@ export default function GpaCalculatorClient() {
           </div>
         </section>
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                GPA Math for Every Student
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to gpa calculator">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Complete Guide
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  GPA Calculator: The Complete A-to-Z Guide
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about GPA math, the 4.0 scale, weighted vs unweighted, plus/minus grades, and how to recover from a bad grade.
-                </p>
-              </div>
-
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
-                <h3>What Is a GPA Calculator?</h3>
-                <p>A <strong>GPA calculator</strong> computes your grade point average from a list of courses, each with a letter grade and credit hours. The formula is <code>GPA = total_grade_points / total_credit_hours</code>, where grade points = grade_value × credit_hours.</p>
-
-                <h3>Why Use Our GPA Calculator?</h3>
-                <p>Here is what makes this the right tool for GPA math:</p>
-                <ul>
-                  <li><strong>Standard 4.0 scale</strong> — A=4, B=3, C=2, D=1, F=0.</li>
-                  <li><strong>Plus/minus grades</strong> — A+=4.0/4.3, A=4, A-=3.7, B+=3.3, B=3, B-=2.7, etc.</li>
-                  <li><strong>Weighted GPA</strong> — honors and AP/IB classes add 0.5 or 1.0 to the grade value.</li>
-                  <li><strong>Any number of courses</strong> — add or remove rows as you go.</li>
-                  <li><strong>Instant</strong> — GPA updates as you type grades and credits.</li>
-                  <li><strong>Private</strong> — your transcript data never leaves your browser.</li>
-                </ul>
-
-                <h3>How the GPA Math Works</h3>
-                <p>For a semester with 4 classes: <code>A (4 credits) + B+ (3 credits) + B (3 credits) + C+ (4 credits) = 4×4 + 3.3×3 + 3×3 + 2.3×4 = 16 + 9.9 + 9 + 9.2 = 44.1 grade points</code> over <code>4+3+3+4 = 14 credits</code>. GPA = 44.1 / 14 = 3.15.</p>
-
-                <h3>Weighted vs Unweighted GPA</h3>
-                <p><strong>Unweighted GPA</strong> — letter grades on the 4.0 scale only. An A in AP Calculus counts the same as an A in gym. <strong>Weighted GPA</strong> — adds a bonus (typically +0.5 for honors, +1.0 for AP/IB) to the grade value of advanced classes. So an A in AP Calculus might be worth 5.0, not 4.0. Weighted GPA can exceed 4.0; unweighted caps at 4.0.</p>
-
-                <h3>Who Uses a GPA Calculator?</h3>
-                <p>Many people run GPA math every day:</p>
-                <ul>
-                  <li><strong>College students</strong> — track semester GPA in real time as grades come in.</li>
-                  <li><strong>High school students</strong> — compute unweighted GPA for college applications.</li>
-                  <li><strong>Scholarship applicants</strong> — verify they are above the GPA cutoff before applying.</li>
-                  <li><strong>Grad school applicants</strong> — compute GPA on different scales for applications.</li>
-                  <li><strong>Parents and advisors</strong> — explain how one bad grade affects a semester.</li>
-                  <li><strong>Registration planners</strong> — what-if scenarios for next semester's schedule.</li>
-                </ul>
-
-                <h3>Plus/Minus Grading: How It Affects GPA</h3>
-                <p>Plus/minus grading gives finer resolution but typically lowers GPA by 0.1-0.2 compared to flat A/B/C grading. A typical plus/minus scale:</p>
-                <ul>
-                  <li><strong>A+ = 4.0</strong> (some schools cap at 4.0, others use 4.3)</li>
-                  <li><strong>A = 4.0, A- = 3.7</strong></li>
-                  <li><strong>B+ = 3.3, B = 3.0, B- = 2.7</strong></li>
-                  <li><strong>C+ = 2.3, C = 2.0, C- = 1.7</strong></li>
-                  <li><strong>D+ = 1.3, D = 1.0, D- = 0.7</strong></li>
-                  <li><strong>F = 0.0</strong> (no F+ or F-)</li>
-                </ul>
-
-                <h3>Tips for Accurate GPA Math</h3>
-                <ol>
-                  <li>Use your school's official grade scale — some cap A+ at 4.0, others use 4.3.</li>
-                  <li>For weighted GPA, check whether your school adds 0.5 (honors) or 1.0 (AP/IB) — or both.</li>
-                  <li>Cumulative GPA includes all semesters; semester GPA is the current term only.</li>
-                  <li>Withdrawals (W) usually do not affect GPA; pass/fail (P/F) typically does not either.</li>
-                  <li>For transfer students, GPA usually restarts at the new school — the old GPA does not transfer.</li>
-                </ol>
-
-                <h3>Frequently Asked Questions About GPA</h3>
-                <p><strong>What is a 4.0 GPA?</strong> — All A's, the highest possible unweighted GPA. A B average is 3.0; C average is 2.0.</p>
-                <p><strong>How do I recover from a bad grade?</strong> — Re-take the class if your school allows grade replacement. Otherwise, take more credits in stronger subjects to dilute the impact.</p>
-                <p><strong>What GPA do I need for grad school?</strong> — Most master's programs want 3.0+. Top-tier PhD programs want 3.7+. Law and med schools have their own weighted formulas.</p>
-                <p><strong>Does my high school GPA carry to college?</strong> — No. College GPA starts fresh at 0.0. But high school GPA matters for college admissions.</p>
-
-                <h3>Comparing GPA Calculators</h3>
-                <p>When picking a GPA calculator, look for one that supports:</p>
-                <ul>
-                  <li><strong>Plus/minus grades</strong> (A+, A, A-, etc.).</li>
-                  <li><strong>Weighted GPA</strong> for honors/AP/IB classes.</li>
-                  <li><strong>Any number of courses</strong>.</li>
-                  <li><strong>Total credits and grade points</strong> alongside the GPA.</li>
-                  <li><strong>Browser-only math</strong> — your transcript is private.</li>
-                </ul>
-
-                <h3>Ready to Calculate Your GPA?</h3>
-                <p>Add your courses, enter letter grades and credit hours above to see your semester GPA and total grade points instantly. <a href="#tool">Jump back to the calculator above ↑</a></p>
-              </article>
-            </div>
-          </div>
-        </section>
-
-
         <section className="bg-muted/20 scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
             <div className="max-w-3xl mx-auto">
@@ -633,7 +512,7 @@ function Stat({ label, value, highlight }: { label: string; value: string; highl
   return (
     <div className={`rounded-lg border px-2.5 py-2 ${highlight ? 'border-primary/40 bg-primary/10' : 'border-border/40 bg-muted/20'}`}>
       <div className="text-[9px] text-muted-foreground uppercase tracking-wider">{label}</div>
-      <div className={`font-mono text-base font-bold ${highlight ? 'text-primary' : 'text-foreground'}`}>{value}</div>
+      <div className={`min-w-0 break-all font-mono text-base font-bold ${highlight ? 'text-primary' : 'text-foreground'}`}>{value}</div>
     </div>
   );
 }

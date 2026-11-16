@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Card, CardContent } from '@/components/ui/card';
@@ -23,11 +24,9 @@ import {
   Calculator,
   Ruler,
   HardHat,
-  Home,
-  Building2,
-  Truck,
 } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
+import { CompareBars, ChartLabel, CHART_INK, CHART_SIGNAL, CHART_PRIMARY } from '@/components/shared/ToolCharts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -54,39 +53,6 @@ const HOW_IT_WORKS = [
     icon: Package,
     title: "3. Get Bag Count",
     desc: "Volume in cubic yards and the number of 60 or 80 lb bags appears instantly. Add 10% for waste.",
-  },
-];
-
-const USE_CASES = [
-  {
-    icon: Home,
-    name: "DIY Patios & Driveways",
-    desc: "Homeowners pour a small patio, walkway, or shed slab without over-ordering or running short.",
-  },
-  {
-    icon: HardHat,
-    name: "Contractors & Builders",
-    desc: "Quick on-site volume estimate for footings, foundation walls, and pads before the ready-mix truck arrives.",
-  },
-  {
-    icon: Building2,
-    name: "Fence & Deck Posts",
-    desc: "Calculate the concrete needed to set fence posts, mailbox posts, and deck footings \u2014 round holes are handled.",
-  },
-  {
-    icon: Package,
-    name: "Bagged Concrete Buyers",
-    desc: "Know exactly how many 60 lb or 80 lb bags to grab at the home center \u2014 no second trip back.",
-  },
-  {
-    icon: Truck,
-    name: "Ready-Mix Ordering",
-    desc: "Convert DIY quantities to cubic yards to order the right ready-mix delivery with a 10% safety margin.",
-  },
-  {
-    icon: Hammer,
-    name: "Repair & Resurface",
-    desc: "Small repair pours \u2014 patch a step, resurface a slab, fill a hole \u2014 all sized in bag counts.",
   },
 ];
 
@@ -193,10 +159,10 @@ export default function ConcreteCalculatorClient() {
     <div className="flex min-h-dvh flex-col">
 
         <section className="qre-grid">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="max-w-4xl">
-              <span className="mb-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
-              <div className="flex items-center gap-3">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                            <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><HardHat className="h-5 w-5" /></div>
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">
                 Concrete Calculator
@@ -205,31 +171,36 @@ export default function ConcreteCalculatorClient() {
               <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
                 Estimate cubic yards, cubic meters, or 60/80 lb bags of concrete needed for a slab, footing, wall, column, or round hole. Enter dimensions and get an instant material list.
               </p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
 
         <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
+            <div className="w-full">
 
-              {/* Premium tool card — same rounded-[28px] shell as QR generator /
-                  GeneratorToolShell landing pages (unified gold-standard UI) */}
-              <Card className="rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] overflow-hidden">
-                <CardContent className="p-4 sm:p-6">
-                  <div className="space-y-5">
+              {/* Blueprint Bench tool area — controls left, live unit bars right */}
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+                {/* LEFT — inputs + live results */}
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="space-y-4">
                 {/* Inputs */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Length (ft)</label>
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Length (ft)</label>
                     <NumberInput type="number" inputMode="decimal" step="any" min="0" value={length} onChange={(e) => setLength(e.target.value)} aria-label="Length in feet" />
                   </div>
                   <div>
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Width (ft)</label>
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Width (ft)</label>
                     <NumberInput type="number" inputMode="decimal" step="any" min="0" value={width} onChange={(e) => setWidth(e.target.value)} aria-label="Width in feet" />
                   </div>
                   <div>
-                    <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Thickness</label>
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Thickness</label>
                     <div className="flex gap-2">
                       <NumberInput type="number" inputMode="decimal" step="any" min="0" value={thickness} onChange={(e) => setThickness(e.target.value)} aria-label="Thickness" className="flex-1" />
                       <Tabs value={thicknessUnit} onValueChange={(v) => setThicknessUnit(v as 'in' | 'ft')}>
@@ -243,69 +214,105 @@ export default function ConcreteCalculatorClient() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Price per cubic yard ($)</label>
+                  <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Price per cubic yard ($)</label>
                   <NumberInput type="number" inputMode="decimal" step="any" min="0" value={pricePerYard} onChange={(e) => setPricePerYard(e.target.value)} aria-label="Price per cubic yard" className="max-w-[200px]" />
                 </div>
 
                 {/* Results */}
-                <div className="border-t border-border/40 pt-4 space-y-4">
-                  {result ? (
-                    <>
-                      {/* Headline */}
-                      <div className="flex items-stretch gap-2">
-                        <div className="flex-1 min-w-0 rounded-lg border border-primary/40 bg-primary/10 px-3 py-3">
-                          <div className="text-[10px] text-muted-foreground mb-1 uppercase tracking-wider flex items-center gap-1">
-                            <Layers className="h-3 w-3" /> Volume
-                          </div>
-                          <div className="font-mono text-2xl sm:text-3xl font-bold text-primary break-all">
-                            {fmt(result.cuFt)} <span className="text-sm font-semibold text-muted-foreground">cu ft</span>
-                          </div>
-                          <div className="font-mono text-sm text-foreground mt-1">
-                            = {fmt(result.cuYd, 3)} cu yd &nbsp;·&nbsp; {fmt(result.cuM, 3)} m³
-                          </div>
+                {result ? (
+                  <>
+                    {/* Live stat cards — volume */}
+                    <div className="grid grid-cols-3 gap-2.5 border-t border-border pt-4">
+                      <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                        <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                          <Layers className="h-3 w-3" /> Cu Ft
                         </div>
-                        <Button onClick={handleCopy} variant="default" className="shrink-0 h-auto px-3" aria-label="Copy results">
-                          {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-                        </Button>
+                        <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-signal tabular-nums">{fmt(result.cuFt)}</div>
                       </div>
-
-                      {/* Bag counts */}
-                      <div>
-                        <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1">
-                          <Package className="h-3 w-3" /> Premix Bags Needed
-                        </div>
-                        <div className="grid grid-cols-3 gap-2">
-                          <BagStat label="80 lb bag" count={result.bags80} yieldCuFt={BAG_YIELDS['80lb']} />
-                          <BagStat label="60 lb bag" count={result.bags60} yieldCuFt={BAG_YIELDS['60lb']} />
-                          <BagStat label="40 lb bag" count={result.bags40} yieldCuFt={BAG_YIELDS['40lb']} />
-                        </div>
+                      <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                        <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Cu Yd</div>
+                        <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmt(result.cuYd, 3)}</div>
                       </div>
+                      <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                        <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Cu M</div>
+                        <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmt(result.cuM, 3)}</div>
+                      </div>
+                    </div>
 
-                      {/* Cost */}
+                    {/* Cost + copy */}
+                    <div className={`flex items-stretch gap-2 ${result.cost === null ? 'justify-end' : ''}`}>
                       {result.cost !== null && (
-                        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 flex items-baseline justify-between gap-2">
-                          <div className="text-[10px] text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                        <div className="flex-1 min-w-0 rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                          <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                             <DollarSign className="h-3 w-3" /> Estimated Cost
                           </div>
-                          <div className="font-mono text-xl font-bold text-emerald-600 dark:text-emerald-400">
-                            ${fmt(result.cost)}
-                          </div>
+                          <div className="mt-0.5 break-all font-mono text-xl font-bold text-foreground tabular-nums">${fmt(result.cost)}</div>
                         </div>
                       )}
+                      <Button onClick={handleCopy} variant="default" className="shrink-0 h-auto px-3" aria-label="Copy results">
+                        {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                      </Button>
+                    </div>
 
-                      {copied && <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><Check className="h-3 w-3" /> Copied to clipboard</p>}
-                    </>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">Enter a positive length, width, and thickness to compute the concrete volume.</p>
-                  )}
-                </div>
+                    {/* Bag counts */}
+                    <div>
+                      <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 flex items-center gap-1">
+                        <Package className="h-3 w-3" /> Premix Bags Needed
+                      </div>
+                      <div className="grid grid-cols-3 gap-2.5">
+                        <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3 text-center">
+                          <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">80 lb bag</div>
+                          <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{result.bags80}</div>
+                          <div className="text-[9px] text-muted-foreground/70">({BAG_YIELDS['80lb'].toFixed(2)} ft³ each)</div>
+                        </div>
+                        <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3 text-center">
+                          <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">60 lb bag</div>
+                          <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{result.bags60}</div>
+                          <div className="text-[9px] text-muted-foreground/70">({BAG_YIELDS['60lb'].toFixed(2)} ft³ each)</div>
+                        </div>
+                        <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3 text-center">
+                          <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">40 lb bag</div>
+                          <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{result.bags40}</div>
+                          <div className="text-[9px] text-muted-foreground/70">({BAG_YIELDS['40lb'].toFixed(2)} ft³ each)</div>
+                        </div>
+                      </div>
+                    </div>
 
-                <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
-                  Always order 5–10% extra for spillage and uneven subgrade. Bag counts assume standard premix yields; specialty blends may vary.
+                    {copied && <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><Check className="h-3 w-3" /> Copied to clipboard</p>}
+                  </>
+                ) : (
+                  <div className="rounded-lg border border-border/60 bg-muted/30 p-6 text-center text-sm text-muted-foreground">Enter a positive length, width, and thickness to compute the concrete volume.</div>
+                )}
+
+                {/* Note */}
+                <p className="rounded-lg border border-border/40 bg-muted/30 px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
+                  Always order <span className="font-bold text-signal">5–10% extra</span> for spillage and uneven subgrade. Bag counts assume standard premix yields; specialty blends may vary.
                 </p>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+
+                {/* RIGHT — live unit conversion bars */}
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <ChartLabel>Live Breakdown</ChartLabel>
+                  <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+                  <CompareBars
+                    ariaLabel="Concrete volume compared across cubic yards, cubic meters, and 80 lb premix bags"
+                    rows={result ? [
+                      { label: 'Cu yd', value: result.cuYd, formatted: `${fmt(result.cuYd, 3)} yd³`, color: CHART_INK },
+                      { label: 'Cu m', value: result.cuM, formatted: `${fmt(result.cuM, 3)} m³`, color: CHART_PRIMARY },
+                      { label: '80 lb bags', value: result.bags80, formatted: `${result.bags80} bags`, color: CHART_SIGNAL },
+                    ] : [
+                      { label: 'Cu yd', value: 0, formatted: '—', color: CHART_INK },
+                      { label: 'Cu m', value: 0, formatted: '—', color: CHART_PRIMARY },
+                      { label: '80 lb bags', value: 0, formatted: '—', color: CHART_SIGNAL },
+                    ]}
+                  />
+                  </div>
+                  <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+                    Updates live as you edit — ready-mix volume in yards and meters next to the 80 lb premix-bag count (60/40 lb on the left).
+                  </p>
+                </div>
+              </div>
 
             </div>
           </div>
@@ -381,129 +388,6 @@ export default function ConcreteCalculatorClient() {
           </div>
         </section>
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Concrete Math for Every Project
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to concrete calculator">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Complete Guide
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Concrete Calculator: The Complete A-to-Z Guide
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about concrete math, cubic yards, 60 vs 80 lb bags, ready-mix vs bagged concrete, and how to plan a pour.
-                </p>
-              </div>
-
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
-                <h3>What Is a Concrete Calculator?</h3>
-                <p>A <strong>concrete calculator</strong> works out the volume of concrete needed for a pour. The basic formula is <code>volume = length × width × depth</code> in any consistent unit. The result is then converted to cubic yards (the unit ready-mix is sold in), cubic meters (metric), or the number of 60 lb or 80 lb bags (the unit bagged concrete is sold in).</p>
-
-                <h3>Why Use Our Concrete Calculator?</h3>
-                <p>Here is what makes this the right tool for pour math:</p>
-                <ul>
-                  <li><strong>Six shapes</strong> — slab, footing, wall, square column, round column, round hole.</li>
-                  <li><strong>Unit conversion</strong> — cubic feet, cubic yards, cubic meters, 60 lb bags, 80 lb bags.</li>
-                  <li><strong>Waste factor</strong> — add 5-15% for uneven subgrade, spillage, and over-pour.</li>
-                  <li><strong>Round holes</strong> — uses π × r² × h formula for fence posts and deck footings.</li>
-                  <li><strong>Instant</strong> — change any dimension and the volume recomputes as you type.</li>
-                  <li><strong>Private</strong> — your project dimensions never leave your browser.</li>
-                </ul>
-
-                <h3>How the Concrete Math Works</h3>
-                <p>For a 10 × 10 ft slab that is 4 inches deep: <code>volume = 10 ft × 10 ft × (4 in / 12 in/ft) = 33.33 cubic feet</code>. One cubic yard = 27 cubic feet, so 33.33 / 27 = 1.23 cubic yards. An 80 lb bag of Quikrete yields about 0.6 cubic feet, so 33.33 / 0.6 = 56 bags. Add 10% waste: 62 bags.</p>
-
-                <h3>60 lb vs 80 lb Bags: What's the Difference?</h3>
-                <p><strong>60 lb bags</strong> are easier to carry (one per hand for most people) and yield about 0.45 cubic feet each. <strong>80 lb bags</strong> are heavier and yield about 0.6 cubic feet. The 80 lb bag is more cost-effective per cubic foot but harder to handle if you are working alone. For a 1.23 cubic yard pour, that is 75 sixty-pound bags or 56 eighty-pound bags.</p>
-
-                <h3>Who Uses a Concrete Calculator?</h3>
-                <p>Many people run concrete math every day:</p>
-                <ul>
-                  <li><strong>Homeowners</strong> — pour a small patio, walkway, or shed slab without over-ordering.</li>
-                  <li><strong>Contractors</strong> — quick on-site estimate before calling for ready-mix delivery.</li>
-                  <li><strong>Fence and deck builders</strong> — calculate concrete for setting posts and footings.</li>
-                  <li><strong>Landscapers</strong> — pour small pads for sheds, hot tubs, and outdoor kitchens.</li>
-                  <li><strong>Home center shoppers</strong> — know exactly how many bags to grab at the store.</li>
-                  <li><strong>DIY repairers</strong> — patch a step, resurface a slab, fill a hole.</li>
-                </ul>
-
-                <h3>Ready-Mix vs Bagged Concrete</h3>
-                <p>Bagged concrete (Quikrete, Sakrete) makes sense for pours under about 1 cubic yard (27 cubic feet). Beyond that, ready-mix delivery is more cost-effective and far less labor. Ready-mix trucks have a minimum delivery of 1-3 yards and charge a short-load fee below 5 yards.</p>
-                <ul>
-                  <li><strong>1 yard or less</strong> — bagged, mix in a wheelbarrow or rented mixer.</li>
-                  <li><strong>1-3 yards</strong> — ready-mix with short-load fee; sometimes still cheaper than 50+ bags.</li>
-                  <li><strong>3+ yards</strong> — ready-mix, no contest.</li>
-                </ul>
-
-                <h3>Tips for Accurate Concrete Estimates</h3>
-                <ol>
-                  <li>Always add a 10% waste factor — subgrade is rarely as flat as you measured.</li>
-                  <li>For round post holes, use π × r² × h with the radius (half the diameter).</li>
-                  <li>Order ready-mix in even quarter-yard increments — trucks carry it that way.</li>
-                  <li>Schedule delivery for the cool part of the day in summer — concrete sets fast in heat.</li>
-                  <li>Have at least one helper per cubic yard — concrete sets in 1-2 hours and you must finish it fast.</li>
-                </ol>
-
-                <h3>Frequently Asked Questions About Concrete</h3>
-                <p><strong>How many bags of concrete in a cubic yard?</strong> — About 45 eighty-pound bags or 60 sixty-pound bags per cubic yard.</p>
-                <p><strong>How thick should a concrete slab be?</strong> — 4 inches for patios and walkways, 6 inches for driveways, 8-12 inches for foundation footings.</p>
-                <p><strong>How long does concrete take to cure?</strong> — It sets in 24-48 hours (walkable), reaches 70% strength in 7 days, and full strength in 28 days.</p>
-                <p><strong>What is the difference between cement and concrete?</strong> — Cement is the powder binder. Concrete is cement + sand + gravel + water. The two words are often (incorrectly) used interchangeably.</p>
-
-                <h3>Comparing Concrete Calculators</h3>
-                <p>When picking a concrete calculator, look for one that supports:</p>
-                <ul>
-                  <li><strong>Multiple shapes</strong> — slabs, footings, walls, columns, round holes.</li>
-                  <li><strong>Cubic yards, cubic meters, AND bag counts</strong> in one result.</li>
-                  <li><strong>60 and 80 lb bags</strong> side by side.</li>
-                  <li><strong>Waste factor</strong> as a percentage.</li>
-                  <li><strong>Browser-only math</strong> — your project measurements are private.</li>
-                </ul>
-
-                <h3>Ready to Estimate Your Concrete?</h3>
-                <p>Pick the shape, enter your dimensions above to see cubic yards, cubic meters, and bag counts instantly. <a href="#tool">Jump back to the calculator above ↑</a></p>
-              </article>
-            </div>
-          </div>
-        </section>
-
-
         <section className="bg-muted/20 scroll-mt-14">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
             <div className="max-w-3xl mx-auto">
@@ -560,14 +444,4 @@ export default function ConcreteCalculatorClient() {
   </ContentPageShell>
 );
 
-}
-
-function BagStat({ label, count, yieldCuFt }: { label: string; count: number; yieldCuFt: number }) {
-  return (
-    <div className="rounded-lg border border-border/40 bg-muted/20 px-2.5 py-2 text-center">
-      <div className="text-[9px] text-muted-foreground uppercase tracking-wider">{label}</div>
-      <div className="font-mono text-xl font-bold text-foreground">{count}</div>
-      <div className="text-[9px] text-muted-foreground/70">bags ({yieldCuFt.toFixed(2)} ft³ each)</div>
-    </div>
-  );
 }

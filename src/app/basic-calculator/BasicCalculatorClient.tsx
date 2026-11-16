@@ -2,9 +2,11 @@
 
 import { useReducer, useEffect, useCallback, useMemo, memo } from 'react';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import dynamic from 'next/dynamic';
-import { Delete, Globe, Zap, Heart, ShieldCheck, Calculator, Percent, Keyboard, Eye, ArrowRight } from '@/components/shared/sprite-icons';
+import { Delete, Zap, Calculator, Percent, Keyboard, Eye, ArrowRight } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
@@ -209,17 +211,10 @@ const KEYS: readonly KeyDef[] = [
 const OP_INTERNAL: Record<string, string> = { '×': '*', '÷': '/', '−': '-' };
 
 // ============================================================================
-// LANDING PAGE CONTENT — stats, features, FAQs (matches other calculators)
+// LANDING PAGE CONTENT — features + FAQs (matches other calculators)
 // ============================================================================
 
-const STATS: readonly { icon: typeof Globe; label: string; detail: string }[] = [
-  { icon: Globe, label: '100% Browser', detail: 'No server calls' },
-  { icon: Zap, label: 'Instant', detail: 'Live results' },
-  { icon: Heart, label: 'Free', detail: 'No signup' },
-  { icon: ShieldCheck, label: 'Private', detail: 'On your device' },
-];
-
-const FEATURES: readonly { icon: typeof Globe; title: string; desc: string }[] = [
+const FEATURES: readonly { icon: typeof Calculator; title: string; desc: string }[] = [
   { icon: Calculator, title: 'Basic Arithmetic', desc: 'Add, subtract, multiply, and divide with correct order of operations. Parentheses supported for grouping.' },
   { icon: Percent, title: 'Percent & Negate', desc: 'Convert any number to a percentage with one tap, or flip its sign instantly with the ± button.' },
   { icon: Keyboard, title: 'Full Keyboard Support', desc: 'Type numbers and operators directly. Press Enter for equals, Esc to clear, Backspace to delete the last digit.' },
@@ -236,20 +231,10 @@ const FAQS: readonly { q: string; a: string }[] = [
 ];
 
 // How It Works — canonical 3-step section (same as GeneratorToolShell calculators)
-const HOW_IT_WORKS: readonly { icon: typeof Globe; title: string; desc: string }[] = [
+const HOW_IT_WORKS: readonly { icon: typeof Calculator; title: string; desc: string }[] = [
   { icon: Keyboard, title: '1. Type or Tap', desc: 'Use your keyboard or tap the on-screen keys. Numbers, operators, parentheses, percent, and sign-flip all work both ways.' },
   { icon: Eye, title: '2. See Live Results', desc: 'The display updates on every keystroke. The expression line above the result shows exactly what will be calculated.' },
   { icon: Zap, title: '3. Get Instant Answers', desc: 'Press Enter or tap = for the result. Chain calculations, fix mistakes with backspace, and clear with Esc.' },
-];
-
-// Use Cases — canonical section (same as GeneratorToolShell calculators)
-const USE_CASES: readonly { icon: typeof Globe; name: string; desc: string }[] = [
-  { icon: Calculator, name: 'Everyday Arithmetic', desc: 'Quick addition, subtraction, multiplication, and division for daily calculations at home or work.' },
-  { icon: Percent, name: 'Percentages & Discounts', desc: 'Work out percentages, tax, markups, and discounts instantly with the percent key.' },
-  { icon: Globe, name: 'Works Everywhere', desc: 'Runs in any browser on any device — phone, tablet, or desktop. No install, no account, no limits.' },
-  { icon: ShieldCheck, name: 'Private by Design', desc: 'All math happens in your browser. Nothing you type is ever sent to a server or stored.' },
-  { icon: Keyboard, name: 'Keyboard-First Speed', desc: 'Full keyboard support with Enter equals, Esc clear, and Backspace — perfect for power users.' },
-  { icon: Heart, name: 'Student Friendly', desc: 'The live expression line helps students verify every step of homework and practice problems.' },
 ];
 
 // Fixed display font — professional calculators NEVER change size mid-typing
@@ -262,6 +247,14 @@ function formatDisplay(value: string): string {
   if (Math.abs(num) >= 1e15 || (Math.abs(num) > 0 && Math.abs(num) < 1e-9)) return num.toExponential(6);
   return num.toLocaleString('en-US', { maximumFractionDigits: 10 });
 }
+
+/** Pretty-print a stored tape expression with calculator symbols (× ÷ −). */
+function prettyExpr(expr: string): string {
+  return expr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/(?<!\d)-/g, '−');
+}
+
+/** Key-chip styling for the keyboard reference rows in the Live Tape panel. */
+const KBD_CLASS = 'rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[10px] font-bold text-foreground';
 
 /** Uses the WEBSITE's --primary colour (not amber/orange) */
 function keyClass(variant: KeyDef['variant']): string {
@@ -307,23 +300,34 @@ const CalculatorButton = memo(function CalculatorButton({
 // StrictMode-safe (no side effects). Works with synchronous dispatches.
 // ============================================================================
 
+type HistoryEntry = { expr: string; result: string };
+
 type CalcState = {
   expr: string;
   committed: string;
   justEvaluated: boolean;
   error: boolean;
+  history: HistoryEntry[];
 };
 
-type CalcAction = { type: 'press'; key: string } | { type: 'backspace' };
+type CalcAction =
+  | { type: 'press'; key: string }
+  | { type: 'backspace' }
+  | { type: 'clear-history' };
+
+/** The Live Tape keeps the last 12 evaluated calculations (newest first). */
+const HISTORY_CAP = 12;
 
 const INITIAL_STATE: CalcState = {
   expr: '',
   committed: '',
   justEvaluated: false,
   error: false,
+  history: [],
 };
 
 function reducer(state: CalcState, action: CalcAction): CalcState {
+  if (action.type === 'clear-history') return { ...state, history: [] };
   if (action.type === 'backspace') {
     if (state.justEvaluated) return state; // no-op after equals
     return { ...state, expr: state.expr.slice(0, -1), error: false };
@@ -333,11 +337,18 @@ function reducer(state: CalcState, action: CalcAction): CalcState {
   const key = action.key;
   const { expr, justEvaluated, committed } = state;
 
-  if (key === 'C') return { ...INITIAL_STATE };
+  if (key === 'C') return { ...INITIAL_STATE, history: state.history }; // AC keeps the tape
   if (key === '=') {
     const r = tryEvaluate(expr);
     if (r === '') return { ...state, error: true };
-    return { expr: r, committed: r, justEvaluated: true, error: false };
+    // Commit the result AND append to the history tape (newest first, capped).
+    return {
+      expr: r,
+      committed: r,
+      justEvaluated: true,
+      error: false,
+      history: [{ expr, result: r }, ...state.history].slice(0, HISTORY_CAP),
+    };
   }
   if (key === '±') return { ...state, expr: negateTrailing(expr), justEvaluated: false, error: false };
   if (key === '%') return { ...state, expr: percentTrailing(expr), justEvaluated: false, error: false };
@@ -355,7 +366,7 @@ function reducer(state: CalcState, action: CalcAction): CalcState {
 
 export default function BasicCalculatorClient() {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
-  const { expr, committed, justEvaluated, error } = state;
+  const { expr, committed, justEvaluated, error, history } = state;
 
   // Memoized display computations — only recompute when state changes.
   const livePreview = useMemo(() => tryEvaluate(expr), [expr]);
@@ -397,28 +408,40 @@ export default function BasicCalculatorClient() {
   // Stable backspace handler for the small Delete button
   const backspace = useCallback(() => dispatch({ type: 'backspace' }), []);
 
+  // Stable clear-history handler for the Live Tape panel
+  const clearHistory = useCallback(() => dispatch({ type: 'clear-history' }), []);
+
   return (
     <ContentPageShell>
       {/* Clean page background — uses site theme (bg-background), no extra dark mode */}
       <div className="flex min-h-dvh flex-col bg-background">
-        {/* Title + landing page hero — matches other calculators' toolFirst style (clean, premium) */}
+        {/* Title + landing page hero — matches the canonical shell header (icon left, status + Star right) */}
         <section className="qre-grid">
-          <div className="px-4 pt-3 sm:pt-4 pb-2 sm:pb-3">
-            <div className="max-w-[400px] lg:max-w-3xl">
-              <span className="mb-2 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Calculator className="h-5 w-5" /></div>
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15]">Basic Calculator</h1>
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="flex items-start gap-3.5">
+                <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground sm:h-11 sm:w-11">
+                  <Calculator className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-foreground leading-[1.15]">Basic Calculator</h1>
+                  <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted-foreground">Free online basic calculator with a keypad UI. Add, subtract, multiply, divide, percent, negate. Full keyboard support, live results.</p>
+                </div>
               </div>
-              <p className="text-[11px] sm:text-xs text-muted-foreground leading-snug mt-1 truncate">Free online basic calculator with a keypad UI. Add, subtract, multiply, divide, percent, negate. Full keyboard support, live results.</p>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
-        {/* Tool section — calculator card (TOOL UNTOUCHED) */}
-        <section className="bg-gradient-to-b from-primary/8 via-muted/40 to-background scroll-mt-14 px-4 py-4" id="tool">
-          <div className="w-full max-w-[400px] lg:max-w-3xl mx-auto">
-            {/* Premium card — full border + layered shadow + ring for clear visibility in both modes */}
-            <div className="relative overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] p-4 lg:p-6">
+        {/* Tool section — Blueprint Bench split: calculator LEFT, Live Tape RIGHT */}
+        <section className="qre-grid scroll-mt-14 px-4 py-4" id="tool">
+          <div className="w-full">
+            <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+
+            {/* LEFT — calculator card: display + keypad together, classic calculator UX (TOOL UNTOUCHED) */}
+            <div className="flex flex-col relative overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] p-4 lg:p-6">
 
               <div className="relative">
                 {/* Wide-type flex wrapper — desktop only (lg): display LEFT, keypad RIGHT */}
@@ -462,6 +485,59 @@ export default function BasicCalculatorClient() {
               </div>
             </div>
 
+            {/* RIGHT — Live Panel: history tape + keyboard reference */}
+            <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="flex items-center justify-between">
+                <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Live Tape</h2>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearHistory}
+                  aria-label="Clear calculation history"
+                  className="h-7 px-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                >
+                  Clear
+                </Button>
+              </div>
+
+              <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+              {/* History tape — last 12 evaluated calculations, newest first. Local-only. */}
+              <div className="mt-3 space-y-2 max-h-64 overflow-y-auto custom-scrollbar">
+                {history.length === 0 ? (
+                  <p className="py-6 text-center font-mono text-[11px] text-muted-foreground/70">Run a calculation to build your tape.</p>
+                ) : (
+                  history.map((h, i) => (
+                    <div key={`${h.result}-${i}`} className="flex items-baseline justify-between gap-3 rounded-lg border border-border/40 bg-muted/30 px-3 py-2">
+                      <span className="min-w-0 font-mono text-[11px] text-muted-foreground truncate">{prettyExpr(h.expr)}</span>
+                      <span className="min-w-0 break-all text-right font-mono text-[12.5px] font-bold text-foreground tabular-nums">{h.result}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Keyboard reference */}
+              <div className="mt-5 border-t border-border/40 pt-4">
+                <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Keyboard</h3>
+                <div className="mt-2 grid grid-cols-2 items-center gap-x-4 gap-y-1.5 font-mono text-[10.5px] text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-1">
+                    {['0-9', '.', '+', '-', '*', '/'].map((k) => <kbd key={k} className={KBD_CLASS}>{k}</kbd>)}
+                  </div>
+                  <span>Digits &amp; operators</span>
+                  <div className="flex flex-wrap items-center gap-1"><kbd className={KBD_CLASS}>Enter</kbd></div>
+                  <span>= equals</span>
+                  <div className="flex flex-wrap items-center gap-1"><kbd className={KBD_CLASS}>Backspace</kbd></div>
+                  <span>Delete last digit</span>
+                  <div className="flex flex-wrap items-center gap-1"><kbd className={KBD_CLASS}>Esc</kbd></div>
+                  <span>AC clear</span>
+                </div>
+              </div>
+              </div>
+
+              <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">Every keystroke evaluates instantly on-device — nothing is sent to any server.</p>
+            </div>
+            </div>
+
             {/* Footer */}
             <div className="mx-auto flex max-w-[400px] items-center justify-between px-5 py-3 text-[11px] text-muted-foreground/70">
               <span>Crafted with <span className="font-medium text-primary">care</span></span>
@@ -482,23 +558,6 @@ export default function BasicCalculatorClient() {
           alt="Free online basic calculator showing arithmetic operations with addition, subtraction, multiplication, division, and percent"
           ariaLabel="basic calculator illustration"
         />
-
-        {/* Stats bar — matches other calculators */}
-        <section className="qre-grid">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 max-w-3xl mx-auto">
-              {STATS.map((s) => {
-                const Icon = s.icon;
-                return (
-                  <div key={s.label} className="flex items-center gap-2 sm:gap-2.5 p-2 sm:p-3 rounded-lg bg-muted/30 border border-border/20">
-                    <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0"><Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" /></div>
-                    <div className="min-w-0"><span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">{s.label}</span><span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">{s.detail}</span></div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
 
         {/* Features — matches other calculators */}
         <section className="bg-background scroll-mt-14">
@@ -547,40 +606,6 @@ export default function BasicCalculatorClient() {
             </div>
           </div>
         </section>
-
-        {/* Use Cases — canonical section (same as GeneratorToolShell calculators) */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Basic Calculator for Every Need
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 max-w-5xl mx-auto">
-              {USE_CASES.map((uc, i) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={i} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-sm sm:text-base font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* Related tools — canonical position before FAQ (same as other calculators) */}
 
         {/* FAQ — matches other calculators */}
         <section className="bg-muted/20 scroll-mt-14">

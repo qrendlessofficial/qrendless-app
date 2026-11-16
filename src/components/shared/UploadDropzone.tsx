@@ -3,12 +3,14 @@
 /**
  * UploadDropzone — ONE universal Blueprint Bench dropzone for every tool.
  * ─────────────────────────────────────────────────────────────────────────────
- * UI REDESIGN 2026 — use this for ALL remaining ad-hoc upload surfaces so the
- * whole site shares one upload box (see DROPZONE-UNIFY.md for the file map).
+ * Upload box unification — reference design (same-to-same with image & PDF
+ * tool families): flat dashed surface, soft icon tile with signal-orange line
+ * glyph, bold title, ONE mono format line, mono tip below the box. No browse
+ * button — the whole box is clickable (with full keyboard support).
  *
  * Self-contained: own hidden input + local ref (never steals the parent's ref —
  * the unmount-null bug that broke "Add more" buttons), click/drag/keyboard
- * handling, processing + error states, format chips, kbd paste hint.
+ * handling, processing + error states, mono format line, paste tip.
  * Paste stays page-level (pages that already listen for paste keep theirs).
  *
  * Usage:
@@ -16,9 +18,8 @@
  *     accept="image/*"
  *     multiple
  *     onFiles={(files) => handleFiles(files)}
- *     title="Click to upload, or drag & drop"
- *     subtitle="Your files never leave your device."
- *     badges={['JPG', 'PNG', 'WebP']}
+ *     title="Drop an image, click to browse, or paste"
+ *     badges={['PNG', 'JPEG', 'WebP']}
  *   />
  */
 
@@ -31,19 +32,19 @@ type UploadDropzoneProps = {
   /** input[accept], e.g. "image/*" or "application/pdf,.pdf" */
   accept?: string;
   multiple?: boolean;
-  /** Main line (bold, display face via global h3 rule). */
+  /** Main line (bold). */
   title?: string;
-  /** Muted explanation under the title. */
+  /** Muted mono line under the title (used when no badges are given). */
   subtitle?: string;
-  /** Mono uppercase chips, e.g. ['JPG','PNG'] */
+  /** Mono uppercase chips rendered as one dotted line, e.g. ['JPG','PNG']. */
   badges?: string[];
-  /** Custom icon node; defaults to image/file mark by accept string. */
+  /** Custom icon node; defaults to a signal-orange line mark by accept string. */
   icon?: ReactNode;
   /** Show spinner instead of the icon. */
   processing?: boolean;
   /** Inline error line (destructive tokens). */
   error?: string | null;
-  /** Hide the paste hint (pages with their own paste handling). */
+  /** Hide the paste tip under the box (pages with their own paste handling). */
   hidePasteHint?: boolean;
   ariaLabel?: string;
   className?: string;
@@ -53,8 +54,8 @@ export default function UploadDropzone({
   onFiles,
   accept = '*/*',
   multiple = false,
-  title = 'Click to upload, or drag & drop',
-  subtitle = 'Your files never leave your device — everything runs in your browser.',
+  title = 'Drop a file, click to browse, or paste',
+  subtitle,
   badges,
   icon,
   processing = false,
@@ -68,9 +69,9 @@ export default function UploadDropzone({
 
   const isImage = accept.includes('image');
   const defaultIcon = isImage ? (
-    <FileImage className="h-12 w-12 text-primary sm:h-14 sm:w-14" />
+    <FileImage className="h-9 w-9 text-signal" />
   ) : (
-    <FileText className="h-12 w-12 text-primary sm:h-14 sm:w-14" />
+    <FileText className="h-9 w-9 text-primary" />
   );
 
   const emit = (list: FileList | null) => {
@@ -83,6 +84,10 @@ export default function UploadDropzone({
     setDragOver(false);
     emit(e.dataTransfer.files);
   };
+
+  const monoLine = badges?.length
+    ? `${badges.join(' · ')} · processed locally, never uploaded`
+    : subtitle;
 
   return (
     <div className={`mx-auto max-w-3xl ${className}`}>
@@ -103,17 +108,11 @@ export default function UploadDropzone({
           setDragOver(true);
         }}
         onDragLeave={() => setDragOver(false)}
-        className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 p-8 text-center transition-all duration-200 sm:p-12 ${
+        className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 px-6 py-14 text-center transition-colors duration-200 sm:px-10 sm:py-16 ${
           dragOver
-            ? 'scale-[1.01] border-solid border-primary bg-primary/5 shadow-[6px_6px_0_0_color-mix(in_oklab,var(--primary)_35%,transparent)]'
-            : 'border-dashed border-border bg-card hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--primary)_35%,transparent)]'
+            ? 'border-solid border-primary bg-primary/5'
+            : 'border-dashed border-border bg-card hover:border-primary/60'
         }`}
-        style={{
-          backgroundImage: dragOver
-            ? undefined
-            : 'radial-gradient(color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px)',
-          backgroundSize: '18px 18px',
-        }}
       >
         <input
           ref={inputRef}
@@ -127,56 +126,30 @@ export default function UploadDropzone({
           className="hidden"
         />
 
-        {/* Icon tile — hard shadow; flips to brand-primary while dragging */}
+        {/* Icon tile — soft surface, gentle hover scale */}
         <div
-          className={`inline-flex items-center justify-center rounded-xl border-2 p-3 transition-all duration-200 group-hover:scale-105 ${
+          className={`inline-flex items-center justify-center rounded-xl border p-4 transition-transform duration-200 ${
             dragOver
-              ? 'scale-110 rotate-3 border-primary bg-primary/10 shadow-[3px_3px_0_0_color-mix(in_oklab,var(--primary)_45%,transparent)]'
-              : 'border-foreground/80 bg-background shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]'
+              ? 'scale-110 border-primary bg-primary/10'
+              : 'border-border bg-background group-hover:scale-105'
           }`}
         >
           {processing ? (
-            <Loader2 className="h-12 w-12 animate-spin text-primary sm:h-14 sm:w-14" />
+            <Loader2 className="h-9 w-9 animate-spin text-primary" />
           ) : (
             (icon ?? defaultIcon)
           )}
         </div>
 
-        <h3 className="mt-3.5 mb-2 text-lg font-bold leading-snug text-foreground sm:text-xl">
+        <h3 className="mt-4 mb-2.5 text-xl font-bold leading-snug tracking-[-0.01em] text-foreground sm:text-2xl">
           {dragOver ? 'Release to drop' : title}
         </h3>
 
-        <p className="mx-auto mb-4 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
-          {subtitle}
-        </p>
-
-        {(badges?.length || !hidePasteHint) && (
-          <div className="mb-4 flex flex-wrap items-center justify-center gap-1.5">
-            {badges?.map((b) => (
-              <span
-                key={b}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-colors group-hover:border-primary/40 group-hover:text-foreground"
-              >
-                <span className="h-1 w-1 rounded-full bg-primary" />
-                {b}
-              </span>
-            ))}
-            {!hidePasteHint && (
-              <span className="ml-1 hidden items-center gap-1 text-[10px] font-semibold text-muted-foreground sm:inline-flex">
-                or paste
-                <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[9.5px] font-semibold text-foreground">
-                  Ctrl V
-                </kbd>
-              </span>
-            )}
-          </div>
+        {monoLine && (
+          <p className="font-mono text-xs text-muted-foreground sm:text-sm">
+            {monoLine}
+          </p>
         )}
-
-        {/* Browse button — signature hard shadow + lift */}
-        <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] sm:text-sm">
-          {isImage ? <FileImage className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
-          Browse {multiple ? 'Files' : 'File'}
-        </span>
 
         {error && (
           <div className="mt-4 inline-block rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-medium text-destructive">
@@ -184,6 +157,12 @@ export default function UploadDropzone({
           </div>
         )}
       </div>
+
+      {!hidePasteHint && (
+        <p className="mt-4 font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          Tip: paste straight from your clipboard (Ctrl/⌘+V). Files are processed locally — they never leave this tab.
+        </p>
+      )}
     </div>
   );
 }

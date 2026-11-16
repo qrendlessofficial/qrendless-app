@@ -10,9 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Clock, Shield, Calendar, Briefcase, Copy, Check, Trash2, DollarSign, Moon,
-  Wallet, Building2, Users, Calculator, FileText,
+  Wallet,
 } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
+import { ColumnChart, CompareBars, ChartLabel, CHART_INK, CHART_SIGNAL } from '@/components/shared/ToolCharts';
 
 /**
  * Time Card Calculator — 100% browser-based, pure JS Date/time math.
@@ -86,46 +87,6 @@ const HOW_IT_WORKS = [
   { icon: Wallet, title: '3. See Hours & Pay', desc: 'Get total regular hours, overtime hours, and gross pay — with your hourly rate.' },
 ];
 
-const USE_CASES = [
-  { icon: Clock, name: 'Hourly Workers', desc: 'Track work hours accurately — calculate weekly pay from time card entries.' },
-  { icon: Briefcase, name: 'Freelancers', desc: 'Bill clients by the hour — log start/end times and calculate billable hours.' },
-  { icon: Building2, name: 'Employers', desc: 'Verify employee time cards — calculate gross pay before running payroll.' },
-  { icon: Users, name: 'Contractors', desc: 'Track project hours — calculate billable time across multiple projects.' },
-  { icon: Calculator, name: 'Temp Workers', desc: 'Log varying daily hours — see total pay including overtime if applicable.' },
-  { icon: FileText, name: 'Payroll Admins', desc: 'Reconcile time card data — verify hours before processing payroll.' },
-];
-
-const guideContent = (
-  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
-    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-      <div className="max-w-3xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Time Card Calculator: The Complete Guide</h2>
-        </div>
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
-          <p>A time card calculator computes total work hours and gross pay from clock-in and clock-out times. By entering your daily start and end times, you can see regular hours, overtime, and total pay for the week.</p>
-                <h3>How Time Card Calculation Works</h3>
-                <p>For each work day, subtract the clock-in time from the clock-out time, then subtract unpaid break time. Add up all daily hours for the weekly total. Hours over 40 are typically overtime.</p>
-
-                <h3>Understanding Overtime</h3>
-                <p>Under US federal law, hours over 40 in a workweek must be paid at 1.5 times the regular rate. Some states have daily overtime. This calculator separates regular and overtime hours.</p>
-
-                <h3>Who Uses a Time Card Calculator?</h3>
-                <p>Hourly workers, freelancers, employers, contractors, temp workers, and payroll administrators.</p>
-
-                <h3>Tips for Accurate Time Tracking</h3>
-                <p>Clock in and out at the exact time. Track unpaid lunch breaks separately. Keep a record of each day times. Use this calculator daily rather than remembering at week end.</p>
-
-                <h3>Ready to Calculate Your Hours?</h3>
-                <p>Enter your clock-in and clock-out times above. The calculator shows total regular hours, overtime hours, and gross pay.</p>
-
-        </article>
-      </div>
-    </div>
-  </section>
-);
-
 export default function TimeCardCalculatorClient() {
   const [days, setDays] = useState<DayEntry[]>(DEFAULT_DAYS);
   const [hourlyRate, setHourlyRate] = useState('20');
@@ -179,7 +140,7 @@ export default function TimeCardCalculatorClient() {
   }, [dayResults, totalHours, regularHours, overtimeHours, hourlyRate, otMult, applyOt, pay]);
 
   return (
-    <GeneratorToolShell toolFirst={true}
+    <GeneratorToolShell toolFirst={true} bareTool={true}
       demoImage={
         <ToolDemoImage
           src="/images/calculator-tools/time-card-calculator.webp"
@@ -207,10 +168,14 @@ export default function TimeCardCalculatorClient() {
         { q: 'Can I copy the timesheet?', a: 'Yes — the Copy button produces a plain-text weekly summary (day-by-day hours + totals + gross pay) that you can paste into an email, payroll system, or invoice. The summary includes overnight markers and the OT multiplier used.' },
       ]}
       toolArea={
-        <div className="space-y-5">
+        <div className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+            {/* LEFT — inputs + live results */}
+            <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="space-y-4">
           {/* Header row */}
           <div className="flex items-center justify-between">
-            <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground flex items-center gap-1">
               <Calendar className="h-3 w-3" /> Weekly Timesheet
             </div>
             <button
@@ -262,11 +227,11 @@ export default function TimeCardCalculatorClient() {
           <div className="border-t border-border/40 pt-4 space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Hourly rate ($)</label>
+                <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Hourly rate ($)</label>
                 <Input type="number" inputMode="decimal" step="any" min="0" value={hourlyRate} onChange={(e) => setHourlyRate(e.target.value)} aria-label="Hourly rate" />
               </div>
               <div>
-                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">OT multiplier</label>
+                <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">OT multiplier</label>
                 <Input type="number" inputMode="decimal" step="any" min="1" value={otMult} onChange={(e) => setOtMult(e.target.value)} disabled={!applyOt} aria-label="Overtime multiplier" className={!applyOt ? 'opacity-50' : ''} />
               </div>
             </div>
@@ -276,24 +241,29 @@ export default function TimeCardCalculatorClient() {
             </label>
           </div>
 
-          {/* Summary */}
-          <div className="grid grid-cols-3 gap-2">
-            <SummaryStat label="Total Hours" value={`${fmtHours(totalHours)}h`} highlight />
-            <SummaryStat label="Regular" value={`${fmtHours(regularHours)}h`} />
-            <SummaryStat label="Overtime" value={`${fmtHours(overtimeHours)}h`} accent={overtimeHours > 0 ? 'amber' : undefined} />
+          {/* Live stat cards */}
+          <div className="grid grid-cols-3 gap-2.5 border-t border-border pt-4">
+            <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+              <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Total Hours</div>
+              <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-signal tabular-nums">{fmtHours(totalHours)}h</div>
+            </div>
+            <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+              <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Regular</div>
+              <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtHours(regularHours)}h</div>
+            </div>
+            <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+              <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Overtime</div>
+              <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtHours(overtimeHours)}h</div>
+            </div>
           </div>
 
-          {/* Pay headline */}
+          {/* Gross pay + copy */}
           <div className="flex items-stretch gap-2">
-            <div className="flex-1 min-w-0 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-3 flex items-center justify-between">
-              <div>
-                <div className="text-[10px] text-muted-foreground mb-0.5 uppercase tracking-wider flex items-center gap-1">
-                  <DollarSign className="h-3 w-3" /> Gross Pay
-                </div>
-                <div className="font-mono text-2xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400 break-all">
-                  ${fmtMoney(pay)}
-                </div>
+            <div className="flex-1 min-w-0 rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+              <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                <DollarSign className="h-3 w-3" /> Gross Pay
               </div>
+              <div className="mt-0.5 font-mono text-xl sm:text-2xl font-bold text-signal tabular-nums break-all">${fmtMoney(pay)}</div>
             </div>
             <Button onClick={handleCopy} variant="default" className="shrink-0 h-auto px-3 flex-col gap-0.5" aria-label="Copy timesheet">
               {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
@@ -301,31 +271,49 @@ export default function TimeCardCalculatorClient() {
             </Button>
           </div>
 
+          {/* Note */}
+          <p className="rounded-lg border border-border/40 bg-muted/30 px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
+            <span className="font-bold text-signal">{fmtHours(totalHours)}h</span> logged this week —{' '}
+            <span className="font-bold text-foreground">{fmtHours(regularHours)}h regular</span> +{' '}
+            <span className="font-bold text-foreground">{fmtHours(overtimeHours)}h overtime</span>
+            {applyOt ? (
+              <> at a <span className="font-bold text-foreground">×{parseFloat(otMult) || 1}</span> multiplier</>
+            ) : (
+              ' paid at straight time'
+            )}.
+          </p>
+
           {copied && <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1"><Check className="h-3 w-3" /> Weekly timesheet copied to clipboard</p>}
+              </div>
+            </div>
+
+            {/* RIGHT — live hours chart */}
+            <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              <ChartLabel>Live Breakdown</ChartLabel>
+              <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+              <ColumnChart
+                ariaLabel="Hours per day, Monday through Sunday"
+                rows={dayResults.map((d) => ({ label: d.name, value: d.hours, formatted: `${fmtHours(d.hours)}h`, color: CHART_SIGNAL }))}
+              />
+              <div className="mt-5 border-t border-border pt-4">
+                <ChartLabel>Regular vs Overtime</ChartLabel>
+                <CompareBars
+                  ariaLabel="Regular hours compared with overtime hours"
+                  rows={[
+                    { label: 'Regular', value: regularHours, formatted: `${fmtHours(regularHours)}h`, color: CHART_INK },
+                    { label: 'Overtime', value: overtimeHours, formatted: `${fmtHours(overtimeHours)}h`, color: CHART_SIGNAL },
+                  ]}
+                />
+              </div>
+              </div>
+              <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+                Updates live as you edit the timesheet — columns are per-day hours; the bars split the week at the 40-hour overtime line.
+              </p>
+            </div>
+          </div>
         </div>
       }
     howItWorks={HOW_IT_WORKS}
-      useCases={USE_CASES}
-      guide={guideContent}
           />
-  );
-}
-
-function SummaryStat({ label, value, highlight, accent }: { label: string; value: string; highlight?: boolean; accent?: 'amber' }) {
-  const borderClass = highlight
-    ? 'border-primary/40 bg-primary/10'
-    : accent === 'amber'
-    ? 'border-amber-500/30 bg-amber-500/10'
-    : 'border-border/40 bg-muted/20';
-  const textClass = highlight
-    ? 'text-primary'
-    : accent === 'amber'
-    ? 'text-amber-600 dark:text-amber-400'
-    : 'text-foreground';
-  return (
-    <div className={`rounded-lg border ${borderClass} px-2.5 py-2 text-center`}>
-      <div className="text-[9px] text-muted-foreground uppercase tracking-wider">{label}</div>
-      <div className={`font-mono text-base sm:text-lg font-bold ${textClass}`}>{value}</div>
-    </div>
   );
 }

@@ -38,7 +38,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { ReactNode, RefObject, ComponentType } from 'react';
 import dynamic from 'next/dynamic';
 import {
-  FileImage, Settings2, Globe,
+  FileImage, Image as ImageIcon, Settings2, Globe,
   ArrowLeft, ChevronDown, Download,
   Crop, RotateCw, FlipHorizontal, Boxes, Aperture, Grid3x3,
   Contrast, ZoomIn, Brush, FileText, Layers, Eye, Lock, Shield, Camera,
@@ -126,7 +126,7 @@ export default function ImageToolShell({
   title, hasImage, onReset, fileInputRef,
   onDrop, onDragOver, onDragLeave, onFileInput,
   accept = 'image/*', multiple = false,
-  dropzoneLabel = 'Click, drop, or paste an image',
+  dropzoneLabel = 'Drop an image, click to browse, or paste',
   originalDims, originalSize, fileName,
   leftPane, rightPane,
   seoTitle: _seoTitle, seoDescription: _seoDesc,
@@ -182,77 +182,38 @@ export default function ImageToolShell({
             </h1>
 
             <div className="max-w-3xl mx-auto">
-              {/* UI REDESIGN 2026 — same handlers/ref/contract; dashed workshop
-                  dropzone with dot-grid texture, hard-shadow icon tile & button,
-                  mono format chips and a kbd paste hint. */}
+              {/* Upload box — reference design: flat dashed surface, soft icon
+                  tile with signal-orange line glyph, bold label, mono format
+                  line, mono tip below. Same handlers/ref/contract as before. */}
               <div
                 onDrop={onDrop}
                 onDragOver={onDragOver}
                 onDragLeave={onDragLeave}
                 onClick={() => fileInputRef.current?.click()}
-                className="group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-border bg-card px-6 py-12 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--primary)_35%,transparent)] sm:px-10 sm:py-14"
-                style={{
-                  backgroundImage: 'radial-gradient(color-mix(in oklab, var(--primary) 7%, transparent) 1px, transparent 1px)',
-                  backgroundSize: '18px 18px',
-                }}
+                className="group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-border bg-card px-6 py-14 text-center transition-colors duration-200 hover:border-primary/60 sm:px-10 sm:py-16"
                 role="button"
                 tabIndex={0}
                 aria-label="Upload image: click, drag and drop, or paste from clipboard"
               >
                 <input ref={fileInputRef} type="file" accept={accept} multiple={multiple} onChange={onFileInput} className="hidden" />
 
-                {/* Icon tile — brand image mark mounted on a hard-shadow tile */}
-                <div className="inline-flex items-center justify-center rounded-xl border-2 border-foreground/80 bg-background p-3 shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] transition-transform duration-200 group-hover:scale-105 group-hover:rotate-2">
-                  <svg viewBox="0 0 64 64" className="h-12 w-12 sm:h-14 sm:w-14" xmlns="http://www.w3.org/2000/svg">
-                    <style>{`.s0{fill:#2c37c9}.s1{opacity:0.2}.s2{fill:#bb3053}.s3{fill:#1faaf4}.s4{fill:#FFFFFF}.s5{fill:#4F5D73}.s6{fill:#F5CF87}`}</style>
-                    <g><circle className="s0" cx="32" cy="32" r="32"/></g>
-                    <g className="s1">
-                      <g><polygon className="s2" points="48,26 48,18 16,18 16,26 16,50 48,50"/></g>
-                      <g><path className="s2" d="M48,14H16c-2.2,0-4,1.8-4,4v8v24c0,2.2,1.8,4,4,4h32c2.2,0,4-1.8,4-4V26v-8C52,15.8,50.2,14,48,14z"/></g>
-                    </g>
-                    <g>
-                      <g><path className="s3" d="M16,50c-1.1,0-2-0.9-2-2V16c0-1.1,0.9-2,2-2h32c1.1,0,2,0.9,2,2v32c0,1.1-0.9,2-2,2H16z"/></g>
-                      <g><path className="s4" d="M48,16v8v24H16V24v-8H48 M48,12H16c-2.2,0-4,1.8-4,4v8v24c0,2.2,1.8,4,4,4h32c2.2,0,4-1.8,4-4V24v-8C52,13.8,50.2,12,48,12L48,12z"/></g>
-                    </g>
-                    <g><rect x="16" y="44" className="s4" width="32" height="4"/></g>
-                    <g><g><path className="s5" d="M14,44h34.9v-2.9c0,0-1.7-3-3.3-4.8c-1.2-1.4-2.9-1.8-4.5-0.1l-2.8,2.6l-6-7.6c-2.2-2.8-5.9-2.8-8.1,0L14,44z"/></g></g>
-                    <g><circle className="s6" cx="40" cy="24" r="3"/></g>
-                    <g><path className="s4" d="M48,16v8v24H16V24v-8H48 M48,12H16c-2.2,0-4,1.8-4,4v8v24c0,2.2,1.8,4,4,4h32c2.2,0,4-1.8,4-4V24v-8C52,13.8,50.2,12,48,12L48,12z"/></g>
-                  </svg>
+                {/* Icon tile — soft surface, signal-orange line glyph */}
+                <div className="inline-flex items-center justify-center rounded-xl border border-border bg-background p-4 transition-transform duration-200 group-hover:scale-105">
+                  <ImageIcon className="h-9 w-9 text-signal" />
                 </div>
 
-                <h3 className="mt-3.5 mb-2 text-lg font-bold leading-snug text-foreground sm:text-xl">
+                <h3 className="mt-4 mb-2.5 text-xl font-bold leading-snug tracking-[-0.01em] text-foreground sm:text-2xl">
                   {dropzoneLabel}
                 </h3>
-                <p className="mx-auto mb-4 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                  Your image never leaves your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac).
+
+                <p className="font-mono text-xs text-muted-foreground sm:text-sm">
+                  PNG · JPEG · WebP · GIF · BMP · processed locally, never uploaded
                 </p>
-
-                {/* Format chips — mono, uppercase, workshop-label style */}
-                <div className="mb-4 flex flex-wrap items-center justify-center gap-1.5">
-                  {['JPG', 'PNG', 'WebP', 'GIF', 'BMP'].map((fmt) => (
-                    <span
-                      key={fmt}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground transition-colors group-hover:border-primary/40 group-hover:text-foreground"
-                    >
-                      <span className="h-1 w-1 rounded-full bg-primary" />
-                      {fmt}
-                    </span>
-                  ))}
-                  <span className="ml-1 hidden items-center gap-1 text-[10px] font-semibold text-muted-foreground sm:inline-flex">
-                    or paste
-                    <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 text-[9.5px] font-semibold text-foreground">
-                      Ctrl V
-                    </kbd>
-                  </span>
-                </div>
-
-                {/* Browse button — signature hard shadow + lift (visual only, whole box clickable) */}
-                <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2.5 text-xs font-bold text-primary-foreground shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] sm:text-sm">
-                  <FileImage className="h-4 w-4" />
-                  Browse Image
-                </span>
               </div>
+
+              <p className="mt-4 font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                Tip: paste straight from your clipboard (Ctrl/⌘+V). Your image is processed locally — it never leaves this tab.
+              </p>
             </div>
           </div>
         </section>

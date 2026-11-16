@@ -3,7 +3,9 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,12 +18,6 @@ import {
   Download,
   Settings2,
   Shield,
-  Package,
-  ShoppingCart,
-  Building2,
-  Smartphone,
-  Users,
-  Boxes,
   ArrowRight,
   Grid3x3,
   AlertCircle,
@@ -173,15 +169,6 @@ const HOW_IT_WORKS = [
     title: '3. Generate & Print',
     desc: 'Click "Generate Labels PDF" — get a print-ready Letter-size PDF. Load an Avery sheet, print at 100% scale, and your barcodes land exactly on the die-cut labels.',
   },
-];
-
-const USE_CASES = [
-  { icon: ShoppingCart, name: 'Retail Shelf Labels', desc: 'Print Code128 or EAN-13 product barcodes on Avery 5160 address labels for retail shelf-edge pricing and SKU identification.' },
-  { icon: Package, name: 'Shipping & Carton Labels', desc: 'Generate GS1-128 / Code128 barcodes on Avery 5163 (2"×4") shipping labels with carton ID, PO number, and SSCC codes.' },
-  { icon: Building2, name: 'Asset & Property Tags', desc: 'Print sequential Code128 asset tags on Avery 5167 (80/sheet) for fixed-asset tracking — laptops, monitors, office equipment.' },
-  { icon: Smartphone, name: 'Event & Raffle Tickets', desc: 'Use Avery 5164 (3/sheet) for large barcode labels on event tickets, raffle entries, or coat-check tags — high-visibility PDF417 or QR.' },
-  { icon: Users, name: 'Visitor & Member Badges', desc: 'Generate round barcode labels on Avery 22806 (2" Ø) for visitor badges, member cards, or wristband barcodes — PDF417 for high-density data.' },
-  { icon: Boxes, name: 'Warehouse Bin Labels', desc: 'Print Code128 bin-location labels on Avery 5160/5163 sheets — paste on racks, shelves, and totes for accurate picking.' },
 ];
 
 const FAQ_ITEMS = [
@@ -406,28 +393,37 @@ export default function BarcodeLabelsClient() {
             ═══════════════════════════════════════════════════════════════════ */}
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1.5: HERO TITLE
+            SECTION 1.5: HEADER (Blueprint Bench)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
-                Barcode Labels — Design &amp; Print Custom Labels
-              </h1>
-              <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
-                Create print-ready barcode labels on A4 sheets. Choose label size, spacing, and barcode type. Download as PDF and print.
-              </p>
+        <section className="qre-grid">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><StickyNote className="h-5 w-5" /></div>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Labels — Design &amp; Print Custom Labels</h1>
+                </div>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Create print-ready barcode labels on A4 sheets. Choose label size, spacing, and barcode type. Download as PDF and print.</p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" id="labels-tool">
+        <section className="qre-grid scroll-mt-14" id="labels-tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-5xl mx-auto">
-              <Card className="border-border/40 shadow-sm">
-                <CardContent className="p-4 sm:p-6">
+            <div className="w-full">
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+
+                {/* ── LEFT panel — label template, data, type, scale, generate ── */}
+                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
+
                   {error && (
                     <div className="mb-4 rounded-lg border border-red-200 bg-red-50 dark:border-red-900/40 dark:bg-red-950/30 p-3">
                       <div className="flex items-start gap-2">
@@ -437,9 +433,7 @@ export default function BarcodeLabelsClient() {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
-                    {/* ── Left: settings ── */}
-                    <div className="lg:col-span-2 space-y-4">
+                  <div className="space-y-4">
                       {/* Label size selector */}
                       <div>
                         <Label className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-2">
@@ -504,10 +498,9 @@ export default function BarcodeLabelsClient() {
                           {currentType ? `Format: ${currentType.hint}. ` : ''}Enter one value per line — values cycle to fill every label position on the sheet.
                         </p>
                       </div>
-                    </div>
+                  </div>
 
-                    {/* ── Right: type + scale + generate ── */}
-                    <div className="space-y-4">
+                  <div className="mt-4 space-y-4 border-t border-border/40 pt-4">
                       {/* Barcode type */}
                       <div>
                         <Label htmlFor="labels-type" className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-2">
@@ -613,8 +606,12 @@ export default function BarcodeLabelsClient() {
                           </div>
                         </div>
                       )}
-                    </div>
                   </div>
+                </div>
+
+                {/* ── RIGHT panel — PDF preview + layout grid ── */}
+                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Output</div>
 
                   {/* Preview of the generated PDF (page 1) */}
                   {previewDataUrl && !generating && (
@@ -670,9 +667,17 @@ export default function BarcodeLabelsClient() {
                       ))}
                     </div>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
+
             </div>
+          </div>
+        </section>
+
+        {/* More-in + Prev/Next — right after the tool (reference position) */}
+        <section className="qre-grid">
+          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
+            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-labels/" family="Barcode Tools" />
           </div>
         </section>
 
@@ -766,176 +771,6 @@ export default function BarcodeLabelsClient() {
             </div>
           </div>
         </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6: USE CASES
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Barcode Labels for Every Use
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From shelf labels to event tickets — pick the Avery template that matches your workflow.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to barcode label generator">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Complete Guide
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Barcode Label Generator: The Complete A-to-Z Guide
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about barcode labels, Avery templates, and how to print barcode labels free.
-                </p>
-              </div>
-
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
-                <h3>What Is a Barcode Label Generator?</h3>
-                <p>
-                  A barcode label generator is a tool that puts barcodes into label templates so you can print many labels on one sheet of paper. For example, an Avery 5160 sheet has 30 labels on it. The generator takes your list of barcode values and places one barcode in each of those 30 spots. When you print the sheet on a real Avery label sheet, every label already has its own barcode. This saves you from typing each barcode one by one or paying for special label software. You just type, click, and print. The tool works in your web browser, so you do not need to install anything.
-                </p>
-
-                <h3>Why Use Our Free Barcode Label Generator?</h3>
-                <p>Our generator makes label printing easy and fast. Here is why people choose it for their daily work:</p>
-                <ul>
-                  <li>Works with Avery 5160, 5163, 5164, 5167, and 22806 templates</li>
-                  <li>Supports both A4 (Europe) and Letter (US) paper sizes</li>
-                  <li>Produces a print-ready PDF you can print at home or at work</li>
-                  <li>Runs entirely in your browser — no install, no login</li>
-                  <li>Free and unlimited</li>
-                </ul>
-                <p>You can use it from any computer, tablet, or phone with a browser.</p>
-
-                <h3>How Barcode Labels Are Generated: A Simple Explanation</h3>
-                <p>
-                  When you click &quot;Generate Labels PDF,&quot; here is what happens behind the screen. First, you type your barcode values — one value per line. Next, you pick an Avery template. For example, Avery 5160 fits 30 labels on one Letter sheet. The tool then takes each value, turns it into a real barcode using a library called bwip-js, and places that barcode in the next empty spot on the label sheet. When all 30 spots are full, the sheet is done. The tool then makes a PDF file with the barcodes in the exact right positions, ready for an Avery sheet. The whole process runs in your browser. No data ever leaves your computer.
-                </p>
-
-                <h3>Step-by-Step: Using the Barcode Label Generator</h3>
-                <p>Follow these four simple steps to make your label sheet:</p>
-                <ol>
-                  <li>Type your barcode values in the text box. Put one value on each line. You can also type just one value to repeat it on every label.</li>
-                  <li>Pick an Avery template from the list. Choose 5160 for 30 small labels, 5163 for 10 medium labels, 5164 for 3 big labels, 5167 for 80 tiny labels, or 22806 for 10 round labels.</li>
-                  <li>Look at the live preview. You will see exactly how your barcodes fit on the page before you print.</li>
-                  <li>Click &quot;Generate Labels PDF.&quot; Save the PDF and print it on a real Avery sheet. Make sure your printer is set to 100% scale, not &quot;fit to page.&quot;</li>
-                </ol>
-
-                <h3>Real-World Examples of Barcode Labels</h3>
-                <p>Here are three real examples of how people use the tool every day:</p>
-                <ul>
-                  <li><strong>30 product EAN-13s on Avery 5160:</strong> A small shop owner makes 30 price labels for new products. Each label shows the EAN-13 barcode and the number under it. The owner sticks them on the shelves next to the prices.</li>
-                  <li><strong>10 shipping SSCC-18s on Avery 5163:</strong> A warehouse prints 10 large shipping labels for pallets going out the door. Each pallet gets one big label so the truck driver can scan it.</li>
-                  <li><strong>6 asset tags on Avery 5164:</strong> A school puts asset tags on 6 new laptops. Each laptop gets a Code 128 barcode label so the school can track who borrowed it.</li>
-                </ul>
-                <p>You can also print student ID labels, file folder labels, event tickets, name tags, and bin labels.</p>
-
-                <h3>Who Uses a Barcode Label Generator? Industries and Roles</h3>
-                <p>Many jobs use barcode labels every single day:</p>
-                <ul>
-                  <li><strong>Retail:</strong> Shops print price labels for shelves and products. Each label helps a cashier scan the price fast.</li>
-                  <li><strong>Logistics:</strong> Shipping and warehouse teams print SSCC-18 labels for boxes and pallets. Each label tracks the box on its journey.</li>
-                  <li><strong>Manufacturing:</strong> Factories print asset tags for tools and machines. Each tag tells the team who owns the tool and when it was checked.</li>
-                  <li><strong>Education:</strong> Schools print student ID labels and library book labels. Each label helps the school know who borrowed what.</li>
-                  <li><strong>Offices:</strong> Offices print file folder labels and equipment tags. Each tag keeps files and gear in the right place.</li>
-                </ul>
-                <p>Any person who needs to print many barcodes on one sheet can use this tool.</p>
-
-                <h3>Barcode Label Glossary: Key Terms Explained</h3>
-                <p>Here are some words you may see when making labels. Learn these and label printing will feel easy:</p>
-                <dl>
-                  <dt>Label</dt>
-                  <dd>A small sticker on a sheet. One sheet has many labels in a grid.</dd>
-                  <dt>Avery Template</dt>
-                  <dd>A layout made by the Avery company. It tells you where each label sits on the sheet and how big it is.</dd>
-                  <dt>A4</dt>
-                  <dd>A paper size used in Europe and most of the world. It measures 210 × 297 mm.</dd>
-                  <dt>Letter</dt>
-                  <dd>A paper size used in the United States and Canada. It measures 8.5 × 11 inches.</dd>
-                  <dt>Margin</dt>
-                  <dd>The empty space around the edge of the page. Printers need it so the print does not get cut off.</dd>
-                  <dt>Gutter</dt>
-                  <dd>The empty space between two labels on the same sheet. It stops one label from touching the next.</dd>
-                </dl>
-
-                <h3>Tips for Getting the Best Results</h3>
-                <p>Follow these five tips for clean, scannable labels every time:</p>
-                <ol>
-                  <li><strong>Pick the right template for your label sheets.</strong> Check the Avery box to find the number. Using the wrong template makes the barcodes print in the wrong spots.</li>
-                  <li><strong>Test print on plain paper first.</strong> Hold the printed page over a real label sheet up to the light. If the barcodes line up with the labels, you are good to print.</li>
-                  <li><strong>Calibrate your printer.</strong> Some printers shift the print a tiny bit. Fix this once and save the setting so every page comes out right.</li>
-                  <li><strong>Use the vector PDF output.</strong> Vector barcodes stay sharp at any size. PNG or JPG can look fuzzy.</li>
-                  <li><strong>Leave the quiet zone.</strong> The quiet zone is the white space around a barcode. Scanners need it to read the code.</li>
-                </ol>
-
-                <h3>Common Mistakes to Avoid</h3>
-                <p>Watch out for these four common mistakes:</p>
-                <ol>
-                  <li><strong>Wrong template for your label sheets:</strong> If you pick 5160 but your sheet is 5163, the barcodes will not line up with the die-cut labels. The print is wasted.</li>
-                  <li><strong>Low-resolution print:</strong> Always print barcodes at 600 dpi or higher. Low dpi makes fuzzy barcodes that scanners cannot read.</li>
-                  <li><strong>Forgetting the quiet zone:</strong> The white border around a barcode is part of the code. Without it, scanners fail. Leave at least a small white border.</li>
-                  <li><strong>Misaligned margins:</strong> Always print at 100% scale. Do not pick &quot;fit to page&quot; — that shrinks the print and breaks the layout.</li>
-                </ol>
-
-                <h3>Barcode Label Generator vs Label Software</h3>
-                <p>
-                  Our free tool is great for most people. It runs in your browser, needs no install, and makes clean PDFs in seconds. You can use it from any computer, tablet, or phone. It works for small shops, schools, home projects, and one-off office jobs. There is no login.
-                </p>
-                <p>
-                  Paid label software like Avery Design &amp; Print or BarTender has more power. It can pull data from Excel, link to a database, and print to many printers at once. Big factories and big warehouses often pay for these tools because they print thousands of labels every day. But for one sheet or even a hundred sheets, our free generator does the job well and costs you nothing.
-                </p>
-
-                <h3>Ready to Generate Barcode Labels?</h3>
-                <p>
-                  You now know what a barcode label generator is, how it works, and how to use it the right way. Pick your Avery template, type your values, and download your print-ready PDF in seconds. <a href="#labels-tool">Jump back to the label generator above ↑</a>
-                </p>
-              </article>
-            </div>
-          </div>
-        </section>
-
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 7.5: RELATED BARCODE TOOLS
-            ═══════════════════════════════════════════════════════════════════ */}
-        <RelatedBarcodeTools currentHref="/barcode-labels/" />
-
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ

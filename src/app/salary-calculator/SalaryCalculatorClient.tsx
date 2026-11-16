@@ -6,9 +6,10 @@ import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { NumberInput } from '@/components/ui/number-input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { CompareBars, ChartLabel, CHART_INK, CHART_SIGNAL, CHART_PRIMARY } from '@/components/shared/ToolCharts';
 import {
   Wallet, Clock, Calendar, Percent,
-  Calculator, Briefcase, Building2, Users, FileText,
+  Calculator, Briefcase,
 } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
@@ -66,46 +67,6 @@ const HOW_IT_WORKS = [
   { icon: Calculator, title: '3. See All Breakdowns', desc: 'View hourly, daily, weekly, biweekly, monthly, and annual equivalents.' },
 ];
 
-const USE_CASES = [
-  { icon: Briefcase, name: 'Employees', desc: 'Understand your true hourly rate — see what your annual salary means per hour.' },
-  { icon: Wallet, name: 'Freelancers', desc: 'Set hourly rates from target annual income — never underprice your services.' },
-  { icon: Building2, name: 'HR Teams', desc: 'Create salary structures — convert between pay periods for job postings.' },
-  { icon: Users, name: 'Job Seekers', desc: 'Compare salary offers — translate annual salary to hourly for easy comparison.' },
-  { icon: FileText, name: 'Budget Planners', desc: 'Convert salary to monthly income for mortgage, rent, and budget calculations.' },
-  { icon: Calculator, name: 'Overtime Workers', desc: 'Calculate overtime pay — see how extra hourly work adds to annual income.' },
-];
-
-const guideContent = (
-  <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide">
-    <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-      <div className="max-w-3xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-          <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Complete Guide</div>
-          <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Salary Calculator: The Complete Guide</h2>
-        </div>
-        <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-strong:text-foreground">
-          <p>A salary calculator converts between annual salary and hourly rate. Whether you are comparing job offers, setting freelance rates, or budgeting, this tool shows your pay in every time period.</p>
-                <h3>How Salary Conversion Works</h3>
-                <p>The standard formula assumes 2,080 work hours per year (40 hours x 52 weeks). Annual salary divided by 2,080 gives hourly rate. Hourly rate times 2,080 gives annual salary.</p>
-
-                <h3>Gross vs Net Salary</h3>
-                <p>This calculator shows GROSS salary — before taxes and deductions. Your net (take-home) pay is typically 70-80% of gross, depending on tax bracket and deductions.</p>
-
-                <h3>Who Uses a Salary Calculator?</h3>
-                <p>Employees, freelancers, HR teams, job seekers, budget planners, and overtime workers.</p>
-
-                <h3>Salary Negotiation Tips</h3>
-                <p>Know your market value. Convert the offer to hourly rate. Consider total compensation, not just base salary. A 5% raise compounded over a career adds up to tens of thousands.</p>
-
-                <h3>Ready to Calculate Your Salary?</h3>
-                <p>Enter your annual salary or hourly rate above. The calculator shows your pay in every time period.</p>
-
-        </article>
-      </div>
-    </div>
-  </section>
-);
-
 export default function SalaryCalculatorClient() {
   const [amount, setAmount] = useState<number>(30);
   const [inputFreq, setInputFreq] = useState<Freq>('hourly');
@@ -157,7 +118,7 @@ export default function SalaryCalculatorClient() {
   ];
 
   return (
-    <GeneratorToolShell toolFirst={true}
+    <GeneratorToolShell toolFirst={true} bareTool={true}
       demoImage={
         <ToolDemoImage
           src="/images/calculator-tools/salary-calculator.webp"
@@ -185,79 +146,124 @@ export default function SalaryCalculatorClient() {
         { q: 'Is my salary information private?', a: 'Yes. All calculations run entirely in your browser using JavaScript. Your wage and hours never leave your device — no signup, no server, no tracking.' },
       ]}
       toolArea={
-        <div className="space-y-5">
-          {/* Input amount */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Amount</label>
-            <div className="relative">
-              <Wallet className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-              <NumberInput
-                type="number" inputMode="decimal" step="0.01" min={0}
-                value={amount || ''}
-                onChange={(e) => setAmount(parseNum(e.target.value))}
-                className="pl-8 text-base font-semibold"
-                placeholder="30"
+        <div className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+            {/* LEFT — inputs + live results */}
+            <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="space-y-4">
+                {/* Input amount */}
+                <div>
+                  <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Amount</label>
+                  <div className="relative">
+                    <Wallet className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                    <NumberInput
+                      type="number" inputMode="decimal" step="0.01" min={0}
+                      value={amount || ''}
+                      onChange={(e) => setAmount(parseNum(e.target.value))}
+                      className="pl-8 text-base font-semibold"
+                      placeholder="30"
+                    />
+                  </div>
+                </div>
+
+                {/* Pay frequency */}
+                <div>
+                  <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Pay Frequency</label>
+                  <Tabs value={inputFreq} onValueChange={(v) => setInputFreq(v as Freq)}>
+                    <TabsList className="grid grid-cols-3 sm:grid-cols-6 w-full h-auto">
+                      <TabsTrigger value="hourly" className="text-[11px] py-1.5">Hourly</TabsTrigger>
+                      <TabsTrigger value="daily" className="text-[11px] py-1.5">Daily</TabsTrigger>
+                      <TabsTrigger value="weekly" className="text-[11px] py-1.5">Weekly</TabsTrigger>
+                      <TabsTrigger value="biweekly" className="text-[11px] py-1.5">Bi-Wkly</TabsTrigger>
+                      <TabsTrigger value="monthly" className="text-[11px] py-1.5">Monthly</TabsTrigger>
+                      <TabsTrigger value="annual" className="text-[11px] py-1.5">Annual</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                </div>
+
+                {/* Hours per week + tax rate */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Hours per Week</label>
+                    <div className="relative">
+                      <Clock className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                      <NumberInput
+                        type="number" inputMode="numeric" min={1} max={168}
+                        value={hoursPerWeek || ''}
+                        onChange={(e) => setHoursPerWeek(parseNum(e.target.value))}
+                        className="pl-8"
+                        placeholder="40"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Tax Rate (%)</label>
+                    <div className="relative">
+                      <Percent className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                      <NumberInput
+                        type="number" inputMode="decimal" step="0.1" min={0} max={100}
+                        value={taxRate || ''}
+                        onChange={(e) => setTaxRate(parseNum(e.target.value))}
+                        className="pl-8"
+                        placeholder="22"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live stat cards */}
+                <div className="grid grid-cols-3 gap-2.5 border-t border-border pt-4">
+                  <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                    <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Annual Salary</div>
+                    <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-signal tabular-nums">{fmtUSD(calc.annual)}</div>
+                    <div className="text-[9px] text-muted-foreground/70">gross / year</div>
+                  </div>
+                  <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                    <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Weekly</div>
+                    <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(calc.weekly)}</div>
+                    <div className="text-[9px] text-muted-foreground/70">gross / week</div>
+                  </div>
+                  <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                    <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Monthly</div>
+                    <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(calc.monthly)}</div>
+                    <div className="text-[9px] text-muted-foreground/70">gross / month</div>
+                  </div>
+                </div>
+
+                {/* Note */}
+                <p className="rounded-lg border border-border/40 bg-muted/30 px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
+                  Based on <span className="font-bold text-foreground">{fmtUSD(amount)}</span> <span className="font-bold text-foreground">{FREQ_LABELS[inputFreq].short}</span> ·{' '}
+                  <span className="font-bold text-foreground">{hoursPerWeek}</span> hr/wk — take-home is{' '}
+                  <span className="font-bold text-signal">{fmtUSD(calc.takeHomeAnnual)}</span>/yr after a <span className="font-bold text-foreground">{taxRate}%</span> effective tax rate. Estimate, not tax advice.
+                </p>
+              </div>
+            </div>
+
+            {/* RIGHT — live compare graph */}
+            <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              <ChartLabel>Live Breakdown</ChartLabel>
+              <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+              <CompareBars
+                ariaLabel={`Bar chart of pay per period: hourly ${fmtUSD(calc.hourly)}, daily ${fmtUSD(calc.daily)}, weekly ${fmtUSD(calc.weekly)}, bi-weekly ${fmtUSD(calc.biweekly)}, monthly ${fmtUSD(calc.monthly)}, annual ${fmtUSD(calc.annual)}`}
+                rows={[
+                  { label: 'Hourly', value: Math.max(0, calc.hourly), formatted: fmtUSD(Math.max(0, calc.hourly)), color: CHART_PRIMARY },
+                  { label: 'Daily', value: Math.max(0, calc.daily), formatted: fmtUSD(Math.max(0, calc.daily)), color: CHART_PRIMARY },
+                  { label: 'Weekly', value: Math.max(0, calc.weekly), formatted: fmtUSD(Math.max(0, calc.weekly)), color: CHART_PRIMARY },
+                  { label: 'Bi-Weekly', value: Math.max(0, calc.biweekly), formatted: fmtUSD(Math.max(0, calc.biweekly)), color: CHART_PRIMARY },
+                  { label: 'Monthly', value: Math.max(0, calc.monthly), formatted: fmtUSD(Math.max(0, calc.monthly)), color: CHART_SIGNAL },
+                  { label: 'Annual', value: Math.max(0, calc.annual), formatted: fmtUSD(Math.max(0, calc.annual)), color: CHART_INK },
+                ]}
               />
-            </div>
-          </div>
-
-          {/* Pay frequency */}
-          <div>
-            <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Pay Frequency</label>
-            <Tabs value={inputFreq} onValueChange={(v) => setInputFreq(v as Freq)}>
-              <TabsList className="grid grid-cols-3 sm:grid-cols-6 w-full h-auto">
-                <TabsTrigger value="hourly" className="text-[11px] py-1.5">Hourly</TabsTrigger>
-                <TabsTrigger value="daily" className="text-[11px] py-1.5">Daily</TabsTrigger>
-                <TabsTrigger value="weekly" className="text-[11px] py-1.5">Weekly</TabsTrigger>
-                <TabsTrigger value="biweekly" className="text-[11px] py-1.5">Bi-Wkly</TabsTrigger>
-                <TabsTrigger value="monthly" className="text-[11px] py-1.5">Monthly</TabsTrigger>
-                <TabsTrigger value="annual" className="text-[11px] py-1.5">Annual</TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </div>
-
-          {/* Hours per week + tax rate */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Hours per Week</label>
-              <div className="relative">
-                <Clock className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <NumberInput
-                  type="number" inputMode="numeric" min={1} max={168}
-                  value={hoursPerWeek || ''}
-                  onChange={(e) => setHoursPerWeek(parseNum(e.target.value))}
-                  className="pl-8"
-                  placeholder="40"
-                />
               </div>
-            </div>
-            <div>
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Tax Rate (%)</label>
-              <div className="relative">
-                <Percent className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <NumberInput
-                  type="number" inputMode="decimal" step="0.1" min={0} max={100}
-                  value={taxRate || ''}
-                  onChange={(e) => setTaxRate(parseNum(e.target.value))}
-                  className="pl-8"
-                  placeholder="22"
-                />
-              </div>
+              <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+                Updates live as you edit — bars are scaled to the annual figure, so short-period pay appears as small slices of the year.
+              </p>
             </div>
           </div>
 
-          {/* Big result — annual */}
-          <div className="rounded-xl border border-border/60 bg-primary/5 p-4 sm:p-5">
-            <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Annual Salary</div>
-            <div className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums">{fmtUSD(calc.annual)}</div>
-            <div className="mt-2 text-[10px] text-muted-foreground">
-              Based on {fmtUSD(amount)} {FREQ_LABELS[inputFreq].short} · {hoursPerWeek} hr/wk
-            </div>
-          </div>
-
-          {/* All 6 frequencies */}
-          <div>
-            <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Equivalent Pay in All 6 Frequencies</div>
+          {/* All 6 frequencies — full width */}
+          <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-3">Equivalent Pay in All 6 Frequencies</div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {allFreqs.map(({ freq, value }) => (
                 <div
@@ -268,52 +274,50 @@ export default function SalaryCalculatorClient() {
                       : 'border-border/40 bg-muted/30'
                   }`}
                 >
-                  <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
+                  <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
                     {FREQ_LABELS[freq].label}
                     {freq === inputFreq && (
                       <span className="text-[9px] px-1 py-0.5 rounded bg-primary/20 text-primary font-bold">INPUT</span>
                     )}
                   </div>
-                  <div className="text-base font-bold text-foreground tabular-nums">{fmtUSD(value)}</div>
+                  <div className="text-base font-bold break-all text-foreground tabular-nums">{fmtUSD(value)}</div>
                   <div className="text-[10px] text-muted-foreground mt-0.5">{FREQ_LABELS[freq].short}</div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Take-home pay */}
-          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
+          {/* Take-home pay — full width */}
+          <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="flex items-center gap-2 mb-3">
               <Wallet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              <div className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Take-Home Pay (after {taxRate}% tax)</div>
+              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Take-Home Pay (after {taxRate}% tax)</div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div>
-                <div className="text-[10px] text-muted-foreground mb-0.5">Annual</div>
-                <div className="text-sm sm:text-base font-bold text-foreground tabular-nums">{fmtUSD(calc.takeHomeAnnual)}</div>
+              <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Annual</div>
+                <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(calc.takeHomeAnnual)}</div>
               </div>
-              <div>
-                <div className="text-[10px] text-muted-foreground mb-0.5">Monthly</div>
-                <div className="text-sm sm:text-base font-bold text-foreground tabular-nums">{fmtUSD(calc.takeHomeMonthly)}</div>
+              <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Monthly</div>
+                <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(calc.takeHomeMonthly)}</div>
               </div>
-              <div>
-                <div className="text-[10px] text-muted-foreground mb-0.5">Weekly</div>
-                <div className="text-sm sm:text-base font-bold text-foreground tabular-nums">{fmtUSD(calc.takeHomeWeekly)}</div>
+              <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Weekly</div>
+                <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(calc.takeHomeWeekly)}</div>
               </div>
-              <div>
-                <div className="text-[10px] text-muted-foreground mb-0.5">Hourly</div>
-                <div className="text-sm sm:text-base font-bold text-foreground tabular-nums">{fmtUSD(calc.takeHomeHourly)}</div>
+              <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Hourly</div>
+                <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(calc.takeHomeHourly)}</div>
               </div>
             </div>
-            <p className="text-[10px] text-muted-foreground/70 mt-2.5">
+            <p className="text-[11px] leading-relaxed text-muted-foreground/70 mt-2.5">
               Take-home = annual × (1 − tax/100). Real take-home depends on federal brackets, state tax, FICA, and deductions — use this as an estimate, not tax advice.
             </p>
           </div>
         </div>
       }
     howItWorks={HOW_IT_WORKS}
-      useCases={USE_CASES}
-      guide={guideContent}
           />
   );
 }

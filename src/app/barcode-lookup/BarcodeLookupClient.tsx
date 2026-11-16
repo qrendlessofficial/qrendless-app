@@ -5,7 +5,9 @@ import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
+import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,12 +23,6 @@ import {
   Tag,
   Building2,
   ListTree,
-  ShoppingCart,
-  Package2,
-  Boxes,
-  BookOpen,
-  Pill,
-  Truck,
   AlertCircle,
   ArrowRight,
   Zap,
@@ -121,15 +117,6 @@ const HOW_IT_WORKS = [
     title: '3. View Product Details',
     desc: 'Get the product name, brand, categories, quantity, ingredients, nutrition and eco scores, plus the product image — ready to copy or export.',
   },
-];
-
-const USE_CASES = [
-  { icon: ShoppingCart, name: 'Retail & Grocery', desc: 'Look up any product in your pantry or shelf to instantly get its name, brand, category, and image.' },
-  { icon: Package2, name: 'Inventory Reconciliation', desc: 'Match a scanned EAN-13 or UPC-A against the OpenFoodFacts database to verify product identity during cycle counts.' },
-  { icon: BookOpen, name: 'Books (ISBN)', desc: 'ISBN-13 barcodes (starting with 978 or 979) are queried against the Open Library database — book title, author, publisher, cover.' },
-  { icon: Pill, name: 'Healthcare & Pharma', desc: 'Identify OTC and supplement products by their GTIN. Cross-reference ingredients and nutrition data for safety checks.' },
-  { icon: Truck, name: 'Shipping & Receiving', desc: 'Verify incoming shipments by scanning the carton barcode against the OpenFoodFacts public database of food products.' },
-  { icon: Boxes, name: 'Warehouse Audits', desc: 'Quickly identify unlabelled stock — scan the EAN-13, look it up, and copy the product name straight into your inventory sheet.' },
 ];
 
 const FAQ_ITEMS = [
@@ -577,35 +564,36 @@ export default function BarcodeLookupClient() {
             ═══════════════════════════════════════════════════════════════════ */}
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1.5: HERO TITLE (clean — no gradient, no stats)
+            SECTION 1.5: HEADER (Blueprint Bench — logo icon + tagline + badges)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-4 sm:mb-6">
-                Barcode Lookup — Search Any UPC, EAN, or ISBN
-              </h1>
-              <div className="flex justify-center">
-                <a
-                  href="#lookup-tool"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-primary/30"
-                >
-                  <Search className="h-4 w-4" /> Look Up a Barcode
-                  <ArrowRight className="h-3.5 w-3.5 ml-1" />
-                </a>
+        <section className="qre-grid">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Search className="h-5 w-5" /></div>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Lookup — Search Any UPC, EAN, or ISBN</h1>
+                </div>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Look up any product by its barcode number — food, grocery, supplements, or books. Free, fast.</p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
               </div>
             </div>
           </div>
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 3: LOOKUP TOOL
+            SECTION 3: LOOKUP TOOL (Blueprint Bench two-column split)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" id="lookup-tool">
+        <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
-              <Card className="border-border/40 shadow-sm">
-                <CardContent className="p-4 sm:p-6">
+            <div className="w-full">
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+                {/* LEFT — inputs + example controls */}
+                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
                   {/* Input row */}
                   <div className="space-y-3">
                     <Label
@@ -689,6 +677,18 @@ export default function BarcodeLookupClient() {
                       ))}
                     </div>
                   </div>
+                </div>
+
+                {/* RIGHT — live results + product info */}
+                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Result</div>
+
+                  {/* Idle placeholder (matches calculator reference empty state) */}
+                  {!warning && !showError && !showNotFound && !loading && !showResult && (
+                    <div className="rounded-lg border border-dashed border-border/60 px-4 py-8 text-center text-xs text-muted-foreground">
+                      Enter a barcode number and press Look up — product details will appear here.
+                    </div>
+                  )}
 
                   {/* Check-digit warning */}
                   {warning && !loading && (
@@ -817,7 +817,7 @@ export default function BarcodeLookupClient() {
                             </p>
                           )}
                           <div className="mt-2 flex flex-wrap gap-1.5">
-                            <Badge variant="secondary" className="font-mono text-[10px]">
+                            <Badge variant="secondary" className="font-mono text-[10px] min-w-0 break-all">
                               <Tag className="h-3 w-3 mr-1" aria-hidden="true" /> {result.barcode}
                             </Badge>
                             {result.quantity && (
@@ -997,9 +997,16 @@ export default function BarcodeLookupClient() {
                       </div>
                     </div>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </div>
+          </div>
+        </section>
+
+        {/* More-in + Prev/Next — right after the tool (reference position) */}
+        <section className="qre-grid">
+          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
+            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-lookup/" family="Barcode Tools" />
           </div>
         </section>
 
@@ -1094,194 +1101,6 @@ export default function BarcodeLookupClient() {
           </div>
         </section>
 
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6: USE CASES
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Barcode Lookup for Every Industry
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From grocery shelves to warehouse audits and library catalogs — instantly identify any product by its barcode.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to barcode lookup">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Complete Guide
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Barcode Lookup: The Complete A-to-Z Guide
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about barcode lookup, product search, and how to identify products from barcodes online.
-                </p>
-              </div>
-
-              <article className="prose prose-sm sm:prose-base max-w-none prose-headings:scroll-mt-14 prose-headings:font-bold prose-headings:tracking-[-0.03em] prose-headings:text-foreground prose-p:text-muted-foreground prose-p:leading-relaxed prose-li:text-muted-foreground prose-li:leading-relaxed prose-strong:text-foreground">
-                <p>
-                  Have you ever scanned a barcode on a product and wondered what it actually means? A barcode is just a number that a computer can read fast. But the number alone does not tell you the product name, brand, or picture. That is where a <strong>barcode lookup</strong> tool helps. You type the barcode number, and the tool finds the product for you. This guide explains everything in simple words — from what a barcode lookup is, to real examples, key terms, tips, and mistakes to avoid.
-                </p>
-
-                <h3>What Is a Barcode Lookup?</h3>
-                <p>
-                  A <strong>barcode lookup</strong> means typing a barcode number into a tool that searches a database and tells you what product or book that barcode belongs to. The number on a barcode (like <em>3017620422003</em>) is unique to one product. When you enter it in a lookup tool, the tool asks a public database, &quot;What product has this number?&quot; and shows you the answer with the name, brand, picture, and other details.
-                </p>
-                <p>
-                  Think of it like searching a phone number to find out who it belongs to. The barcode is the &quot;phone number&quot; of a product. The lookup tool is like a phone book that finds the matching name and details. If the number is in the phone book, you get a name and address. If the barcode is in the database, you get a product name, brand, picture, and other useful details.
-                </p>
-
-                <h3>Why Use Our Free Barcode Lookup?</h3>
-                <p>Here is what makes this barcode lookup tool easy and useful:</p>
-                <ul>
-                  <li><strong>Two databases in one tool:</strong> it searches <strong>OpenFoodFacts</strong> for food and grocery products, and <strong>Open Library</strong> for books. You do not need to switch sites.</li>
-                  <li><strong>Open and go:</strong> no account, no email, no log in. Just open the page and type.</li>
-                  <li><strong>Runs in your browser:</strong> the tool runs in your browser. There is no app to install.</li>
-                  <li><strong>Free forever:</strong> you can look up as many barcodes as you want, with no cost and no rate limit.</li>
-                  <li><strong>History saved locally:</strong> your last 25 lookups are saved on your own device, so you can re-check them later without searching again.</li>
-                </ul>
-
-                <h3>How Barcode Lookup Works: A Simple Explanation</h3>
-                <p>
-                  When you type a barcode number and click <strong>Look up</strong>, the tool does three simple things. First, it cleans the number by removing dashes and spaces. Then it checks the last digit (the <em>check digit</em>) to make sure the barcode is valid. Finally, it sends the clean number to one of two free public databases.
-                </p>
-                <p>
-                  If the barcode starts with <strong>978</strong> or <strong>979</strong> (the ISBN book prefix), the tool asks the <strong>Open Library</strong> API. Open Library is a free, open catalog of books. It sends back the book title, author, publisher, cover image, page count, and publish date.
-                </p>
-                <p>
-                  For any other barcode (UPC-A, EAN-13, or EAN-8), the tool asks the <strong>OpenFoodFacts</strong> API. OpenFoodFacts is a free database of food, grocery, and supplement products from around the world. It returns the product name, brand, category, image, quantity, ingredients, nutrition score, and eco score.
-                </p>
-                <p>
-                  The tool then shows all this info in a clean card. Your barcode never passes through our server — the request goes straight from your browser to the database. That keeps your lookups private.
-                </p>
-
-                <h3>Step-by-Step: Using the Barcode Lookup</h3>
-                <p>Here is how to use the tool, step by step:</p>
-                <ol>
-                  <li><strong>Type or paste the barcode number</strong> into the input box. You can paste the full 12 or 13 digits, with or without dashes. The tool strips extra characters.</li>
-                  <li><strong>Click the Look up button.</strong> The tool cleans the number, checks the check digit, and sends the query to the right database.</li>
-                  <li><strong>See the product or book details.</strong> Within a few seconds, a card appears with the name, brand or author, category, image, ingredients, and nutrition score (for food) or page count and publish date (for books).</li>
-                  <li><strong>Save it to history.</strong> The lookup is added to your recent history (last 25). You can re-open any past result, export all history as a CSV, or clear it any time.</li>
-                </ol>
-
-                <h3>Real-World Examples of Barcode Lookup</h3>
-                <p>To see how it works, here are three real barcodes you can try right now:</p>
-                <ul>
-                  <li><strong>Nutella Hazelnut Spread (EAN-13: 3017620422003)</strong> — typing this barcode returns a Ferrero hazelnut cocoa spread. You will see the brand (Ferrero), category, ingredients, nutrition score, and a picture of the jar.</li>
-                  <li><strong>Coca-Cola Can (EAN-13: 5449000000996)</strong> — this is the Belgian Coca-Cola EAN-13. The lookup shows the brand (Coca-Cola), the category (beverages), the quantity (330 ml), and nutrition details.</li>
-                  <li><strong>Matilda by Roald Dahl (ISBN-13: 9780140328721)</strong> — because this starts with 978, the tool routes the lookup to Open Library. You get the book title (<em>Matilda</em>), author (Roald Dahl), publisher (Puffin), cover image, publish date, and page count.</li>
-                </ul>
-                <p>Try these barcodes yourself in the tool above to see the full result cards.</p>
-
-                <h3>Who Uses a Barcode Lookup? Industries and Roles</h3>
-                <p>A barcode lookup is useful for many people and jobs:</p>
-                <ul>
-                  <li><strong>Consumers and shoppers</strong> — check a product name, brand, or ingredients before buying, especially when the label is in a foreign language.</li>
-                  <li><strong>Retail and price comparison</strong> — compare the same product across stores by barcode, since the same item has the same EAN everywhere.</li>
-                  <li><strong>Libraries and bookstores</strong> — quickly find a book by scanning or typing the ISBN, see the author and cover, and check stock.</li>
-                  <li><strong>Customs and product verification</strong> — verify that a product matches its declared barcode at the border or in a quality audit.</li>
-                  <li><strong>Dietitians and nutritionists</strong> — pull the nutrition score, ingredients list, and eco score for a food product directly from OpenFoodFacts.</li>
-                </ul>
-
-                <h3>Barcode Lookup Glossary: Key Terms Explained</h3>
-                <p>Here is a quick glossary of words you will see when doing barcode lookup:</p>
-                <dl>
-                  <dt><strong>Lookup</strong></dt>
-                  <dd>The act of searching a barcode number in a database to find the matching product or book.</dd>
-                  <dt><strong>OpenFoodFacts</strong></dt>
-                  <dd>A free, open, public database of food, grocery, and supplement products from around the world. Visit at world.openfoodfacts.org.</dd>
-                  <dt><strong>Open Library</strong></dt>
-                  <dd>A free, open, public catalog of books. It is run by the Internet Archive and lives at openlibrary.org.</dd>
-                  <dt><strong>EAN-13</strong></dt>
-                  <dd>The 13-digit European Article Number used on products worldwide. The first 3 digits are a country/GS1 prefix, the next 9 are the company and item, and the last digit is a check digit.</dd>
-                  <dt><strong>ISBN-13</strong></dt>
-                  <dd>The 13-digit International Standard Book Number used on books since 2007. It always starts with the prefix 978 or 979.</dd>
-                  <dt><strong>Product Information</strong></dt>
-                  <dd>The bundle of details a lookup returns — name, brand, category, image, quantity, ingredients, nutrition score, or for books: title, author, publisher, cover, and publish date.</dd>
-                </dl>
-
-                <h3>Tips for Getting the Best Results</h3>
-                <p>Use these tips to look up barcodes faster and more accurately:</p>
-                <ul>
-                  <li><strong>Type all 13 digits for EAN-13</strong> (or 12 for UPC-A). If you skip the last check digit, the lookup may fail the validation step.</li>
-                  <li><strong>Use the ISBN-13 for books</strong> (starts with 978 or 979). Older ISBN-10 numbers are not directly searched, but you can usually find the ISBN-13 printed next to the barcode on the back cover.</li>
-                  <li><strong>Check the GS1 prefix first.</strong> The first 3 digits tell you the country or use. For example, 300–379 is France, 400–440 is Germany, 978–979 is a book (ISBN).</li>
-                  <li><strong>Save useful lookups to history.</strong> If you look up the same product often, just click it in the history list instead of typing the number again.</li>
-                  <li><strong>Cross-verify with multiple sources.</strong> For critical use, check the same barcode on Amazon, the brand&rsquo;s own website, or a second barcode database, to confirm the product matches.</li>
-                </ul>
-
-                <h3>Common Mistakes to Avoid</h3>
-                <p>Here are mistakes people often make when using a barcode lookup, and how to avoid them:</p>
-                <ul>
-                  <li><strong>Typing too few digits.</strong> If you paste only 11 digits of a 12-digit UPC-A, the check digit will fail and the lookup will say invalid. Always copy the full number.</li>
-                  <li><strong>Using the wrong prefix (EAN vs UPC).</strong> A UPC-A has 12 digits and is used mostly in the USA and Canada. An EAN-13 has 13 digits and is used everywhere else. The tool auto-converts UPC-A to EAN-13 by adding a leading 0, so just paste what you have.</li>
-                  <li><strong>Confusing lookup with validation.</strong> Validation only tells you &quot;the check digit is correct.&quot; Lookup tells you &quot;this barcode belongs to product X.&quot; Use the <a href="/barcode-validator/" className="text-primary underline underline-offset-2 hover:text-primary/80">Barcode Validator</a> if you only need to check the check digit.</li>
-                  <li><strong>Expecting every barcode to be in the database.</strong> OpenFoodFacts covers food, grocery, and supplements — not electronics, clothing, or hardware. If your barcode returns no result, the product may simply not be in the free database. Try Amazon or Google Shopping for non-food items.</li>
-                </ul>
-
-                <h3>Barcode Lookup vs Other Methods</h3>
-                <p>
-                  There are a few other ways to find a product from a barcode. You can search the number on Google, but the results are often noisy — forum posts, eBay listings, and PDFs that mention the number in passing. You can use a paid barcode database like <strong>Barcode Index</strong> or <strong>UPCitemdb</strong>, but those charge a monthly fee, cap your daily lookups, or show only a partial preview until you pay. You can also type the barcode into Amazon, but Amazon only returns results for products it sells.
-                </p>
-                <p>
-                  Our free barcode lookup tool is different. It hits two trusted public databases (OpenFoodFacts and Open Library) directly from your browser. There is no API key, no daily cap, and no paywall. The result card shows the full product info, the source database, and a link to the original record so you can verify everything. For food, grocery, supplements, and books, this free tool covers most daily needs. For non-food items, you can pair it with a regular Google search.
-                </p>
-                <p>
-                  In short: paid databases give you breadth (electronics, clothing, hardware) for a fee, while our free tool gives you depth on food and books at zero cost. For most shoppers, students, librarians, and dietitians, that is exactly the trade-off that makes sense.
-                </p>
-
-                <h3>Ready to Look Up a Barcode?</h3>
-                <p>
-                  You now know what a barcode lookup is, how it works, who uses it, what to type, what to avoid, and how it compares to other methods. The tool above is free and ready to use. Just type any UPC-A, EAN-13, EAN-8, or ISBN-13 barcode and click Look up. Your result appears in a few seconds.
-                </p>
-                <p>
-                  <a href="#lookup-tool" className="text-primary font-semibold underline underline-offset-2 hover:text-primary/80">Jump back to the lookup tool above &uarr;</a>
-                </p>
-              </article>
-            </div>
-          </div>
-        </section>
-
-
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 7.5: RELATED BARCODE TOOLS
-            ═══════════════════════════════════════════════════════════════════ */}
-        <RelatedBarcodeTools currentHref="/barcode-lookup/" />
 
 
         {/* ═══════════════════════════════════════════════════════════════════
@@ -1325,7 +1144,7 @@ export default function BarcodeLookupClient() {
             </p>
 
             <a
-              href="#lookup-tool"
+              href="#tool"
               className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Search className="h-4 w-4" /> Start Lookup
