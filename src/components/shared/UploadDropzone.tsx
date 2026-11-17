@@ -60,7 +60,6 @@ export default function UploadDropzone({
   icon,
   processing = false,
   error,
-  hidePasteHint = false,
   ariaLabel = 'Upload: click, drag and drop',
   className = '',
 }: UploadDropzoneProps) {
@@ -157,12 +156,6 @@ export default function UploadDropzone({
           </div>
         )}
       </div>
-
-      {!hidePasteHint && (
-        <p className="mt-4 font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm">
-          Tip: paste straight from your clipboard (Ctrl/⌘+V). Files are processed locally — they never leave this tab.
-        </p>
-      )}
     </div>
   );
 }

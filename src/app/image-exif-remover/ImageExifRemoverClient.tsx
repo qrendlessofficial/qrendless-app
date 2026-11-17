@@ -500,6 +500,7 @@ export default function ImageExifRemoverClient() {
 
   return (
     <ImageToolShell
+      icon={ShieldCheck}
       title="Image EXIF Remover"
       hasImage={hasImage}
       onReset={handleReset}

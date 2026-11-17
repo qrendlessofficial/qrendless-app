@@ -426,7 +426,7 @@ export default function ImageToPixelClient() {
   const showColorCount = pixelType === 'palette';
 
   return (
-    <ImageToolShell title="Image to Pixel Art" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
+    <ImageToolShell icon={Grid3x3} title="Image to Pixel Art" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
       quickDownload={{ label: `Download ${FORMAT_LABELS[format]}`, onDownload: handleDownload, disabled: !resultUrl && format !== 'original' }}
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}

@@ -437,6 +437,7 @@ export default function ImageCollageClient() {
 
   return (
     <ImageToolShell
+      icon={LayoutGrid}
       title="Image Collage"
       hasImage={hasImage}
       onReset={handleReset}

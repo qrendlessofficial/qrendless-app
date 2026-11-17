@@ -140,10 +140,6 @@ export default function PdfUploadDropzone({
           </div>
         )}
       </div>
-
-      <p className="mt-4 font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm">
-        Tip: paste straight from your clipboard (Ctrl/⌘+V). Your PDF is processed locally — it never leaves this tab.
-      </p>
     </div>
   );
 }

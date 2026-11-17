@@ -698,6 +698,7 @@ export default function ExifViewerClient() {
 
   return (
     <ImageToolShell
+      icon={Camera}
       title="Image EXIF Viewer"
       hasImage={hasImage}
       onReset={handleReset}

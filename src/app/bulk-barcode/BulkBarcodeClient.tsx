@@ -385,13 +385,19 @@ export default function BulkBarcodeClient() {
           className="relative scroll-clip bg-background"
         >
           <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
-                Bulk Barcode Generator
-              </h1>
-              <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
-                Generate 100+ Barcodes at Once — Paste a list (one barcode per line) or upload a CSV. Pick a type, set the scale, hit Generate.
-              </p>
+            {/* Title bar — Blueprint Bench parity: brand icon tile beside the H1 */}
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground sm:h-11 sm:w-11">
+                <Barcode className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-left text-2xl font-bold tracking-[-0.025em] text-foreground leading-[1.15] sm:text-3xl">
+                  Bulk Barcode Generator
+                </h1>
+                <p className="mt-1 text-[13px] text-muted-foreground leading-relaxed max-w-xl">
+                  Generate 100+ Barcodes at Once — Paste a list (one barcode per line) or upload a CSV. Pick a type, set the scale, hit Generate.
+                </p>
+              </div>
             </div>
           </div>
         </ScrollFadeSection>

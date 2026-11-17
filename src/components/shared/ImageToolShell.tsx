@@ -50,6 +50,8 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 
 type ImageToolShellProps = {
   title: string;
+  /** Tool glyph rendered inside the brand tile beside the H1 (Blueprint Bench title bar). Defaults to the image mark. */
+  icon?: ComponentType<{ className?: string }>;
   hasImage: boolean;
   onReset: () => void;
   fileInputRef: RefObject<HTMLInputElement>;
@@ -124,6 +126,7 @@ const DEFAULT_RELATED_TOOLS = [
 
 export default function ImageToolShell({
   title, hasImage, onReset, fileInputRef,
+  icon: TitleIcon,
   onDrop, onDragOver, onDragLeave, onFileInput,
   accept = 'image/*', multiple = false,
   dropzoneLabel = 'Drop an image, click to browse, or paste',
@@ -177,9 +180,15 @@ export default function ImageToolShell({
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-background scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-5">
-            <h1 className="mb-3 max-w-4xl text-left text-2xl font-bold leading-[1.15] tracking-[-0.025em] text-foreground sm:mb-4 sm:text-3xl">
-              {title}
-            </h1>
+            {/* Title bar — Blueprint Bench parity: brand icon tile beside the H1 */}
+            <div className="mb-3 flex items-center gap-3.5 sm:mb-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground sm:h-11 sm:w-11">
+                {TitleIcon ? <TitleIcon className="h-5 w-5" /> : <FileImage className="h-5 w-5" />}
+              </div>
+              <h1 className="max-w-4xl text-left text-2xl font-bold leading-[1.15] tracking-[-0.025em] text-foreground sm:text-3xl">
+                {title}
+              </h1>
+            </div>
 
             <div className="max-w-3xl mx-auto">
               {/* Upload box — reference design: flat dashed surface, soft icon
@@ -211,9 +220,6 @@ export default function ImageToolShell({
                 </p>
               </div>
 
-              <p className="mt-4 font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                Tip: paste straight from your clipboard (Ctrl/⌘+V). Your image is processed locally — it never leaves this tab.
-              </p>
             </div>
           </div>
         </section>

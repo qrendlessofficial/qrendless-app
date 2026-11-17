@@ -359,7 +359,7 @@ export default function ImageBorderClient() {
   const hasImage = !!originalUrl || loadFailed;
 
   return (
-    <ImageToolShell title="Image Border" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
+    <ImageToolShell icon={Palette} title="Image Border" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}
       seoTitle="Image Border"

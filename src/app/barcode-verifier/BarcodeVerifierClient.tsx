@@ -989,9 +989,9 @@ export default function BarcodeVerifierClient() {
                 </div>
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
                 {/* ── LEFT: Upload zone + actions ── */}
-                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
                       <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-1.5">
                         <Upload className="h-4 w-4" aria-hidden="true" /> Upload Barcode Image
@@ -1141,10 +1141,10 @@ export default function BarcodeVerifierClient() {
                 </div>
 
                 {/* ── RIGHT: Results panel ── */}
-                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Result</div>
                   {!hasResult && !showVerifyError && (
-                    <div className="py-8 sm:py-12 text-center">
+                    <div className="flex flex-1 flex-col items-center justify-center py-8 sm:py-12 text-center">
                         <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-muted/60 mb-3">
                           <Gauge className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground" aria-hidden="true" />
                         </div>

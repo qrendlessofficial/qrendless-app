@@ -512,10 +512,10 @@ ${imgTag}
         <section className="qre-grid scroll-mt-14" id="embed-tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="w-full">
-              <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
 
                 {/* ── LEFT panel — presets + barcode settings + embed styling ── */}
-                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
 
               {/* Presets row */}
@@ -864,7 +864,7 @@ ${imgTag}
                 </div>
 
                 {/* ── RIGHT panel — live preview + embed code + direct image URL ── */}
-                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Output</div>
 
                       <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
@@ -895,7 +895,7 @@ ${imgTag}
                           )}
                         </div>
                       </div>
-                      <div className="flex flex-col items-center justify-center min-h-[180px] bg-white rounded-lg border border-border/40 p-4 relative overflow-hidden">
+                      <div className="flex flex-1 flex-col items-center justify-center min-h-[180px] bg-white rounded-lg border border-border/40 p-4 relative overflow-hidden">
                         {/* bwip-js engine load error */}
                         {bwipError && !bwipReady && (
                           <div className="text-center p-3" role="alert">

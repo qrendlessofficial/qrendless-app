@@ -941,9 +941,9 @@ export default function BarcodeGeneratorClient({
                 </div>
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
                 {/* ── LEFT panel — symbology picker + data + customize ── */}
-                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                     <Barcode className="h-3.5 w-3.5" /> Barcode Types
                   </div>
@@ -1195,10 +1195,10 @@ export default function BarcodeGeneratorClient({
                 </div>
 
                 {/* ── RIGHT panel — live preview + download ── */}
-                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Preview</div>
                   {/* preview canvas (always mounted so canvasRef stays valid across error→success) */}
-                  <div className="relative flex flex-col items-center justify-center min-h-[120px] sm:min-h-[160px]">
+                  <div className="relative flex flex-1 flex-col items-center justify-center min-h-[120px] sm:min-h-[160px]">
                     <canvas
                       ref={canvasRef}
                       className={`max-w-full rounded-md shadow-lg shadow-black/20 ${transparent ? '' : 'bg-white'}`}

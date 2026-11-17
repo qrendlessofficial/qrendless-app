@@ -461,6 +461,7 @@ export default function ImageCombinerClient() {
 
   return (
     <ImageToolShell
+      icon={Layers}
       title="Image Combiner"
       hasImage={hasImage}
       onReset={handleReset}

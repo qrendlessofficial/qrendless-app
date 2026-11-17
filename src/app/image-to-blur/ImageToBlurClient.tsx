@@ -418,7 +418,7 @@ export default function ImageToBlurClient() {
     : `${blurRadius}px`;
 
   return (
-    <ImageToolShell title="Image to Blur" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
+    <ImageToolShell icon={Aperture} title="Image to Blur" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
       quickDownload={{ label: `Download ${FORMAT_LABELS[format]}`, onDownload: handleDownload, disabled: !resultUrl && format !== 'original' }}
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}

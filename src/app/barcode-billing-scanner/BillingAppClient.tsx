@@ -50,8 +50,6 @@ import {
   QrCode,
   Loader2,
   ShoppingCart,
-  Shield,
-  WifiOff,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 
@@ -1912,54 +1910,21 @@ export default function BillingAppClient() {
 
       {/* Tool header — icon + title + subtitle + trust badges (same pattern as the
           other tools, e.g. Barcode Enhancer). Desktop only: mobile stays full-bleed. */}
-      <div className="hidden w-full flex-col items-center pb-2.5 pt-3 text-center sm:flex">
-        <div className="mb-1 inline-flex items-center gap-1.5">
-          <div
-            className="flex h-7 w-7 items-center justify-center rounded-lg"
-            style={{
-              background: 'linear-gradient(135deg, #7C74FF, #5A50F0)',
-              boxShadow: '0 4px 10px rgba(108,99,255,0.35)',
-            }}
-          >
-            <ShoppingCart className="h-3.5 w-3.5 text-white" />
+      {/* Title bar — Blueprint Bench parity: brand icon tile beside the H1 */}
+      <div className="hidden w-full flex-col px-4 pb-2.5 pt-3 sm:flex sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm shadow-primary/20 sm:h-11 sm:w-11">
+            <ShoppingCart className="h-5 w-5" />
           </div>
-          <h2 className="text-lg font-bold tracking-tight" style={{ color: '#1B1B2B' }}>
-            Barcode Billing Scanner
-          </h2>
-        </div>
-        <p className="mx-auto max-w-md text-sm leading-relaxed" style={{ color: '#5F5F6E' }}>
-          Scan product barcodes to build a cart, accept cash or UPI Scan-to-Pay, and print thermal
-          receipts — right in your browser.
-        </p>
-        <div className="mt-2 flex items-center justify-center gap-2">
-          <span
-            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
-            style={{ backgroundColor: 'rgba(108,99,255,0.07)', color: '#5A50F0', border: '1px solid rgba(108,99,255,0.22)' }}
-          >
-            <Shield className="h-2.5 w-2.5" />
-            100% Secure
-          </span>
-          <span
-            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
-            style={{ backgroundColor: 'rgba(108,99,255,0.07)', color: '#5A50F0', border: '1px solid rgba(108,99,255,0.22)' }}
-          >
-            <WifiOff className="h-2.5 w-2.5" />
-            Offline First
-          </span>
-          <span
-            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
-            style={{ backgroundColor: '#E9F7EC', color: '#2E7D32', border: '1px solid #CDE8D2' }}
-          >
-            <QrCode className="h-2.5 w-2.5" />
-            UPI QR Payments
-          </span>
-          <span
-            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
-            style={{ backgroundColor: '#FFF4DE', color: '#A96A12', border: '1px solid #F2E2C4' }}
-          >
-            <Printer className="h-2.5 w-2.5" />
-            80mm Receipts
-          </span>
+          <div className="min-w-0">
+            <h2 className="text-left text-lg font-bold tracking-tight text-foreground sm:text-2xl sm:tracking-[-0.025em]">
+              Barcode Billing Scanner
+            </h2>
+            <p className="mt-0.5 text-[13px] text-muted-foreground leading-relaxed">
+              Scan product barcodes to build a cart, accept cash or UPI Scan-to-Pay, and print thermal
+              receipts — right in your browser.
+            </p>
+          </div>
         </div>
       </div>
 

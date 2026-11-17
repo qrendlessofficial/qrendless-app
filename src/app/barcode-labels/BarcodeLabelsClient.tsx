@@ -418,10 +418,10 @@ export default function BarcodeLabelsClient() {
         <section className="qre-grid scroll-mt-14" id="labels-tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="w-full">
-              <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
 
                 {/* ── LEFT panel — label template, data, type, scale, generate ── */}
-                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
 
                   {error && (
@@ -610,7 +610,7 @@ export default function BarcodeLabelsClient() {
                 </div>
 
                 {/* ── RIGHT panel — PDF preview + layout grid ── */}
-                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Output</div>
 
                   {/* Preview of the generated PDF (page 1) */}
@@ -638,7 +638,7 @@ export default function BarcodeLabelsClient() {
                   )}
 
                   {/* Layout grid visualization */}
-                  <div className="mt-5">
+                  <div className="mt-5 flex-1">
                     <div className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
                       <Grid3x3 className="h-3.5 w-3.5" /> Layout Grid
                       <span className="text-muted-foreground/60 normal-case font-medium">

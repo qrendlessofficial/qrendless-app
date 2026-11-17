@@ -658,13 +658,18 @@ export default function BulkImageResizerClient() {
         {!hasImages && (
         <section className="bg-background scroll-mt-14" id="bulk-tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
-                Resize Your Images Now
-              </h1>
-              <p className="text-[13px] sm:text-sm text-muted-foreground leading-relaxed">
-                Drop your images, pick a size, download. 100% in your browser.
-              </p>
+            <div className="mb-4 flex items-center gap-3.5 sm:mb-6">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground sm:h-11 sm:w-11">
+                <Maximize className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-left text-2xl font-bold tracking-[-0.025em] text-foreground leading-[1.15] sm:text-3xl">
+                  Resize Your Images Now
+                </h1>
+                <p className="mt-1 text-[13px] text-muted-foreground leading-relaxed">
+                  Drop your images, pick a size, download. 100% in your browser.
+                </p>
+              </div>
             </div>
 
             <div className="max-w-3xl mx-auto">
@@ -718,10 +723,6 @@ export default function BulkImageResizerClient() {
                   PNG · JPEG · WebP · GIF · BMP · processed locally, never uploaded
                 </p>
               </div>
-
-              <p className="mt-4 font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                Tip: paste straight from your clipboard (Ctrl/⌘+V). Your image is processed locally — it never leaves this tab.
-              </p>
             </div>
           </div>
         </section>

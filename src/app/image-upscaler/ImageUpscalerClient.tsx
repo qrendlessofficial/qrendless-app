@@ -486,7 +486,7 @@ export default function ImageUpscalerClient() {
   const hasImage = !!originalUrl;
   const actualDims = originalDims ? computeCappedDims(originalDims.width, originalDims.height, scale) : null;
   return (
-    <ImageToolShell title="Image Upscaler" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
+    <ImageToolShell icon={Maximize} title="Image Upscaler" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
       quickDownload={{ label: `Download ${scale}x · ${FORMAT_LABELS[format]}`, onDownload: handleDownload, disabled: (!resultUrl && format !== 'original') || processing }}
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}

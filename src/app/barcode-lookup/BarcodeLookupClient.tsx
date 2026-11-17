@@ -590,9 +590,9 @@ export default function BarcodeLookupClient() {
         <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="w-full">
-              <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
                 {/* LEFT — inputs + example controls */}
-                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
                   {/* Input row */}
                   <div className="space-y-3">
@@ -680,7 +680,7 @@ export default function BarcodeLookupClient() {
                 </div>
 
                 {/* RIGHT — live results + product info */}
-                <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Result</div>
 
                   {/* Idle placeholder (matches calculator reference empty state) */}

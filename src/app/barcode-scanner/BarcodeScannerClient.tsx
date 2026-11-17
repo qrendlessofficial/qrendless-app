@@ -1236,9 +1236,9 @@ export default function BarcodeScannerClient() {
           <section className="qre-grid scroll-mt-14" id="tool">
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="w-full">
-                <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+                <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
                   {/* ─── LEFT: Scanner input + camera preview ─── */}
-                  <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
                       <div className="flex items-center gap-2">
@@ -1574,7 +1574,7 @@ export default function BarcodeScannerClient() {
                   </div>
 
                   {/* ─── RIGHT: Scan results / decoded output ─── */}
-                  <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                     <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Results</div>
                     {/* Stats + actions */}
                     <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-border/60">
@@ -1617,7 +1617,7 @@ export default function BarcodeScannerClient() {
               </div>
 
               {/* Scrollable results list */}
-              <div className="overflow-y-auto custom-scrollbar max-h-[24rem] p-2 space-y-1.5">
+              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar max-h-[24rem] p-2 space-y-1.5">
                 {results.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center gap-2 p-4">
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted/60">

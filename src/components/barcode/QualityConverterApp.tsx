@@ -865,7 +865,7 @@ const UploadZone = memo(function UploadZone() {
                 <span>or paste</span>
                 <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">Ctrl</kbd>
                 <span className="text-muted-foreground/60">/</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">\u2318</kbd>
+                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">{'\u2318'}</kbd>
                 <span className="text-muted-foreground/60">+</span>
                 <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
               </div>
@@ -2389,22 +2389,19 @@ export function QualityConverterApp() {
           <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
             <div className="max-w-lg mx-auto">
 
-              {/* Header — Trust & Clarity */}
-              <div className="text-center mb-4">
-                <div className="inline-flex items-center gap-1.5 mb-2">
-                  <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-md shadow-primary/20"><Sparkles className="h-3.5 w-3.5 text-white" /></div>
-                  <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight">Barcode Enhancer</h2>
+              {/* Title bar — Blueprint Bench parity: brand icon tile beside the H2.
+                  (h2 not h1: the page's primary h1 is server-rendered for SEO.) */}
+              <div className="mb-4 flex items-center gap-3.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground sm:h-11 sm:w-11">
+                  <Sparkles className="h-5 w-5" />
                 </div>
-                <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">Transform blurry, low-res, or damaged barcodes into flawless, high-resolution prints.</p>
-                <div className="flex items-center justify-center gap-2 mt-2.5">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/5 dark:bg-primary/10 text-[10px] font-medium text-primary dark:text-foreground border border-primary/20 dark:border-primary/30"><Shield className="h-2.5 w-2.5" />100% Secure</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/5 dark:bg-primary/10 text-[10px] font-medium text-primary dark:text-foreground border border-primary/20 dark:border-primary/30"><Zap className="h-2.5 w-2.5" />Instant</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50"><QrCode className="h-2.5 w-2.5" />Up to 4K</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/30 text-[10px] font-medium text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50"><Layers className="h-2.5 w-2.5" />500 Batch</span>
+                <div className="min-w-0">
+                  <h2 className="text-left text-2xl font-bold tracking-[-0.025em] text-foreground leading-[1.15] sm:text-3xl">Barcode Enhancer</h2>
+                  <p className="mt-1 text-[13px] text-muted-foreground leading-relaxed">Transform blurry, low-res, or damaged barcodes into flawless, high-resolution prints.</p>
                 </div>
-                <div className="flex justify-center mt-2">
-                  <UploadJsonButton store={useConverterStore} label="Enhancer" size="sm" className="text-[11px] sm:text-xs" />
-                </div>
+              </div>
+              <div className="mb-4 flex justify-start">
+                <UploadJsonButton store={useConverterStore} label="Enhancer" size="sm" className="text-[11px] sm:text-xs" />
               </div>
 
               {/* Upload Zone */}

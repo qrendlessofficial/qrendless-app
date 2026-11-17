@@ -225,6 +225,7 @@ export default function ImageSplitterClient() {
 
   return (
     <ImageToolShell
+      icon={Grid3x3}
       title="Image Splitter"
       hasImage={hasImage}
       onReset={handleReset}

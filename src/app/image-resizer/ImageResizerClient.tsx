@@ -29,6 +29,7 @@ import {
   FlipVertical,
   Crop,
   Boxes,
+  Maximize,
   FileImage,
   Eye,
   Camera,
@@ -835,13 +836,18 @@ export default function ImageResizerClient() {
             {/* SECTION 3A: UPLOAD DROPZONE — now the first section (hero + stats removed) */}
             <section id="tool" className="bg-background scroll-mt-14">
               <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
-                <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-6">
-                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
-                    Resize Your Image Now
-                  </h1>
-                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                    Drop your image, pick a size, download. 100% in your browser.
-                  </p>
+                <div className="mb-4 flex items-center gap-3.5 sm:mb-6">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground sm:h-11 sm:w-11">
+                    <Maximize className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h1 className="text-left text-2xl font-bold tracking-[-0.025em] text-foreground leading-[1.15] sm:text-3xl">
+                      Resize Your Image Now
+                    </h1>
+                    <p className="mt-1 text-[13px] text-muted-foreground leading-relaxed">
+                      Drop your image, pick a size, download. 100% in your browser.
+                    </p>
+                  </div>
                 </div>
 
                 <div className="max-w-3xl mx-auto">
@@ -890,9 +896,6 @@ export default function ImageResizerClient() {
                       </div>
                     )}
                   </div>
-                  <p className="mt-4 font-mono text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                    Tip: paste straight from your clipboard (Ctrl/⌘+V). Your image is processed locally — it never leaves this tab.
-                  </p>
                 </div>
               </div>
             </section>

@@ -235,7 +235,7 @@ export default function ImageToBwClient() {
 
   const hasImage = !!originalUrl || loadFailed;
   return (
-    <ImageToolShell title="Image to Black & White" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
+    <ImageToolShell icon={Contrast} title="Image to Black & White" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
       quickDownload={{ label: `Download ${FORMAT_LABELS[format]}`, onDownload: handleDownload, disabled: !resultUrl }}
       onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onFileInput={handleFileInput}
       accept="image/*" originalDims={originalDims} originalSize={originalFile?.size} fileName={originalFile?.name}

@@ -281,6 +281,7 @@ export default function ImageToPdfClient() {
 
   return (
     <ImageToolShell
+      icon={FileImage}
       title="Image to PDF"
       hasImage={hasImage}
       onReset={handleReset}

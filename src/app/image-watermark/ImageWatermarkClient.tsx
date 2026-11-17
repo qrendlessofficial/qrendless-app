@@ -489,6 +489,7 @@ export default function ImageWatermarkClient() {
 
   return (
     <ImageToolShell
+      icon={Type}
       title="Image Watermark"
       hasImage={hasImage}
       onReset={handleReset}

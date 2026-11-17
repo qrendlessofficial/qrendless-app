@@ -368,6 +368,7 @@ export default function ImageColorPickerClient() {
 
   return (
     <ImageToolShell
+      icon={Pipette}
       title="Image Color Picker"
       hasImage={hasImage}
       onReset={handleReset}
