@@ -64,6 +64,15 @@ const nextConfig: NextConfig = {
   // Next.js 16 syntax: experimental.sri (renamed from subresourceIntegrity in v14)
   experimental: {
     sri: {},
+    // ─── Turbopack dev memory guard (sandbox has 4 GB RAM) ─────────────────
+    // Turbopack's default memory cap is ~15 GB, far above this sandbox's
+    // physical memory — heavy routes (image-upscaler pulls TensorFlow.js)
+    // grew past 3 GB RSS and the kernel OOM-killed `next dev` mid-compile.
+    // The cap makes Turbopack GC aggressively instead; the persistent dev
+    // cache keeps compile progress across dev-server restarts.
+    // Both flags are dev-only: they never touch production builds/export.
+    turbopackMemoryLimit: 1073741824,
+    turbopackFileSystemCacheForDev: true,
   },
 
   // ─── ESM-only packages that break webpack ──────────────────────────────────
