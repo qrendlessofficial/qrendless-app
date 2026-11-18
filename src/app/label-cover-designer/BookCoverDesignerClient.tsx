@@ -423,7 +423,11 @@ export default function BookCoverDesignerClient() {
   // Refs
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageWrapRef = useRef<HTMLDivElement>(null);
+  const miniPreviewRef = useRef<HTMLCanvasElement>(null); // mobile dock mirror
   const rightPanelRef = useRef<HTMLDivElement>(null);
+  // Mobile floating preview dock (lg:hidden): true only when the viewport is
+  // below lg AND the stage is scrolled out of view. Desktop never shows it.
+  const [stageDockVisible, setStageDockVisible] = useState(false);
   const assetsRef = useRef(createAssets());
   const pendingRef = useRef({
     qr: new Map<string, Promise<void>>(),
@@ -842,6 +846,47 @@ export default function BookCoverDesignerClient() {
     return () => window.removeEventListener('keydown', onKey);
   }, [deleteLayer, nudge, redo, selectedId, undo]);
 
+  // ── Mobile floating preview dock visibility ───────────────────────────────
+  // Phones stack the stage above two very long control panes, so the live
+  // preview scrolls off-screen as soon as the user edits fonts, QR/barcode
+  // data or layers. A fixed mirror of the stage keeps the design visible
+  // while editing. Desktop (lg+) never mounts the dock.
+
+  useEffect(() => {
+    const stage = stageWrapRef.current;
+    if (!stage) return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    let stageOnScreen = true;
+    let onMobile = !mq.matches;
+    const sync = () => setStageDockVisible(onMobile && !stageOnScreen);
+    const onMqChange = (e: MediaQueryListEvent) => {
+      onMobile = !e.matches;
+      sync();
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        stageOnScreen = entries[0]?.isIntersecting ?? true;
+        sync();
+      },
+      { threshold: 0.05 },
+    );
+    io.observe(stage);
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onMqChange);
+    } else {
+      mq.addListener(onMqChange); // legacy Safari
+    }
+    sync();
+    return () => {
+      io.disconnect();
+      if (typeof mq.removeEventListener === 'function') {
+        mq.removeEventListener('change', onMqChange);
+      } else {
+        mq.removeListener(onMqChange); // legacy Safari
+      }
+    };
+  }, []);
+
   // ── Asset generation (QR / barcode / images) ──────────────────────────────
 
   const ensureAssets = useCallback(() => {
@@ -1116,6 +1161,34 @@ export default function BookCoverDesignerClient() {
       drawSelection(ctx, sel, disp.s);
     }
   }, [tick, selectedId, disp, drawSelection]);
+
+  // Mirror the stage into the mobile dock's mini preview. Declared AFTER the
+  // main draw effect so the stage bitmap is freshly painted first; assets are
+  // cached bitmaps, so the second pass is cheap. The selection overlay is
+  // intentionally omitted — the mini preview shows the clean artwork.
+  useEffect(() => {
+    if (!stageDockVisible) return;
+    const mini = miniPreviewRef.current;
+    const stage = canvasRef.current;
+    if (!mini || !stage || stage.width === 0 || stage.height === 0) return;
+    const d = docRef.current;
+    const dpr = window.devicePixelRatio || 1;
+    const cssW = mini.clientWidth || 72;
+    const cssH = mini.clientHeight || 72;
+    const bw = Math.round(cssW * dpr);
+    const bh = Math.round(cssH * dpr);
+    if (mini.width !== bw || mini.height !== bh) {
+      mini.width = bw;
+      mini.height = bh;
+    }
+    const mctx = mini.getContext('2d');
+    if (!mctx) return;
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    mctx.clearRect(0, 0, cssW, cssH);
+    const s = Math.min(cssW / d.width, cssH / d.height);
+    mctx.translate((cssW - d.width * s) / 2, (cssH - d.height * s) / 2);
+    drawScene(mctx, d, assetsRef.current, s);
+  }, [tick, disp, stageDockVisible]);
 
   // ── File handlers ─────────────────────────────────────────────────────────
 
@@ -1656,9 +1729,32 @@ export default function BookCoverDesignerClient() {
         <section className="qre-grid scroll-mt-14" id="studio">
           <div className="px-4 py-8 sm:px-6 sm:py-12 lg:px-8 xl:px-12 2xl:px-16">
             <div className="w-full">
+              {/* ── MOBILE PANE QUICK-NAV (lg:hidden) ──────────────────────────
+                  On phones the three panes stack into one very long page.
+                  This strip pins under the header and gives one-tap jumps
+                  between stage / insert / edit. Desktop: never rendered. */}
+              <div className="sticky top-0 z-30 mb-3 flex gap-1.5 overflow-x-auto rounded-xl border border-border bg-background/95 p-1.5 shadow-sm backdrop-blur lg:hidden">
+                {([
+                  { id: 'designer-pane-stage', icon: Square, label: 'Stage' },
+                  { id: 'designer-pane-insert', icon: Plus, label: 'Insert' },
+                  { id: 'designer-pane-edit', icon: Settings2, label: 'Edit' },
+                ]).map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() =>
+                      document.getElementById(n.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    }
+                    className="flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-foreground transition-colors hover:bg-muted/60 active:bg-muted"
+                  >
+                    <n.icon className="h-3.5 w-3.5" />
+                    {n.label}
+                  </button>
+                ))}
+              </div>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,320px)] xl:grid-cols-[minmax(0,330px)_minmax(0,1fr)_minmax(0,350px)] lg:items-stretch">
                 {/* ── LEFT PANE: insert & setup ── */}
-                <div className="order-2 flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 sm:p-5 lg:order-1 lg:max-h-[calc(100vh-190px)]">
+                <div id="designer-pane-insert" className="order-2 flex min-w-0 scroll-mt-[68px] flex-col rounded-xl border border-border bg-card p-4 sm:p-5 lg:order-1 lg:max-h-[calc(100vh-190px)]">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                       Insert &amp; setup
@@ -2085,7 +2181,7 @@ export default function BookCoverDesignerClient() {
                 </div>
 
                 {/* ── CENTER: stage ── */}
-                <div className="order-1 flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 sm:p-6 lg:order-2">
+                <div id="designer-pane-stage" className="order-1 flex min-w-0 scroll-mt-[68px] flex-col rounded-xl border border-border bg-card p-5 sm:p-6 lg:order-2">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                       Stage
@@ -2125,7 +2221,7 @@ export default function BookCoverDesignerClient() {
                 </div>
 
                 {/* ── RIGHT PANE: edit & export ── */}
-                <div ref={rightPanelRef} className="order-3 flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 sm:p-5 lg:max-h-[calc(100vh-190px)]">
+                <div ref={rightPanelRef} id="designer-pane-edit" className="order-3 flex min-w-0 scroll-mt-[68px] flex-col rounded-xl border border-border bg-card p-4 sm:p-5 lg:max-h-[calc(100vh-190px)]">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                       Edit &amp; export
@@ -2612,6 +2708,58 @@ export default function BookCoverDesignerClient() {
               </div>
             </div>
           </div>
+
+          {/* ── MOBILE FLOATING PREVIEW DOCK (lg:hidden) ──────────────────────
+              Mirrors the stage live while the user scrolls through the two
+              long control panes, plus one-tap undo/redo and jump back to the
+              stage. Hidden automatically whenever the stage itself is on
+              screen. Desktop: never rendered. */}
+          {stageDockVisible && (
+            <div className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] right-3 z-40 flex items-end gap-2 lg:hidden">
+              <div className="flex flex-col gap-1.5">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={undo}
+                  disabled={!histInfo.canUndo}
+                  aria-label="Undo last change"
+                  className="h-11 w-11 rounded-full bg-card shadow-lg"
+                >
+                  <Undo2 className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={redo}
+                  disabled={!histInfo.canRedo}
+                  aria-label="Redo last change"
+                  className="h-11 w-11 rounded-full bg-card shadow-lg"
+                >
+                  <Redo2 className="h-4 w-4" />
+                </Button>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  stageWrapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                }
+                aria-label="Jump back to the live preview stage"
+                className="flex items-center gap-2 rounded-xl border border-border bg-card p-1.5 shadow-lg transition-transform active:scale-[0.97]"
+              >
+                <canvas
+                  ref={miniPreviewRef}
+                  role="img"
+                  aria-label="Live mini preview of your design"
+                  className="h-[72px] w-[72px] rounded-lg border border-border/60 bg-muted/40"
+                />
+                <span className="pr-1.5 text-right font-mono text-[9px] font-bold uppercase leading-[1.4] tracking-[0.14em] text-muted-foreground">
+                  Live
+                  <br />
+                  preview
+                </span>
+              </button>
+            </div>
+          )}
         </section>
 
         {/* SECTION 3: FEATURES */}
