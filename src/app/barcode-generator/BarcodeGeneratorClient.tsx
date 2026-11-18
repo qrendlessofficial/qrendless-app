@@ -246,7 +246,6 @@ export default function BarcodeGeneratorClient({
   const [copiedImg, setCopiedImg] = useState(false); // N7: copy-image feedback
   const [showAdvanced, setShowAdvanced] = useState(false); // collapsible advanced panel (matches TEC-IT "hide settings")
   const [downloadFormat, setDownloadFormat] = useState<'gif' | 'png' | 'jpg' | 'webp' | 'svg' | 'pdf'>('gif'); // default GIF
-  const [showSettings, setShowSettings] = useState(false); // settings panel hidden by default (gear icon opens it)
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -941,11 +940,12 @@ export default function BarcodeGeneratorClient({
                 </div>
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
-                {/* ── LEFT panel — symbology picker + data + customize ── */}
-                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              {/* ── 3-SPLIT STUDIO — 1: select barcode · 2: preview · 3: data + customize ── */}
+              <div className="grid gap-4 lg:grid-cols-3 lg:items-stretch">
+                {/* ── SPLIT 1 — select barcode type ── */}
+                <div className="order-1 flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                    <Barcode className="h-3.5 w-3.5" /> Barcode Types
+                    <Barcode className="h-3.5 w-3.5" /> 1 · Select Barcode Type
                   </div>
                     {/* N1: instant search across all barcode types */}
                     <div className="relative mb-2">
@@ -993,8 +993,14 @@ export default function BarcodeGeneratorClient({
                         </div>
                       ))}
                     </div>
+                </div>
 
-                  <div className="mt-5 border-t border-border/40 pt-4">
+                {/* ── SPLIT 3 — data input + customize ── */}
+                <div className="order-2 lg:order-3 flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                    <Settings2 className="h-3.5 w-3.5" /> 3 · Data &amp; Customize
+                  </div>
+                  <div>
                     {/* Data input — boxed & prominent, compact on mobile */}
                     <div className="rounded-xl border border-border bg-muted/20 p-3 sm:p-5 shadow-sm">
                       <Label htmlFor="bc-data" className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-2">
@@ -1005,9 +1011,10 @@ export default function BarcodeGeneratorClient({
                     </div>
                   </div>
 
+                  {/* Customize — always visible in split 3 (no hidden toggle → zero confusion).
+                      Scrollable so Advanced settings never stretch the 3-split row on any device. */}
                   <div className="mt-4">
-                    {/* Settings — hidden by default, toggled by the gear (Customize) icon. TEC-IT style. */}
-                    {showSettings && (
+                    <div className="max-h-[360px] overflow-y-auto lg:max-h-[460px]" style={{ scrollbarWidth: 'thin' }}>
                     <div>
                       <h3 className="text-[10px] font-bold text-foreground mb-2 flex items-center gap-1.5">
                         <Palette className="h-3.5 w-3.5" /> Customize
@@ -1174,29 +1181,15 @@ export default function BarcodeGeneratorClient({
                         </div>
                       </div>
                     </div>
-                    )}
-                  </div>
-
-                    {/* Customize button — moved from preview section to bottom of data input section. Toggles the settings panel above. */}
-                    <div className="mt-3 sm:mt-5 pt-3 sm:pt-4 border-t border-border/40">
-                      <button
-                        type="button"
-                        onClick={() => setShowSettings((v) => !v)}
-                        title="Customize (format, colors, size, advanced)"
-                        className={`w-full inline-flex items-center justify-center gap-1.5 px-4 py-3 sm:py-2.5 rounded-xl border-2 text-sm font-semibold transition-all active:scale-95 ${
-                          showSettings
-                            ? 'bg-primary text-primary-foreground border-primary'
-                            : 'bg-muted/60 border-border text-foreground hover:bg-muted'
-                        }`}
-                      >
-                        <Settings2 className="h-4 w-4" /> {showSettings ? 'Hide Settings' : 'Customize'}
-                      </button>
                     </div>
+                  </div>
                 </div>
 
-                {/* ── RIGHT panel — live preview + download ── */}
-                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
-                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Preview</div>
+                {/* ── SPLIT 2 — live preview (middle column) ── */}
+                <div className="order-3 lg:order-2 flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                    <ImageIcon className="h-3.5 w-3.5" /> 2 · Live Preview
+                  </div>
                   {/* preview canvas (always mounted so canvasRef stays valid across error→success) */}
                   <div className="relative flex flex-1 flex-col items-center justify-center min-h-[120px] sm:min-h-[160px]">
                     <canvas
