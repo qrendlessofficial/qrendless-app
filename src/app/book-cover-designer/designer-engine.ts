@@ -10,7 +10,14 @@
  * design document model used by BookCoverDesignerClient, which feeds QR
  * output from src/lib/qr-generator.ts (import-only) and barcode output from
  * the browser bwip-js library (import-only) into cached bitmaps.
+ *
+ * Barcode symbology catalog: imported read-only from src/lib/barcode-catalog.ts
+ * — the exact 100+ type catalog that powers /barcode-generator (TEC-IT class,
+ * every entry render-verified). This file adds only designer-specific metadata
+ * (matrix-type set + friendly errors) around that catalog.
  */
+
+import { BARCODE_CATEGORIES } from '@/lib/barcode-catalog';
 
 // ─── Layer model ─────────────────────────────────────────────────────────────
 
@@ -66,13 +73,15 @@ export interface QrLayer extends BaseLayer {
 
 export interface BarcodeLayer extends BaseLayer {
   type: 'barcode';
-  /** bwip-js bcid, e.g. 'code128', 'ean13', 'qrcode'. */
+  /** bwip-js bcid, e.g. 'code128', 'ean13', 'datamatrix'. */
   bcid: string;
   data: string;
   barColor: string;
   textColor: string;
   showText: boolean;
-  /** 1D bar height in bwip scale units (drives source render density). */
+  /** 1D bar height in MILLIMETERS (bwip-js `height` unit) — 10mm is the
+   *  industry default. Do NOT treat as pixels: mm values ×6 bigger were the
+   *  cause of the "sliver barcode" bug (60mm → 6× taller-than-wide canvas). */
   barHeight: number;
 }
 
@@ -446,9 +455,9 @@ export function makeBarcodeLayer(p: Partial<BarcodeLayer> = {}): BarcodeLayer {
     id: uid(), type: 'barcode', name: 'Barcode',
     x: p.x ?? 300, y: p.y ?? 450, w: p.w ?? 260, h: p.h ?? 100,
     rotation: 0, opacity: 1, visible: true, locked: false,
-    bcid: p.bcid ?? 'code128', data: p.data ?? 'QRENDESS-2026',
+    bcid: p.bcid ?? 'code128', data: p.data ?? 'ABC-1234',
     barColor: p.barColor ?? '#000000', textColor: p.textColor ?? '#000000',
-    showText: p.showText ?? true, barHeight: p.barHeight ?? 60,
+    showText: p.showText ?? true, barHeight: p.barHeight ?? 12,
   };
 }
 
@@ -482,7 +491,7 @@ export function defaultDoc(): DesignDoc {
         color: '#444444', x: 300, y: 320, w: 440, name: 'Subtitle',
       }),
       makeQrLayer({ x: 300, y: 500, w: 180, h: 180 }),
-      makeBarcodeLayer({ x: 300, y: 680, w: 280, h: 100, data: '9783161484100', bcid: 'ean13' }),
+      makeBarcodeLayer({ x: 300, y: 680, w: 280, h: 100, data: '9783161484100', bcid: 'ean13', barHeight: 12 }),
       makeTextLayer({
         text: 'Author Name', font: 'Montserrat', size: 28, weight: 700,
         color: '#111111', x: 300, y: 810, w: 420, name: 'Author',
@@ -512,40 +521,194 @@ export const CANVAS_PRESETS: CanvasPreset[] = [
   { id: 'a4', label: 'A4 Poster', w: 794, h: 1123 },
 ];
 
-// ─── Barcode type catalog (bwip-js browser bcids) ────────────────────────────
+// ─── Barcode type catalog — the FULL QREndless catalog (100+ types) ──────────
+// Imported read-only from src/lib/barcode-catalog.ts (same catalog that powers
+// /barcode-generator). The dedicated QR layer type uses the QREndless QR
+// engine, so bwip's plain 'qrcode' entry is filtered out of this list to avoid
+// two confusing "QR" paths.
 
 export interface BarcodeTypeOption {
   bcid: string;
   label: string;
   hint: string;
-  /** 2D matrix codes: bwip height option must NOT be passed. */
-  matrix: boolean;
+  /** Ready-to-encode sample from the verified catalog — used to auto-fill
+   *  the data field when the user switches type (prevents invalid input). */
+  sample: string;
 }
 
-export const BARCODE_TYPE_OPTIONS: BarcodeTypeOption[] = [
-  { bcid: 'code128', label: 'Code 128', hint: 'Any text or digits', matrix: false },
-  { bcid: 'code39', label: 'Code 39', hint: 'A-Z, 0-9, - . $ / + % space', matrix: false },
-  { bcid: 'code93', label: 'Code 93', hint: 'A-Z, 0-9, - . $ / + % space', matrix: false },
-  { bcid: 'ean13', label: 'EAN-13', hint: '12 or 13 digits', matrix: false },
-  { bcid: 'ean8', label: 'EAN-8', hint: '7 or 8 digits', matrix: false },
-  { bcid: 'upca', label: 'UPC-A', hint: '11 or 12 digits', matrix: false },
-  { bcid: 'upce', label: 'UPC-E', hint: '6 to 8 digits', matrix: false },
-  { bcid: 'isbn', label: 'ISBN-13', hint: '978/979 + 9-10 digits', matrix: false },
-  { bcid: 'itf14', label: 'ITF-14', hint: '13 or 14 digits', matrix: false },
-  { bcid: 'interleaved2of5', label: 'ITF (2 of 5)', hint: 'Even number of digits', matrix: false },
-  { bcid: 'codabar', label: 'Codabar', hint: 'Digits with A-D start/stop', matrix: false },
-  { bcid: 'pharmacode', label: 'Pharmacode', hint: 'Number 3-131070', matrix: false },
-  { bcid: 'gs1-128', label: 'GS1-128', hint: 'AI format, e.g. (01)0950…', matrix: false },
-  { bcid: 'qrcode', label: 'QR Code', hint: 'Any text or URL', matrix: true },
-  { bcid: 'datamatrix', label: 'Data Matrix', hint: 'Any text', matrix: true },
-  { bcid: 'pdf417', label: 'PDF417', hint: 'Any text', matrix: true },
-  { bcid: 'aztec', label: 'Aztec', hint: 'Any text', matrix: true },
-];
-
-export function isMatrixBcid(bcid: string): boolean {
-  return BARCODE_TYPE_OPTIONS.find((t) => t.bcid === bcid)?.matrix ?? false;
+export interface BarcodeTypeGroup {
+  label: string;
+  types: BarcodeTypeOption[];
 }
+
+export const BARCODE_GROUPS: BarcodeTypeGroup[] = BARCODE_CATEGORIES.map((cat) => ({
+  label: cat.label,
+  types: cat.types
+    .filter((t) => t.id !== 'qrcode')
+    .map((t) => ({ bcid: t.id, label: t.name, hint: t.hint, sample: t.sample })),
+})).filter((g) => g.types.length > 0);
+
+export const BARCODE_TYPE_OPTIONS: BarcodeTypeOption[] = BARCODE_GROUPS.flatMap((g) => g.types);
+
+export const BARCODE_TYPE_COUNT = BARCODE_TYPE_OPTIONS.length;
+
+const BC_META = new Map<string, BarcodeTypeOption>(BARCODE_TYPE_OPTIONS.map((t) => [t.bcid, t]));
 
 export function barcodeTypeHint(bcid: string): string {
-  return BARCODE_TYPE_OPTIONS.find((t) => t.bcid === bcid)?.hint ?? '';
+  return BC_META.get(bcid)?.hint ?? '';
+}
+
+export function barcodeTypeLabel(bcid: string): string {
+  return BC_META.get(bcid)?.label ?? bcid;
+}
+
+export function barcodeSample(bcid: string): string {
+  return BC_META.get(bcid)?.sample ?? '';
+}
+
+// ─── REG-1 (copied from the empirically verified Barcode Generator) ──────────
+// Matrix symbologies take geometry from the DATA — passing bwip's `height`
+// option (millimeters) distorts or squashes them. STACKED symbologies (pdf417
+// family, code49, code16k, codablockf, databar-stacked family) deliberately
+// NOT listed — for those `height` legitimately controls row height.
+const MATRIX_TYPES = new Set([
+  'qrcode', 'microqrcode', 'datamatrix', 'datamatrixrectangular',
+  'datamatrixrectangularextension', 'azteccode', 'azteccodecompact', 'aztecrune',
+  'maxicode', 'hanxin', 'dotcode', 'ultracode', 'swissqrcode', 'codeone',
+  'gs1datamatrix', 'gs1datamatrixrectangular', 'gs1qrcode', 'gs1dotcode',
+  'gs1dldatamatrix', 'gs1dlqrcode', 'hibcdatamatrix', 'hibcdatamatrixrectangular',
+  'hibcqrcode', 'hibcazteccode',
+]);
+
+export function isMatrixBcid(bcid: string): boolean {
+  return MATRIX_TYPES.has(bcid);
+}
+
+// ─── Friendly validation errors (same plain-English mapping as the Barcode
+// ─── Generator tool; copied, not modified there) ─────────────────────────────
+export function friendlyBarcodeError(bcid: string, e: unknown): string {
+  const raw = e instanceof Error ? e.message : String(e ?? 'Render failed');
+  if (bcid === 'ean13' && /ean13/i.test(raw)) return 'EAN-13 needs 12 or 13 digits (numbers only)';
+  if (bcid === 'upca' && /upca/i.test(raw)) return 'UPC-A needs 11 or 12 digits (numbers only)';
+  if (bcid === 'code39' && /code39/i.test(raw)) return 'Code 39 supports A-Z, 0-9 and the symbols - . $ / + % (and space)';
+  if (bcid === 'itf14' && /itf14/i.test(raw)) return 'ITF-14 needs 13 or 14 digits (numbers only)';
+  if (bcid === 'ean8' && /ean8/i.test(raw)) return 'EAN-8 needs 7 or 8 digits (numbers only)';
+  if (bcid === 'upce' && /upce/i.test(raw)) return 'UPC-E needs 6, 7 or 8 digits (numbers only)';
+  if (bcid === 'interleaved2of5' && /interleaved2of5/i.test(raw)) return 'Interleaved 2 of 5 needs an even number of digits (numbers only)';
+  if (bcid === 'pharmacode' && /pharmacode/i.test(raw)) return 'Pharmacode needs a number between 3 and 131070';
+  if (bcid === 'aztecrune' && /aztecrune/i.test(raw)) return 'Aztec Rune needs a number between 0 and 255';
+  return raw.replace(/^bwipp\.[a-z0-9]+#\d+:\s*/i, '') || 'Failed to render. Check your data format.';
+}
+
+// ─── Starter templates — scratch-build any cover / label in one click ────────
+
+export interface TemplateDef {
+  id: string;
+  label: string;
+  blurb: string;
+  make: () => DesignDoc;
+}
+
+function tplText(p: Partial<TextLayer> & { y: number; text: string; size: number; w: number; name: string }): TextLayer {
+  return makeTextLayer(p);
+}
+
+function tplDoc(width: number, height: number, layers: Layer[]): DesignDoc {
+  return { width, height, bgColor: '#ffffff', bgImageSrc: null, bgImageW: 0, bgImageH: 0, layers };
+}
+
+export const TEMPLATES: TemplateDef[] = [
+  {
+    id: 'book-cover',
+    label: 'Book Cover 6\u00d79"',
+    blurb: 'Title \u00b7 subtitle \u00b7 author \u00b7 ISBN \u00b7 QR',
+    make: () => tplDoc(600, 900, [
+      tplText({ text: 'YOUR BOOK TITLE', font: 'Playfair Display', size: 46, weight: 700, x: 300, y: 230, w: 480, name: 'Title' }),
+      tplText({ text: 'A subtitle line for your book', font: 'Lora', size: 22, weight: 400, color: '#444444', x: 300, y: 310, w: 440, name: 'Subtitle' }),
+      makeQrLayer({ x: 300, y: 480, w: 170, h: 170 }),
+      makeBarcodeLayer({ x: 300, y: 670, w: 280, h: 100, bcid: 'isbn', data: '978-1-23456-789-7', barHeight: 12 }),
+      tplText({ text: 'Author Name', font: 'Montserrat', size: 28, weight: 700, x: 300, y: 810, w: 420, name: 'Author' }),
+    ]),
+  },
+  {
+    id: 'product-label',
+    label: 'Product Label 4\u00d72"',
+    blurb: 'Brand \u00b7 product \u00b7 Code 128 \u00b7 QR',
+    make: () => tplDoc(400, 200, [
+      tplText({ text: 'BRAND NAME', font: 'Anton', size: 30, weight: 700, x: 200, y: 42, w: 340, name: 'Brand' }),
+      tplText({ text: 'Product name \u00b7 250 ml', font: 'Inter', size: 14, weight: 400, color: '#444444', x: 200, y: 76, w: 340, name: 'Product' }),
+      makeBarcodeLayer({ x: 120, y: 138, w: 180, h: 62, bcid: 'code128', data: 'ABC-1234', barHeight: 8 }),
+      makeQrLayer({ x: 300, y: 138, w: 54, h: 54 }),
+    ]),
+  },
+  {
+    id: 'jar-label',
+    label: 'Jar / Bottle Label',
+    blurb: 'Round label \u00b7 brand \u00b7 EAN-13 \u00b7 QR',
+    make: () => tplDoc(400, 400, [
+      tplText({ text: 'BRAND', font: 'Cinzel', size: 34, weight: 700, x: 200, y: 110, w: 320, name: 'Brand' }),
+      tplText({ text: 'Artisan Honey \u00b7 Net 500 g', font: 'Lora', size: 16, weight: 400, color: '#444444', x: 200, y: 150, w: 320, name: 'Product' }),
+      makeBarcodeLayer({ x: 200, y: 262, w: 200, h: 76, bcid: 'ean13', data: '123456789012', barHeight: 10 }),
+      makeQrLayer({ x: 200, y: 340, w: 44, h: 44 }),
+    ]),
+  },
+  {
+    id: 'shipping-label',
+    label: 'Shipping Label 4\u00d76"',
+    blurb: 'Address block \u00b7 Code 128 \u00b7 QR',
+    make: () => tplDoc(400, 600, [
+      tplText({ text: 'SHIP TO', font: 'Oswald', size: 18, weight: 700, x: 200, y: 60, w: 320, name: 'Heading' }),
+      tplText({ text: 'John Doe\n123 Market Street\nSpringfield, IL 62704\nUnited States', font: 'Inter', size: 16, weight: 400, x: 200, y: 160, w: 320, align: 'left', name: 'Address' }),
+      makeBarcodeLayer({ x: 200, y: 330, w: 300, h: 90, bcid: 'code128', data: 'ABC-1234', barHeight: 12 }),
+      makeQrLayer({ x: 200, y: 470, w: 120, h: 120 }),
+      tplText({ text: 'HANDLE WITH CARE', font: 'Oswald', size: 14, weight: 700, x: 200, y: 560, w: 320, name: 'Notice' }),
+    ]),
+  },
+  {
+    id: 'business-card',
+    label: 'Business Card',
+    blurb: 'Name \u00b7 title \u00b7 contact \u00b7 QR',
+    make: () => tplDoc(350, 200, [
+      tplText({ text: 'Jane Doe', font: 'Playfair Display', size: 24, weight: 700, x: 105, y: 62, w: 180, align: 'left', name: 'Name' }),
+      tplText({ text: 'Founder \u00b7 jane@example.com\n+1 555 010 2030', font: 'Inter', size: 11, weight: 400, color: '#444444', x: 105, y: 120, w: 180, align: 'left', name: 'Contact' }),
+      makeQrLayer({ x: 272, y: 100, w: 96, h: 96 }),
+    ]),
+  },
+  {
+    id: 'price-tag',
+    label: 'Price Tag 2\u00d71.25"',
+    blurb: 'Item \u00b7 price \u00b7 EAN-13',
+    make: () => tplDoc(200, 125, [
+      tplText({ text: 'Item name', font: 'Inter', size: 12, weight: 600, x: 100, y: 26, w: 170, name: 'Item' }),
+      tplText({ text: '$ 9.99', font: 'Archivo Black', size: 26, weight: 700, x: 100, y: 62, w: 170, name: 'Price' }),
+      makeBarcodeLayer({ x: 100, y: 100, w: 150, h: 40, bcid: 'ean13', data: '123456789012', barHeight: 6, showText: false }),
+    ]),
+  },
+  {
+    id: 'event-flyer',
+    label: 'Event Flyer A4',
+    blurb: 'Title \u00b7 date \u00b7 venue \u00b7 QR',
+    make: () => tplDoc(794, 1123, [
+      tplText({ text: 'LIVE EVENT', font: 'Anton', size: 84, weight: 700, x: 397, y: 260, w: 640, name: 'Title' }),
+      tplText({ text: 'Friday 8 PM \u00b7 City Hall', font: 'Montserrat', size: 28, weight: 400, color: '#444444', x: 397, y: 360, w: 560, name: 'Details' }),
+      makeQrLayer({ x: 397, y: 560, w: 200, h: 200 }),
+      tplText({ text: 'Scan for tickets', font: 'Inter', size: 16, weight: 400, color: '#666666', x: 397, y: 690, w: 400, name: 'Hint' }),
+    ]),
+  },
+  {
+    id: 'cosmetic-label',
+    label: 'Cosmetic Label 3\u00d72"',
+    blurb: 'Brand \u00b7 Data Matrix \u00b7 QR',
+    make: () => tplDoc(300, 200, [
+      tplText({ text: 'GLOW', font: 'Josefin Sans', size: 30, weight: 700, x: 150, y: 48, w: 260, name: 'Brand' }),
+      tplText({ text: 'Vitamin C Serum \u00b7 30 ml', font: 'Quicksand', size: 12, weight: 400, color: '#444444', x: 150, y: 82, w: 260, name: 'Product' }),
+      makeBarcodeLayer({ x: 105, y: 148, w: 110, h: 66, bcid: 'datamatrix', data: 'ABC-1234' }),
+      makeQrLayer({ x: 230, y: 148, w: 62, h: 62 }),
+    ]),
+  },
+];
+
+export function makeTemplateDoc(id: string): DesignDoc | null {
+  const t = TEMPLATES.find((x) => x.id === id);
+  return t ? t.make() : null;
 }

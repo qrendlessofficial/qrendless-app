@@ -24,7 +24,9 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
@@ -45,13 +47,18 @@ import UploadDropzone from '@/components/shared/UploadDropzone';
 import * as QRCodeMod from 'qrcode';
 import { ensureFontsNow, FONTS, GOOGLE_FONTS_HREF } from './designer-fonts';
 import {
-  BARCODE_TYPE_OPTIONS,
+  BARCODE_GROUPS,
+  BARCODE_TYPE_COUNT,
   CANVAS_PRESETS,
+  TEMPLATES,
+  barcodeSample,
   barcodeTypeHint,
+  barcodeTypeLabel,
   createAssets,
   defaultDoc,
   drawScene,
   effectiveHeight,
+  friendlyBarcodeError,
   hitTest,
   isMatrixBcid,
   layerCorners,
@@ -59,6 +66,7 @@ import {
   makeImageLayer,
   makeQrLayer,
   makeShapeLayer,
+  makeTemplateDoc,
   makeTextLayer,
   measureTextLayout,
   uid,
@@ -172,8 +180,8 @@ const FEATURES = [
   },
   {
     icon: BarcodeIcon,
-    title: 'Every barcode type',
-    desc: 'Code 128, Code 39/93, EAN-13/8, UPC-A/E, ISBN, ITF-14, ITF, Codabar, Pharmacode, GS1-128, QR, Data Matrix, PDF417 and Aztec — all rendered by the full bwip-js engine.',
+    title: 'Every barcode type — 100+',
+    desc: 'The complete QREndless catalog, identical to the Barcode Generator: Code 128/39/93/11/49/16K, EAN-13/8, UPC-A/E, ISBN, ITF-14, MSI, GS1-128, GS1 DataBar, HIBC, postal codes, Data Matrix, PDF417, Aztec and more — all rendered by the full bwip-js engine.',
   },
   {
     icon: Type,
@@ -196,7 +204,7 @@ const HOW_IT_WORKS = [
   {
     icon: ImagePlus,
     title: '1. Upload your design',
-    desc: 'Drop in your book cover, label, or brand art as the background — PNG, JPEG, WebP, GIF, BMP. Or start from a blank preset: book covers, labels, business cards, posters.',
+    desc: 'Drop in your book cover, label, or brand art — PNG, JPEG, WebP or a full PDF (pick any page as the background). Or start from a blank preset or a ready-made template: book covers, product labels, price tags, shipping labels.',
   },
   {
     icon: Settings2,
@@ -236,7 +244,7 @@ const USE_CASES = [
 const FAQS = [
   {
     q: 'Can I upload a design made in Figma or Canva?',
-    a: 'Yes. Export your design from Figma or Canva as PNG, JPEG, or WebP and upload it here as the canvas background. It becomes the base layer — you can then add QR codes, barcodes, text, shapes and extra images on top, reposition anything, and download the finished artwork.',
+    a: 'Yes. Export your design from Figma or Canva as PNG, JPEG, or WebP and upload it here as the canvas background. Full PDFs work too — upload a complete book PDF and pick any page as your background (or drop pages in as separate layers). You can then add QR codes, barcodes, text, shapes and extra images on top, reposition anything, and download the finished artwork.',
   },
   {
     q: 'Are the QR codes and barcodes real and scannable?',
@@ -244,7 +252,7 @@ const FAQS = [
   },
   {
     q: 'Which barcode types are supported?',
-    a: 'Code 128, Code 39, Code 93, EAN-13, EAN-8, UPC-A, UPC-E, ISBN-13, ITF-14, Interleaved 2 of 5, Codabar, Pharmacode, GS1-128, QR Code, Data Matrix, PDF417 and Aztec — the full engine, not a subset.',
+    a: 'The complete QREndless catalog — 100+ symbologies, the same one that powers the Barcode Generator: linear codes (Code 128/39/93/11/49/16K, MSI, Telepen, Codabar…), the Code 2 of 5 family, EAN/UPC (incl. ISBN, ISSN, SSCC-18, EAN add-ons), GS1-128 and GS1 DataBar, GS1 composites, HIBC healthcare codes, postal codes (USPS, Royal Mail, AusPost, Japan Post…), pharmacode, plus 2D codes (Data Matrix, PDF417, Aztec, Micro QR, MaxiCode, DotCode, Han Xin…). Every type ships with a ready sample value so a valid barcode renders on the first click.',
   },
   {
     q: 'Is my design uploaded to a server?',
@@ -293,17 +301,25 @@ export default function BookCoverDesignerClient() {
   const [customW, setCustomW] = useState('600');
   const [customH, setCustomH] = useState('900');
 
+  // PDF page-picker state (fully client-side via pdfjs-dist)
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfName, setPdfName] = useState('');
+  const [pdfTotal, setPdfTotal] = useState(0);
+  const [pdfPages, setPdfPages] = useState<{ src: string; w: number; h: number }[]>([]);
+  const [pdfStart, setPdfStart] = useState(0);
+  const PDF_WINDOW = 6;
+
   // Add-tab form state
   const [qrData, setQrData] = useState('https://qrendless.pro');
   const [qrEcc, setQrEcc] = useState<'L' | 'M' | 'Q' | 'H'>('M');
   const [qrDark, setQrDark] = useState('#000000');
   const [qrLight, setQrLight] = useState('#ffffff');
   const [bcType, setBcType] = useState('code128');
-  const [bcData, setBcData] = useState('QRENDESS-2026');
+  const [bcData, setBcData] = useState('ABC-1234');
   const [bcShowText, setBcShowText] = useState(true);
   const [bcBarColor, setBcBarColor] = useState('#000000');
   const [bcTextColor, setBcTextColor] = useState('#000000');
-  const [bcBarHeight, setBcBarHeight] = useState(60);
+  const [bcBarHeight, setBcBarHeight] = useState(12);
 
   // Export state
   const [fmt, setFmt] = useState<'png' | 'jpeg' | 'webp' | 'pdf'>('png');
@@ -320,6 +336,7 @@ export default function BookCoverDesignerClient() {
     img: new Map<string, Promise<void>>(),
   });
   const errRef = useRef(new Map<string, string>()); // layer id → last render error
+  const pdfBufRef = useRef<ArrayBuffer | null>(null); // last uploaded PDF (client-only)
   const bwipRef = useRef<{ toCanvas: (c: HTMLCanvasElement, opts: Record<string, unknown>) => void } | null>(null);
   const gestureRef = useRef<Gesture | null>(null);
   const histRef = useRef<{ stack: string[]; idx: number }>({ stack: [], idx: -1 });
@@ -502,7 +519,12 @@ export default function BookCoverDesignerClient() {
     (e: React.PointerEvent<HTMLCanvasElement>) => {
       const canvas = canvasRef.current;
       if (!canvas) return;
-      canvas.setPointerCapture(e.pointerId);
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // Some pointer sources (test harnesses, rare touch+pen handoffs) have
+        // no active pointer id — gestures still work without capture.
+      }
       const css = getCssPoint(e);
       const docP = getDocPoint(e);
       const d = docRef.current;
@@ -762,7 +784,10 @@ export default function BookCoverDesignerClient() {
         const cur = assetsRef.current.barcode.get(l.id);
         if ((!cur || cur.key !== key) && !pendingRef.current.barcode.has(l.id)) {
           const id = l.id;
-          const meta = BARCODE_TYPE_OPTIONS.find((t) => t.bcid === b.bcid);
+          const label = barcodeTypeLabel(b.bcid);
+          // bwip-js rejects malformed hex with a cryptic throw — fall back to
+          // the library default (black) instead of killing the render.
+          const okHex = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v) ? v : undefined;
           const p = (async () => {
             if (!bwipRef.current) throw new Error('Barcode engine is still loading — one moment');
             const c = document.createElement('canvas');
@@ -774,23 +799,38 @@ export default function BookCoverDesignerClient() {
               textxalign: 'center',
               paddingwidth: 4,
               paddingheight: 4,
-              barcolor: b.barColor,
-              textcolor: b.textColor,
             };
-            if (!isMatrixBcid(b.bcid)) opts.height = b.barHeight;
+            const bar = okHex(b.barColor);
+            if (bar) opts.barcolor = bar;
+            const tc = okHex(b.textColor);
+            if (tc) opts.textcolor = tc;
+            // bwip's `height` is in MILLIMETERS and only applies to symbologies
+            // with physical bar/row geometry. Matrix codes take geometry from
+            // the data and must never receive it (previously caused squashed
+            // renders), and oversized mm values produce tall slivers.
+            if (!isMatrixBcid(b.bcid)) opts.height = clamp(b.barHeight, 4, 30);
             bwipRef.current.toCanvas(c, opts);
             return c;
           })()
             .then((c) => {
               assetsRef.current.barcode.set(id, { key, canvas: c });
               errRef.current.delete(id);
+              // Auto-fit the layer box to the rendered barcode aspect so the
+              // bars always fill the frame (no sliver / dead space). Runs once
+              // per render-key change; user can still resize freely after.
+              const d = docRef.current;
+              const lay = d.layers.find((x) => x.id === id);
+              if (lay && lay.type === 'barcode' && c.width > 0 && c.height > 0) {
+                const ar = c.width / c.height;
+                const nh = clamp(Math.round(lay.w / ar), 16, 480);
+                if (Math.abs(nh - lay.h) > 2) {
+                  lay.h = nh;
+                  bump();
+                }
+              }
             })
             .catch((err: unknown) => {
-              const raw = err instanceof Error ? err.message : String(err ?? 'Render failed');
-              errRef.current.set(
-                id,
-                `Invalid input for ${meta?.label ?? b.bcid}. ${meta?.hint ?? ''} ${raw}`.trim(),
-              );
+              errRef.current.set(id, `Invalid data for ${label} — ${friendlyBarcodeError(b.bcid, err)}`);
             })
             .finally(() => {
               pendingRef.current.barcode.delete(id);
@@ -974,10 +1014,91 @@ export default function BookCoverDesignerClient() {
 
   // ── File handlers ─────────────────────────────────────────────────────────
 
+  const isPdfFile = (file: File) =>
+    file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+
+  /** Render a window of PDF pages to JPEG dataURLs — 100% client-side via
+   *  pdfjs-dist (same worker asset as the PDF tools, import-only). */
+  const renderPdfWindow = useCallback(
+    async (buf: ArrayBuffer, from: number, count: number): Promise<{ pages: { src: string; w: number; h: number }[]; numPages: number }> => {
+      const pdfjs = await import('pdfjs-dist');
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      const doc = await pdfjs.getDocument({ data: buf.slice(0) }).promise;
+      const out: { src: string; w: number; h: number }[] = [];
+      const to = Math.min(from + count, doc.numPages);
+      for (let i = from + 1; i <= to; i += 1) {
+        const page = await doc.getPage(i);
+        const base = page.getViewport({ scale: 1 });
+        const s = Math.min(1100 / base.width, 2.5);
+        const viewport = page.getViewport({ scale: s });
+        const c = document.createElement('canvas');
+        c.width = Math.round(viewport.width);
+        c.height = Math.round(viewport.height);
+        const ctx = c.getContext('2d');
+        if (!ctx) continue;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        await page.render({ canvas: c, canvasContext: ctx, viewport }).promise;
+        out.push({ src: c.toDataURL('image/jpeg', 0.92), w: c.width, h: c.height });
+      }
+      return { pages: out, numPages: doc.numPages };
+    },
+    [],
+  );
+
+  const onPdfFile = useCallback(
+    async (file: File) => {
+      setPdfBusy(true);
+      try {
+        if (!pdfBufRef.current) pdfBufRef.current = await file.arrayBuffer();
+        const { pages, numPages } = await renderPdfWindow(pdfBufRef.current, 0, PDF_WINDOW);
+        setPdfName(file.name.slice(0, 40));
+        setPdfTotal(numPages);
+        setPdfPages(pages);
+        setPdfStart(0);
+        toast.success(`PDF loaded — ${numPages} page${numPages > 1 ? 's' : ''} found. Pick a page below.`);
+      } catch {
+        toast.error('Could not read that PDF — try a different file');
+      } finally {
+        setPdfBusy(false);
+      }
+    },
+    [PDF_WINDOW, renderPdfWindow],
+  );
+
+  const loadMorePdfPages = useCallback(
+    async (from: number) => {
+      if (!pdfBufRef.current) return;
+      setPdfBusy(true);
+      try {
+        const { pages } = await renderPdfWindow(pdfBufRef.current, from, PDF_WINDOW);
+        setPdfPages((cur) => {
+          const seen = new Set(cur.map((p) => p.src));
+          return [...cur, ...pages.filter((p) => !seen.has(p.src))];
+        });
+        setPdfStart(from);
+      } catch {
+        toast.error('Could not load those pages');
+      } finally {
+        setPdfBusy(false);
+      }
+    },
+    [PDF_WINDOW, renderPdfWindow],
+  );
+
   const onBackgroundFiles = useCallback(
     async (files: File[]) => {
       const file = files[0];
       if (!file) return;
+      if (isPdfFile(file)) {
+        try {
+          pdfBufRef.current = await file.arrayBuffer();
+        } catch {
+          pdfBufRef.current = null;
+        }
+        await onPdfFile(file);
+        return;
+      }
       setBgBusy(true);
       try {
         const src = await fileToDataUrl(file);
@@ -993,6 +1114,53 @@ export default function BookCoverDesignerClient() {
       } finally {
         setBgBusy(false);
       }
+    },
+    [bump, commit, onPdfFile],
+  );
+
+  const applyPdfPageAsBackground = useCallback(
+    async (p: { src: string; w: number; h: number }) => {
+      try {
+        const img = await loadImage(p.src);
+        docRef.current.bgImageSrc = p.src;
+        docRef.current.bgImageW = img.naturalWidth;
+        docRef.current.bgImageH = img.naturalHeight;
+        commit();
+        bump();
+        toast.success('Page set as background — now add QR or barcode');
+      } catch {
+        toast.error('Could not use that page');
+      }
+    },
+    [bump, commit],
+  );
+
+  const addPdfPageLayer = useCallback(
+    (p: { src: string; w: number; h: number }) => {
+      const d = docRef.current;
+      const maxDim = Math.min(d.width, d.height) * 0.6;
+      const ar = p.w / p.h;
+      let w = maxDim;
+      let h = maxDim / ar;
+      if (h > maxDim) {
+        h = maxDim;
+        w = maxDim * ar;
+      }
+      const layer = makeImageLayer({
+        src: p.src,
+        imgW: p.w,
+        imgH: p.h,
+        w: Math.round(w),
+        h: Math.round(h),
+        x: Math.round(d.width / 2),
+        y: Math.round(d.height / 2),
+        name: 'PDF page',
+      });
+      d.layers.push(layer);
+      setSelectedId(layer.id);
+      commit();
+      bump();
+      toast.success('Page added as a separate layer');
     },
     [bump, commit],
   );
@@ -1111,6 +1279,20 @@ export default function BookCoverDesignerClient() {
     [bump, commit],
   );
 
+  const applyTemplate = useCallback(
+    (id: string) => {
+      const nd = makeTemplateDoc(id);
+      if (!nd) return;
+      docRef.current = nd;
+      setSelectedId(null);
+      commit();
+      bump();
+      const t = TEMPLATES.find((x) => x.id === id);
+      toast.success(`${t?.label ?? 'Template'} loaded — edit any text, QR or barcode`);
+    },
+    [bump, commit],
+  );
+
   // ── Add actions ───────────────────────────────────────────────────────────
 
   const addText = () => {
@@ -1168,11 +1350,11 @@ export default function BookCoverDesignerClient() {
         w: Math.round(d.width * 0.45),
         h: Math.round(d.width * 0.16),
         bcid: bcType,
-        data: bcData.trim() || 'QRENDESS-2026',
+        data: bcData.trim() || barcodeSample(bcType) || 'ABC-1234',
         showText: bcShowText,
         barColor: bcBarColor,
         textColor: bcTextColor,
-        barHeight: bcBarHeight,
+        barHeight: clamp(bcBarHeight, 4, 30),
       }),
       { switchTab: true },
     );
@@ -1305,9 +1487,9 @@ export default function BookCoverDesignerClient() {
                   </h1>
                 </div>
                 <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
-                  Upload any design — Figma or Canva export, artwork, label art — then add QR codes,
-                  barcodes, text and images. Customize everything and download hi-res in multiple
-                  formats. 100% in your browser.
+                  Upload any design — Figma or Canva export, artwork, even a full book PDF (pick any
+                  page) — then add QR codes, 100+ barcode types, text and images. Start from a
+                  template or blank canvas, customize everything, download hi-res. 100% in your browser.
                 </p>
               </div>
               <div className="mt-1 flex shrink-0 items-center gap-3">
@@ -1328,9 +1510,9 @@ export default function BookCoverDesignerClient() {
         <section className="qre-grid scroll-mt-14" id="studio">
           <div className="px-4 py-8 sm:px-6 sm:py-12 lg:px-8 xl:px-12 2xl:px-16">
             <div className="w-full">
-              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
                 {/* ── LEFT: stage ── */}
-                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                       Stage
@@ -1370,7 +1552,7 @@ export default function BookCoverDesignerClient() {
                 </div>
 
                 {/* ── RIGHT: controls ── */}
-                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <Tabs value={tab} onValueChange={(v) => setTab(v)} className="flex min-h-0 flex-1 flex-col gap-3">
                     <TabsList className="grid w-full grid-cols-4">
                       <TabsTrigger value="canvas" className="gap-1 text-[11px]"><Palette className="h-3.5 w-3.5" />Canvas</TabsTrigger>
@@ -1381,6 +1563,29 @@ export default function BookCoverDesignerClient() {
 
                     {/* ── CANVAS TAB ── */}
                     <TabsContent value="canvas" className="mt-0 max-h-[560px] space-y-5 overflow-y-auto pr-1">
+                      <div>
+                        <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">
+                          Quick-start templates
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {TEMPLATES.map((t) => (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() => applyTemplate(t.id)}
+                              title={t.blurb}
+                              className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-left transition-colors hover:bg-primary/10 hover:text-primary"
+                            >
+                              <span className="block text-[11px] font-semibold leading-tight">{t.label}</span>
+                              <span className="block truncate font-mono text-[9px] text-muted-foreground">{t.blurb}</span>
+                            </button>
+                          ))}
+                        </div>
+                        <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
+                          one click loads canvas + editable text, QR and barcode — undo anytime
+                        </p>
+                      </div>
+
                       <div>
                         <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">
                           Canvas presets
@@ -1447,16 +1652,72 @@ export default function BookCoverDesignerClient() {
                           )}
                         </div>
                         <UploadDropzone
-                          accept="image/*"
+                          accept="image/*,.pdf,application/pdf"
                           onFiles={onBackgroundFiles}
-                          processing={bgBusy}
+                          processing={bgBusy || pdfBusy}
                           title="Upload your design as background"
-                          badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP']}
-                          ariaLabel="Upload background design"
+                          badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP', 'PDF']}
+                          ariaLabel="Upload background design or PDF"
                         />
                         <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
-                          Figma / Canva / Photoshop exports work — cover-fitted, processed locally, never uploaded
+                          Figma / Canva / Photoshop exports and full PDF books — cover-fitted, processed locally, never uploaded
                         </p>
+
+                        {pdfPages.length > 0 && (
+                          <div className="mt-3 rounded-lg border border-border p-3">
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">
+                                PDF pages — {pdfName} ({pdfTotal})
+                              </span>
+                              <button
+                                type="button"
+                                className="font-mono text-[10px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                                onClick={() => { setPdfPages([]); setPdfTotal(0); setPdfName(''); pdfBufRef.current = null; }}
+                              >
+                                clear
+                              </button>
+                            </div>
+                            <div className="flex gap-2 overflow-x-auto pb-1">
+                              {pdfPages.map((p, i) => (
+                                <div key={`${p.src.slice(-24)}-${i}`} className="w-20 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => applyPdfPageAsBackground(p)}
+                                    title="Set as canvas background"
+                                    className="block w-full overflow-hidden rounded-md border border-border transition-colors hover:border-primary"
+                                  >
+                                    <img src={p.src} alt={`PDF page ${i + 1} thumbnail`} className="block h-auto w-full bg-white" />
+                                  </button>
+                                  <div className="mt-1 flex items-center justify-between gap-1">
+                                    <span className="font-mono text-[9px] text-muted-foreground">{pdfStart + i + 1}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => addPdfPageLayer(p)}
+                                      aria-label={`Add PDF page ${pdfStart + i + 1} as layer`}
+                                      className="rounded px-1 font-mono text-[9px] text-muted-foreground hover:text-primary"
+                                    >
+                                      + layer
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            <div className="mt-2 flex items-center justify-between gap-2">
+                              <span className="font-mono text-[10px] text-muted-foreground">
+                                showing {pdfStart + 1}–{Math.min(pdfStart + pdfPages.length, pdfTotal)} of {pdfTotal}
+                              </span>
+                              {pdfStart + PDF_WINDOW < pdfTotal && (
+                                <Button size="sm" variant="outline" onClick={() => loadMorePdfPages(pdfStart + PDF_WINDOW)} disabled={pdfBusy}>
+                                  {pdfBusy ? <Loader2 className="mr-1.5 h-3 w-3 animate-spin" /> : null}
+                                  Next pages
+                                </Button>
+                              )}
+                            </div>
+                            <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+                              click a page → background · “+ layer” → separate movable layer
+                            </p>
+                          </div>
+                        )}
                       </div>
 
                       <div>
@@ -1486,31 +1747,6 @@ export default function BookCoverDesignerClient() {
 
                     {/* ── ADD TAB ── */}
                     <TabsContent value="add" className="mt-0 max-h-[560px] space-y-5 overflow-y-auto pr-1">
-                      <div>
-                        <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Design images</div>
-                        <UploadDropzone
-                          accept="image/*"
-                          multiple
-                          onFiles={onLayerImageFiles}
-                          processing={imagesBusy}
-                          title="Add images as separate layers"
-                          badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP']}
-                          ariaLabel="Add image layers"
-                        />
-                        <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
-                          separated uploads — each file becomes its own movable layer
-                        </p>
-                      </div>
-
-                      <div>
-                        <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Text &amp; shapes</div>
-                        <div className="flex flex-wrap gap-2">
-                          <Button size="sm" variant="outline" onClick={addText}><Type className="mr-1.5 h-3.5 w-3.5" /> Add text</Button>
-                          <Button size="sm" variant="outline" onClick={() => addShape('rect')}><Square className="mr-1.5 h-3.5 w-3.5" /> Rectangle</Button>
-                          <Button size="sm" variant="outline" onClick={() => addShape('ellipse')}><Circle className="mr-1.5 h-3.5 w-3.5" /> Ellipse</Button>
-                        </div>
-                      </div>
-
                       <div className="rounded-lg border border-border p-3">
                         <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground">
                           <QrCode className="h-3.5 w-3.5" /> Add QR code
@@ -1546,21 +1782,37 @@ export default function BookCoverDesignerClient() {
                       </div>
 
                       <div className="rounded-lg border border-border p-3">
-                        <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground">
-                          <BarcodeIcon className="h-3.5 w-3.5" /> Add barcode
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground">
+                            <BarcodeIcon className="h-3.5 w-3.5" /> Add barcode
+                          </div>
+                          <span className="font-mono text-[9px] font-bold text-muted-foreground">{BARCODE_GROUPS.length} groups · {BARCODE_TYPE_COUNT} types</span>
                         </div>
                         <div className="space-y-2.5">
                           <div>
                             <Label className="text-[10px] font-semibold">Type</Label>
-                            <Select value={bcType} onValueChange={(v) => setBcType(v)}>
+                            <Select
+                              value={bcType}
+                              onValueChange={(v) => {
+                                setBcType(v);
+                                // Auto-fill the catalog sample so a valid barcode
+                                // renders on the first click — no cryptic errors.
+                                setBcData(barcodeSample(v) || bcData);
+                              }}
+                            >
                               <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
                               <SelectContent className="max-h-72">
-                                {BARCODE_TYPE_OPTIONS.map((t) => (
-                                  <SelectItem key={t.bcid} value={t.bcid}>{t.label}</SelectItem>
+                                {BARCODE_GROUPS.map((g) => (
+                                  <SelectGroup key={g.label}>
+                                    <SelectLabel className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{g.label}</SelectLabel>
+                                    {g.types.map((t) => (
+                                      <SelectItem key={t.bcid} value={t.bcid}>{t.label}</SelectItem>
+                                    ))}
+                                  </SelectGroup>
                                 ))}
                               </SelectContent>
                             </Select>
-                            <p className="mt-1 font-mono text-[10px] text-muted-foreground">{barcodeTypeHint(bcType)}</p>
+                            <p className="mt-1 font-mono text-[10px] text-muted-foreground">{barcodeTypeHint(bcType) || 'Any text'}</p>
                           </div>
                           <div>
                             <Label htmlFor="bc-data" className="text-[10px] font-semibold">Data to encode</Label>
@@ -1577,13 +1829,16 @@ export default function BookCoverDesignerClient() {
                             </div>
                           </div>
                           <div className="flex items-center justify-between">
-                            <Label htmlFor="bc-showtext" className="text-[10px] font-semibold">Show text</Label>
+                            <Label htmlFor="bc-showtext" className="text-[10px] font-semibold">Show text under bars</Label>
                             <Switch id="bc-showtext" checked={bcShowText} onCheckedChange={setBcShowText} />
                           </div>
                           {!isMatrixBcid(bcType) && (
                             <div>
-                              <Label htmlFor="bc-h" className="text-[10px] font-semibold">Bar height</Label>
-                              <Input id="bc-h" type="number" min={20} max={200} value={bcBarHeight} onChange={(e) => setBcBarHeight(clamp(num(e.target.value, 60), 20, 200))} />
+                              <div className="mb-1 flex justify-between">
+                                <Label htmlFor="bc-h" className="text-[10px] font-semibold">Bar height (mm)</Label>
+                                <span className="font-mono text-[10px] text-muted-foreground">{bcBarHeight} mm</span>
+                              </div>
+                              <Slider value={[bcBarHeight]} min={4} max={30} step={1} onValueChange={(v) => setBcBarHeight(v[0] ?? 12)} />
                             </div>
                           )}
                           <Button size="sm" className="w-full" onClick={addBarcodeFromForm} disabled={bwipFailed}>
@@ -1592,6 +1847,34 @@ export default function BookCoverDesignerClient() {
                           {bwipFailed && (
                             <p className="text-[11px] font-medium text-destructive">Barcode engine failed to load — check your connection and refresh.</p>
                           )}
+                          <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
+                            sample data auto-fills per type · invalid data shows a clear message instead of a broken barcode
+                          </p>
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Design images</div>
+                        <UploadDropzone
+                          accept="image/*"
+                          multiple
+                          onFiles={onLayerImageFiles}
+                          processing={imagesBusy}
+                          title="Add images as separate layers"
+                          badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP']}
+                          ariaLabel="Add image layers"
+                        />
+                        <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
+                          separated uploads — each file becomes its own movable layer
+                        </p>
+                      </div>
+
+                      <div>
+                        <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Text &amp; shapes</div>
+                        <div className="flex flex-wrap gap-2">
+                          <Button size="sm" variant="outline" onClick={addText}><Type className="mr-1.5 h-3.5 w-3.5" /> Add text</Button>
+                          <Button size="sm" variant="outline" onClick={() => addShape('rect')}><Square className="mr-1.5 h-3.5 w-3.5" /> Rectangle</Button>
+                          <Button size="sm" variant="outline" onClick={() => addShape('ellipse')}><Circle className="mr-1.5 h-3.5 w-3.5" /> Ellipse</Button>
                         </div>
                       </div>
                     </TabsContent>
@@ -1743,18 +2026,30 @@ export default function BookCoverDesignerClient() {
                               <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Barcode</div>
                               <div className="space-y-2.5">
                                 <div>
-                                  <Label className="text-[10px] font-semibold">Type</Label>
-                                  <Select value={selected.bcid} onValueChange={(v) => updateSelBarcode({ bcid: v })}>
+                                  <Label className="text-[10px] font-semibold">Type ({BARCODE_TYPE_COUNT} available)</Label>
+                                  <Select
+                                    value={selected.bcid}
+                                    onValueChange={(v) => {
+                                      // Swapping type invalidates the old payload —
+                                      // fill the verified sample so it keeps rendering.
+                                      updateSelBarcode({ bcid: v, data: barcodeSample(v) || selected.data });
+                                    }}
+                                  >
                                     <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
                                     <SelectContent className="max-h-72">
-                                      {BARCODE_TYPE_OPTIONS.map((t) => (
-                                        <SelectItem key={t.bcid} value={t.bcid}>{t.label}</SelectItem>
+                                      {BARCODE_GROUPS.map((g) => (
+                                        <SelectGroup key={g.label}>
+                                          <SelectLabel className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{g.label}</SelectLabel>
+                                          {g.types.map((t) => (
+                                            <SelectItem key={t.bcid} value={t.bcid}>{t.label}</SelectItem>
+                                          ))}
+                                        </SelectGroup>
                                       ))}
                                     </SelectContent>
                                   </Select>
-                                  <p className="mt-1 font-mono text-[10px] text-muted-foreground">{barcodeTypeHint(selected.bcid)}</p>
+                                  <p className="mt-1 font-mono text-[10px] text-muted-foreground">{barcodeTypeHint(selected.bcid) || 'Any text'}</p>
                                 </div>
-                                <Input value={selected.data} onChange={(e) => updateSelBarcode({ data: e.target.value })} />
+                                <Input value={selected.data} onChange={(e) => updateSelBarcode({ data: e.target.value })} aria-label="Barcode data" />
                                 <div className="grid grid-cols-2 gap-2">
                                   <div>
                                     <Label className="text-[10px] font-semibold">Bar color</Label>
@@ -1766,13 +2061,16 @@ export default function BookCoverDesignerClient() {
                                   </div>
                                 </div>
                                 <div className="flex items-center justify-between">
-                                  <Label className="text-[10px] font-semibold">Show text</Label>
+                                  <Label className="text-[10px] font-semibold">Show text under bars</Label>
                                   <Switch checked={selected.showText} onCheckedChange={(v) => updateSelBarcode({ showText: v })} />
                                 </div>
                                 {!isMatrixBcid(selected.bcid) && (
                                   <div>
-                                    <Label className="text-[10px] font-semibold">Bar height</Label>
-                                    <Input type="number" min={20} max={200} value={selected.barHeight} onChange={(e) => updateSelBarcode({ barHeight: clamp(num(e.target.value, 60), 20, 200) })} />
+                                    <div className="mb-1 flex justify-between">
+                                      <Label className="text-[10px] font-semibold">Bar height (mm)</Label>
+                                      <span className="font-mono text-[10px] text-muted-foreground">{selected.barHeight} mm</span>
+                                    </div>
+                                    <Slider value={[selected.barHeight]} min={4} max={30} step={1} onValueChange={(v) => updateSelBarcode({ barHeight: v[0] ?? 12 })} />
                                   </div>
                                 )}
                                 {selectedError && <p className="text-[11px] font-medium text-destructive">{selectedError}</p>}
@@ -1837,6 +2135,9 @@ export default function BookCoverDesignerClient() {
                                 <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setSelectedId(l.id)}>
                                   <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                                   <span className={`truncate text-[12px] ${l.visible ? 'text-foreground' : 'text-muted-foreground line-through'}`}>{l.name}</span>
+                                  {errRef.current.has(l.id) && (
+                                    <span aria-label="Render error" title={errRef.current.get(l.id)} className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />
+                                  )}
                                 </button>
                                 <button type="button" aria-label={l.visible ? 'Hide layer' : 'Show layer'} className="p-1 text-muted-foreground hover:text-foreground" onClick={() => updateLayer(l.id, { visible: !l.visible })}>
                                   {l.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
