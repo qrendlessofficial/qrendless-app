@@ -21,7 +21,15 @@ import { BARCODE_CATEGORIES } from '@/lib/barcode-catalog';
 
 // ─── Layer model ─────────────────────────────────────────────────────────────
 
-export type LayerType = 'text' | 'image' | 'qrcode' | 'barcode' | 'rect' | 'ellipse';
+export type LayerType =
+  | 'text'
+  | 'image'
+  | 'qrcode'
+  | 'barcode'
+  | 'rect'
+  | 'ellipse'
+  | 'shape'
+  | 'icon';
 
 export interface BaseLayer {
   id: string;
@@ -51,6 +59,19 @@ export interface TextLayer extends BaseLayer {
   align: 'left' | 'center' | 'right';
   letterSpacing: number;
   lineHeight: number;
+  /** Italic (real italic face when the family has one, faux-italic otherwise). */
+  italic?: boolean;
+  /** Underline every rendered line. */
+  underline?: boolean;
+  /** Strikethrough every rendered line. */
+  strike?: boolean;
+  /**
+   * Arc the whole text around a circle. Positive degrees bend the text
+   * upward like a rainbow (∩); negative bend it downward like a smile (∪).
+   * 0 (or undefined) renders straight multi-line text. Curved text always
+   * renders as a single line (newlines become spaces).
+   */
+  curve?: number;
 }
 
 export interface ImageLayer extends BaseLayer {
@@ -85,8 +106,37 @@ export interface BarcodeLayer extends BaseLayer {
   barHeight: number;
 }
 
+// ─── Shapes (22 kinds; 'rect'/'ellipse' remain valid legacy types) ────────────
+
+export type ShapeKind =
+  | 'rect'
+  | 'ellipse'
+  | 'triangle'
+  | 'rtTriangle'
+  | 'diamond'
+  | 'pentagon'
+  | 'hexagon'
+  | 'octagon'
+  | 'star5'
+  | 'star6'
+  | 'heart'
+  | 'cross'
+  | 'chevron'
+  | 'parallelogram'
+  | 'trapezoid'
+  | 'arrowRight'
+  | 'arrowLeft'
+  | 'arrowUp'
+  | 'arrowDown'
+  | 'line'
+  | 'ring'
+  | 'semi';
+
 export interface ShapeLayer extends BaseLayer {
-  type: 'rect' | 'ellipse';
+  /** 'shape' is the current type; 'rect'/'ellipse' are legacy values kept so
+   *  old saved project files keep rendering unchanged. */
+  type: 'shape' | 'rect' | 'ellipse';
+  shape?: ShapeKind;
   fill: string;
   stroke: string;
   strokeWidth: number;
@@ -94,7 +144,18 @@ export interface ShapeLayer extends BaseLayer {
   radius: number;
 }
 
-export type Layer = TextLayer | ImageLayer | QrLayer | BarcodeLayer | ShapeLayer;
+export interface IconLayer extends BaseLayer {
+  type: 'icon';
+  /** Icon id from ICON_LIBRARY (24×24 stroke grid). */
+  icon: string;
+  stroke: string;
+  /** 'none' (outline) or a color (filled silhouette). */
+  fill: string;
+  /** Stroke width in 24-grid units (2 ≈ lucide look). */
+  strokeWidth: number;
+}
+
+export type Layer = TextLayer | ImageLayer | QrLayer | BarcodeLayer | ShapeLayer | IconLayer;
 
 export interface DesignDoc {
   width: number;
@@ -139,7 +200,7 @@ function getMeasureCtx(): CanvasRenderingContext2D {
 type CtxWithSpacing = CanvasRenderingContext2D & { letterSpacing?: string };
 
 export function fontString(l: TextLayer): string {
-  return `${l.weight} ${l.size}px "${l.font}", sans-serif`;
+  return `${l.italic ? 'italic ' : ''}${l.weight} ${l.size}px "${l.font}", sans-serif`;
 }
 
 function wrapParagraph(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -160,11 +221,27 @@ function wrapParagraph(ctx: CanvasRenderingContext2D, text: string, maxWidth: nu
   return lines;
 }
 
+/** Arc sagitta for a curved text layer: how far the ends sit from the mid. */
+function curveSagitta(l: TextLayer, textWidth: number): number {
+  const deg = Math.min(Math.abs(l.curve ?? 0), 359);
+  const theta = (Math.max(deg, 1) * Math.PI) / 180;
+  const radius = textWidth / theta;
+  return radius * (1 - Math.cos(theta / 2));
+}
+
 /** Word-wrap a text layer's content and return lines + rendered height. */
 export function measureTextLayout(l: TextLayer): { lines: string[]; height: number } {
   const ctx = getMeasureCtx();
   ctx.font = fontString(l);
   if ('letterSpacing' in ctx) (ctx as CtxWithSpacing).letterSpacing = `${l.letterSpacing}px`;
+  const curved = (l.curve ?? 0) !== 0;
+  if (curved) {
+    // Curved text renders as one continuous arc — newlines become spaces.
+    const text = l.text.replace(/[\r\n]+/g, ' ');
+    const width = Math.max(1, ctx.measureText(text || ' ').width);
+    const sag = curveSagitta(l, width);
+    return { lines: [text], height: Math.max(l.size * 1.4, sag + l.size * 1.3) };
+  }
   const maxWidth = Math.max(16, l.w);
   const paragraphs = l.text.split('\n');
   const lines: string[] = [];
@@ -183,22 +260,352 @@ export function effectiveHeight(l: Layer): number {
   return l.h;
 }
 
-// ─── Scene drawing ───────────────────────────────────────────────────────────
+// ─── Shape path tracing (shared by scene draw + panel previews) ─────────────
 
-function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  const rad = Math.max(0, Math.min(r, Math.min(w, h) / 2));
-  ctx.beginPath();
-  ctx.moveTo(x + rad, y);
-  ctx.lineTo(x + w - rad, y);
-  ctx.arcTo(x + w, y, x + w, y + rad, rad);
-  ctx.lineTo(x + w, y + h - rad);
-  ctx.arcTo(x + w, y + h, x + w - rad, y + h, rad);
-  ctx.lineTo(x + rad, y + h);
-  ctx.arcTo(x, y + h, x, y + h - rad, rad);
-  ctx.lineTo(x, y + rad);
-  ctx.arcTo(x, y, x + rad, y, rad);
+function regularPolygonPath(ctx: CanvasRenderingContext2D, n: number, rx: number, ry: number) {
+  for (let k = 0; k < n; k++) {
+    const a = (-90 + (k * 360) / n) * (Math.PI / 180);
+    const px = Math.cos(a) * rx;
+    const py = Math.sin(a) * ry;
+    if (k === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
   ctx.closePath();
 }
+
+function starPath(ctx: CanvasRenderingContext2D, n: number, rx: number, ry: number, inner: number) {
+  for (let k = 0; k < n * 2; k++) {
+    const a = (-90 + (k * 180) / n) * (Math.PI / 180);
+    const r = k % 2 === 0 ? 1 : inner;
+    const px = Math.cos(a) * rx * r;
+    const py = Math.sin(a) * ry * r;
+    if (k === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+/** Classic heart in the 24×24 grid (same geometry as the heart icon). */
+const HEART_D =
+  'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
+
+const path2dCache = new Map<string, Path2D>();
+function cachedPath2D(d: string): Path2D | null {
+  if (typeof Path2D === 'undefined') return null;
+  let p = path2dCache.get(d);
+  if (!p) {
+    p = new Path2D(d);
+    path2dCache.set(d, p);
+  }
+  return p;
+}
+
+/**
+ * Trace a shape's outline in LOCAL coordinates centered on (0,0).
+ * Callers do translate/rotate. Does NOT begin its own path for 'heart' —
+ * beginPath is called internally at the top so every kind starts clean.
+ */
+function traceShapePath(ctx: CanvasRenderingContext2D, kind: ShapeKind, w: number, h: number, radius: number) {
+  const hw = w / 2;
+  const hh = h / 2;
+  const t = Math.min(w, h) * 0.34;
+
+  if (kind === 'heart') {
+    ctx.beginPath();
+    ctx.save();
+    ctx.translate(-hw, -hh);
+    ctx.scale(w / 24, h / 24);
+    const p = cachedPath2D(HEART_D);
+    if (p) {
+      // trace into the current path via a temporary offscreen trick: Path2D
+      // can't be "traced" into ctx's live path, so draw it directly instead.
+      ctx.restore();
+      return p; // caller receives a Path2D to fill/stroke directly
+    }
+    ctx.restore();
+    ctx.beginPath();
+    return null;
+  }
+
+  ctx.beginPath();
+  switch (kind) {
+    case 'rect': {
+      const rad = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
+      ctx.moveTo(-hw + rad, -hh);
+      ctx.lineTo(hw - rad, -hh);
+      ctx.arcTo(hw, -hh, hw, -hh + rad, rad);
+      ctx.lineTo(hw, hh - rad);
+      ctx.arcTo(hw, hh, hw - rad, hh, rad);
+      ctx.lineTo(-hw + rad, hh);
+      ctx.arcTo(-hw, hh, -hw, hh - rad, rad);
+      ctx.lineTo(-hw, -hh + rad);
+      ctx.arcTo(-hw, -hh, -hw + rad, -hh, rad);
+      ctx.closePath();
+      return null;
+    }
+    case 'ellipse':
+      ctx.ellipse(0, 0, hw, hh, 0, 0, Math.PI * 2);
+      return null;
+    case 'triangle':
+      ctx.moveTo(-hw, hh);
+      ctx.lineTo(hw, hh);
+      ctx.lineTo(0, -hh);
+      ctx.closePath();
+      return null;
+    case 'rtTriangle':
+      ctx.moveTo(-hw, -hh);
+      ctx.lineTo(-hw, hh);
+      ctx.lineTo(hw, hh);
+      ctx.closePath();
+      return null;
+    case 'diamond':
+      ctx.moveTo(0, -hh);
+      ctx.lineTo(hw, 0);
+      ctx.lineTo(0, hh);
+      ctx.lineTo(-hw, 0);
+      ctx.closePath();
+      return null;
+    case 'pentagon':
+      regularPolygonPath(ctx, 5, hw, hh);
+      return null;
+    case 'hexagon':
+      regularPolygonPath(ctx, 6, hw, hh);
+      return null;
+    case 'octagon':
+      regularPolygonPath(ctx, 8, hw, hh);
+      return null;
+    case 'star5':
+      starPath(ctx, 5, hw, hh, 0.42);
+      return null;
+    case 'star6':
+      starPath(ctx, 6, hw, hh, 0.55);
+      return null;
+    case 'cross': {
+      const tx = t / 2;
+      const ty = t / 2;
+      ctx.moveTo(-tx, -hh);
+      ctx.lineTo(tx, -hh);
+      ctx.lineTo(tx, -ty);
+      ctx.lineTo(hw, -ty);
+      ctx.lineTo(hw, ty);
+      ctx.lineTo(tx, ty);
+      ctx.lineTo(tx, hh);
+      ctx.lineTo(-tx, hh);
+      ctx.lineTo(-tx, ty);
+      ctx.lineTo(-hw, ty);
+      ctx.lineTo(-hw, -ty);
+      ctx.lineTo(-tx, -ty);
+      ctx.closePath();
+      return null;
+    }
+    case 'chevron': {
+      const c = w * 0.42;
+      ctx.moveTo(-hw, -hh);
+      ctx.lineTo(hw, 0);
+      ctx.lineTo(-hw, hh);
+      ctx.lineTo(-hw + c, hh);
+      ctx.lineTo(-hw + c, 0);
+      ctx.closePath();
+      return null;
+    }
+    case 'parallelogram': {
+      const skew = w * 0.22;
+      ctx.moveTo(-hw + skew, -hh);
+      ctx.lineTo(hw, -hh);
+      ctx.lineTo(hw - skew, hh);
+      ctx.lineTo(-hw, hh);
+      ctx.closePath();
+      return null;
+    }
+    case 'trapezoid':
+      ctx.moveTo(-hw * 0.55, -hh);
+      ctx.lineTo(hw * 0.55, -hh);
+      ctx.lineTo(hw, hh);
+      ctx.lineTo(-hw, hh);
+      ctx.closePath();
+      return null;
+    case 'arrowRight':
+    case 'arrowLeft':
+    case 'arrowUp':
+    case 'arrowDown': {
+      // Build in normalized right-arrow coords, then remap per direction.
+      const s = 0.36; // shaft half-height
+      const head = 0.42; // head width (normalized)
+      const right: [number, number][] = [
+        [-1, -s],
+        [1 - head, -s],
+        [1 - head, -1],
+        [1, 0],
+        [1 - head, 1],
+        [1 - head, s],
+        [-1, s],
+      ];
+      const pts: [number, number][] =
+        kind === 'arrowRight'
+          ? right
+          : kind === 'arrowLeft'
+            ? right.map(([x, y]) => [-x, y] as [number, number])
+            : kind === 'arrowUp'
+              ? right.map(([x, y]) => [y, -x] as [number, number])
+              : right.map(([x, y]) => [-y, x] as [number, number]);
+      pts.forEach(([nx, ny], i) => {
+        const px = nx * hw;
+        const py = ny * hh;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      return null;
+    }
+    case 'line':
+      ctx.moveTo(-hw, 0);
+      ctx.lineTo(hw, 0);
+      return null;
+    case 'ring': {
+      const sw = Math.min(Math.max(2, 6), Math.min(w, h) * 0.9);
+      ctx.ellipse(0, 0, Math.max(1, hw - sw / 2), Math.max(1, hh - sw / 2), 0, 0, Math.PI * 2);
+      return null;
+    }
+    case 'semi':
+      ctx.moveTo(-hw, 0);
+      ctx.ellipse(0, 0, hw, hh, 0, Math.PI, 0, true);
+      ctx.closePath();
+      return null;
+    default:
+      ctx.ellipse(0, 0, hw, hh, 0, 0, Math.PI * 2);
+      return null;
+  }
+}
+
+/** Resolve the shape kind of a (possibly legacy) shape layer. */
+export function shapeKindOf(l: ShapeLayer): ShapeKind {
+  if (l.type === 'shape') return l.shape ?? 'rect';
+  return l.type; // legacy 'rect' | 'ellipse'
+}
+
+/** Draw one shape layer in its local frame (translate/rotate already done). */
+function drawShapeLayer(ctx: CanvasRenderingContext2D, l: ShapeLayer) {
+  const kind = shapeKindOf(l);
+  const heartPath = kind === 'heart' ? cachedPath2D(HEART_D) : null;
+  if (kind === 'heart' && heartPath) {
+    ctx.save();
+    ctx.translate(-l.w / 2, -l.h / 2);
+    ctx.scale(l.w / 24, l.h / 24);
+    if (l.fill && l.fill !== 'transparent' && l.fill !== 'none') {
+      ctx.fillStyle = l.fill;
+      ctx.fill(heartPath);
+    }
+    if (l.strokeWidth > 0 && l.stroke && l.stroke !== 'transparent' && l.stroke !== 'none') {
+      ctx.lineWidth = (l.strokeWidth * 24) / Math.max(1, Math.min(l.w, l.h));
+      ctx.strokeStyle = l.stroke;
+      ctx.stroke(heartPath);
+    }
+    ctx.restore();
+    return;
+  }
+
+  traceShapePath(ctx, kind, l.w, l.h, l.radius); // traces into the live path
+  const stroked = kind === 'line' || kind === 'ring';
+  if (!stroked && l.fill && l.fill !== 'transparent' && l.fill !== 'none') {
+    ctx.fillStyle = l.fill;
+    ctx.fill();
+  }
+  if (l.strokeWidth > 0 || stroked) {
+    const lw = stroked
+      ? Math.max(1.5, l.strokeWidth)
+      : Math.max(0.5, l.strokeWidth);
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = l.stroke === 'transparent' || l.stroke === 'none' ? '#111111' : l.stroke;
+    ctx.stroke();
+  }
+}
+
+// ─── Icon library (24×24 stroke grid — premium outline icons) ────────────────
+
+export interface IconDef {
+  id: string;
+  label: string;
+  cat: string;
+  d: string;
+}
+
+export const ICON_LIBRARY: IconDef[] = [
+  // Commerce
+  { id: 'cart', label: 'Shopping cart', cat: 'Commerce', d: 'M3 5h2l2.4 11.2a1.4 1.4 0 0 0 1.4 1.1h8.4a1.4 1.4 0 0 0 1.4-1.1L20 9H6.6M8.2 20.2m-1.1 0a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0M16.7 20.2m-1.1 0a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0' },
+  { id: 'bag', label: 'Shopping bag', cat: 'Commerce', d: 'M6 8h12l-1 12a2 2 0 0 1-2 1.8H9A2 2 0 0 1 7 20L6 8zM8.6 8a3.4 3.4 0 0 1 6.8 0' },
+  { id: 'tag', label: 'Price tag', cat: 'Commerce', d: 'M3 12l9-9h6.5a2.5 2.5 0 0 1 2.5 2.5V12l-9 9-9-9zM16.2 8.2m-1.1 0a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0' },
+  { id: 'gift', label: 'Gift box', cat: 'Commerce', d: 'M4 11h16v8.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5V11zM3 7.5h18V11H3zM12 7.5V21M12 7.5C9 7.5 7 6.3 7 4.8 7 3.7 7.8 3 8.9 3c1.5 0 2.4 1.2 3.1 4.5M12 7.5c3 0 5-1.2 5-2.7 0-1.1-.8-1.8-1.9-1.8-1.5 0-2.4 1.2-3.1 4.5' },
+  { id: 'box', label: 'Package box', cat: 'Commerce', d: 'M3.5 8.5L12 4l8.5 4.5L12 13l-8.5-4.5zM3.5 8.5v7L12 20l8.5-4.5v-7M12 13v7' },
+  { id: 'truck', label: 'Delivery truck', cat: 'Commerce', d: 'M2 6h11v9H2zM13 9h4.5l3.5 3.5V15H13M6 18.5m-1.6 0a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M17 18.5m-1.6 0a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0' },
+  { id: 'receipt', label: 'Receipt', cat: 'Commerce', d: 'M5 3h14v18l-2.3-1.8-2.3 1.8-2.3-1.8-2.4 1.8-2.3-1.8L5 21V3zM8.5 8h7M8.5 12h7' },
+  { id: 'creditcard', label: 'Credit card', cat: 'Commerce', d: 'M2.5 6h19a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 1 16.5v-9A1.5 1.5 0 0 1 2.5 6zM1 10.5h22M4.5 14.5h4' },
+  { id: 'percent', label: 'Percent', cat: 'Commerce', d: 'M6 6.5m-2.2 0a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0M18 17.5m-2.2 0a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0M19 5L5 19' },
+  // Tech
+  { id: 'qr', label: 'QR code', cat: 'Tech', d: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2M14 19h2M18 18h3v3h-3z' },
+  { id: 'barcode', label: 'Barcode', cat: 'Tech', d: 'M3 5v14M6.5 5v14M9.5 5v9M12.5 5v14M15.5 5v9M18.5 5v14M21.5 5v14' },
+  { id: 'phone', label: 'Smartphone', cat: 'Tech', d: 'M7 3h10a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 17 21H7a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 7 3zM10.5 18h3' },
+  { id: 'laptop', label: 'Laptop', cat: 'Tech', d: 'M5 5h14a1 1 0 0 1 1 1v8H4V6a1 1 0 0 1 1-1zM2 18.5h20' },
+  { id: 'monitor', label: 'Monitor', cat: 'Tech', d: 'M3 4h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 20h6M12 16v4' },
+  { id: 'camera', label: 'Camera', cat: 'Tech', d: 'M4 8h3l1.5-2h7L17 8h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 8zM12 16m-3.2 0a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0' },
+  { id: 'wifi', label: 'Wi-Fi', cat: 'Tech', d: 'M2.5 9a14 14 0 0 1 19 0M5.8 12.6a9 9 0 0 1 12.4 0M9 16.2a4.6 4.6 0 0 1 6 0M12 19.5h0.01' },
+  { id: 'battery', label: 'Battery', cat: 'Tech', d: 'M2.5 8h16a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-16A1.5 1.5 0 0 1 1 14.5v-5A1.5 1.5 0 0 1 2.5 8zM21 10.5v3M4.5 10.5v3' },
+  // Nature
+  { id: 'sun', label: 'Sun', cat: 'Nature', d: 'M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8' },
+  { id: 'moon', label: 'Moon', cat: 'Nature', d: 'M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z' },
+  { id: 'cloud', label: 'Cloud', cat: 'Nature', d: 'M6.5 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 17.8 8.2 4.4 4.4 0 0 1 17.5 17.9l-11 .1z' },
+  { id: 'droplet', label: 'Droplet', cat: 'Nature', d: 'M12 3s6 6.4 6 10.5a6 6 0 0 1-12 0C6 9.4 12 3 12 3z' },
+  { id: 'leaf', label: 'Leaf', cat: 'Nature', d: 'M5 19C5 9 11 4 20 4c0 9-5 15-15 15zM5 19c2-5 6-9 11-11' },
+  { id: 'zap', label: 'Lightning', cat: 'Nature', d: 'M13 2L4.5 13.5H11L9.5 22 18.5 10.5H13L13 2z' },
+  { id: 'sparkle', label: 'Sparkle', cat: 'Nature', d: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z' },
+  // Media
+  { id: 'music', label: 'Music note', cat: 'Media', d: 'M8.5 18m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M11 18V5.5L19 4.5M16.5 16m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M19 16V4.5' },
+  { id: 'play', label: 'Play', cat: 'Media', d: 'M7 4.5l12 7.5-12 7.5v-15z' },
+  { id: 'pause', label: 'Pause', cat: 'Media', d: 'M7 4.5v15M17 4.5v15' },
+  { id: 'heart', label: 'Heart', cat: 'Media', d: HEART_D },
+  { id: 'star', label: 'Star', cat: 'Media', d: 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.1-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z' },
+  { id: 'bookmark', label: 'Bookmark', cat: 'Media', d: 'M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z' },
+  // People
+  { id: 'user', label: 'User', cat: 'People', d: 'M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M4.5 20a7.5 7.5 0 0 1 15 0' },
+  { id: 'users', label: 'Users', cat: 'People', d: 'M9 11m-3.2 0a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M2.5 19.5a6.5 6.5 0 0 1 13 0M15.5 4.6a3.2 3.2 0 0 1 0 6M17.5 8v3.5M21.5 19.5a6.5 6.5 0 0 0-4-6' },
+  { id: 'mail', label: 'Mail', cat: 'People', d: 'M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 7l9 6 9-6' },
+  { id: 'chat', label: 'Chat', cat: 'People', d: 'M4 4h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 16H9l-4 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 4zM7.5 8.5h9M7.5 12h5' },
+  // Time
+  { id: 'clock', label: 'Clock', cat: 'Time', d: 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 7v5l3.5 2' },
+  { id: 'calendar', label: 'Calendar', cat: 'Time', d: 'M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 10h18M8 3v4M16 3v4' },
+  { id: 'bell', label: 'Bell', cat: 'Time', d: 'M12 3a6 6 0 0 0-6 6v3.5l-1.6 2.4a1 1 0 0 0 .8 1.6h13.6a1 1 0 0 0 .8-1.6L18 12.5V9a6 6 0 0 0-6-6zM9.5 19a2.5 2.5 0 0 0 5 0' },
+  { id: 'award', label: 'Award', cat: 'Time', d: 'M12 9m-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M8.5 13.5L7 21l5-2.5L17 21l-1.5-7.5' },
+  // UI
+  { id: 'check', label: 'Check', cat: 'UI', d: 'M4.5 12.5l5 5L19.5 7' },
+  { id: 'close', label: 'Close', cat: 'UI', d: 'M5 5l14 14M19 5L5 19' },
+  { id: 'plus', label: 'Plus', cat: 'UI', d: 'M12 4.5v15M4.5 12h15' },
+  { id: 'minus', label: 'Minus', cat: 'UI', d: 'M4.5 12h15' },
+  { id: 'arrowRight', label: 'Arrow right', cat: 'UI', d: 'M4 12h16M13 5l7 7-7 7' },
+  { id: 'arrowLeft', label: 'Arrow left', cat: 'UI', d: 'M20 12H4M11 5l-7 7 7 7' },
+  { id: 'arrowUp', label: 'Arrow up', cat: 'UI', d: 'M12 20V4M5 11l7-7 7 7' },
+  { id: 'arrowDown', label: 'Arrow down', cat: 'UI', d: 'M12 4v16M5 13l7 7 7-7' },
+  { id: 'chevronDown', label: 'Chevron', cat: 'UI', d: 'M5 9l7 7 7-7' },
+  { id: 'search', label: 'Search', cat: 'UI', d: 'M10.5 11m-6.5 0a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0M20.5 20.5L15 15' },
+  { id: 'lock', label: 'Lock', cat: 'UI', d: 'M6 10h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8.5 10V7a3.5 3.5 0 0 1 7 0v3M12 14.5v2' },
+  { id: 'shield', label: 'Shield', cat: 'UI', d: 'M12 3l8 3v6c0 4.5-3.5 8-8 9-4.5-1-8-4.5-8-9V6l8-3z' },
+  { id: 'info', label: 'Info', cat: 'UI', d: 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M12 11v5M12 8v.01' },
+  { id: 'warning', label: 'Warning', cat: 'UI', d: 'M12 3.5L22 20H2L12 3.5zM12 9.5v5M12 17.5v.01' },
+  { id: 'download', label: 'Download', cat: 'UI', d: 'M12 3.5V15M7 10.5L12 15.5l5-5M4 19.5h16' },
+  { id: 'upload', label: 'Upload', cat: 'UI', d: 'M12 15.5V4M7 9L12 4l5 5M4 19.5h16' },
+  // World
+  { id: 'globe', label: 'Globe', cat: 'World', d: 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18' },
+  { id: 'pin', label: 'Map pin', cat: 'World', d: 'M12 21.5s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12zM12 9.5m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0' },
+];
+
+export const ICON_CATEGORIES: string[] = Array.from(new Set(ICON_LIBRARY.map((i) => i.cat)));
+
+const ICON_BY_ID = new Map<string, IconDef>(ICON_LIBRARY.map((i) => [i.id, i]));
+export const ICON_COUNT = ICON_LIBRARY.length;
+
+export function iconLabel(id: string): string {
+  return ICON_BY_ID.get(id)?.label ?? 'Icon';
+}
+
+// ─── Scene drawing ───────────────────────────────────────────────────────────
 
 function drawBackground(ctx: CanvasRenderingContext2D, doc: DesignDoc, assets: EngineAssets, s: number) {
   ctx.save();
@@ -225,6 +632,45 @@ function drawBackground(ctx: CanvasRenderingContext2D, doc: DesignDoc, assets: E
   }
 }
 
+/**
+ * Curved text: arc the (single-line) text around a circle whose radius comes
+ * from the text width and the curve degrees. Positive = rainbow (∩), letters
+ * upright on the outside of the arc; negative = smile (∪).
+ */
+function drawCurvedText(ctx: CanvasRenderingContext2D, l: TextLayer) {
+  const text = l.text.replace(/[\r\n]+/g, ' ');
+  if (!text.trim()) return;
+  ctx.font = fontString(l);
+  const cctx = ctx as CtxWithSpacing;
+  if ('letterSpacing' in ctx) cctx.letterSpacing = `${l.letterSpacing}px`;
+  ctx.fillStyle = l.color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  const chars = Array.from(text);
+  const widths = chars.map((ch) => ctx.measureText(ch).width + l.letterSpacing);
+  const total = widths.reduce((a, b) => a + b, 0);
+  if (total <= 0) return;
+
+  const deg = Math.min(Math.abs(l.curve ?? 0), 359);
+  const theta = (Math.max(deg, 1) * Math.PI) / 180;
+  const R = total / theta;
+  const rainbow = (l.curve ?? 0) > 0;
+
+  let cum = 0;
+  for (let i = 0; i < chars.length; i++) {
+    const a = -theta / 2 + ((cum + widths[i] / 2) / total) * theta;
+    cum += widths[i];
+    const px = R * Math.sin(a);
+    const py = rainbow ? R - R * Math.cos(a) : -R + R * Math.cos(a);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(rainbow ? a : -a);
+    ctx.fillText(chars[i], 0, 0);
+    ctx.restore();
+  }
+}
+
 function drawOneLayer(
   ctx: CanvasRenderingContext2D,
   l: Layer,
@@ -237,6 +683,12 @@ function drawOneLayer(
   ctx.rotate((l.rotation * Math.PI) / 180);
 
   if (l.type === 'text') {
+    const curved = (l.curve ?? 0) !== 0;
+    if (curved) {
+      drawCurvedText(ctx, l);
+      ctx.restore();
+      return;
+    }
     const layout = layoutCache?.get(l.id) ?? measureTextLayout(l);
     const cctx = ctx as CtxWithSpacing;
     ctx.font = fontString(l);
@@ -251,6 +703,19 @@ function drawOneLayer(
       else if (l.align === 'right') x = l.w / 2;
       ctx.textAlign = l.align;
       ctx.fillText(layout.lines[i], x, startY + i * lh);
+
+      // underline / strikethrough (straight text only)
+      if (l.underline || l.strike) {
+        const lineW = ctx.measureText(layout.lines[i]).width;
+        let lx = -lineW / 2;
+        if (l.align === 'left') lx = -l.w / 2;
+        else if (l.align === 'right') lx = l.w / 2 - lineW;
+        const base = startY + i * lh;
+        const th = Math.max(1, l.size * 0.07);
+        ctx.fillStyle = l.color;
+        if (l.underline) ctx.fillRect(lx, base + l.size * 0.1, lineW, th);
+        if (l.strike) ctx.fillRect(lx, base - l.size * 0.28, lineW, th);
+      }
     }
     ctx.restore();
     return;
@@ -318,22 +783,42 @@ function drawOneLayer(
     return;
   }
 
-  // shapes
-  if (l.type === 'rect') {
-    roundRectPath(ctx, -l.w / 2, -l.h / 2, l.w, l.h, l.radius);
-  } else {
-    ctx.beginPath();
-    ctx.ellipse(0, 0, l.w / 2, l.h / 2, 0, 0, Math.PI * 2);
+  if (l.type === 'icon') {
+    const def = ICON_BY_ID.get(l.icon);
+    const p = def ? cachedPath2D(def.d) : null;
+    if (p) {
+      ctx.save();
+      ctx.translate(-l.w / 2, -l.h / 2);
+      ctx.scale(l.w / 24, l.h / 24);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (l.fill && l.fill !== 'none' && l.fill !== 'transparent') {
+        ctx.fillStyle = l.fill;
+        ctx.fill(p);
+      }
+      if (l.strokeWidth > 0) {
+        ctx.lineWidth = Math.max(0.5, l.strokeWidth);
+        ctx.strokeStyle = l.stroke;
+        ctx.stroke(p);
+      }
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = 'rgba(120,120,120,0.6)';
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(-l.w / 2, -l.h / 2, l.w, l.h);
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+    return;
   }
-  if (l.fill && l.fill !== 'transparent') {
-    ctx.fillStyle = l.fill;
-    ctx.fill();
+
+  // shapes (current 'shape' + legacy 'rect' / 'ellipse')
+  if (l.type === 'shape' || l.type === 'rect' || l.type === 'ellipse') {
+    drawShapeLayer(ctx, l as ShapeLayer);
+    ctx.restore();
+    return;
   }
-  if (l.strokeWidth > 0 && l.stroke && l.stroke !== 'transparent') {
-    ctx.lineWidth = l.strokeWidth;
-    ctx.strokeStyle = l.stroke;
-    ctx.stroke();
-  }
+
   ctx.restore();
 }
 
@@ -428,6 +913,8 @@ export function makeTextLayer(p: Partial<TextLayer> = {}): TextLayer {
     size: p.size ?? 32, weight: p.weight ?? 700, color: p.color ?? '#111111',
     align: p.align ?? 'center', letterSpacing: p.letterSpacing ?? 0,
     lineHeight: p.lineHeight ?? 1.25,
+    italic: p.italic ?? false, underline: p.underline ?? false,
+    strike: p.strike ?? false, curve: p.curve ?? 0,
   };
 }
 
@@ -461,14 +948,80 @@ export function makeBarcodeLayer(p: Partial<BarcodeLayer> = {}): BarcodeLayer {
   };
 }
 
-export function makeShapeLayer(type: 'rect' | 'ellipse', p: Partial<ShapeLayer> = {}): ShapeLayer {
+const SHAPE_LABELS: Record<ShapeKind, string> = {
+  rect: 'Rectangle',
+  ellipse: 'Ellipse',
+  triangle: 'Triangle',
+  rtTriangle: 'Right triangle',
+  diamond: 'Diamond',
+  pentagon: 'Pentagon',
+  hexagon: 'Hexagon',
+  octagon: 'Octagon',
+  star5: 'Star',
+  star6: 'Star 6',
+  heart: 'Heart',
+  cross: 'Cross',
+  chevron: 'Chevron',
+  parallelogram: 'Parallelogram',
+  trapezoid: 'Trapezoid',
+  arrowRight: 'Arrow',
+  arrowLeft: 'Arrow left',
+  arrowUp: 'Arrow up',
+  arrowDown: 'Arrow down',
+  line: 'Line',
+  ring: 'Ring',
+  semi: 'Dome',
+};
+
+export const SHAPE_OPTIONS: { kind: ShapeKind; label: string }[] = (
+  Object.keys(SHAPE_LABELS) as ShapeKind[]
+).map((kind) => ({ kind, label: SHAPE_LABELS[kind] }));
+
+export function makeShapeLayer(kind: ShapeKind, p: Partial<ShapeLayer> = {}): ShapeLayer {
   return {
-    id: uid(), type, name: type === 'rect' ? 'Rectangle' : 'Ellipse',
+    id: uid(), type: 'shape', shape: kind, name: p.name ?? SHAPE_LABELS[kind] ?? 'Shape',
     x: p.x ?? 300, y: p.y ?? 450, w: p.w ?? 220, h: p.h ?? 160,
     rotation: 0, opacity: 1, visible: true, locked: false,
     fill: p.fill ?? '#111111', stroke: p.stroke ?? 'transparent',
-    strokeWidth: p.strokeWidth ?? 0, radius: p.radius ?? 0,
+    strokeWidth: p.strokeWidth ?? 0, radius: p.radius ?? (kind === 'rect' ? 0 : 0),
   };
+}
+
+export function makeIconLayer(p: Partial<IconLayer> = {}): IconLayer {
+  return {
+    id: uid(), type: 'icon', name: p.name ?? (iconLabel(p.icon ?? 'star') + ' icon'),
+    x: p.x ?? 300, y: p.y ?? 450, w: p.w ?? 96, h: p.h ?? 96,
+    rotation: 0, opacity: 1, visible: true, locked: false,
+    icon: p.icon ?? 'star', stroke: p.stroke ?? '#111111',
+    fill: p.fill ?? 'none', strokeWidth: p.strokeWidth ?? 2,
+  };
+}
+
+/**
+ * Stroke a centered preview of a shape into a tiny canvas (panel palette).
+ * The color must be explicit — canvas does not resolve CSS currentColor.
+ */
+export function drawShapePreview(ctx: CanvasRenderingContext2D, kind: ShapeKind, size: number, color: string) {
+  ctx.clearRect(0, 0, size, size);
+  ctx.save();
+  ctx.translate(size / 2, size / 2);
+  const dim = size - 6;
+  const p = traceShapePath(ctx, kind, dim, dim, dim * 0.18);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (p) {
+    // heart returns a Path2D in the 24×24 grid — rescale + center it
+    ctx.save();
+    ctx.scale(dim / 24, dim / 24);
+    ctx.translate(-12, -12);
+    ctx.stroke(p);
+    ctx.restore();
+  } else {
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // ─── Starter document ────────────────────────────────────────────────────────
@@ -500,25 +1053,38 @@ export function defaultDoc(): DesignDoc {
   };
 }
 
-// ─── Canvas presets ──────────────────────────────────────────────────────────
+// ─── Canvas presets (print + digital/social sizes) ──────────────────────────
 
 export interface CanvasPreset {
   id: string;
   label: string;
   w: number;
   h: number;
+  group: 'Print' | 'Digital & Social';
 }
 
 export const CANVAS_PRESETS: CanvasPreset[] = [
-  { id: 'cover-6x9', label: 'Book Cover 6×9"', w: 600, h: 900 },
-  { id: 'cover-5x8', label: 'Book Cover 5.5×8.5"', w: 550, h: 850 },
-  { id: 'cover-a5', label: 'Book Cover A5', w: 560, h: 794 },
-  { id: 'label-4x2', label: 'Label 4×2"', w: 400, h: 200 },
-  { id: 'label-3x1', label: 'Label 3×1.5"', w: 300, h: 150 },
-  { id: 'card', label: 'Business Card', w: 350, h: 200 },
-  { id: 'square', label: 'Square Post', w: 600, h: 600 },
-  { id: 'story', label: 'Story 9:16', w: 450, h: 800 },
-  { id: 'a4', label: 'A4 Poster', w: 794, h: 1123 },
+  { id: 'cover-6x9', label: 'Book 6×9"', w: 600, h: 900, group: 'Print' },
+  { id: 'cover-5x8', label: 'Book 5.5×8.5"', w: 550, h: 850, group: 'Print' },
+  { id: 'cover-a5', label: 'Book A5', w: 560, h: 794, group: 'Print' },
+  { id: 'a4', label: 'A4 Poster', w: 794, h: 1123, group: 'Print' },
+  { id: 'a3', label: 'A3 Poster', w: 842, h: 1191, group: 'Print' },
+  { id: 'label-4x2', label: 'Label 4×2"', w: 400, h: 200, group: 'Print' },
+  { id: 'label-3x1', label: 'Label 3×1.5"', w: 300, h: 150, group: 'Print' },
+  { id: 'card', label: 'Business Card', w: 350, h: 200, group: 'Print' },
+  { id: 'postcard', label: 'Postcard 6×4"', w: 600, h: 400, group: 'Print' },
+  { id: 'bookmark', label: 'Bookmark 2×7"', w: 200, h: 700, group: 'Print' },
+  { id: 'square-1080', label: 'Square 1:1', w: 1080, h: 1080, group: 'Digital & Social' },
+  { id: 'square-4k', label: 'Square 4K', w: 2160, h: 2160, group: 'Digital & Social' },
+  { id: 'portrait-4x5', label: 'Portrait 4:5', w: 1080, h: 1350, group: 'Digital & Social' },
+  { id: 'portrait-2x3', label: 'Portrait 2:3', w: 1000, h: 1500, group: 'Digital & Social' },
+  { id: 'portrait-4k', label: 'Portrait 4K 2:3', w: 2160, h: 3240, group: 'Digital & Social' },
+  { id: 'story', label: 'Story 9:16', w: 1080, h: 1920, group: 'Digital & Social' },
+  { id: 'story-4k', label: 'Story 4K 9:16', w: 2160, h: 3840, group: 'Digital & Social' },
+  { id: 'hd-16x9', label: 'HD 16:9', w: 1920, h: 1080, group: 'Digital & Social' },
+  { id: 'uhd-16x9', label: '4K 16:9', w: 3840, h: 2160, group: 'Digital & Social' },
+  { id: 'yt-thumb', label: 'Thumbnail 16:9', w: 1280, h: 720, group: 'Digital & Social' },
+  { id: 'banner-3x1', label: 'Banner 3:1', w: 1500, h: 500, group: 'Digital & Social' },
 ];
 
 // ─── Barcode type catalog — the FULL QREndless catalog (100+ types) ──────────
@@ -586,6 +1152,7 @@ export function isMatrixBcid(bcid: string): boolean {
 
 // ─── Friendly validation errors (same plain-English mapping as the Barcode
 // ─── Generator tool; copied, not modified there) ─────────────────────────────
+
 export function friendlyBarcodeError(bcid: string, e: unknown): string {
   const raw = e instanceof Error ? e.message : String(e ?? 'Render failed');
   if (bcid === 'ean13' && /ean13/i.test(raw)) return 'EAN-13 needs 12 or 13 digits (numbers only)';
@@ -704,6 +1271,53 @@ export const TEMPLATES: TemplateDef[] = [
       tplText({ text: 'Vitamin C Serum \u00b7 30 ml', font: 'Quicksand', size: 12, weight: 400, color: '#444444', x: 150, y: 82, w: 260, name: 'Product' }),
       makeBarcodeLayer({ x: 105, y: 148, w: 110, h: 66, bcid: 'datamatrix', data: 'ABC-1234' }),
       makeQrLayer({ x: 230, y: 148, w: 62, h: 62 }),
+    ]),
+  },
+  {
+    id: 'social-post',
+    label: 'Social Post 1:1',
+    blurb: 'Square promo \u00b7 QR \u00b7 sparkle',
+    make: () => tplDoc(1080, 1080, [
+      makeIconLayer({ icon: 'sparkle', x: 540, y: 150, w: 120, h: 120, stroke: '#111111', strokeWidth: 1.6 }),
+      tplText({ text: 'NEW DROP', font: 'Anton', size: 120, weight: 700, x: 540, y: 360, w: 920, name: 'Title' }),
+      tplText({ text: 'Premium quality \u00b7 free shipping', font: 'Inter', size: 34, weight: 400, color: '#444444', x: 540, y: 470, w: 760, name: 'Subtitle' }),
+      makeQrLayer({ x: 540, y: 720, w: 300, h: 300 }),
+      tplText({ text: 'Scan to shop', font: 'DM Sans', size: 30, weight: 400, color: '#666666', x: 540, y: 930, w: 500, name: 'Hint' }),
+    ]),
+  },
+  {
+    id: 'story-promo',
+    label: 'Story Promo 9:16',
+    blurb: 'Full-height promo \u00b7 QR',
+    make: () => tplDoc(1080, 1920, [
+      tplText({ text: 'GRAND\nOPENING', font: 'Bebas Neue', size: 150, weight: 700, x: 540, y: 450, w: 880, name: 'Title' }),
+      tplText({ text: 'This weekend only \u00b7 downtown', font: 'Montserrat', size: 44, weight: 400, color: '#444444', x: 540, y: 720, w: 860, name: 'Details' }),
+      makeShapeLayer('rect', { x: 540, y: 1000, w: 360, h: 8, fill: '#111111', name: 'Divider' }),
+      makeQrLayer({ x: 540, y: 1300, w: 380, h: 380 }),
+      tplText({ text: '@yourbrand', font: 'Inter', size: 40, weight: 700, x: 540, y: 1650, w: 600, name: 'Handle' }),
+    ]),
+  },
+  {
+    id: 'sticker',
+    label: 'Die-Cut Sticker',
+    blurb: 'Circle \u00b7 curved text \u00b7 star',
+    make: () => tplDoc(420, 420, [
+      makeShapeLayer('ellipse', { x: 210, y: 210, w: 400, h: 400, fill: 'transparent', stroke: '#111111', strokeWidth: 3, name: 'Outline' }),
+      makeShapeLayer('star5', { x: 210, y: 160, w: 90, h: 90, fill: '#111111', name: 'Star' }),
+      tplText({ text: 'PREMIUM QUALITY', font: 'Bebas Neue', size: 30, weight: 700, x: 210, y: 300, w: 340, curve: 60, name: 'Curved text' }),
+      tplText({ text: 'handmade', font: 'Caveat', size: 26, weight: 400, color: '#444444', x: 210, y: 330, w: 260, name: 'Tagline' }),
+    ]),
+  },
+  {
+    id: 'box-front',
+    label: 'Product Box Front',
+    blurb: 'Brand \u00b7 truck icon \u00b7 Code 128',
+    make: () => tplDoc(600, 600, [
+      tplText({ text: 'BRAND', font: 'Archivo Black', size: 52, weight: 700, x: 300, y: 110, w: 520, name: 'Brand' }),
+      makeIconLayer({ icon: 'box', x: 300, y: 210, w: 110, h: 110, stroke: '#111111', strokeWidth: 1.6 }),
+      tplText({ text: 'Product name \u00b7 1 kg', font: 'Inter', size: 20, weight: 400, color: '#444444', x: 300, y: 290, w: 420, name: 'Product' }),
+      makeBarcodeLayer({ x: 300, y: 400, w: 300, h: 90, bcid: 'code128', data: 'BOX-2024-001', barHeight: 10 }),
+      makeQrLayer({ x: 300, y: 510, w: 120, h: 120 }),
     ]),
   },
 ];
