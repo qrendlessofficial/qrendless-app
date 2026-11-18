@@ -1,6 +1,6 @@
 /**
  * designer-engine — self-contained canvas design engine for the
- * Book Cover & Label Designer tool (/book-cover-designer/).
+ * Label & Cover Designer tool (/label-cover-designer/).
  * ─────────────────────────────────────────────────────────────────────────────
  * Pure types + pure drawing / hit-testing / layout functions. No React, no
  * server, no network. Everything renders through the HTML5 Canvas API in the

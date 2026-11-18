@@ -1,5 +1,5 @@
 /**
- * designer-fonts — curated premium font catalog for the Book Cover & Label
+ * designer-fonts — curated premium font catalog for the Label & Cover
  * Designer.
  * ─────────────────────────────────────────────────────────────────────────────
  * Fonts load from Google Fonts entirely in the browser (no server round-trip,

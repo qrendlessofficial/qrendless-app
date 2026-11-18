@@ -1,7 +1,8 @@
 'use client';
 
 /**
- * BookCoverDesignerClient — Book Cover & Label Designer with QR + Barcode.
+ * BookCoverDesignerClient — Label & Cover Designer with QR + Barcode
+ * (any type of label or cover design; route: /label-cover-designer/).
  * ─────────────────────────────────────────────────────────────────────────────
  * 100% browser-based design studio in a three-pane editor layout:
  * LEFT pane = insert & setup (templates, canvas presets, background / PDF,
@@ -114,6 +115,7 @@ import {
   Save,
   Settings2,
   ShieldCheck,
+  Shapes,
   Sparkles,
   Square,
   Trash2,
@@ -293,7 +295,7 @@ const HOW_IT_WORKS = [
   {
     icon: ImagePlus,
     title: '1. Upload your design',
-    desc: 'Drop in your book cover, label, or brand art — PNG, JPEG, WebP or a full PDF (pick any page as the background). Or start from a blank preset or a ready-made template: book covers, product labels, price tags, social posts, stickers.',
+    desc: 'Drop in your cover, label, or brand art — PNG, JPEG, WebP or a full PDF (pick any page as the background). Or start from a blank preset or a ready-made template: book covers, product labels, price tags, social posts, stickers.',
   },
   {
     icon: Settings2,
@@ -1623,10 +1625,10 @@ export default function BookCoverDesignerClient() {
               <div className="min-w-0">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                    <BookOpen className="h-5 w-5" />
+                    <Shapes className="h-5 w-5" />
                   </div>
                   <h1 className="text-2xl font-bold leading-[1.15] tracking-tight text-foreground sm:text-3xl sm:mb-1.5">
-                    Book Cover &amp; Label Designer — QR + Barcode Studio
+                    Label &amp; Cover Designer — QR + Barcode Studio
                   </h1>
                 </div>
                 <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted-foreground sm:text-sm">

@@ -4,27 +4,27 @@ import BookCoverDesignerClient from './BookCoverDesignerClient';
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Book Cover & Label Designer — Add QR Code + Barcode to Any Design'),
-  description: buildSeoDescription('Design book covers, labels and packaging online free. Upload any Figma or Canva export, add QR codes, barcodes, text and images, then download hi-res PNG, JPEG, WebP or PDF. 100% browser-based.'),
+  title: buildSeoTitle('Free Label & Cover Designer — QR + Barcode'),
+  description: buildSeoDescription('Design any label, cover or packaging online free. Add real QR codes and 100+ barcode types to your artwork, then download hi-res PNG, JPEG, WebP or PDF. 100% browser-based, no signup.'),
   keywords: [
-    'book cover designer',
-    'book cover maker online free',
+    'label designer online',
+    'label maker online free',
+    'cover designer online',
+    'barcode label maker',
     'add barcode to design',
     'add qr code to design',
-    'label designer online',
-    'barcode label maker',
     'qr code label design',
-    'isbn barcode on book cover',
     'product label designer',
+    'book cover designer',
+    'book cover maker online free',
+    'isbn barcode on book cover',
+    'print ready book cover',
     'packaging design tool online',
     'canva design with barcode',
     'figma design qr code',
-    'free cover design tool',
     'brand label maker',
     'qr code on packaging',
     'barcode generator for labels',
-    'print ready book cover',
-    'design studio browser based',
     'qr barcode design tool',
     'free online label maker no signup',
   ],
@@ -42,16 +42,16 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: 'https://qrendless.pro/book-cover-designer/',
+    canonical: 'https://qrendless.pro/label-cover-designer/',
     languages: {
-      en: 'https://qrendless.pro/book-cover-designer/',
-      'x-default': 'https://qrendless.pro/book-cover-designer/',
+      en: 'https://qrendless.pro/label-cover-designer/',
+      'x-default': 'https://qrendless.pro/label-cover-designer/',
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Book Cover & Label Designer — Add QR Code + Barcode to Any Design'),
-    description: buildSeoDescription('Design book covers, labels and packaging online free. Upload any Figma or Canva export, add QR codes, barcodes, text and images, then download hi-res PNG, JPEG, WebP or PDF. 100% browser-based.'),
-    url: 'https://qrendless.pro/book-cover-designer/',
+    title: buildSeoTitle('Free Label & Cover Designer — QR + Barcode'),
+    description: buildSeoDescription('Design any label, cover or packaging online free. Add real QR codes and 100+ barcode types to your artwork, then download hi-res PNG, JPEG, WebP or PDF. 100% browser-based, no signup.'),
+    url: 'https://qrendless.pro/label-cover-designer/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
     locale: 'en_US',
@@ -60,14 +60,14 @@ export const metadata: Metadata = {
         url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'Book Cover & Label Designer — Add QR Code + Barcode to Any Design | QREndless',
+        alt: 'Label & Cover Designer — QR + Barcode | QREndless',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Book Cover & Label Designer — Add QR Code + Barcode to Any Design'),
-    description: buildSeoDescription('Design book covers, labels and packaging online free. Upload any Figma or Canva export, add QR codes, barcodes, text and images, then download hi-res PNG, JPEG, WebP or PDF. 100% browser-based.'),
+    title: buildSeoTitle('Free Label & Cover Designer — QR + Barcode'),
+    description: buildSeoDescription('Design any label, cover or packaging online free. Add real QR codes and 100+ barcode types to your artwork, then download hi-res PNG, JPEG, WebP or PDF. 100% browser-based, no signup.'),
     images: ['/og-image.jpg'],
   },
 };
@@ -75,10 +75,10 @@ export const metadata: Metadata = {
 const softwareSchema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'Book Cover & Label Designer — QR + Barcode Studio',
+  name: 'Label & Cover Designer — QR + Barcode Studio',
   description:
-    'Free online design studio for book covers, labels and packaging. Upload any design export (Figma, Canva, Photoshop or any image), add QR codes, barcodes, text and images, then download hi-res PNG, JPEG, WebP or PDF. 100% browser-based — no server uploads, no signup, no watermark.',
-  url: 'https://qrendless.pro/book-cover-designer/',
+    'Free online design studio for labels, covers and packaging. Upload any design export (Figma, Canva, Photoshop or any image), add QR codes, barcodes, text and images, then download hi-res PNG, JPEG, WebP or PDF. 100% browser-based — no server uploads, no signup, no watermark.',
+  url: 'https://qrendless.pro/label-cover-designer/',
   applicationCategory: 'DesignApplication',
   operatingSystem: 'Any (Web Browser)',
   offers: {
@@ -162,7 +162,7 @@ const breadcrumbSchema = {
   '@type': 'BreadcrumbList',
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://qrendless.pro/' },
-    { '@type': 'ListItem', position: 2, name: 'Book Cover & Label Designer', item: 'https://qrendless.pro/book-cover-designer/' },
+    { '@type': 'ListItem', position: 2, name: 'Label & Cover Designer', item: 'https://qrendless.pro/label-cover-designer/' },
   ],
 };
 
@@ -171,9 +171,9 @@ const imageSchema = {
   '@type': 'ImageObject',
   contentUrl: 'https://qrendless.pro/og-image.jpg',
   url: 'https://qrendless.pro/og-image.jpg',
-  name: 'Book Cover & Label Designer — Add QR Code + Barcode to Any Design',
+  name: 'Label & Cover Designer — Add QR Code + Barcode to Any Design',
   description:
-    'Free online design studio for book covers, labels and packaging. Upload any design export, add QR codes, barcodes, text and images, then download hi-res PNG, JPEG, WebP or PDF. 100% browser-based.',
+    'Free online design studio for labels, covers and packaging. Upload any design export, add QR codes, barcodes, text and images, then download hi-res PNG, JPEG, WebP or PDF. 100% browser-based.',
   width: '1200',
   height: '630',
   license: 'https://qrendless.pro/terms/',
