@@ -879,7 +879,7 @@ export default function PdfSplitterClient() {
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile && !hasResult ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
-            <div className={originalFile && !hasResult ? 'w-full' : 'max-w-2xl mx-auto'}>
+            <div className={originalFile && !hasResult ? 'w-full' : 'max-w-3xl mx-auto'}>
               {!originalFile ? (
                 /* ── UPLOAD AREA ── */
                 <PdfUploadDropzone
