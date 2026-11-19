@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 /**
  * PDF Sanitizer — remove hidden information from a PDF.
  * PDFCraft parity: protect.sanitize / protect.remove-hidden-information.
@@ -322,6 +323,11 @@ export default function PdfSanitizeClient() {
   const loadFile = useCallback((f: File) => {
     if (isProcessing || inspecting) return;
     setError(null);
+    const sizeErr = pdfSizeRejection(f.size, f.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (!f.name.toLowerCase().endsWith('.pdf')) {
       setError('That file is not a PDF. Choose a file that ends with .pdf.');
       return;

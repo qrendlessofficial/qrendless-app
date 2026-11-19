@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -205,6 +206,11 @@ export default function PdfViewerClient() {
 
   // ─── Load PDF: page count + reset state ───
   const loadPdf = useCallback(async (file: File) => {
+    const sizeErr = pdfSizeRejection(file.size, file.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     if (!isPdf) {
       setError('Please pick a PDF file (.pdf).');

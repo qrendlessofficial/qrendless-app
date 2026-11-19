@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -96,7 +97,7 @@ const FAQ_ITEMS = [
   { q: 'How much can the PDF size be reduced?', a: 'It depends on how the original PDF was made. PDFs exported from Word, PowerPoint, or a scanner often shrink a lot. PDFs already saved with compressed object streams may only shrink a little. You will see the original and the compressed size before you download.' },
   { q: 'Does compression reduce PDF quality?', a: 'Pages without images are untouched — text stays vector-sharp and selectable. Pages that contain images are flattened to a JPEG at the chosen quality: images look great at reading zoom, but text sitting on those pages becomes part of the image (still crisp at 90–150 DPI). If the rebuilt file would be bigger than a plain re-save, the tool automatically delivers the plain re-save instead.' },
   { q: 'Can I compress a password-protected PDF?', a: 'No. The tool cannot open or read password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then compress that copy here.' },
-  { q: 'What is the maximum PDF size I can compress?', a: 'There is no hard limit set by the tool. The limit is your device memory. Most modern phones and laptops can handle PDFs up to about 100 MB. Very large PDFs may take longer to process and may use a lot of memory while loading.' },
+  { q: 'What is the maximum PDF size I can compress?', a: 'Each PDF can be up to 100 MB. This guard protects your browser tab from memory crashes — larger files would exhaust device memory before compression finishes. Split very large PDFs first, then compress the parts.' },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -224,6 +225,11 @@ export default function PdfCompressorClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick PDF files (.pdf).');
       return;

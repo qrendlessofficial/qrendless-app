@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 /**
  * PDF to Text — extract plain text from any PDF.
  * PDFCraft parity: create.export-text (plain text export).
@@ -139,6 +140,11 @@ export default function PdfToTextClient() {
   const loadFile = useCallback(async (f: File) => {
     if (isProcessing) return;
     setError(null);
+    const sizeErr = pdfSizeRejection(f.size, f.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (!f.name.toLowerCase().endsWith('.pdf')) {
       setError('That file is not a PDF. Choose a file that ends with .pdf.');
       return;

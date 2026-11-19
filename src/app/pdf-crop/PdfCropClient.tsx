@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 /**
  * PDF Crop Tool — visual drag-to-crop (same-to-same as Image Cropper) + per-page crops
  * ─────────────────────────────────────────────────────────────────────────────
@@ -503,6 +504,11 @@ export default function PdfCropClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name),
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick a PDF file (.pdf).');
       return;

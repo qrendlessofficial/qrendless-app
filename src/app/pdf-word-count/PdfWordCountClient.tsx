@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 /**
  * PDF Word Count — count words and characters per page, totals, reports.
  * PDFCraft parity: core.word-count (Word and character count).
@@ -179,6 +180,11 @@ export default function PdfWordCountClient() {
   const loadFile = useCallback(async (f: File) => {
     if (isProcessing) return;
     setError(null);
+    const sizeErr = pdfSizeRejection(f.size, f.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (!f.name.toLowerCase().endsWith('.pdf')) {
       setError('That file is not a PDF. Choose a file that ends with .pdf.');
       return;

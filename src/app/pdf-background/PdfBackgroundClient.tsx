@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 /**
  * PDF Background — add a color or image background to PDF pages.
  * PDFCraft parity: edit.background-add (Add Background).
@@ -192,6 +193,11 @@ export default function PdfBackgroundClient() {
   const loadFile = useCallback(async (f: File) => {
     if (isProcessing) return;
     setError(null);
+    const sizeErr = pdfSizeRejection(f.size, f.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (!f.name.toLowerCase().endsWith('.pdf')) {
       setError('That file is not a PDF. Choose a file that ends with .pdf.');
       return;

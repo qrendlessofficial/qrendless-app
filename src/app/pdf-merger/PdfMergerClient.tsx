@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { Reorder } from 'framer-motion';
 import dynamic from 'next/dynamic';
@@ -76,10 +77,10 @@ const FAQ_ITEMS = [
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDFs never leave your device. All merging happens inside your browser using pdf-lib. There is no upload, no server, no copy of your files saved anywhere. 100% private.' },
   { q: 'What order do the PDFs merge in?', a: 'The order shown by the numbered cards. Drag any card to a new position — the numbers update as you drag, and files merge in that exact order. You can also sort all files A-Z by filename from the settings panel.' },
   { q: 'Can I merge only some pages of a file?', a: 'Yes. Type the pages to include under that file card, like "1-3, 5". Leave the field empty to include every page of that file. Pages are copied in document order, and out-of-range pages are skipped. This works per file — each card has its own field.' },
-  { q: 'How many PDFs can I merge at once?', a: 'There is no fixed limit. The limit is your device memory. Most phones and laptops can merge 20 to 50 PDFs at once. Very large or many large PDFs may take longer or use a lot of memory.' },
+  { q: 'How many PDFs can I merge at once?', a: 'There is no fixed file count — what matters is the combined batch limit of 300 MB. Most phones and laptops can merge 20 to 50 typical PDFs at once. Very large or many large PDFs may take longer or use more memory.' },
   { q: 'Does merging reduce PDF quality?', a: 'No. Merging copies the pages as-is. The text, fonts, and images in each PDF stay exactly the same in the merged file. There is no recompression or quality loss.' },
   { q: 'Can I merge password-protected PDFs?', a: 'No. The tool cannot open password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then merge that copy here.' },
-  { q: 'What is the maximum PDF size I can merge?', a: 'There is no hard limit set by the tool. The limit is your device memory. Most modern phones and laptops can handle PDFs up to about 100 MB each. Very large files may take longer to process.' },
+  { q: 'What is the maximum PDF size I can merge?', a: 'Each file can be up to 100 MB, with a combined batch limit of 300 MB. This guard protects your browser tab from memory crashes — larger batches would exhaust device memory while merging. Split very large PDFs first, then merge the parts.' },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -311,6 +312,11 @@ export default function PdfMergerClient() {
     );
     if (arr.length === 0) {
       setError('Please pick one or more PDF files (.pdf).');
+      return;
+    }
+    const sizeErr = pdfBatchSizeRejection(arr);
+    if (sizeErr) {
+      setError(sizeErr);
       return;
     }
     setError(null);
