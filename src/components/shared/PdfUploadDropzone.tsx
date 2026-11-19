@@ -47,6 +47,14 @@ type PdfUploadDropzoneProps = {
   subtitle?: string;
   /** Trust line rendered under the box, e.g. ['PDF'] → "PDF · processed locally, never uploaded". */
   formatBadges?: string[];
+  /**
+   * ADD-ONLY: colour class for the trust line under the box. Defaults to
+   * `text-muted-foreground` (correct on light pages). Tools whose upload state
+   * sits on the full-indigo workspace background pass a light tone
+   * (e.g. `text-white/80`) so the line stays readable — same-to-same with the
+   * previous indigo design.
+   */
+  trustLineClassName?: string;
 };
 
 export default function PdfUploadDropzone({
@@ -63,6 +71,7 @@ export default function PdfUploadDropzone({
   multiple = true,
   onPasteFile,
   formatBadges = ['PDF'],
+  trustLineClassName,
 }: PdfUploadDropzoneProps) {
   // IMPORTANT: This component renders its OWN file input with a LOCAL ref.
   // It must NOT attach the parent's `fileInputRef` to the internal input —
@@ -175,7 +184,7 @@ export default function PdfUploadDropzone({
       </div>
 
       {/* Tiny trust line below the box (outside the dashed area, non-intrusive) */}
-      <p className="mt-2 text-center text-[11px] text-muted-foreground">
+      <p className={`mt-2 text-center text-[11px] ${trustLineClassName ?? 'text-muted-foreground'}`}>
         {formatBadges.join(' · ')} · processed locally, never uploaded
       </p>
     </div>

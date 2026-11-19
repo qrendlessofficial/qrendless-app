@@ -641,6 +641,7 @@ export default function PdfBackgroundClient() {
                               isProcessing={false}
                               error={error}
                               buttonLabel="Select PDF"
+                              trustLineClassName="text-white/80"
                               subtitle="Your PDF never leaves your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac)."
                             />
                           </div>
