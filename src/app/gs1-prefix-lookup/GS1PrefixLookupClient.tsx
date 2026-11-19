@@ -6,6 +6,7 @@ import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -210,17 +211,22 @@ export default function GS1PrefixLookupClient() {
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO (primary gradient)
+            SECTION 1.5: HEADER (Blueprint Bench — logo tile beside the title)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
-                GS1 Prefix Lookup — Barcode Country &amp; Company
-              </h1>
-              <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
-                Identify the country/region and GS1 Member Organization for any EAN-13, UPC-A, ISBN-13, GTIN-14, or SSCC-18 barcode. 250+ real GS1 prefix ranges embedded in the page.
-              </p>
+        <section className="qre-grid">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Search className="h-5 w-5" /></div>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">GS1 Prefix Lookup — Barcode Country &amp; Company</h1>
+                </div>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Identify the country/region and GS1 Member Organization for any EAN-13, UPC-A, ISBN-13, GTIN-14, or SSCC-18 barcode. 250+ real GS1 prefix ranges embedded in the page.</p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
@@ -228,9 +234,9 @@ export default function GS1PrefixLookupClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" id="tool">
+        <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
+            <div className="w-full">
 
               {/* Try examples */}
               <div className="mb-4 sm:mb-6">
@@ -259,8 +265,11 @@ export default function GS1PrefixLookupClient() {
                 </div>
               </div>
 
-              <Card className="border-border/40 shadow-sm">
-                <CardContent className="p-4 sm:p-6">
+              {/* Blueprint Bench two-column tool area — equal-height columns */}
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+                {/* ── LEFT: Input ── */}
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
                   {/* Input */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
@@ -288,12 +297,16 @@ export default function GS1PrefixLookupClient() {
                       The first 3 digits are the GS1 prefix.
                     </p>
                   </div>
+                </div>
 
+                {/* ── RIGHT: Result ── */}
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Result</div>
                   {/* Result region */}
-                  <div className="mt-4" role="region" aria-label="GS1 prefix lookup result">
+                  <div className="flex flex-1 flex-col" role="region" aria-label="GS1 prefix lookup result">
                     {/* Empty state */}
                     {showEmptyState && (
-                      <div className="flex flex-col items-center justify-center py-8 sm:py-10 text-center border border-dashed border-border/40 rounded-lg bg-muted/20">
+                      <div className="flex flex-1 flex-col items-center justify-center py-8 sm:py-10 text-center border border-dashed border-border/40 rounded-lg bg-muted/20">
                         <Globe className="h-8 w-8 text-muted-foreground/60 mb-2" aria-hidden="true" />
                         <p className="text-xs sm:text-sm font-semibold text-foreground">Enter a barcode to begin</p>
                         <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 max-w-xs">
@@ -304,7 +317,7 @@ export default function GS1PrefixLookupClient() {
 
                     {/* Too-short state */}
                     {showTooShort && (
-                      <div className="flex flex-col items-center justify-center py-8 sm:py-10 text-center border border-dashed border-border/40 rounded-lg bg-muted/20">
+                      <div className="flex flex-1 flex-col items-center justify-center py-8 sm:py-10 text-center border border-dashed border-border/40 rounded-lg bg-muted/20">
                         <AlertCircle className="h-7 w-7 text-amber-500 mb-2" aria-hidden="true" />
                         <p className="text-xs sm:text-sm font-semibold text-foreground">
                           {digitCount} digit{digitCount === 1 ? '' : 's'} entered — need at least 3
@@ -317,7 +330,7 @@ export default function GS1PrefixLookupClient() {
 
                     {/* Not-found (shouldn't happen, but handle gracefully) */}
                     {showNotFound && (
-                      <div className="flex flex-col items-center justify-center py-8 sm:py-10 text-center border border-dashed border-border/40 rounded-lg bg-muted/20">
+                      <div className="flex flex-1 flex-col items-center justify-center py-8 sm:py-10 text-center border border-dashed border-border/40 rounded-lg bg-muted/20">
                         <AlertCircle className="h-7 w-7 text-amber-500 mb-2" aria-hidden="true" />
                         <p className="text-xs sm:text-sm font-semibold text-foreground">Prefix not in our table</p>
                         <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 max-w-xs">
@@ -429,8 +442,8 @@ export default function GS1PrefixLookupClient() {
                       </div>
                     )}
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
 
               {/* In-tool how-it-works (compact, 3 steps) */}
               <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">

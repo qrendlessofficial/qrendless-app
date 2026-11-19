@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import JSZip from 'jszip';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -385,6 +386,7 @@ export default function BulkBarcodeClient() {
           className="relative scroll-clip bg-background"
         >
           <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
             {/* Title bar — Blueprint Bench parity: brand icon tile beside the H1 */}
             <div className="flex items-center gap-3.5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground sm:h-11 sm:w-11">
@@ -399,6 +401,11 @@ export default function BulkBarcodeClient() {
                 </p>
               </div>
             </div>
+            <div className="mt-1 flex shrink-0 items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+              <StarButton />
+            </div>
+            </div>
           </div>
         </ScrollFadeSection>
 
@@ -406,9 +413,9 @@ export default function BulkBarcodeClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: BULK TOOL
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" id="bulk-tool">
+        <section className="qre-grid scroll-mt-14" id="bulk-tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-5xl mx-auto">
+            <div className="w-full">
 
               <Card className="border-border/40 shadow-sm">
                 <CardContent className="p-4 sm:p-6">
