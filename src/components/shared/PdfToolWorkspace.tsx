@@ -37,14 +37,14 @@
 
 import { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Info, Loader2, ArrowRight, ArrowLeft } from '@/components/shared/sprite-icons';
+import { Loader2, ArrowRight, ArrowLeft } from '@/components/shared/sprite-icons';
 
 export interface PdfToolWorkspaceProps {
   /** Tool title shown in the sidebar header (e.g. "Compress PDF") */
   title: string;
   /** Tool icon node (rendered inside a rounded primary/10 chip) */
   icon: ReactNode;
-  /** Info alert box text — shown in a sky-blue callout below the title. Omit to hide. */
+  /** @deprecated kept for call-site compatibility — no longer rendered (iLovePDF parity: clean sidebar, no helper text blocks). */
   infoText?: string;
   /**
    * Left pane content — file card(s), page thumbnails, range preview, etc.
@@ -88,8 +88,8 @@ export interface PdfToolWorkspaceProps {
 
 export function PdfToolWorkspace({
   title,
-  icon,
-  infoText,
+  icon: _icon,
+  infoText: _infoText,
   leftPane,
   rightPane,
   actionLabel,
@@ -144,17 +144,7 @@ export function PdfToolWorkspace({
             ) : null}
           </div>
 
-          {/* Info alert box (optional, subtle) */}
-          {infoText ? (
-            <div className="flex items-start gap-2 rounded-lg bg-muted/60 dark:bg-muted/20 border border-border/60 px-3 py-2.5 mb-5">
-              <Info className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
-              <p className="text-xs text-muted-foreground leading-snug">
-                {infoText}
-              </p>
-            </div>
-          ) : null}
-
-          {/* Options panel */}
+          {/* Options panel (iLovePDF parity: no helper/info text blocks — clean sidebar only) */}
           <div className="flex-1">{rightPane}</div>
 
           {/* Progress bar (when processing) */}

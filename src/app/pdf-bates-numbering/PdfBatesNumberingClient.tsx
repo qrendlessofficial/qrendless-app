@@ -185,18 +185,22 @@ export default function PdfBatesNumberingClient() {
     }
   }, [isProcessing]);
 
+  const [dragOver, setDragOver] = useState(false);
   const onDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    setDragOver(false);
     const f = e.dataTransfer?.files?.[0];
     if (f) void loadFile(f);
   }, [loadFile]);
 
   const onDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    setDragOver(true);
   }, []);
 
   const onDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    setDragOver(false);
   }, []);
 
   const onFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -381,7 +385,7 @@ export default function PdfBatesNumberingClient() {
                     title="Add Bates Numbers"
                     icon={<Hash className="h-5 w-5" />}
                     infoText="Stamping runs in your browser with pdf-lib. The PDF is never uploaded, stored, or tracked."
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-muted/40! dark:bg-slate-950/40! lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Add Bates Numbers"
                     onAction={handleStamp}
@@ -442,7 +446,8 @@ export default function PdfBatesNumberingClient() {
                               onDragOver={onDragOver}
                               onDragLeave={onDragLeave}
                               onFileInput={onFileInput}
-                              dragOver={false}
+                              onPasteFile={(f) => void loadFile(f)}
+                              dragOver={dragOver}
                               isProcessing={false}
                               error={error}
                               buttonLabel="Select PDF"
