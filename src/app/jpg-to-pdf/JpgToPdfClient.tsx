@@ -1,5 +1,7 @@
 'use client';
 
+import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
+
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { Reorder } from 'framer-motion';
@@ -187,9 +189,14 @@ export default function JpgToPdfClient() {
     setPdfBlobUrl(null);
     setPdfSize(0);
     const accepted: ImageItem[] = [];
+    let sizeSkipped = 0;
     for (const file of list) {
       const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name);
       if (!isImage) continue;
+      if (file.size > IMAGE_MAX_FILE_BYTES) {
+        sizeSkipped++;
+        continue;
+      }
       const url = URL.createObjectURL(file);
       try {
         const dims = await new Promise<{ w: number; h: number }>((resolve, reject) => {
@@ -210,8 +217,13 @@ export default function JpgToPdfClient() {
         // skip bad files silently
       }
     }
+    if (sizeSkipped > 0) {
+      setError(`${sizeSkipped} image${sizeSkipped === 1 ? ' was' : 's were'} skipped — over the 50 MB per-image limit. This keeps the browser tab safe from memory crashes.`);
+    }
     if (accepted.length === 0) {
-      setError('Please pick image files (JPG, PNG, or WebP).');
+      setError(sizeSkipped > 0
+        ? 'All selected images were over the 50 MB per-image limit.'
+        : 'Please pick image files (JPG, PNG, or WebP).');
       return;
     }
     setImageItems((prev) => [...prev, ...accepted]);

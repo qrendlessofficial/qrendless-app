@@ -176,6 +176,13 @@ export default function BulkBarcodeClient() {
     async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) return;
+      // Safety: a huge CSV list would hang generation for hours and exhaust
+      // memory. 20 MB of CSV text is far more rows than generation can finish.
+      if (file.size > 20 * 1024 * 1024) {
+        setError('CSV file is too large (over 20 MB). Paste the codes directly into the editor instead — it handles very large lists better.');
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        return;
+      }
       try {
         const text = await file.text();
         // Parse CSV: take the first column of each row

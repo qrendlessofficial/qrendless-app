@@ -1,5 +1,8 @@
 'use client';
 
+import { imageSizeRejection } from '@/lib/image-size-guard';
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
+
 /**
  * Document Scanner — main client component.
  *
@@ -380,6 +383,20 @@ export default function DocumentScannerClient() {
     if (pdfs.length === 0 && images.length === 0) {
       setError('Please pick image files (JPG, PNG, HEIC) or PDF documents.');
       return;
+    }
+    for (const f of pdfs) {
+      const msg = pdfSizeRejection(f.size, f.name);
+      if (msg) {
+        setError(msg);
+        return;
+      }
+    }
+    for (const f of images) {
+      const msg = imageSizeRejection(f.size, f.name);
+      if (msg) {
+        setError(msg);
+        return;
+      }
     }
     setError(null);
 
