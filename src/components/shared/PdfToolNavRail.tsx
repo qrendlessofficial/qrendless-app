@@ -149,8 +149,8 @@ export default function PdfToolNavRail({ activeHref }: { activeHref: string }) {
         aria-controls="pdf-tool-nav-rail"
         className={[
           'fixed top-1/2 -translate-y-1/2 z-[60] flex flex-col items-center justify-center gap-0.5',
-          'w-7 h-16 bg-card text-foreground border border-l-0 border-border rounded-r-xl shadow-lg',
-          'hover:bg-muted active:scale-95 transition-all duration-300 no-underline',
+          'w-7 h-16 bg-indigo-950 dark:bg-indigo-950 text-white rounded-r-xl shadow-lg',
+          'hover:bg-indigo-900 active:scale-95 transition-all duration-300 no-underline',
           isOpen ? 'left-16 sm:left-20' : 'left-0',
         ].join(' ')}
         style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }}
@@ -180,7 +180,7 @@ export default function PdfToolNavRail({ activeHref }: { activeHref: string }) {
         id="pdf-tool-nav-rail"
         aria-label="PDF tools navigation"
         className={[
-          'bg-card border-r border-border flex flex-col items-center py-2 overflow-y-auto overflow-x-hidden shrink-0',
+          'bg-indigo-950 dark:bg-indigo-950 flex flex-col items-center py-2 overflow-y-auto overflow-x-hidden shrink-0',
           'transition-all duration-300 ease-in-out',
           isMobile
             ? [
@@ -207,7 +207,7 @@ export default function PdfToolNavRail({ activeHref }: { activeHref: string }) {
             type="button"
             onClick={close}
             aria-label="Close sidebar"
-            className="absolute top-1 right-1 z-10 flex items-center justify-center w-6 h-6 bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/70 rounded-lg transition-colors"
+            className="absolute top-1 right-1 z-10 flex items-center justify-center w-6 h-6 bg-white/10 text-white/70 hover:text-white hover:bg-white/20 rounded-lg transition-colors"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -223,8 +223,8 @@ export default function PdfToolNavRail({ activeHref }: { activeHref: string }) {
               onClick={() => { if (isMobile) close(); setPdfDashboard(true); }}
               className={`flex flex-col items-center gap-1 w-full py-2 px-1 border-l-2 transition-colors whitespace-nowrap ${
                 isActive
-                  ? 'bg-primary/10 border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted'
+                  ? 'bg-primary/30 border-primary text-white'
+                  : 'border-transparent text-white/60 hover:text-white hover:bg-white/10'
               }`}
               title={tool.label}
             >
