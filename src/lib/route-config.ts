@@ -70,6 +70,7 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'image-to-bw', path: '/image-to-bw/', priority: 0.8 },
   { mode: 'image-to-blur', path: '/image-to-blur/', priority: 0.8 },
   { mode: 'image-upscaler', path: '/image-upscaler/', priority: 0.8 },
+  { mode: 'label-cover-designer', path: '/label-cover-designer/', priority: 0.8 },
   { mode: 'image-to-oil-painting', path: '/image-to-oil-painting/', priority: 0.7 },
   { mode: 'image-to-pdf', path: '/image-to-pdf/', priority: 0.8 },
   // ── New high-demand image editor/maker/utility tools (browser-based Canvas API) ──
