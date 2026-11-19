@@ -634,7 +634,7 @@ export default function PdfSplitterClient() {
     setSplitResults([]);
     setZipBytes(null);
     try {
-      const { PDFDocument } = await import('pdf-lib');
+      const { PDFDocument, degrees } = await import('pdf-lib');
       const arrayBuffer = await originalFile.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
@@ -749,12 +749,18 @@ export default function PdfSplitterClient() {
       const total = groups.length;
       const usedNames = new Set<string>();
 
+      // Card rotate buttons bake into the output — same-to-same with Merge PDF:
+      // the preview Rotate spins the card AND every split part keeps that rotation.
+      const cardRotation = ((rotations[0] ?? 0) % 360 + 360) % 360;
       for (let g = 0; g < total; g += 1) {
         const group = groups[g];
         if (group.length === 0) continue;
         const out = await PDFDocument.create();
         const copied = await out.copyPages(srcDoc, group);
         for (const page of copied) {
+          if (cardRotation !== 0) {
+            page.setRotation(degrees((page.getRotation().angle + cardRotation) % 360));
+          }
           out.addPage(page);
         }
         const outBytes = await out.save({ useObjectStreams: outUseStreams, addDefaultPage: false });
@@ -816,7 +822,7 @@ export default function PdfSplitterClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, pageCount, mode, rangesInput, everyN, sizeKB, mergeAllRanges, selectedPages, mergeExtracted, allowCompression, bookmarkSplits, bookmarkGroups]);
+  }, [originalFile, pageCount, mode, rangesInput, everyN, sizeKB, mergeAllRanges, selectedPages, mergeExtracted, allowCompression, bookmarkSplits, bookmarkGroups, rotations]);
 
   // ─── Download ZIP ───
   const handleDownload = useCallback(() => {

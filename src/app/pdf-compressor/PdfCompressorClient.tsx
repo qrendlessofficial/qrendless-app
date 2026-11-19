@@ -185,9 +185,8 @@ export default function PdfCompressorClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<number>(0);
   const [pageCount, setPageCount] = useState<number | null>(null);
-  const [rotations, setRotations] = useState<Record<number, number>>({}); // per-file rotation for bulk
+  const [rotations, setRotations] = useState<Record<number, number>>({}); // card rotate buttons — bake into the output (same-to-same with Merge PDF)
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
   // Instant drawer response: flip the drawer DOM synchronously in the tap frame.
   // React's async commit (measured ~40ms desktop dev; 100-300ms on phones) must
@@ -241,7 +240,6 @@ export default function PdfCompressorClient() {
     setCompressedSize(0);
     setProgress(0);
     setTargetNote(null);
-    setPreviewRotation(0);
     setPageCount(null);
     setRotations({});
     if (compressedUrlRef.current && compressedUrlRef.current.startsWith('blob:')) {
@@ -367,7 +365,7 @@ export default function PdfCompressorClient() {
     setCompressedSize(0);
     setTargetNote(null);
     try {
-      const { PDFDocument, PDFName } = await import('pdf-lib');
+      const { PDFDocument, PDFName, degrees } = await import('pdf-lib');
       const results: { name: string; bytes: Uint8Array }[] = [];
       const total = files.length;
       const targetBytes = targetSizeMb.trim()
@@ -379,6 +377,9 @@ export default function PdfCompressorClient() {
         const bytes = new Uint8Array(arrayBuffer);
         const isExtreme = level === 'extreme';
         const useObjectStreams = level !== 'less';
+        // Card rotate buttons bake into the output — same-to-same with Merge PDF:
+        // the preview Rotate spins the card AND the compressed PDF keeps that rotation.
+        const cardRotation = ((rotations[i] ?? 0) % 360 + 360) % 360;
 
         // Settings: preset levels map to render DPI + JPEG quality; manual mode
         // uses the quality slider (real effect) and the DPI chosen below.
@@ -389,6 +390,11 @@ export default function PdfCompressorClient() {
         // Candidate A: structure re-save (never loses anything).
         const structDoc = await PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
         if (structDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+        if (cardRotation !== 0) {
+          for (const pg of structDoc.getPages()) {
+            pg.setRotation(degrees((pg.getRotation().angle + cardRotation) % 360));
+          }
+        }
         if (isExtreme || removeMetadata) {
           try {
             structDoc.setProducer('');
@@ -477,6 +483,11 @@ export default function PdfCompressorClient() {
                 const jpg = await rebuilt.embedJpg(jpgBytes);
                 const np = rebuilt.addPage([baseViewport.width, baseViewport.height]);
                 np.drawImage(jpg, { x: 0, y: 0, width: baseViewport.width, height: baseViewport.height });
+                if (cardRotation !== 0) {
+                  // The raster was rendered from the ORIGINAL page box — the card
+                  // rotation is applied on top so the page displays rotated.
+                  np.setRotation(degrees(cardRotation));
+                }
                 canvas.width = 0;
                 canvas.height = 0;
                 try { await page.cleanup(); } catch { /* ignore */ }
@@ -526,7 +537,9 @@ export default function PdfCompressorClient() {
         // Final never-bigger guarantee vs the ORIGINAL file too: a re-save can
         // inflate an already well-compressed PDF, so the original bytes win
         // whenever they are the smallest option (honest "saved 0%" result).
-        if (bytes.length <= finalBytes.length) {
+        // A card rotation is an explicit user edit — the original (unrotated)
+        // bytes may NOT override it, so the guarantee only applies unrotated.
+        if (cardRotation === 0 && bytes.length <= finalBytes.length) {
           finalBytes = bytes.slice(0);
         }
         results.push({ name: f.name, bytes: finalBytes });
@@ -563,7 +576,7 @@ export default function PdfCompressorClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [files, level, mode, quality, manualDpi, targetSizeMb, removeMetadata, removeAnnotations, removeBookmarks, removeThumbnails, pages]);
+  }, [files, level, mode, quality, manualDpi, targetSizeMb, removeMetadata, removeAnnotations, removeBookmarks, removeThumbnails, pages, rotations]);
 
   // ─── Download compressed output (PDF for single, ZIP for bulk) ───
   const handleDownload = useCallback(() => {
@@ -605,8 +618,8 @@ export default function PdfCompressorClient() {
     setProgress(0);
     setHasResult(false);
     setIsProcessing(false);
-    setPreviewRotation(0);
     setPageCount(null);
+    setRotations({});
   }, []);
 
   // ─── Remove a single file from the bulk list ───
@@ -801,7 +814,7 @@ export default function PdfCompressorClient() {
                                   ref={previewCanvasRef}
                                   data-file-idx={0}
                                   className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[0] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
                                 />
                                 {pageCount != null && pageCount > 0 ? (
                                   <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
@@ -828,7 +841,7 @@ export default function PdfCompressorClient() {
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                onClick={() => setRotations((prev) => ({ ...prev, [0]: ((prev[0] ?? 0) + 90) % 360 }))}
                                 className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
                                 aria-label="Rotate preview"
                               >

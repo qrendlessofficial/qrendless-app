@@ -295,7 +295,7 @@ export default function PdfPageNumbersClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<number>(0);
+  // Card rotate buttons — bake into the output (same-to-same with Merge PDF).
   // Real page-1 VIEW dimensions in points (pdf.js viewport already includes
   // /Rotate) — drives the preview box aspect ratio for the watermark-grade
   // sizing (same-to-same display size as the Add Watermark preview box).
@@ -401,7 +401,6 @@ export default function PdfPageNumbersClient() {
     setResultSize(0);
     setPageCount(0);
     setProgress(0);
-    setPreviewRotation(0);
     setRotations({});
     if (resultUrlRef.current && resultUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(resultUrlRef.current);
@@ -633,6 +632,15 @@ export default function PdfPageNumbersClient() {
 
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
       if (pdfDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+      // Card rotate buttons bake into the output — same-to-same with Merge PDF.
+      // Applied BEFORE the numbering loop so the rotation-aware placement
+      // compensation below reads the new rotation and keeps numbers upright.
+      const cardRotation = ((rotations[0] ?? 0) % 360 + 360) % 360;
+      if (cardRotation !== 0) {
+        for (const pg of pdfDoc.getPages()) {
+          pg.setRotation(degrees((pg.getRotation().angle + cardRotation) % 360));
+        }
+      }
       pdfDoc.registerFontkit(fontkit);
       const total = pdfDoc.getPageCount();
       setProgress(55);
@@ -770,7 +778,7 @@ export default function PdfPageNumbersClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, position, fontSize, fontDef, margin, format, startPage, numberPages, numberStart, mosaic, customPos]);
+  }, [originalFile, position, fontSize, fontDef, margin, format, startPage, numberPages, numberStart, mosaic, customPos, rotations]);
 
   // ─── Download numbered PDF ───
   const handleDownload = useCallback(() => {
@@ -811,7 +819,6 @@ export default function PdfPageNumbersClient() {
     setProgress(0);
     setHasResult(false);
     setIsProcessing(false);
-    setPreviewRotation(0);
     setRotations({});
     setCustomPos(null);
     setMosaic(false);
@@ -1017,7 +1024,7 @@ export default function PdfPageNumbersClient() {
                                 ref={previewCanvasRef}
                                 data-file-idx={0}
                                 className="absolute inset-0 m-auto bg-white"
-                                style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${previewRotation}deg)${previewRotation % 180 !== 0 ? ' scale(var(--pn-fit, 0.75))' : ''}`, transition: 'transform 0.3s ease' }}
+                                style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[0] ?? 0)}deg)${((rotations[0] ?? 0) % 180) !== 0 ? ' scale(var(--pn-fit, 0.75))' : ''}`, transition: 'transform 0.3s ease' }}
                               />
                               {/* Hidden measurer — measures the REAL rendered width
                                   of the page-1 number in the preview font so zone
@@ -1045,8 +1052,8 @@ export default function PdfPageNumbersClient() {
                                 const anchors = mosaic
                                   ? mosaicTilesPt(textWpt, fontSize, viewWpt, viewHpt)
                                   : [customPos ?? zoneAnchor(position, textWpt, fontSize, viewWpt, viewHpt, MARGIN_PT[margin] + NUMBER_PADDING)];
-                                const overlayRot = previewRotation % 360 !== 0
-                                  ? { transform: `rotate(${previewRotation}deg)${previewRotation % 180 !== 0 ? ' scale(var(--pn-fit, 0.75))' : ''}`, transition: 'transform 0.3s ease' }
+                                const overlayRot = ((rotations[0] ?? 0) % 360) !== 0
+                                  ? { transform: `rotate(${(rotations[0] ?? 0)}deg)${((rotations[0] ?? 0) % 180) !== 0 ? ' scale(var(--pn-fit, 0.75))' : ''}`, transition: 'transform 0.3s ease' }
                                   : undefined;
                                 return (
                                   <div
@@ -1099,7 +1106,7 @@ export default function PdfPageNumbersClient() {
                               <div className="absolute top-2 right-2 flex items-center gap-1">
                                 <button
                                   type="button"
-                                  onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                  onClick={() => setRotations((prev) => ({ ...prev, [0]: ((prev[0] ?? 0) + 90) % 360 }))}
                                   className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 hover:bg-white hover:text-primary transition-colors"
                                   aria-label="Rotate preview"
                                   title="Rotate preview"

@@ -126,8 +126,7 @@ export default function JpgToPdfClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<number>(0);
-  const [rotations, setRotations] = useState<Record<string, number>>({});
+  const [rotations, setRotations] = useState<Record<string, number>>({}); // card rotate buttons — bake into the output PDF (same-to-same with Merge PDF)
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pdfBlobUrlRef = useRef<string | null>(null);
   const itemUrlsRef = useRef<string[]>([]);
@@ -180,7 +179,6 @@ export default function JpgToPdfClient() {
     setHasResult(false);
     setProgress(0);
     setProgressLabel('');
-    setPreviewRotation(0);
     setRotations({});
     if (pdfBlobUrlRef.current?.startsWith('blob:')) {
       URL.revokeObjectURL(pdfBlobUrlRef.current);
@@ -302,12 +300,15 @@ export default function JpgToPdfClient() {
     setPdfSize(0);
     setHasResult(false);
     try {
-      const { PDFDocument } = await import('pdf-lib');
+      const { PDFDocument, degrees } = await import('pdf-lib');
       const pdfDoc = await PDFDocument.create();
       const total = imageItems.length;
       const marginPt = MARGIN_PTS[margin];
       for (let i = 0; i < total; i++) {
         const item = imageItems[i];
+        // Card rotate buttons bake into the output — same-to-same with Merge PDF:
+        // the created page keeps the rotation shown on its card preview.
+        const cardRotation = ((rotations[item.id] ?? 0) % 360 + 360) % 360;
         setProgressLabel(`Embedding image ${i + 1} of ${total}...`);
         const bytes = await item.file.arrayBuffer();
         let img: { width: number; height: number };
@@ -372,6 +373,9 @@ export default function JpgToPdfClient() {
           width: drawW,
           height: drawH,
         });
+        if (cardRotation !== 0) {
+          page.setRotation(degrees(cardRotation));
+        }
         setProgress(Math.round(((i + 1) / total) * 90));
       }
       setProgressLabel('Saving PDF...');
@@ -389,7 +393,7 @@ export default function JpgToPdfClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [imageItems, pageSize, orientation, margin, fitDpi]);
+  }, [imageItems, pageSize, orientation, margin, fitDpi, rotations]);
 
   // ─── Download the PDF ───
   const handleDownload = useCallback(() => {
@@ -413,7 +417,6 @@ export default function JpgToPdfClient() {
     setError(null);
     setHasResult(false);
     setIsProcessing(false);
-    setPreviewRotation(0);
     setRotations({});
   }, []);
 
@@ -603,7 +606,7 @@ export default function JpgToPdfClient() {
                                   src={imageItems[0].url}
                                   alt={imageItems[0].file.name}
                                   className="bg-white shadow-sm border border-slate-200 dark:border-slate-600 object-contain"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[imageItems[0].id] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
                                   draggable={false}
                                 />
                                 <button
@@ -625,7 +628,7 @@ export default function JpgToPdfClient() {
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                onClick={() => setRotations((prev) => ({ ...prev, [imageItems[0].id]: ((prev[imageItems[0].id] ?? 0) + 90) % 360 }))}
                                 className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
                                 aria-label="Rotate preview"
                               >

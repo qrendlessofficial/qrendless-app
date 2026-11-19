@@ -1315,9 +1315,8 @@ export default function PdfToHtmlClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<number>(0);
   const [pageCount, setPageCount] = useState<number | null>(null);
-  const [rotations, setRotations] = useState<Record<number, number>>({});
+  const [rotations, setRotations] = useState<Record<number, number>>({}); // card rotate buttons — single + bulk share one store (same-to-same with Merge PDF)
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const htmlBlobUrlRef = useRef<string | null>(null);
@@ -1384,7 +1383,6 @@ export default function PdfToHtmlClient() {
     setHasResult(false);
     setProgress(0);
     setProgressLabel('');
-    setPreviewRotation(0);
     setPageCount(null);
     setRotations({});
     if (htmlBlobUrlRef.current && htmlBlobUrlRef.current.startsWith('blob:')) {
@@ -1622,7 +1620,6 @@ export default function PdfToHtmlClient() {
     setProgressLabel('');
     setHasResult(false);
     setIsProcessing(false);
-    setPreviewRotation(0);
     setPageCount(null);
     setRotations({});
   }, []);
@@ -1816,7 +1813,7 @@ export default function PdfToHtmlClient() {
                                   ref={previewCanvasRef}
                                   data-file-idx={0}
                                   className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[0] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
                                 />
                                 {pageCount != null && pageCount > 0 ? (
                                   <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
@@ -1843,7 +1840,7 @@ export default function PdfToHtmlClient() {
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                onClick={() => setRotations((prev) => ({ ...prev, [0]: ((prev[0] ?? 0) + 90) % 360 }))}
                                 className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
                                 aria-label="Rotate preview"
                               >

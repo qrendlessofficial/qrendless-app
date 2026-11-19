@@ -100,9 +100,8 @@ export default function PdfToJpgClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<number>(0);
   const [pageCount, setPageCount] = useState<number | null>(null);
-  const [rotations, setRotations] = useState<Record<number, number>>({}); // per-file rotation for bulk
+  const [rotations, setRotations] = useState<Record<number, number>>({}); // card rotate buttons — bake into the output (same-to-same with Merge PDF)
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -170,7 +169,6 @@ export default function PdfToJpgClient() {
     setHasResult(false);
     setProgress(0);
     setProgressLabel('');
-    setPreviewRotation(0);
     setPageCount(null);
     setRotations({});
     // clear previous results / blob URLs
@@ -348,6 +346,9 @@ export default function PdfToJpgClient() {
       // Each file shows its own "Rendering page X of Y" label.
       for (let fi = 0; fi < files.length; fi += 1) {
         const f = files[fi];
+        // Card rotate buttons bake into the output — same-to-same with Merge PDF:
+        // each rendered image comes out rotated exactly like its card preview.
+        const cardRotation = ((rotations[fi] ?? 0) % 360 + 360) % 360;
         const baseName = (f.name.replace(/\.[^.]+$/, '') || 'pdf').slice(0, 60).replace(/[^\w-]+/g, '_') || 'pdf';
         const buf = await f.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
@@ -362,7 +363,11 @@ export default function PdfToJpgClient() {
           if (allowedPages && !allowedPages.has(i)) continue;
           setProgressLabel(`Rendering page ${i} of ${total}...`);
           const page = await pdf.getPage(i);
-          const viewport = page.getViewport({ scale: effectiveScale });
+          // getViewport's rotation REPLACES the page's built-in rotation, so the
+          // card rotation is ADDED on top (cumulative, wrapped to 0/90/180/270).
+          const viewport = cardRotation !== 0
+            ? page.getViewport({ scale: effectiveScale, rotation: ((((page.rotate ?? 0) + cardRotation) % 360) + 360) % 360 })
+            : page.getViewport({ scale: effectiveScale });
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.floor(viewport.width));
           canvas.height = Math.max(1, Math.floor(viewport.height));
@@ -408,7 +413,7 @@ export default function PdfToJpgClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [files, format, quality, scale, dpiOverride, pageRange]);
+  }, [files, format, quality, scale, dpiOverride, pageRange, rotations]);
 
   // ─── Download the ZIP ───
   const handleDownloadZip = useCallback(() => {
@@ -439,7 +444,6 @@ export default function PdfToJpgClient() {
     setProgressLabel('');
     setHasResult(false);
     setIsProcessing(false);
-    setPreviewRotation(0);
     setPageCount(null);
     setRotations({});
   }, []);
@@ -647,7 +651,7 @@ export default function PdfToJpgClient() {
                                   ref={previewCanvasRef}
                                   data-file-idx={0}
                                   className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[0] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
                                 />
                                 {pageCount != null && pageCount > 0 ? (
                                   <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
@@ -674,7 +678,7 @@ export default function PdfToJpgClient() {
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                onClick={() => setRotations((prev) => ({ ...prev, [0]: ((prev[0] ?? 0) + 90) % 360 }))}
                                 className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
                                 aria-label="Rotate preview"
                               >
