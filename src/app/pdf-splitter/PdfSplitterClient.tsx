@@ -59,7 +59,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Splitting', desc: 'Break a PDF into many smaller PDFs in seconds. No waiting, no queue. The splits are ready as soon as you click.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib and JSZip do all the work inside your browser. No uploads. No tracking.', color: 'from-primary to-primary' },
-  { icon: Settings2, title: 'Four Split Modes', desc: 'Pick page ranges like 1-3, 5-7. Split into one PDF per page. Or split every N pages into chunks. Or split by target size in KB. Whatever you need.', color: 'from-amber-600 to-amber-500' },
+  { icon: Settings2, title: 'Four Split Modes', desc: 'Add page ranges one by one (1-3, Apply, then 5-7). Split into one PDF per page. Or split every N pages into chunks. Or split by target size in KB. Whatever you need.', color: 'from-amber-600 to-amber-500' },
   { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Split PDFs on the go.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -74,7 +74,7 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
-  { icon: Settings2, title: '2. Pick a Split Mode', desc: 'Choose page ranges (like 1-3, 5-7, 10), one PDF per page, or split every N pages. Type your numbers in the box.' },
+  { icon: Settings2, title: '2. Pick a Split Mode', desc: 'Choose page ranges (add them one by one: type 1-3, tap Apply, then 5-7, Apply), one PDF per page, or split every N pages.' },
   { icon: FileDown, title: '3. Download the ZIP', desc: 'Click Split PDF. The splits are built in your browser, zipped with JSZip, and offered as one download.' },
 ];
 
@@ -82,7 +82,7 @@ const FAQ_ITEMS = [
   { q: 'Is the PDF splitter free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Split one PDF or a hundred — same free price forever.' },
   { q: 'How does the PDF splitter work?', a: 'The tool loads your PDF using the pdf-lib JavaScript library. It reads the page count, then splits the PDF into smaller PDFs based on your settings — page ranges, one page per file, or chunks of N pages. Each split is zipped with JSZip so you download one ZIP archive.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All splitting happens inside your browser using pdf-lib and JSZip. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
-  { q: 'What are page ranges?', a: 'A page range tells the tool which pages to put in each split. For example, 1-3 means pages 1 through 3. 5-7 means pages 5 through 7. A single number like 10 means just page 10. You can mix them: 1-3, 5-7, 10 creates three splits.' },
+  { q: 'What are page ranges?', a: 'A page range tells the tool which pages go into one split file. Type a From and To page (say 1 and 3) and tap Apply — pages 1, 2, 3 become one PDF. Keep adding ranges one by one (4-6, then 7-9…) and each range becomes its own PDF in the ZIP. Applied pages light up in the preview so you can see exactly what each range covers.' },
   { q: 'Can I split every page into its own PDF?', a: 'Yes. Pick the "Split into individual pages" option. The tool will create one small PDF for each page of your PDF. For a 10-page PDF you get 10 small PDFs, all in one ZIP.' },
   { q: 'Can I split every N pages?', a: 'Yes. Pick the "Split every N pages" option and type a number N. The tool will create a new split every N pages. For a 10-page PDF with N=3 you get 4 splits: pages 1-3, 4-6, 7-9, and 10.' },
   { q: 'Does splitting reduce PDF quality?', a: 'No. Splitting copies pages as-is into new PDFs. The text, fonts, and images stay exactly the same as the original. There is no recompression or quality loss.' },
@@ -99,6 +99,12 @@ function formatBytes(bytes: number): string {
 
 type SplitMode = 'ranges' | 'individual' | 'every' | 'size' | 'select' | 'smart';
 
+/** One applied range in the Custom section — 1-based, inclusive. */
+interface CustomRange {
+  from: number;
+  to: number;
+}
+
 interface SplitResult {
   name: string;
   size: number;
@@ -106,38 +112,18 @@ interface SplitResult {
 }
 
 /**
- * Parse a ranges string like "1-3, 5-7, 10" into an array of page-index arrays
- * (0-based). Invalid tokens are skipped. Pages outside the PDF are clamped.
- * Example: "1-3, 5-7, 10" with totalPages=10 → [[0,1,2],[4,5,6],[9]]
+ * Turn a From–To pair into 0-based page indices. Values are clamped to the
+ * PDF and reversed when typed backwards, so "5 to 2" still works.
  */
-function parseRanges(input: string, totalPages: number): number[][] {
-  const out: number[][] = [];
-  const tokens = input.split(/[,\n;]+/).map((s) => s.trim()).filter(Boolean);
-  for (const tok of tokens) {
-    const dash = tok.indexOf('-');
-    if (dash >= 0) {
-      const left = tok.slice(0, dash).trim();
-      const right = tok.slice(dash + 1).trim();
-      const start = parseInt(left, 10);
-      const end = parseInt(right, 10);
-      if (Number.isNaN(start) || Number.isNaN(end) || start < 1 || end < 1) continue;
-      const lo = Math.min(start, end);
-      const hi = Math.max(start, end);
-      const arr: number[] = [];
-      for (let p = lo; p <= hi; p += 1) {
-        if (p >= 1 && p <= totalPages) {
-          arr.push(p - 1);
-        }
-      }
-      if (arr.length > 0) out.push(arr);
-    } else {
-      const single = parseInt(tok, 10);
-      if (!Number.isNaN(single) && single >= 1 && single <= totalPages) {
-        out.push([single - 1]);
-      }
-    }
-  }
-  return out;
+function rangeIndices(from: number, to: number, totalPages: number): number[] {
+  if (totalPages <= 0) return [];
+  const a = Math.min(Math.max(1, Math.round(from)), totalPages);
+  const b = Math.min(Math.max(1, Math.round(to)), totalPages);
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  const arr: number[] = [];
+  for (let p = lo; p <= hi; p += 1) arr.push(p - 1);
+  return arr;
 }
 
 function chunkPages(totalPages: number, n: number): number[][] {
@@ -286,7 +272,12 @@ export default function PdfSplitterClient() {
   const [pageCount, setPageCount] = useState<number>(0);
   const [rotations, setRotations] = useState<Record<number, number>>({});
   const [mode, setMode] = useState<SplitMode>('ranges');
-  const [rangesInput, setRangesInput] = useState<string>('1-3, 5-7, 10');
+  // Custom ranges: the user types From–To and taps Apply for EACH range
+  // (1-2 apply, then 3-4 apply, then 5-6 apply…). Every applied range
+  // becomes its own PDF file in the download. No comma syntax to learn.
+  const [customRanges, setCustomRanges] = useState<CustomRange[]>([]);
+  const [customFrom, setCustomFrom] = useState<number>(1);
+  const [customTo, setCustomTo] = useState<number>(3);
   const [everyN, setEveryN] = useState<number>(5);
   const [sizeKB, setSizeKB] = useState<number>(500);
   // ── Selection state ──
@@ -402,6 +393,9 @@ export default function PdfSplitterClient() {
     setMergeExtracted(false);
     setRangeFrom(1);
     setRangeTo(1);
+    setCustomRanges([]);
+    setCustomFrom(1);
+    setCustomTo(3);
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     thumbUrlsRef.current = [];
     setThumbs([]);
@@ -422,13 +416,9 @@ export default function PdfSplitterClient() {
       const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
       if (doc.isEncrypted) throw new Error('PDF is encrypted — password required');
       setPageCount(doc.getPageCount());
-      if (doc.getPageCount() >= 10) {
-        setRangesInput('1-3, 5-7, 10');
-      } else if (doc.getPageCount() >= 3) {
-        setRangesInput(`1-${doc.getPageCount()}`);
-      } else {
-        setRangesInput('1');
-      }
+      setCustomRanges([]);
+      setCustomFrom(1);
+      setCustomTo(Math.min(3, doc.getPageCount()));
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
@@ -595,6 +585,9 @@ export default function PdfSplitterClient() {
   // just that page, never a stale leftover selection from the other mode.
   const togglePage = useCallback((pageNum: number) => {
     const idx = pageNum - 1;
+    // Range (Custom) mode: page boxes light up from APPLIED RANGES, not taps —
+    // tapping must never hijack the user out of the range workflow.
+    if (mode === 'ranges') return;
     if (mode !== 'select') {
       setMode('select');
       setSelectedPages(new Set([idx]));
@@ -669,10 +662,39 @@ export default function PdfSplitterClient() {
     setSelectedPages(next);
   }, [rangeFrom, rangeTo, pageCount]);
 
+  // ─── Custom ranges: apply / remove / clear ─────────────────────────────
+  // APPLY adds a standalone range (each one becomes its own PDF file). After
+  // every apply the inputs auto-advance to the next page pair so a 100-page
+  // PDF can be sliced 1-2, 3-4, 5-6… with a tap per range.
+  const applyCustomRange = useCallback(() => {
+    if (pageCount <= 0) return;
+    const a = Math.min(Math.max(1, Math.round(customFrom)), pageCount);
+    const b = Math.min(Math.max(1, Math.round(customTo)), pageCount);
+    const lo = Math.min(a, b);
+    const hi = Math.max(a, b);
+    setCustomRanges((prev) => [...prev, { from: lo, to: hi }]);
+    const nextFrom = hi + 1;
+    if (nextFrom <= pageCount) {
+      setCustomFrom(nextFrom);
+      setCustomTo(Math.min(nextFrom + 1, pageCount));
+    }
+  }, [customFrom, customTo, pageCount]);
+
+  const removeCustomRange = useCallback((index: number) => {
+    setCustomRanges((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const clearCustomRanges = useCallback(() => {
+    setCustomRanges([]);
+  }, []);
+
   // Shift-click: click page A, shift-click page B → the whole A–B span selects.
   // Same fresh rule as a plain tap: if the span is made while another mode is
   // active, the span itself becomes the fresh "Select pages" selection.
   const handleThumbClick = useCallback((e: React.MouseEvent, pageNum: number) => {
+    // Range (Custom) mode: boxes are informational (they show which pages each
+    // applied range covers) — only the rotate button stays interactive there.
+    if (mode === 'ranges') return;
     const last = lastClickedPageRef.current;
     if (e.shiftKey && last !== null && last !== pageNum) {
       const lo = Math.min(last, pageNum);
@@ -709,7 +731,7 @@ export default function PdfSplitterClient() {
 
   const previewSplits: number[][] = pageCount > 0
     ? mode === 'ranges'
-      ? parseRanges(rangesInput, pageCount)
+      ? customRanges.map((r) => rangeIndices(r.from, r.to, pageCount)).filter((g) => g.length > 0)
       : mode === 'individual'
         ? Array.from({ length: pageCount }, (_, i) => [i])
         : mode === 'every'
@@ -725,6 +747,19 @@ export default function PdfSplitterClient() {
   const sizeChunksEstimate = (pageCount > 0 && originalSize > 0 && sizeKB > 0)
     ? Math.max(1, Math.ceil(originalSize / (sizeKB * 1024)))
     : 0;
+
+  // Range (Custom) mode: map every page to the applied range numbers that
+  // cover it (1-based). The preview lights each page up and shows a badge
+  // like "1" or "2·3" so the user can SEE what every applied range grabs.
+  const rangeBadgeMap = new Map<number, number[]>();
+  if (mode === 'ranges') {
+    customRanges.forEach((r, i) => {
+      for (const p of rangeIndices(r.from, r.to, pageCount)) {
+        const arr = rangeBadgeMap.get(p);
+        if (arr) arr.push(i + 1); else rangeBadgeMap.set(p, [i + 1]);
+      }
+    });
+  }
 
   // ─── Split PDF ───
   const handleSplit = useCallback(async () => {
@@ -745,9 +780,9 @@ export default function PdfSplitterClient() {
 
       let groups: number[][] = [];
       if (mode === 'ranges') {
-        groups = parseRanges(rangesInput, pageCount);
+        groups = customRanges.map((r) => rangeIndices(r.from, r.to, pageCount)).filter((g) => g.length > 0);
         if (groups.length === 0) {
-          setError('No valid page ranges. Use the format 1-3, 5-7, 10 with pages that exist in your PDF.');
+          setError('No page ranges yet. Type From and To, then tap Apply to add at least one range.');
           setIsProcessing(false);
           return;
         }
@@ -908,7 +943,7 @@ export default function PdfSplitterClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, pageCount, mode, rangesInput, everyN, sizeKB, selectedPages, mergeExtracted, rotations]);
+  }, [originalFile, pageCount, mode, customRanges, everyN, sizeKB, selectedPages, mergeExtracted, rotations]);
 
   // ─── Download ZIP ───
   const handleDownload = useCallback(() => {
@@ -957,6 +992,9 @@ export default function PdfSplitterClient() {
     setMergeExtracted(false);
     setRangeFrom(1);
     setRangeTo(1);
+    setCustomRanges([]);
+    setCustomFrom(1);
+    setCustomTo(3);
     lastClickedPageRef.current = null;
     destroyThumbDoc();
   }, [destroyThumbDoc]);
@@ -1130,8 +1168,14 @@ export default function PdfSplitterClient() {
                       onAction={handleSplit}
                       isProcessing={isProcessing}
                       progress={isProcessing ? progress : null}
-                      actionDisabled={pageCount === 0}
-                      actionHint={pageCount > 0 ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Tap a page box to select it for splitting · Split outputs a ZIP.` : 'Reading PDF…'}
+                      actionDisabled={pageCount === 0 || (mode === 'ranges' && customRanges.length === 0)}
+                      actionHint={pageCount > 0
+                        ? mode === 'ranges'
+                          ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Add page ranges below — every range becomes one PDF file · Split outputs a ZIP.`
+                          : mode === 'select'
+                            ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Tap a page box to select it for splitting · Split outputs a ZIP.`
+                            : `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Split outputs a ZIP.`
+                        : 'Reading PDF…'}
                       headerBadge={
                         <button
                           type="button"
@@ -1175,16 +1219,24 @@ export default function PdfSplitterClient() {
                               {thumbs.map((t) => {
                                 const selected = selectedPages.has(t.pageNum - 1);
                                 const applied = (((rotations[t.pageNum - 1] ?? 0) % 360) + 360) % 360;
+                                // Range (Custom) mode: applied ranges light their pages up here
+                                // with a badge naming the range(s) that cover the page ("1",
+                                // "2·3") — the user sees exactly what every range grabbed.
+                                const rangeHits = mode === 'ranges' ? rangeBadgeMap.get(t.pageNum - 1) : undefined;
+                                const lit = selected || (rangeHits !== undefined && rangeHits.length > 0);
+                                const interactive = mode !== 'ranges';
                                 return (
                                   <div
                                     key={t.pageNum}
-                                    role="button"
-                                    tabIndex={0}
-                                    onClick={(e) => handleThumbClick(e, t.pageNum)}
-                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePage(t.pageNum); } }}
-                                    aria-pressed={selected}
-                                    aria-label={`Page ${t.pageNum}${selected ? ' (selected to split out)' : ''}. Click to ${selected ? 'remove this page from' : 'add this page to'} the split selection.`}
-                                    className={`rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-md overflow-hidden border flex flex-col cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors ${selected ? 'border-primary bg-primary/5 dark:bg-primary/10' : 'border-border dark:border-slate-700 hover:border-primary/50'}`}
+                                    role={interactive ? 'button' : undefined}
+                                    tabIndex={interactive ? 0 : undefined}
+                                    onClick={interactive ? (e) => handleThumbClick(e, t.pageNum) : undefined}
+                                    onKeyDown={interactive ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePage(t.pageNum); } } : undefined}
+                                    aria-pressed={interactive ? selected : undefined}
+                                    aria-label={interactive
+                                      ? `Page ${t.pageNum}${selected ? ' (selected to split out)' : ''}. Click to ${selected ? 'remove this page from' : 'add this page to'} the split selection.`
+                                      : `Page ${t.pageNum}${rangeHits && rangeHits.length > 0 ? ` — part of applied range ${rangeHits.join(', ')}` : ''}`}
+                                    className={`rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-md overflow-hidden border flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors ${interactive ? 'cursor-pointer' : 'cursor-default'} ${lit ? 'border-primary bg-primary/5 dark:bg-primary/10' : interactive ? 'border-border dark:border-slate-700 hover:border-primary/50' : 'border-border dark:border-slate-700'}`}
                                   >
                                     <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                                       {/* Thumbnail is a JPEG rendered once at upload (same as Rotate PDF):
@@ -1215,6 +1267,13 @@ export default function PdfSplitterClient() {
                                         <span className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-5 w-5 rounded-full bg-primary text-primary-foreground shadow-sm">
                                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
                                         </span>
+                                      ) : rangeHits && rangeHits.length > 0 ? (
+                                        <span
+                                          className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums shadow-sm"
+                                          title={`Part of applied range ${rangeHits.join(', ')}`}
+                                        >
+                                          {rangeHits.join('·')}
+                                        </span>
                                       ) : applied !== 0 ? (
                                         <span className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums shadow-sm">
                                           {applied}°
@@ -1222,7 +1281,7 @@ export default function PdfSplitterClient() {
                                       ) : null}
                                     </div>
                                     <div className="px-2 pt-1 pb-1.5 text-center">
-                                      <p className={`text-[11px] font-medium ${selected ? 'text-primary font-bold' : 'text-slate-700 dark:text-slate-200'}`}>Page {t.pageNum}</p>
+                                      <p className={`text-[11px] font-medium ${lit ? 'text-primary font-bold' : 'text-slate-700 dark:text-slate-200'}`}>Page {t.pageNum}</p>
                                     </div>
                                   </div>
                                 );
@@ -1371,19 +1430,76 @@ export default function PdfSplitterClient() {
                             {mode === 'ranges' && (
                               <div className="space-y-3">
                                 <div>
-                                  <Label htmlFor="split-ranges-m" className="text-[10px] font-semibold">Page ranges</Label>
-                                  <Input
-                                    id="split-ranges-m"
-                                    type="text"
-                                    value={rangesInput}
-                                    onChange={(e) => setRangesInput(e.target.value)}
-                                    placeholder="1-3, 5-7, 10"
-                                    className="mt-1 text-sm h-10 tabular-nums"
-                                  />
+                                  <Label htmlFor="split-range-from-m" className="text-[10px] font-semibold">Add a page range</Label>
+                                  <div className="mt-1 flex items-center gap-1.5">
+                                    <Input
+                                      id="split-range-from-m"
+                                      type="number"
+                                      min={1}
+                                      max={pageCount || 1}
+                                      value={customFrom}
+                                      onChange={(e) => setCustomFrom(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyCustomRange(); } }}
+                                      className="h-9 w-16 px-1 text-center text-xs tabular-nums"
+                                      aria-label="Range from page"
+                                    />
+                                    <span className="text-[11px] text-muted-foreground shrink-0">–</span>
+                                    <Input
+                                      type="number"
+                                      min={1}
+                                      max={pageCount || 1}
+                                      value={customTo}
+                                      onChange={(e) => setCustomTo(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyCustomRange(); } }}
+                                      className="h-9 w-16 px-1 text-center text-xs tabular-nums"
+                                      aria-label="Range to page"
+                                    />
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      className="h-9 flex-1 min-w-16 shrink-0 text-[11px] font-bold"
+                                      onClick={applyCustomRange}
+                                    >
+                                      Apply
+                                    </Button>
+                                  </div>
                                   <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
-                                    1-3 means pages 1, 2, 3. A single number means just that page. Each range becomes one PDF file.
+                                    Type the pages, tap Apply. Every range becomes its own PDF file — add as many as you need. Applied pages light up in the preview.
                                   </p>
                                 </div>
+                                {customRanges.length === 0 ? (
+                                  <p className="text-[11px] text-muted-foreground">No ranges yet — add your first range above.</p>
+                                ) : (
+                                  <div>
+                                    <div className="flex items-center justify-between mb-1">
+                                      <span className="text-[10px] font-semibold text-muted-foreground">
+                                        {customRanges.length} range{customRanges.length === 1 ? '' : 's'} · {customRanges.length} PDF file{customRanges.length === 1 ? '' : 's'}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={clearCustomRanges}
+                                        className="text-[10px] font-semibold text-muted-foreground hover:text-red-600 transition-colors"
+                                      >
+                                        Clear all
+                                      </button>
+                                    </div>
+                                    <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1.5 rounded-lg border border-border/40 bg-muted/20">
+                                      {customRanges.map((r, i) => (
+                                        <span key={`${r.from}-${r.to}-${i}`} className="inline-flex items-center gap-0.5 h-7 pl-2 pr-0.5 bg-primary/10 border border-primary/40 text-primary text-[11px] font-bold tabular-nums">
+                                          {r.from === r.to ? `${r.from}` : `${r.from}–${r.to}`}
+                                          <button
+                                            type="button"
+                                            onClick={() => removeCustomRange(i)}
+                                            aria-label={`Remove range ${r.from} to ${r.to}`}
+                                            className="inline-flex items-center justify-center h-5 w-5 hover:bg-primary/20 transition-colors"
+                                          >
+                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                          </button>
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
                                 {previewSplits.length > 0 && (
                                   <div className="p-2.5 rounded-lg bg-muted/30 border border-border/40">
                                     <div className="text-[10px] font-semibold text-muted-foreground mb-1">
@@ -1462,37 +1578,45 @@ export default function PdfSplitterClient() {
                                     ? 'No pages selected yet — tap page boxes on the left, or use the quick tools below.'
                                     : `${sortedSelectedPages.length} page${sortedSelectedPages.length === 1 ? '' : 's'} selected · ${selectFilesCount} PDF file${selectFilesCount === 1 ? '' : 's'} will be created.`}
                                 </p>
-                                {/* Quick range select — hundreds of pages in one tap. */}
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-[10px] text-muted-foreground shrink-0">Select range</span>
-                                  <Input
-                                    type="number"
-                                    min={1}
-                                    max={pageCount || 1}
-                                    value={rangeFrom}
-                                    onChange={(e) => setRangeFrom(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
-                                    className="h-8 w-16 px-1 text-center text-[11px] tabular-nums"
-                                    aria-label="Quick range from page"
-                                  />
-                                  <span className="text-[10px] text-muted-foreground">–</span>
-                                  <Input
-                                    type="number"
-                                    min={1}
-                                    max={pageCount || 1}
-                                    value={rangeTo}
-                                    onChange={(e) => setRangeTo(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
-                                    className="h-8 w-16 px-1 text-center text-[11px] tabular-nums"
-                                    aria-label="Quick range to page"
-                                  />
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    className="h-8 shrink-0 text-[11px]"
-                                    onClick={selectRange}
-                                  >
-                                    Select
-                                  </Button>
+                                {/* Quick range select — hundreds of pages in one tap.
+                                    Same-to-same with the Custom range row: type pages, Apply. */}
+                                <div>
+                                  <Label htmlFor="select-range-from-m" className="text-[10px] font-semibold">Select a page range</Label>
+                                  <div className="mt-1 flex items-center gap-1.5">
+                                    <Input
+                                      id="select-range-from-m"
+                                      type="number"
+                                      min={1}
+                                      max={pageCount || 1}
+                                      value={rangeFrom}
+                                      onChange={(e) => setRangeFrom(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); selectRange(); } }}
+                                      className="h-9 w-16 px-1 text-center text-xs tabular-nums"
+                                      aria-label="Select range from page"
+                                    />
+                                    <span className="text-[11px] text-muted-foreground shrink-0">–</span>
+                                    <Input
+                                      type="number"
+                                      min={1}
+                                      max={pageCount || 1}
+                                      value={rangeTo}
+                                      onChange={(e) => setRangeTo(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); selectRange(); } }}
+                                      className="h-9 w-16 px-1 text-center text-xs tabular-nums"
+                                      aria-label="Select range to page"
+                                    />
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      className="h-9 flex-1 min-w-16 shrink-0 text-[11px] font-bold"
+                                      onClick={selectRange}
+                                    >
+                                      Apply
+                                    </Button>
+                                  </div>
+                                  <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
+                                    Type the pages, tap Apply — it replaces the current selection with exactly this range.
+                                  </p>
                                 </div>
                                 {/* Full number grid — every page of the PDF, however big it is.
                                     content-visibility keeps 1000+ buttons cheap to paint. */}
@@ -1805,7 +1929,7 @@ export default function PdfSplitterClient() {
 
                 <h3>What Is a PDF Splitter?</h3>
                 <p>
-                  A <strong>PDF splitter</strong> is a tool that takes one PDF file and produces many smaller PDFs. Instead of opening the PDF in an editor, selecting a page range, exporting, repeating for every section, you drop the file onto the tool, type the page ranges, click one button, and get back a single ZIP archive that contains one PDF per split.
+                  A <strong>PDF splitter</strong> is a tool that takes one PDF file and produces many smaller PDFs. Instead of opening the PDF in an editor, selecting a page range, exporting, repeating for every section, you drop the file onto the tool, add the page ranges, click one button, and get back a single ZIP archive that contains one PDF per split.
                 </p>
                 <p>
                   Think of it as a paper cutter for digital documents. You give the tool one big PDF, tell it where to cut (page 12, page 50, every 10 pages), and it gives you back the same content as many small PDFs. Nothing is uploaded. Nothing is sent to a server. Everything happens inside your browser.
@@ -1815,7 +1939,7 @@ export default function PdfSplitterClient() {
                 <p>Here are five reasons people pick our tool:</p>
                 <ul>
                   <li>
-                    <strong>Three split modes.</strong> Pick Page Ranges (type 1-3, 5-7, 10 to make three split PDFs), One Page per File (10-page PDF becomes 10 small PDFs), or Every N Pages (split every 5 pages for a 20-page PDF gives 4 splits). Choose whichever fits your task.
+                    <strong>Three split modes.</strong> Pick Page Ranges (add ranges like 1-3, then 5-7, then 10 — each Apply makes one split PDF), One Page per File (10-page PDF becomes 10 small PDFs), or Every N Pages (split every 5 pages for a 20-page PDF gives 4 splits). Choose whichever fits your task.
                   </li>
                   <li>
                     <strong>ZIP download.</strong> Every split PDF is bundled into one ZIP archive using JSZip. You click Download once and get a single file containing all the splits — no need to save them one by one.
@@ -1849,10 +1973,10 @@ export default function PdfSplitterClient() {
                     <strong>Add your PDF.</strong> Click the drop zone and pick a file, drag a PDF onto the zone, or paste from clipboard with Ctrl/Cmd + V. The file name, page count, and size appear in the panel below.
                   </li>
                   <li>
-                    <strong>Pick a split mode.</strong> Choose Page Ranges (type lists like 1-3, 5-7, 10), One Page per File (every page becomes its own PDF), or Every N Pages (type a number N for chunked splits). Each mode is best for a different job.
+                    <strong>Pick a split mode.</strong> Choose Page Ranges (type From and To, tap Apply, repeat for every range), One Page per File (every page becomes its own PDF), or Every N Pages (type a number N for chunked splits). Each mode is best for a different job.
                   </li>
                   <li>
-                    <strong>Set the details.</strong> For Page Ranges, type the list. For Every N Pages, type N. Verify the preview shows the right number of splits before you click.
+                    <strong>Set the details.</strong> For Page Ranges, type From and To and tap Apply for each range. For Every N Pages, type N. Verify the preview shows the right number of splits before you click.
                   </li>
                   <li>
                     <strong>Click Split &amp; ZIP.</strong> The tool reads your PDF in the browser, builds one PDF per split, bundles them all into a single ZIP archive, and offers it for download. Save the ZIP and unzip to see your splits.
@@ -1863,13 +1987,13 @@ export default function PdfSplitterClient() {
                 <p>Here are three real jobs where a PDF splitter saves hours:</p>
                 <ul>
                   <li>
-                    <strong>Course pack into chapters.</strong> A teacher has a 200-page PDF of all the semester readings. They drop it in, switch to Page Ranges, type 1-25, 26-50, 51-80, and so on, click Split &amp; ZIP. Students get one chapter at a time instead of a giant file.
+                    <strong>Course pack into chapters.</strong> A teacher has a 200-page PDF of all the semester readings. They drop it in, switch to Page Ranges, add the ranges 1-25, 26-50, 51-80 one by one, click Split &amp; ZIP. Students get one chapter at a time instead of a giant file.
                   </li>
                   <li>
                     <strong>Yearly report into quarters.</strong> A finance manager has a 120-page annual report. They drop it in, switch to Every N Pages, type 30, click Split &amp; ZIP. They get four quarter-size PDFs in one ZIP, ready to send to four separate teams.
                   </li>
                   <li>
-                    <strong>100-page contract into exhibits.</strong> A paralegal has a fat contract PDF with 10 exhibits, each starting on a known page. They drop it in, switch to Page Ranges, type 1-12, 13-28, 29-45, and so on, click Split &amp; ZIP. Each exhibit becomes its own file.
+                    <strong>100-page contract into exhibits.</strong> A paralegal has a fat contract PDF with 10 exhibits, each starting on a known page. They drop it in, switch to Page Ranges, add the ranges 1-12, 13-28, 29-45 one by one, click Split &amp; ZIP. Each exhibit becomes its own file.
                   </li>
                 </ul>
 
@@ -1898,7 +2022,7 @@ export default function PdfSplitterClient() {
                 <dl>
                   <div>
                     <dt><strong>Page Range</strong></dt>
-                    <dd>A way to pick which pages go in a split. 1-3 means pages 1 through 3. 5-7 means pages 5 through 7. A single number like 10 means just page 10. Mix them with commas: 1-3, 5-7, 10.</dd>
+                    <dd>A way to pick which pages go in a split. 1-3 means pages 1 through 3. 5-7 means pages 5 through 7. A single number like 10 means just page 10. Add each range with the Apply button: 1-3, then 5-7, then 10.</dd>
                   </div>
                   <div>
                     <dt><strong>One-Page Split</strong></dt>
@@ -1929,7 +2053,7 @@ export default function PdfSplitterClient() {
                     <strong>Plan the splits before you type them.</strong> Jot the page ranges on paper first (1-12 cover, 13-28 body, 29-45 appendix). It is much faster than redoing a split because you mistyped a number.
                   </li>
                   <li>
-                    <strong>Use One Page per File for individual page pulls.</strong> If you only need pages 5, 17, and 42 out of 100, use Page Ranges with single numbers: 5, 17, 42. You get three small PDFs in one ZIP.
+                    <strong>Use One Page per File for individual page pulls.</strong> If you only need pages 5, 17, and 42 out of 100, use Page Ranges with single-page ranges: 5, then 17, then 42. You get three small PDFs in one ZIP.
                   </li>
                   <li>
                     <strong>Pick Every N Pages for even chunks.</strong> When the file divides evenly (a 30-page report into 3 chunks of 10), Every N Pages is the fastest option. The tool handles the messy last chunk for you.
@@ -1938,7 +2062,7 @@ export default function PdfSplitterClient() {
                     <strong>Keep the original PDF.</strong> The tool builds new split PDFs — your source file stays untouched on your device. Keep both so you can re-split with different settings if the first cut was wrong.
                   </li>
                   <li>
-                    <strong>Test with a small PDF first.</strong> Drop a 10-page PDF, set ranges 1-3, 4-7, 8-10, click Split &amp; ZIP, and check the result. Confirm the splits have the right pages before you split a 500-page document.
+                    <strong>Test with a small PDF first.</strong> Drop a 10-page PDF, add ranges 1-3, 4-7, 8-10, click Split &amp; ZIP, and check the result. Confirm the splits have the right pages before you split a 500-page document.
                   </li>
                 </ul>
 
@@ -1946,7 +2070,7 @@ export default function PdfSplitterClient() {
                 <p>These four mistakes cause most split problems:</p>
                 <ul>
                   <li>
-                    <strong>Off-by-one in page ranges.</strong> If you type 1-10, 11-20, but the file has 19 pages, the second split will only have 9 pages and the third will be empty. Always confirm the total page count first.
+                    <strong>Off-by-one in page ranges.</strong> If you add 1-10 and 11-20, but the file has 19 pages, the second split will only have 9 pages and the third will be empty. Always confirm the total page count first.
                   </li>
                   <li>
                     <strong>Splitting too granular.</strong> Turning a 50-page PDF into 50 single-page PDFs makes a confusing ZIP. Use One Page per File only when each page truly needs to be its own document.
@@ -1969,7 +2093,7 @@ export default function PdfSplitterClient() {
 
                 <h3>Ready to Split Your PDF?</h3>
                 <p>
-                  You now know what a PDF splitter is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, pick a split mode, type the ranges or N value, and click Split &amp; ZIP. In a few seconds you will have a single ZIP archive containing every split PDF. It is free, private, and runs fully inside your browser.
+                  You now know what a PDF splitter is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, pick a split mode, add your ranges or set the N value, and click Split &amp; ZIP. In a few seconds you will have a single ZIP archive containing every split PDF. It is free, private, and runs fully inside your browser.
                 </p>
                 <p>
                   <a href="#tool">Jump back to the PDF splitter above ↑</a>
