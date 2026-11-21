@@ -1138,7 +1138,7 @@ export default function PdfSplitterClient() {
                       isProcessing={isProcessing}
                       progress={isProcessing ? progress : null}
                       actionDisabled={pageCount === 0}
-                      actionHint={pageCount > 0 ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Split outputs a ZIP of multiple PDFs.` : 'Reading PDF…'}
+                      actionHint={pageCount > 0 ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Tap a page box to select it for splitting · Split outputs a ZIP.` : 'Reading PDF…'}
                       headerBadge={
                         <button
                           type="button"
@@ -1152,20 +1152,20 @@ export default function PdfSplitterClient() {
                   leftPane={
                     <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                       {files.length === 1 ? (
-                        /* ── SINGLE FILE: visual page picker grid (same pattern as PDF Rotator / Extract Pages) ──
-                           Every page of the uploaded PDF shows as a small clean box. Tap a page to
-                           select it for splitting — selection syncs with "Select pages" in settings. */
-                        <div className="flex-1 flex flex-col min-h-0">
-                          {/* Compact file header — keeps name/size/page-count context above the grid */}
-                          <div className="flex items-center gap-2 mb-2 shrink-0 min-w-0">
-                            <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-                            <p className="text-xs font-medium text-foreground truncate min-w-0" title={files[0].name}>{files[0].name}</p>
-                            <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
-                              {formatBytes(files[0].size)}{pageCount > 0 ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
+                        /* ── SINGLE FILE: page-picker grid — SAME-TO-SAME code with PDF Rotator ──
+                           Rotator's exact left-pane markup: the same small clean flat boxes
+                           (square thumb area, hard offset shadow, flat corners, rotate button
+                           top-right, badge top-left). One addition only: tapping a box selects
+                           that page for splitting (primary border + check badge), and the
+                           selection stays in sync with "Select pages" in settings. */
+                        <>
+                          {pageCount > MAX_THUMBS && (
+                            <span className="block mb-2 text-[10px] sm:text-xs text-muted-foreground text-center shrink-0">
+                              Showing first {MAX_THUMBS} of {pageCount} pages — to split pages past page {MAX_THUMBS}, use the page numbers under Pages → Select pages, or type ranges
                             </span>
-                          </div>
+                          )}
                           {thumbs.length === 0 ? (
-                            <div className="flex-1 flex items-center justify-center py-12 text-muted-foreground">
+                            <div className="flex items-center justify-center py-6 text-muted-foreground">
                               {isGeneratingThumbs ? (
                                 <div className="flex items-center gap-2 text-xs">
                                   <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
@@ -1175,10 +1175,10 @@ export default function PdfSplitterClient() {
                               )}
                             </div>
                           ) : (
-                            <div className="flex-1 grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3 content-start">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 flex-1 content-start">
                               {thumbs.map((t) => {
                                 const selected = selectedPages.has(t.pageNum - 1);
-                                const pageRotation = (((rotations[t.pageNum - 1] ?? 0) % 360) + 360) % 360;
+                                const applied = (((rotations[t.pageNum - 1] ?? 0) % 360) + 360) % 360;
                                 return (
                                   <div
                                     key={t.pageNum}
@@ -1187,10 +1187,10 @@ export default function PdfSplitterClient() {
                                     onClick={() => togglePage(t.pageNum)}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePage(t.pageNum); } }}
                                     aria-pressed={selected}
-                                    aria-label={`Page ${t.pageNum}${selected ? ' (selected to split out)' : ''}`}
-                                    className={`text-center group cursor-pointer rounded-lg p-1 transition-all border-2 outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'border-primary bg-primary/10' : 'border-transparent hover:border-border/60 hover:bg-muted/30'}`}
+                                    aria-label={`Page ${t.pageNum}${selected ? ' (selected to split out)' : ''}. Click to ${selected ? 'remove this page from' : 'add this page to'} the split selection.`}
+                                    className={`rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-md overflow-hidden border flex flex-col cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors ${selected ? 'border-primary bg-primary/5 dark:bg-primary/10' : 'border-border dark:border-slate-700 hover:border-primary/50'}`}
                                   >
-                                    <div className="relative aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border border-border/40 flex items-center justify-center p-1">
+                                    <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                                       {/* Thumbnail is a JPEG rendered once at upload (same as Rotate PDF):
                                           selection/rotation are pure CSS + state, so taps are instant. */}
                                       <img
@@ -1198,51 +1198,42 @@ export default function PdfSplitterClient() {
                                         alt={`Page ${t.pageNum}`}
                                         className="max-w-full max-h-full object-contain pointer-events-none bg-white border border-slate-200 dark:border-slate-600 shadow-sm"
                                         draggable={false}
-                                        style={{ transform: `rotate(${pageRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                        style={{ transform: `rotate(${applied}deg)`, transition: 'transform 0.3s ease' }}
                                       />
-                                      {/* Page number badge (top-left) */}
-                                      <span className={`absolute top-1 left-1 inline-flex h-5 min-w-5 px-1 items-center justify-center rounded-full text-[10px] font-bold tabular-nums ${selected ? 'bg-primary text-primary-foreground' : 'bg-black/60 text-white'}`}>
-                                        {t.pageNum}
-                                      </span>
-                                      {/* Rotate button (bottom-right, hover) — same-to-same with Extract
-                                          Pages cards: spins this page AND the rotation bakes into output. */}
+                                      {/* Top-right: per-page rotate button — same-to-same with Rotate PDF
+                                          (same position, same size, always visible). Rotation bakes into
+                                          that page's split part when "Split PDF" saves. */}
                                       <button
                                         type="button"
                                         onClick={(e) => { e.stopPropagation(); setRotations((prev) => ({ ...prev, [t.pageNum - 1]: ((prev[t.pageNum - 1] ?? 0) + 90) % 360 })); }}
-                                        className="absolute bottom-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white hover:text-primary"
-                                        aria-label={`Rotate page ${t.pageNum}`}
+                                        className="absolute top-1 right-1 z-10 inline-flex items-center justify-center h-6 w-6 rounded-full bg-card/90 dark:bg-slate-800/90 text-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 transition-colors hover:bg-white hover:text-primary active:scale-90"
+                                        aria-label={`Rotate page ${t.pageNum} 90 degrees clockwise`}
+                                        title="Rotate 90° clockwise"
                                       >
                                         <RotateCw className="h-3 w-3" />
                                       </button>
-                                      {/* Check / add button (top-right) */}
-                                      <span className={`absolute top-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-white text-[10px] font-bold transition-all ${selected ? 'bg-primary' : 'bg-black/40 opacity-0 group-hover:opacity-100'}`}>
-                                        {selected ? (
+                                      {/* Top-left badge — same badge style/position as Rotate PDF.
+                                          Selected: a check on primary. Otherwise rotated: the queued
+                                          degrees, exactly like the Rotator's badge. Clean otherwise. */}
+                                      {selected ? (
+                                        <span className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-5 w-5 rounded-full bg-primary text-primary-foreground shadow-sm">
                                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                                        ) : (
-                                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5v14" /></svg>
-                                        )}
-                                      </span>
-                                      {/* Split overlay (when selected) */}
-                                      {selected && (
-                                        <div className="absolute inset-0 bg-primary/15 flex items-center justify-center">
-                                          <span className="text-[9px] font-bold text-primary bg-white/90 dark:bg-slate-900/90 px-1.5 py-0.5 rounded">SPLIT</span>
-                                        </div>
-                                      )}
+                                        </span>
+                                      ) : applied !== 0 ? (
+                                        <span className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums shadow-sm">
+                                          {applied}°
+                                        </span>
+                                      ) : null}
                                     </div>
-                                    <div className={`text-[10px] mt-1 font-semibold ${selected ? 'text-primary' : 'text-foreground'}`}>
-                                      Page {t.pageNum}
+                                    <div className="px-2 pt-1 pb-1.5 text-center">
+                                      <p className={`text-[11px] font-medium ${selected ? 'text-primary font-bold' : 'text-slate-700 dark:text-slate-200'}`}>Page {t.pageNum}</p>
                                     </div>
                                   </div>
                                 );
                               })}
                             </div>
                           )}
-                          {pageCount > MAX_THUMBS && (
-                            <p className="mt-3 text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed text-center shrink-0">
-                              Showing first {MAX_THUMBS} of {pageCount} pages. To split pages past page {MAX_THUMBS}, use the page numbers under Pages → Select pages, or type ranges.
-                            </p>
-                          )}
-                        </div>
+                        </>
                       ) : (
                       <div className="flex flex-col min-h-0">
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
