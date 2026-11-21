@@ -84,7 +84,7 @@ const FAQ_ITEMS = [
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All splitting happens inside your browser using pdf-lib and JSZip. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
   { q: 'What are page ranges?', a: 'A page range tells the tool which pages go into one split file. Type a From and To page (say 1 and 3) and tap Apply — pages 1, 2, 3 become one PDF. Keep adding ranges one by one (4-6, then 7-9…) and each range becomes its own PDF in the ZIP. Applied pages light up in the preview so you can see exactly what each range covers.' },
   { q: 'Can I split every page into its own PDF?', a: 'Yes. Pick the "Split into individual pages" option. The tool will create one small PDF for each page of your PDF. For a 10-page PDF you get 10 small PDFs, all in one ZIP.' },
-  { q: 'Can I split every N pages?', a: 'Yes. Pick the "Split every N pages" option and type a number N. The tool will create a new split every N pages. For a 10-page PDF with N=3 you get 4 splits: pages 1-3, 4-6, 7-9, and 10.' },
+  { q: 'Can I split every N pages?', a: 'Yes. Pick the "Split every N pages" option and type a number N (or tap − / +). The tool will create a new split every N pages, and the preview updates instantly as you change N. For a 10-page PDF with N=3 you get 4 splits: pages 1-3, 4-6, 7-9, and 10.' },
   { q: 'Does splitting reduce PDF quality?', a: 'No. Splitting copies pages as-is into new PDFs. The text, fonts, and images stay exactly the same as the original. There is no recompression or quality loss.' },
   { q: 'Can I split a password-protected PDF?', a: 'No. The tool cannot open password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then split that copy here.' },
 ];
@@ -278,6 +278,9 @@ export default function PdfSplitterClient() {
   const [customRanges, setCustomRanges] = useState<CustomRange[]>([]);
   const [customFrom, setCustomFrom] = useState<number>(1);
   const [customTo, setCustomTo] = useState<number>(3);
+  // Index of the chip currently being edited (tap chip → inputs load it →
+  // Apply turns into Update and rewrites that range in place).
+  const [editingRangeIdx, setEditingRangeIdx] = useState<number | null>(null);
   const [everyN, setEveryN] = useState<number>(5);
   const [sizeKB, setSizeKB] = useState<number>(500);
   // ── Selection state ──
@@ -396,6 +399,7 @@ export default function PdfSplitterClient() {
     setCustomRanges([]);
     setCustomFrom(1);
     setCustomTo(3);
+    setEditingRangeIdx(null);
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     thumbUrlsRef.current = [];
     setThumbs([]);
@@ -419,6 +423,7 @@ export default function PdfSplitterClient() {
       setCustomRanges([]);
       setCustomFrom(1);
       setCustomTo(Math.min(3, doc.getPageCount()));
+      setEditingRangeIdx(null);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
@@ -585,9 +590,10 @@ export default function PdfSplitterClient() {
   // just that page, never a stale leftover selection from the other mode.
   const togglePage = useCallback((pageNum: number) => {
     const idx = pageNum - 1;
-    // Range (Custom) mode: page boxes light up from APPLIED RANGES, not taps —
-    // tapping must never hijack the user out of the range workflow.
-    if (mode === 'ranges') return;
+    // Range (Custom) and Fixed (every-N) modes: page boxes light up from the
+    // APPLIED RANGES / CHUNKS, not taps — tapping must never hijack the user
+    // out of those workflows.
+    if (mode === 'ranges' || mode === 'every') return;
     if (mode !== 'select') {
       setMode('select');
       setSelectedPages(new Set([idx]));
@@ -662,39 +668,60 @@ export default function PdfSplitterClient() {
     setSelectedPages(next);
   }, [rangeFrom, rangeTo, pageCount]);
 
-  // ─── Custom ranges: apply / remove / clear ─────────────────────────────
+  // ─── Custom ranges: apply / edit / remove / clear ──────────────────────
   // APPLY adds a standalone range (each one becomes its own PDF file). After
   // every apply the inputs auto-advance to the next page pair so a 100-page
   // PDF can be sliced 1-2, 3-4, 5-6… with a tap per range.
+  // EDIT: tapping an applied chip loads its numbers into the inputs — Apply
+  // then becomes UPDATE and changes THAT range in place (1-2 → 1-3, 3-4 →
+  // 4-6…), so fixing a mistake never means remove-and-retype.
   const applyCustomRange = useCallback(() => {
     if (pageCount <= 0) return;
     const a = Math.min(Math.max(1, Math.round(customFrom)), pageCount);
     const b = Math.min(Math.max(1, Math.round(customTo)), pageCount);
     const lo = Math.min(a, b);
     const hi = Math.max(a, b);
-    setCustomRanges((prev) => [...prev, { from: lo, to: hi }]);
+    if (editingRangeIdx !== null) {
+      setCustomRanges((prev) => prev.map((r, i) => (i === editingRangeIdx ? { from: lo, to: hi } : r)));
+      setEditingRangeIdx(null);
+    } else {
+      setCustomRanges((prev) => [...prev, { from: lo, to: hi }]);
+    }
     const nextFrom = hi + 1;
     if (nextFrom <= pageCount) {
       setCustomFrom(nextFrom);
       setCustomTo(Math.min(nextFrom + 1, pageCount));
     }
-  }, [customFrom, customTo, pageCount]);
+  }, [customFrom, customTo, pageCount, editingRangeIdx]);
+
+  // Tap a chip to edit it; tap it again to cancel the edit.
+  const startEditRange = useCallback((index: number) => {
+    const r = customRanges[index];
+    if (!r) return;
+    setCustomFrom(r.from);
+    setCustomTo(r.to);
+    setEditingRangeIdx((cur) => (cur === index ? null : index));
+  }, [customRanges]);
 
   const removeCustomRange = useCallback((index: number) => {
     setCustomRanges((prev) => prev.filter((_, i) => i !== index));
+    // Keep the editing pointer consistent with the shifted list.
+    setEditingRangeIdx((cur) => (cur === null ? null : cur === index ? null : cur > index ? cur - 1 : cur));
   }, []);
 
   const clearCustomRanges = useCallback(() => {
     setCustomRanges([]);
+    setEditingRangeIdx(null);
   }, []);
 
   // Shift-click: click page A, shift-click page B → the whole A–B span selects.
   // Same fresh rule as a plain tap: if the span is made while another mode is
   // active, the span itself becomes the fresh "Select pages" selection.
   const handleThumbClick = useCallback((e: React.MouseEvent, pageNum: number) => {
-    // Range (Custom) mode: boxes are informational (they show which pages each
-    // applied range covers) — only the rotate button stays interactive there.
-    if (mode === 'ranges') return;
+    // Range (Custom) and Fixed (every-N) modes: boxes are informational (they
+    // show which pages each range/chunk covers) — only the rotate button stays
+    // interactive there.
+    if (mode === 'ranges' || mode === 'every') return;
     const last = lastClickedPageRef.current;
     if (e.shiftKey && last !== null && last !== pageNum) {
       const lo = Math.min(last, pageNum);
@@ -748,13 +775,21 @@ export default function PdfSplitterClient() {
     ? Math.max(1, Math.ceil(originalSize / (sizeKB * 1024)))
     : 0;
 
-  // Range (Custom) mode: map every page to the applied range numbers that
-  // cover it (1-based). The preview lights each page up and shows a badge
-  // like "1" or "2·3" so the user can SEE what every applied range grabs.
+  // Range (Custom) + Fixed (every-N) modes: map every page to the applied
+  // range / chunk numbers that cover it (1-based). The preview lights each
+  // page up and shows a badge like "1" or "2·3" so the user can SEE what
+  // every range (or chunk) grabs — and it updates instantly as numbers change.
   const rangeBadgeMap = new Map<number, number[]>();
   if (mode === 'ranges') {
     customRanges.forEach((r, i) => {
       for (const p of rangeIndices(r.from, r.to, pageCount)) {
+        const arr = rangeBadgeMap.get(p);
+        if (arr) arr.push(i + 1); else rangeBadgeMap.set(p, [i + 1]);
+      }
+    });
+  } else if (mode === 'every') {
+    chunkPages(pageCount, everyN).forEach((g, i) => {
+      for (const p of g) {
         const arr = rangeBadgeMap.get(p);
         if (arr) arr.push(i + 1); else rangeBadgeMap.set(p, [i + 1]);
       }
@@ -995,6 +1030,7 @@ export default function PdfSplitterClient() {
     setCustomRanges([]);
     setCustomFrom(1);
     setCustomTo(3);
+    setEditingRangeIdx(null);
     lastClickedPageRef.current = null;
     destroyThumbDoc();
   }, [destroyThumbDoc]);
@@ -1219,12 +1255,13 @@ export default function PdfSplitterClient() {
                               {thumbs.map((t) => {
                                 const selected = selectedPages.has(t.pageNum - 1);
                                 const applied = (((rotations[t.pageNum - 1] ?? 0) % 360) + 360) % 360;
-                                // Range (Custom) mode: applied ranges light their pages up here
-                                // with a badge naming the range(s) that cover the page ("1",
-                                // "2·3") — the user sees exactly what every range grabbed.
-                                const rangeHits = mode === 'ranges' ? rangeBadgeMap.get(t.pageNum - 1) : undefined;
+                                // Range (Custom) + Fixed (every-N) modes: applied ranges/chunks
+                                // light their pages up here with a badge naming the group(s) that
+                                // cover the page ("1", "2·3") — the user sees exactly what every
+                                // range or chunk grabbed, live as the numbers change.
+                                const rangeHits = mode === 'ranges' || mode === 'every' ? rangeBadgeMap.get(t.pageNum - 1) : undefined;
                                 const lit = selected || (rangeHits !== undefined && rangeHits.length > 0);
-                                const interactive = mode !== 'ranges';
+                                const interactive = mode !== 'ranges' && mode !== 'every';
                                 return (
                                   <div
                                     key={t.pageNum}
@@ -1460,7 +1497,7 @@ export default function PdfSplitterClient() {
                                       className="h-9 flex-1 min-w-16 shrink-0 text-[11px] font-bold"
                                       onClick={applyCustomRange}
                                     >
-                                      Apply
+                                      {editingRangeIdx !== null ? 'Update' : 'Apply'}
                                     </Button>
                                   </div>
                                   <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
@@ -1473,30 +1510,56 @@ export default function PdfSplitterClient() {
                                   <div>
                                     <div className="flex items-center justify-between mb-1">
                                       <span className="text-[10px] font-semibold text-muted-foreground">
-                                        {customRanges.length} range{customRanges.length === 1 ? '' : 's'} · {customRanges.length} PDF file{customRanges.length === 1 ? '' : 's'}
+                                        {editingRangeIdx !== null
+                                          ? `Editing range ${editingRangeIdx + 1} — change the numbers, tap Update`
+                                          : `${customRanges.length} range${customRanges.length === 1 ? '' : 's'} · ${customRanges.length} PDF file${customRanges.length === 1 ? '' : 's'} · tap a range to edit it`}
                                       </span>
-                                      <button
-                                        type="button"
-                                        onClick={clearCustomRanges}
-                                        className="text-[10px] font-semibold text-muted-foreground hover:text-red-600 transition-colors"
-                                      >
-                                        Clear all
-                                      </button>
+                                      {editingRangeIdx !== null ? (
+                                        <button
+                                          type="button"
+                                          onClick={() => setEditingRangeIdx(null)}
+                                          className="text-[10px] font-semibold text-primary hover:underline underline-offset-2"
+                                        >
+                                          Cancel
+                                        </button>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={clearCustomRanges}
+                                          className="text-[10px] font-semibold text-muted-foreground hover:text-red-600 transition-colors"
+                                        >
+                                          Clear all
+                                        </button>
+                                      )}
                                     </div>
                                     <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1.5 rounded-lg border border-border/40 bg-muted/20">
-                                      {customRanges.map((r, i) => (
-                                        <span key={`${r.from}-${r.to}-${i}`} className="inline-flex items-center gap-0.5 h-7 pl-2 pr-0.5 bg-primary/10 border border-primary/40 text-primary text-[11px] font-bold tabular-nums">
-                                          {r.from === r.to ? `${r.from}` : `${r.from}–${r.to}`}
-                                          <button
-                                            type="button"
-                                            onClick={() => removeCustomRange(i)}
-                                            aria-label={`Remove range ${r.from} to ${r.to}`}
-                                            className="inline-flex items-center justify-center h-5 w-5 hover:bg-primary/20 transition-colors"
+                                      {customRanges.map((r, i) => {
+                                        const editing = i === editingRangeIdx;
+                                        return (
+                                          <span
+                                            key={`${r.from}-${r.to}-${i}`}
+                                            className={`inline-flex items-center gap-0.5 h-7 pl-2 pr-0.5 border text-[11px] font-bold tabular-nums transition-colors ${editing ? 'bg-primary border-primary text-primary-foreground' : 'bg-primary/10 border-primary/40 text-primary'}`}
                                           >
-                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                                          </button>
-                                        </span>
-                                      ))}
+                                            <button
+                                              type="button"
+                                              onClick={() => startEditRange(i)}
+                                              aria-label={`Edit range ${r.from} to ${r.to}`}
+                                              title={editing ? 'Editing — change the numbers above, then tap Update' : 'Tap to edit this range'}
+                                              className="inline-flex items-center h-5 px-0.5 hover:underline underline-offset-2"
+                                            >
+                                              {r.from === r.to ? `${r.from}` : `${r.from}–${r.to}`}
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => removeCustomRange(i)}
+                                              aria-label={`Remove range ${r.from} to ${r.to}`}
+                                              className={`inline-flex items-center justify-center h-5 w-5 transition-colors ${editing ? 'hover:bg-primary-foreground/25' : 'hover:bg-primary/20'}`}
+                                            >
+                                              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                            </button>
+                                          </span>
+                                        );
+                                      })}
                                     </div>
                                   </div>
                                 )}
@@ -1505,7 +1568,7 @@ export default function PdfSplitterClient() {
                                     <div className="text-[10px] font-semibold text-muted-foreground mb-1">
                                       Preview — {previewSplits.length} split{previewSplits.length === 1 ? '' : 's'} will be created:
                                     </div>
-                                    <p className="text-[11px] text-foreground font-mono break-words tabular-nums leading-snug">
+                                    <p className="text-[11px] text-foreground font-mono break-words tabular-nums leading-snug max-h-24 overflow-y-auto">
                                       {buildPreviewLabel(previewSplits)}
                                     </p>
                                   </div>
@@ -1514,20 +1577,50 @@ export default function PdfSplitterClient() {
                             )}
 
                             {mode === 'every' && (
-                              <div>
-                                <Label htmlFor="split-every-n-m" className="text-[10px] font-semibold">Pages per split (N)</Label>
-                                <Input
-                                  id="split-every-n-m"
-                                  type="number"
-                                  min={1}
-                                  max={pageCount > 0 ? pageCount : 1000}
-                                  value={everyN}
-                                  onChange={(e) => setEveryN(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
-                                  className="mt-1 text-sm h-10 tabular-nums w-32"
-                                />
-                                <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
-                                  A new split starts every N pages. For a {pageCount}-page PDF with N={everyN} you get {Math.max(1, Math.ceil(pageCount / everyN))} splits.
-                                </p>
+                              <div className="space-y-3">
+                                <div>
+                                  <Label htmlFor="split-every-n-m" className="text-[10px] font-semibold">Pages per split (N)</Label>
+                                  <div className="mt-1 flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => setEveryN((n) => Math.max(1, n - 1))}
+                                      aria-label="Decrease pages per split"
+                                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-border bg-background text-foreground text-sm font-bold hover:border-primary/60 hover:text-primary active:scale-95 transition-colors"
+                                    >
+                                      −
+                                    </button>
+                                    <Input
+                                      id="split-every-n-m"
+                                      type="number"
+                                      min={1}
+                                      max={pageCount > 0 ? pageCount : 1000}
+                                      value={everyN}
+                                      onChange={(e) => setEveryN(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                                      className="h-9 w-16 px-1 text-center text-xs tabular-nums"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => setEveryN((n) => Math.min(pageCount > 0 ? pageCount : 9999, n + 1))}
+                                      aria-label="Increase pages per split"
+                                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-border bg-background text-foreground text-sm font-bold hover:border-primary/60 hover:text-primary active:scale-95 transition-colors"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                  <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
+                                    A new split starts every N pages. Type a number or tap − / + — the preview below and the page boxes update instantly. For a {pageCount}-page PDF with N={everyN} you get {Math.max(1, Math.ceil(pageCount / everyN))} splits.
+                                  </p>
+                                </div>
+                                {previewSplits.length > 0 && (
+                                  <div className="p-2.5 rounded-lg bg-muted/30 border border-border/40">
+                                    <div className="text-[10px] font-semibold text-muted-foreground mb-1">
+                                      Live preview — {previewSplits.length} split{previewSplits.length === 1 ? '' : 's'} will be created:
+                                    </div>
+                                    <p className="text-[11px] text-foreground font-mono break-words tabular-nums leading-snug max-h-24 overflow-y-auto">
+                                      {buildPreviewLabel(previewSplits)}
+                                    </p>
+                                  </div>
+                                )}
                               </div>
                             )}
 
