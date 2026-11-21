@@ -1,7 +1,7 @@
 'use client';
 
 import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo, type RefObject } from 'react';
 import dynamic from 'next/dynamic';
 import JSZip from 'jszip';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -45,6 +45,7 @@ import {
   GitBranch,
   Columns2,
   RotateCw,
+  Loader2,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -302,6 +303,18 @@ function buildPreviewLabel(arr: number[][]): string {
     .join(', ');
 }
 
+// ─── Visual page picker (same pattern as PDF Rotator / Extract Pages) ────────
+// Thumbnails render ONCE per upload with pdf.js (scale 0.4, JPEG blob URLs).
+// Selection and rotation are pure UI state afterwards — instant taps, and the
+// preview can never drift out of sync with what "Split PDF" saves.
+// Cap how many thumbnails we render (more is slow on very big PDFs).
+const MAX_THUMBS = 30;
+
+interface Thumb {
+  url: string;
+  pageNum: number;
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfSplitterClient() {
   const [files, setFiles] = useState<File[]>([]);
@@ -316,6 +329,9 @@ export default function PdfSplitterClient() {
   // ── iLovePDF-parity settings (mobile-only UI; engine flags are shared) ──
   const [mergeAllRanges, setMergeAllRanges] = useState<boolean>(false);
   const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set());
+  // Visual page picker state (same pattern as PDF Rotator / Extract Pages)
+  const [thumbs, setThumbs] = useState<Thumb[]>([]);
+  const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
   const [mergeExtracted, setMergeExtracted] = useState<boolean>(false);
   const [sizeUnit, setSizeUnit] = useState<'KB' | 'MB'>('KB');
   const [allowCompression, setAllowCompression] = useState<boolean>(true);
@@ -350,13 +366,16 @@ export default function PdfSplitterClient() {
     if (closeBtnRef.current) closeBtnRef.current.style.display = 'none';
     setSettingsOpen(false);
   };
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null) as RefObject<HTMLInputElement>;
   const zipUrlRef = useRef<string | null>(null);
+  const thumbUrlsRef = useRef<string[]>([]);
 
   // Auto-close the mobile settings drawer whenever the workspace leaves the files state
   useEffect(() => {
     if (files.length === 0 || hasResult) setSettingsOpen(false);
   }, [files.length, hasResult]);
+
+  useEffect(() => { thumbUrlsRef.current = thumbs.map((t) => t.url); }, [thumbs]);
 
   // ─── Add files (bulk) ───
   const addFiles = useCallback(async (newFiles: FileList | File[]) => {
@@ -387,6 +406,10 @@ export default function PdfSplitterClient() {
     setSelectedPages(new Set());
     setMergeAllRanges(false);
     setMergeExtracted(false);
+    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    thumbUrlsRef.current = [];
+    setThumbs([]);
+    setIsGeneratingThumbs(false);
     if (zipUrlRef.current && zipUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(zipUrlRef.current);
       zipUrlRef.current = null;
@@ -471,17 +494,19 @@ export default function PdfSplitterClient() {
       if (zipUrlRef.current && zipUrlRef.current.startsWith('blob:')) {
         URL.revokeObjectURL(zipUrlRef.current);
       }
+      thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     };
   }, []);
 
-  // ─── Render first page of EACH uploaded PDF to canvas ───
+  // ─── Render first page of EACH uploaded PDF to canvas (bulk file cards) ───
+  // Single-file mode now uses the visual page-picker grid (img thumbnails, same
+  // pattern as PDF Rotator / Extract Pages), so this canvas path only runs for 2+ files.
   useEffect(() => {
     let cancelled = false;
     async function renderAllPreviews() {
-      if (files.length === 0) return;
+      if (files.length <= 1) return;
       try {
         const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
         pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
         for (let i = 0; i < files.length; i += 1) {
           if (cancelled) return;
@@ -505,7 +530,7 @@ export default function PdfSplitterClient() {
             canvas.style.maxHeight = '100%';
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-            await page.render({ canvasContext: ctx, viewport }).promise;
+            await page.render({ canvasContext: ctx, viewport, canvas }).promise;
           } catch { /* skip */ }
         }
       } catch { /* pdfjs failed */ }
@@ -570,6 +595,75 @@ export default function PdfSplitterClient() {
     () => (pageCount > 0 ? buildGroupsFromCuts(bookmarkSplits.map((b) => b.page), pageCount) : []),
     [bookmarkSplits, pageCount],
   );
+
+  // ─── Generate page thumbnails for the visual picker (same pattern as PDF Rotator / Extract Pages) ───
+  // pdf.js renders each page to a canvas, canvas → JPEG blob → object URL.
+  // Pages appear one-by-one as they render, so even big PDFs show progress.
+  useEffect(() => {
+    if (!originalFile || pageCount <= 0) return;
+    let cancelled = false;
+    // Clean any previous thumbnails before regenerating
+    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    thumbUrlsRef.current = [];
+    setThumbs([]);
+    setIsGeneratingThumbs(true);
+    (async () => {
+      try {
+        const pdfjsLib = await import('pdfjs-dist');
+        if (pdfjsLib.GlobalWorkerOptions) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        }
+        const buf = await originalFile.arrayBuffer();
+        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
+        const pdf = await loadingTask.promise;
+        if (cancelled) return;
+        const total = Math.min(pdf.numPages, MAX_THUMBS);
+        const newThumbs: Thumb[] = [];
+        for (let i = 1; i <= total; i++) {
+          if (cancelled) return;
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale: 0.4 });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.floor(viewport.width));
+          canvas.height = Math.max(1, Math.floor(viewport.height));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('Could not get canvas context.');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+          const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
+          if (blob && !cancelled) {
+            const url = URL.createObjectURL(blob);
+            newThumbs.push({ url, pageNum: i });
+            setThumbs([...newThumbs]);
+          }
+          try { await page.cleanup(); } catch { /* ignore */ }
+        }
+        try { await pdf.cleanup(); } catch { /* ignore */ }
+      } catch {
+        // Thumbnail generation is best-effort — the Select-pages number grid still works fully.
+        if (!cancelled) setThumbs([]);
+      } finally {
+        if (!cancelled) setIsGeneratingThumbs(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [originalFile, pageCount]);
+
+  // ─── Toggle one page for splitting (click a thumbnail box) ───
+  // selectedPages stores 0-based page indices (shared with the number grid in
+  // the settings panel, so both stay in sync automatically). If the user taps
+  // a page while another split mode is active, switch to Select pages so the
+  // tap is never silently ignored.
+  const togglePage = useCallback((pageNum: number) => {
+    const idx = pageNum - 1;
+    setSelectedPages((prev) => {
+      const next = new Set(prev);
+      if (next.has(idx)) next.delete(idx); else next.add(idx);
+      return next;
+    });
+    setMode((prevMode) => (prevMode === 'select' ? prevMode : 'select'));
+  }, []);
 
   // ─── Computed splits preview (depends on mode, ranges, everyN, pageCount) ───
   // For 'size' mode we don't compute the actual splits here (expensive — we
@@ -679,11 +773,11 @@ export default function PdfSplitterClient() {
         // copy because pdf.js detaches the buffer it is handed.
         setProgress(12);
         const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
         pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
         const firstLines: string[] = [];
         try {
-          const jsDoc = await pdfjs.getDocument({ data: bytes.slice(0) }).promise;
+          const smartTask = pdfjs.getDocument({ data: bytes.slice(0) });
+          const jsDoc = await smartTask.promise;
           for (let i = 0; i < pageCount; i += 1) {
             try {
               const pg = await jsDoc.getPage(i + 1);
@@ -698,7 +792,7 @@ export default function PdfSplitterClient() {
               await new Promise<void>((resolve) => setTimeout(resolve, 0));
             }
           }
-          try { jsDoc.destroy(); } catch { /* ignore */ }
+          try { await smartTask.destroy(); } catch { /* ignore */ }
         } catch {
           firstLines.length = 0;
         }
@@ -749,19 +843,21 @@ export default function PdfSplitterClient() {
       const total = groups.length;
       const usedNames = new Set<string>();
 
-      // Card rotate buttons bake into the output — same-to-same with Merge PDF:
-      // the preview Rotate spins the card AND every split part keeps that rotation.
-      const cardRotation = ((rotations[0] ?? 0) % 360 + 360) % 360;
+      // Per-page rotate buttons on the thumbnail grid bake into the output —
+      // same-to-same with Extract Pages: the preview Rotate spins that page
+      // AND its split part keeps the rotation. rotations is keyed by the
+      // 0-based source page index; copyPages returns pages in group order.
       for (let g = 0; g < total; g += 1) {
         const group = groups[g];
         if (group.length === 0) continue;
         const out = await PDFDocument.create();
         const copied = await out.copyPages(srcDoc, group);
-        for (const page of copied) {
-          if (cardRotation !== 0) {
-            page.setRotation(degrees((page.getRotation().angle + cardRotation) % 360));
+        for (let ci = 0; ci < copied.length; ci += 1) {
+          const pageRot = (((rotations[group[ci]] ?? 0) % 360) + 360) % 360;
+          if (pageRot !== 0) {
+            copied[ci].setRotation(degrees((copied[ci].getRotation().angle + pageRot) % 360));
           }
-          out.addPage(page);
+          out.addPage(copied[ci]);
         }
         const outBytes = await out.save({ useObjectStreams: outUseStreams, addDefaultPage: false });
         const outBuf = outBytes.slice().buffer;
@@ -853,6 +949,11 @@ export default function PdfSplitterClient() {
       URL.revokeObjectURL(zipUrlRef.current);
       zipUrlRef.current = null;
     }
+    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    thumbUrlsRef.current = [];
+    setThumbs([]);
+    setIsGeneratingThumbs(false);
+    setMode('ranges'); // fresh start always lands back on the default Range mode
     setFiles([]);
     setPageCount(0);
     setSplitResults([]);
@@ -1051,46 +1152,96 @@ export default function PdfSplitterClient() {
                   leftPane={
                     <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                       {files.length === 1 ? (
-                        /* ── SINGLE FILE: centered card + rotate + add more (like compressor) ── */
-                        <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
-                          <div className="group/card relative rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-border dark:border-slate-700 transition-shadow hover:shadow-[5px_5px_0_0_rgba(25,28,35,0.3)]">
-                            <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
-                              <canvas
-                                data-file-idx={0}
-                                className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[0] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
-                              />
-                              {pageCount > 0 ? (
-                                <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
-                                  {pageCount}
-                                </span>
-                              ) : null}
-                              <button
-                                type="button"
-                                onClick={() => setFiles(prev => prev.filter((_, i) => i !== 0))}
-                                className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
-                                aria-label={`Remove ${files[0].name}`}
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                              </button>
-                            </div>
-                            <div className="px-4 py-2.5 text-center">
-                              <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={files[0].name}>{files[0].name}</p>
-                              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                                {formatBytes(files[0].size)}{pageCount > 0 ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
-                              </p>
-                            </div>
+                        /* ── SINGLE FILE: visual page picker grid (same pattern as PDF Rotator / Extract Pages) ──
+                           Every page of the uploaded PDF shows as a small clean box. Tap a page to
+                           select it for splitting — selection syncs with "Select pages" in settings. */
+                        <div className="flex-1 flex flex-col min-h-0">
+                          {/* Compact file header — keeps name/size/page-count context above the grid */}
+                          <div className="flex items-center gap-2 mb-2 shrink-0 min-w-0">
+                            <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                            <p className="text-xs font-medium text-foreground truncate min-w-0" title={files[0].name}>{files[0].name}</p>
+                            <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
+                              {formatBytes(files[0].size)}{pageCount > 0 ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
+                            </span>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setRotations((prev) => ({ ...prev, [0]: ((prev[0] ?? 0) + 90) % 360 }))}
-                              className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                              aria-label="Rotate preview"
-                            >
-                              <RotateCw className="h-3.5 w-3.5" /> Rotate
-                            </button>
-                          </div>
+                          {thumbs.length === 0 ? (
+                            <div className="flex-1 flex items-center justify-center py-12 text-muted-foreground">
+                              {isGeneratingThumbs ? (
+                                <div className="flex items-center gap-2 text-xs">
+                                  <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
+                                </div>
+                              ) : (
+                                <span className="text-xs">No thumbnails.</span>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="flex-1 grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3 content-start">
+                              {thumbs.map((t) => {
+                                const selected = selectedPages.has(t.pageNum - 1);
+                                const pageRotation = (((rotations[t.pageNum - 1] ?? 0) % 360) + 360) % 360;
+                                return (
+                                  <div
+                                    key={t.pageNum}
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => togglePage(t.pageNum)}
+                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePage(t.pageNum); } }}
+                                    aria-pressed={selected}
+                                    aria-label={`Page ${t.pageNum}${selected ? ' (selected to split out)' : ''}`}
+                                    className={`text-center group cursor-pointer rounded-lg p-1 transition-all border-2 outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'border-primary bg-primary/10' : 'border-transparent hover:border-border/60 hover:bg-muted/30'}`}
+                                  >
+                                    <div className="relative aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border border-border/40 flex items-center justify-center p-1">
+                                      {/* Thumbnail is a JPEG rendered once at upload (same as Rotate PDF):
+                                          selection/rotation are pure CSS + state, so taps are instant. */}
+                                      <img
+                                        src={t.url}
+                                        alt={`Page ${t.pageNum}`}
+                                        className="max-w-full max-h-full object-contain pointer-events-none bg-white border border-slate-200 dark:border-slate-600 shadow-sm"
+                                        draggable={false}
+                                        style={{ transform: `rotate(${pageRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                      />
+                                      {/* Page number badge (top-left) */}
+                                      <span className={`absolute top-1 left-1 inline-flex h-5 min-w-5 px-1 items-center justify-center rounded-full text-[10px] font-bold tabular-nums ${selected ? 'bg-primary text-primary-foreground' : 'bg-black/60 text-white'}`}>
+                                        {t.pageNum}
+                                      </span>
+                                      {/* Rotate button (bottom-right, hover) — same-to-same with Extract
+                                          Pages cards: spins this page AND the rotation bakes into output. */}
+                                      <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); setRotations((prev) => ({ ...prev, [t.pageNum - 1]: ((prev[t.pageNum - 1] ?? 0) + 90) % 360 })); }}
+                                        className="absolute bottom-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white hover:text-primary"
+                                        aria-label={`Rotate page ${t.pageNum}`}
+                                      >
+                                        <RotateCw className="h-3 w-3" />
+                                      </button>
+                                      {/* Check / add button (top-right) */}
+                                      <span className={`absolute top-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-white text-[10px] font-bold transition-all ${selected ? 'bg-primary' : 'bg-black/40 opacity-0 group-hover:opacity-100'}`}>
+                                        {selected ? (
+                                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                        ) : (
+                                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5v14" /></svg>
+                                        )}
+                                      </span>
+                                      {/* Split overlay (when selected) */}
+                                      {selected && (
+                                        <div className="absolute inset-0 bg-primary/15 flex items-center justify-center">
+                                          <span className="text-[9px] font-bold text-primary bg-white/90 dark:bg-slate-900/90 px-1.5 py-0.5 rounded">SPLIT</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                    <div className={`text-[10px] mt-1 font-semibold ${selected ? 'text-primary' : 'text-foreground'}`}>
+                                      Page {t.pageNum}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                          {pageCount > MAX_THUMBS && (
+                            <p className="mt-3 text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed text-center shrink-0">
+                              Showing first {MAX_THUMBS} of {pageCount} pages. To split pages past page {MAX_THUMBS}, use the page numbers under Pages → Select pages, or type ranges.
+                            </p>
+                          )}
                         </div>
                       ) : (
                       <div className="flex flex-col min-h-0">
