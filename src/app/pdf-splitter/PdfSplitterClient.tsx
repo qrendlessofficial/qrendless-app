@@ -59,7 +59,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Splitting', desc: 'Break a PDF into many smaller PDFs in seconds. No waiting, no queue. The splits are ready as soon as you click.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib and JSZip do all the work inside your browser. No uploads. No tracking.', color: 'from-primary to-primary' },
-  { icon: Settings2, title: 'Four Split Modes', desc: 'Add page ranges one by one (1-3, Apply, then 5-7). Split into one PDF per page. Or split every N pages into chunks. Or split by target size in KB. Whatever you need.', color: 'from-amber-600 to-amber-500' },
+  { icon: Settings2, title: 'Four Split Modes', desc: 'Add page ranges one by one (1-3, Apply, then 5-7). Split into one PDF per page. Or split every N pages into chunks. Or split by target size in KB or MB. Whatever you need.', color: 'from-amber-600 to-amber-500' },
   { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Split PDFs on the go.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -85,6 +85,7 @@ const FAQ_ITEMS = [
   { q: 'What are page ranges?', a: 'A page range tells the tool which pages go into one split file. Type a From and To page (say 1 and 3) and tap Apply — pages 1, 2, 3 become one PDF. Keep adding ranges one by one (4-6, then 7-9…) and each range becomes its own PDF in the ZIP. Applied pages light up in the preview so you can see exactly what each range covers.' },
   { q: 'Can I split every page into its own PDF?', a: 'Yes. Pick the "Split into individual pages" option. The tool will create one small PDF for each page of your PDF. For a 10-page PDF you get 10 small PDFs, all in one ZIP.' },
   { q: 'Can I split every N pages?', a: 'Yes. Pick the "Split every N pages" option and type a number N (or tap − / +). The tool will create a new split every N pages, and the preview updates instantly as you change N. For a 10-page PDF with N=3 you get 4 splits: pages 1-3, 4-6, 7-9, and 10.' },
+  { q: 'Can I split a PDF by file size (KB or MB)?', a: 'Yes. Open the Size tab and type the maximum size per file — switch between KB and MB with the toggle. The tool measures the real size of every page in your browser, groups pages so each file stays under your limit, and shows a live preview of the exact files before you split. If the PDF is already smaller than your limit, the tool tells you instead of splitting.' },
   { q: 'Does splitting reduce PDF quality?', a: 'No. Splitting copies pages as-is into new PDFs. The text, fonts, and images stay exactly the same as the original. There is no recompression or quality loss.' },
   { q: 'Can I split a password-protected PDF?', a: 'No. The tool cannot open password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then split that copy here.' },
 ];
@@ -141,9 +142,19 @@ function chunkPages(totalPages: number, n: number): number[][] {
 
 /**
  * Greedily group pages into chunks where each chunk's total page-byte-size
- * is approximately <= sizeLimitBytes. Pages that on their own exceed the
- * limit become singletons. pageSizes must be a 0-based array of single-page
- * PDF byte sizes (in the same order as the source PDF).
+ * is <= sizeLimitBytes. Pages that on their own exceed the limit become
+ * singletons. pageSizes must be a 0-based array of single-page PDF byte
+ * sizes (in the same order as the source PDF).
+ *
+ * Why this is ACCURATE for real output files: each measured single-page PDF
+ * carries its own copy of every shared resource (fonts, images) plus its own
+ * catalog/xref/trailer overhead. When the actual split later rebuilds a whole
+ * chunk in ONE output document, shared resources are de-duplicated and the
+ * overhead exists once — so a real chunk file is never BIGGER than the sum of
+ * its single-page sizes. Sum-of-singles <= limit therefore guarantees every
+ * real output file is <= limit too (except unavoidable oversized singletons).
+ * The same function drives the live preview AND the actual split, so the
+ * preview always matches the ZIP exactly.
  */
 function chunkBySize(pageSizes: number[], sizeLimitBytes: number): number[][] {
   const out: number[][] = [];
@@ -168,6 +179,76 @@ function chunkBySize(pageSizes: number[], sizeLimitBytes: number): number[][] {
   }
   if (cur.length > 0) out.push(cur);
   return out;
+}
+
+/** Stable identity for the loaded PDF — the size measurement cache is keyed on it. */
+function sizeMeasureKeyFor(file: File | null, pageCount: number): string {
+  if (!file || pageCount <= 0) return '';
+  return `${file.name}|${file.size}|${file.lastModified}|${pageCount}`;
+}
+
+/** Canonical KB state → the string shown in the input for the active unit. */
+function kbToUnitString(kb: number, unit: 'KB' | 'MB'): string {
+  const safe = Math.max(1, Math.round(kb));
+  if (unit === 'KB') return String(safe);
+  // 3 decimals so tiny KB limits stay meaningful in MB (2 KB → "0.002",
+  // 1536 KB → "1.5"); parseFloat trims trailing zeros.
+  return String(parseFloat((safe / 1024).toFixed(3)));
+}
+
+/** What the user typed (any unit) → canonical KB, or null while invalid/empty. */
+function unitStringToKB(raw: string, unit: 'KB' | 'MB'): number | null {
+  const v = parseFloat(raw);
+  if (!Number.isFinite(v) || v <= 0) return null;
+  const kb = unit === 'MB' ? Math.round(v * 1024) : Math.round(v);
+  return kb >= 1 ? kb : null;
+}
+
+/** MB display for the canonical KB value (trimmed, e.g. 1536 → "1.5", 2 → "0.002"). */
+function kbAsMbString(kb: number): string {
+  return String(parseFloat((Math.max(1, kb) / 1024).toFixed(3)));
+}
+
+type PdfLibModule = typeof import('pdf-lib');
+type PdfDoc = Awaited<ReturnType<PdfLibModule['PDFDocument']['load']>>;
+
+/**
+ * Measure REAL rebuilt byte sizes for Size-mode splitting — once per file,
+ * cached while the file stays loaded:
+ *   - wholeBytes: the exact byte size of the whole PDF rebuilt through the
+ *     same pdf-lib path the Split uses (new doc → copyPages(all) → save).
+ *     If this already fits the limit, no split is needed — exact fast path.
+ *   - sizes[i]: the byte size of a single-page PDF holding only page i
+ *     (rebuilt the same way). Drives chunkBySize for both the live preview
+ *     and the actual split.
+ */
+async function measurePdfPageSizes(
+  srcDoc: PdfDoc,
+  totalPages: number,
+  onProgress?: (pagesDone: number) => void,
+): Promise<{ sizes: number[]; wholeBytes: number }> {
+  const { PDFDocument } = await import('pdf-lib');
+  const saveOpts = { useObjectStreams: true, addDefaultPage: false } as const;
+  // Whole-document rebuild — mirrors the Split output path exactly.
+  const whole = await PDFDocument.create();
+  const allIdx = Array.from({ length: totalPages }, (_, i) => i);
+  const copiedWhole = await whole.copyPages(srcDoc, allIdx);
+  for (const p of copiedWhole) whole.addPage(p);
+  const wholeBytes = (await whole.save(saveOpts)).length;
+  onProgress?.(0);
+  // Single-page rebuilds.
+  const sizes: number[] = [];
+  for (let i = 0; i < totalPages; i += 1) {
+    const tmp = await PDFDocument.create();
+    const [p] = await tmp.copyPages(srcDoc, [i]);
+    tmp.addPage(p);
+    sizes.push((await tmp.save(saveOpts)).length);
+    onProgress?.(i + 1);
+    if (i % 4 === 0) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
+  }
+  return { sizes, wholeBytes };
 }
 
 /**
@@ -290,6 +371,19 @@ export default function PdfSplitterClient() {
   const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
   const [mergeExtracted, setMergeExtracted] = useState<boolean>(false);
   const [sizeUnit, setSizeUnit] = useState<'KB' | 'MB'>('KB');
+  // Free-typing size input — the RAW string the user sees. The canonical limit
+  // lives in sizeKB (whole KB); the string may hold "", "0.", "1.5" mid-typing
+  // without the field snapping back (the old controlled-number input was
+  // impossible to clear and swallowed the "." when typing decimals).
+  const [sizeInputStr, setSizeInputStr] = useState<string>('500');
+  // Measured REAL byte sizes for Size mode (rebuilt whole doc + each single
+  // page), measured once per file in the background when Size mode opens.
+  // BOTH the live preview and the actual split consume this, so the preview
+  // always matches the ZIP exactly.
+  const [sizeMeasure, setSizeMeasure] = useState<{ key: string; sizes: number[]; wholeBytes: number } | null>(null);
+  const [measuringSizes, setMeasuringSizes] = useState<boolean>(false);
+  const [measurePct, setMeasurePct] = useState<number>(0);
+  const sizeMeasureSeqRef = useRef(0);
   // Quick range select (smart selection — hundreds of pages in one tap)
   const [rangeFrom, setRangeFrom] = useState<number>(1);
   const [rangeTo, setRangeTo] = useState<number>(1);
@@ -366,6 +460,41 @@ export default function PdfSplitterClient() {
 
   useEffect(() => { thumbUrlsRef.current = thumbs.map((t) => t.url); }, [thumbs]);
 
+  // ─── Size mode: measure REAL page byte sizes in the background ───
+  // Runs once per file (cached via sizeMeasure). While it runs the panel shows
+  // a "Measuring page sizes…" hint with the rough estimate; when it lands, the
+  // live preview (page badges + exact file count) appears and the Split itself
+  // reuses the same data — preview and ZIP can never disagree.
+  useEffect(() => {
+    if (mode !== 'size' || !originalFile || pageCount <= 0) return;
+    const key = sizeMeasureKeyFor(originalFile, pageCount);
+    if (!key || (sizeMeasure && sizeMeasure.key === key)) return;
+    const seq = ++sizeMeasureSeqRef.current;
+    let cancelled = false;
+    setMeasuringSizes(true);
+    setMeasurePct(0);
+    (async () => {
+      try {
+        const { PDFDocument } = await import('pdf-lib');
+        const buf = await originalFile.arrayBuffer();
+        const doc = await PDFDocument.load(new Uint8Array(buf), { ignoreEncryption: true });
+        if (doc.isEncrypted) throw new Error('encrypted');
+        const { sizes, wholeBytes } = await measurePdfPageSizes(doc, pageCount, (done) => {
+          if (seq === sizeMeasureSeqRef.current && !cancelled) {
+            setMeasurePct(Math.round((done / Math.max(1, pageCount)) * 100));
+          }
+        });
+        if (cancelled || seq !== sizeMeasureSeqRef.current) return;
+        setSizeMeasure({ key, sizes, wholeBytes });
+      } catch {
+        // Measurement is an enhancement — the rough estimate keeps working.
+      } finally {
+        if (!cancelled && seq === sizeMeasureSeqRef.current) setMeasuringSizes(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [mode, originalFile, pageCount, sizeMeasure]);
+
   // ─── Add files (bulk) ───
   const addFiles = useCallback(async (newFiles: FileList | File[]) => {
     const pdfs = Array.from(newFiles).filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
@@ -400,6 +529,11 @@ export default function PdfSplitterClient() {
     setCustomFrom(1);
     setCustomTo(3);
     setEditingRangeIdx(null);
+    // A new file invalidates the Size-mode measurement cache (different bytes).
+    setSizeMeasure(null);
+    setMeasuringSizes(false);
+    setMeasurePct(0);
+    sizeMeasureSeqRef.current += 1;
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     thumbUrlsRef.current = [];
     setThumbs([]);
@@ -590,10 +724,10 @@ export default function PdfSplitterClient() {
   // just that page, never a stale leftover selection from the other mode.
   const togglePage = useCallback((pageNum: number) => {
     const idx = pageNum - 1;
-    // Range (Custom) and Fixed (every-N) modes: page boxes light up from the
-    // APPLIED RANGES / CHUNKS, not taps — tapping must never hijack the user
-    // out of those workflows.
-    if (mode === 'ranges' || mode === 'every') return;
+    // Range (Custom), Fixed (every-N) and Size modes: page boxes light up from
+    // the APPLIED RANGES / CHUNKS, not taps — tapping must never hijack the
+    // user out of those workflows.
+    if (mode === 'ranges' || mode === 'every' || mode === 'size') return;
     if (mode !== 'select') {
       setMode('select');
       setSelectedPages(new Set([idx]));
@@ -714,14 +848,37 @@ export default function PdfSplitterClient() {
     setEditingRangeIdx(null);
   }, []);
 
+  // ─── Size-mode limit input (free typing) ───
+  // The field holds the RAW string so clearing it or typing decimals ("0.",
+  // "1.5") never snaps back mid-keystroke. The canonical limit (sizeKB, whole
+  // KB) commits on every valid keystroke; blur normalizes the display back to
+  // the canonical value. Typing updates the live preview instantly.
+  const handleSizeInputChange = useCallback((raw: string) => {
+    setSizeInputStr(raw);
+    const kb = unitStringToKB(raw, sizeUnit);
+    if (kb !== null) setSizeKB(kb);
+  }, [sizeUnit]);
+
+  const handleSizeUnitChange = useCallback((u: 'KB' | 'MB') => {
+    if (u === sizeUnit) return;
+    // Keep the limit identical across units — convert the DISPLAY, not the value.
+    setSizeUnit(u);
+    setSizeInputStr(kbToUnitString(sizeKB, u));
+  }, [sizeUnit, sizeKB]);
+
+  const handleSizeInputBlur = useCallback(() => {
+    // Normalize: empty/garbage/intermediate ("500.") snaps to the canonical limit.
+    setSizeInputStr(kbToUnitString(sizeKB, sizeUnit));
+  }, [sizeKB, sizeUnit]);
+
   // Shift-click: click page A, shift-click page B → the whole A–B span selects.
   // Same fresh rule as a plain tap: if the span is made while another mode is
   // active, the span itself becomes the fresh "Select pages" selection.
   const handleThumbClick = useCallback((e: React.MouseEvent, pageNum: number) => {
-    // Range (Custom) and Fixed (every-N) modes: boxes are informational (they
-    // show which pages each range/chunk covers) — only the rotate button stays
-    // interactive there.
-    if (mode === 'ranges' || mode === 'every') return;
+    // Range (Custom), Fixed (every-N) and Size modes: boxes are informational
+    // (they show which pages each range/chunk covers) — only the rotate button
+    // stays interactive there.
+    if (mode === 'ranges' || mode === 'every' || mode === 'size') return;
     const last = lastClickedPageRef.current;
     if (e.shiftKey && last !== null && last !== pageNum) {
       const lo = Math.min(last, pageNum);
@@ -745,9 +902,6 @@ export default function PdfSplitterClient() {
   }, [togglePage, mode]);
 
   // ─── Computed splits preview (depends on mode, ranges, everyN, pageCount) ───
-  // For 'size' mode we don't compute the actual splits here (expensive — we
-  // would need to render each single-page PDF). Instead we show a rough
-  // estimate based on the source file's average page byte size.
   const sortedSelectedPages = Array.from(selectedPages)
     .sort((a, b) => a - b)
     .filter((p) => p >= 0 && p < pageCount);
@@ -755,6 +909,23 @@ export default function PdfSplitterClient() {
   const selectFilesCount = mergeExtracted
     ? (sortedSelectedPages.length > 0 ? 1 : 0)
     : sortedSelectedPages.length;
+
+  // ─── Size mode: live groups from the measured page sizes ───
+  // chunkBySize on the measured single-page byte sizes is EXACTLY the same
+  // computation the Split runs, so the preview (badges + file list) matches
+  // the ZIP one-to-one. Before the measurement lands we show a rough
+  // file-count estimate only.
+  const sizeLimitBytes = Math.max(1, sizeKB) * 1024;
+  const activeSizeMeasure = (sizeMeasure
+    && sizeMeasure.key === sizeMeasureKeyFor(originalFile, pageCount)
+    && sizeMeasure.sizes.length === pageCount) ? sizeMeasure : null;
+  const sizePreviewGroups: number[][] = (mode === 'size' && activeSizeMeasure && pageCount > 0)
+    ? (activeSizeMeasure.wholeBytes <= sizeLimitBytes
+        ? [Array.from({ length: pageCount }, (_, i) => i)] // already fits the limit — one file
+        : chunkBySize(activeSizeMeasure.sizes, sizeLimitBytes))
+    : [];
+  const sizeUnderLimit = (mode === 'size' && pageCount > 0 && originalSize > 0
+    && (activeSizeMeasure ? activeSizeMeasure.wholeBytes <= sizeLimitBytes : originalSize <= sizeLimitBytes));
 
   const previewSplits: number[][] = pageCount > 0
     ? mode === 'ranges'
@@ -767,17 +938,19 @@ export default function PdfSplitterClient() {
             ? (mergeExtracted
                 ? (sortedSelectedPages.length > 0 ? [sortedSelectedPages] : [])
                 : sortedSelectedPages.map((p) => [p]))
-            : [] // 'size' and 'smart' — no free preview (smart needs text analysis)
+            : mode === 'size'
+              ? sizePreviewGroups
+              : [] // 'smart' — needs text analysis, no free preview
     : [];
 
-  // Rough chunk count for 'size' mode (estimate only).
+  // Rough chunk count for 'size' mode (estimate only — shown while measuring).
   const sizeChunksEstimate = (pageCount > 0 && originalSize > 0 && sizeKB > 0)
     ? Math.max(1, Math.ceil(originalSize / (sizeKB * 1024)))
     : 0;
 
-  // Range (Custom) + Fixed (every-N) modes: map every page to the applied
-  // range / chunk numbers that cover it (1-based). The preview lights each
-  // page up and shows a badge like "1" or "2·3" so the user can SEE what
+  // Range (Custom) + Fixed (every-N) + Size modes: map every page to the
+  // applied range / chunk numbers that cover it (1-based). The preview lights
+  // each page up and shows a badge like "1" or "2·3" so the user can SEE what
   // every range (or chunk) grabs — and it updates instantly as numbers change.
   const rangeBadgeMap = new Map<number, number[]>();
   if (mode === 'ranges') {
@@ -789,6 +962,13 @@ export default function PdfSplitterClient() {
     });
   } else if (mode === 'every') {
     chunkPages(pageCount, everyN).forEach((g, i) => {
+      for (const p of g) {
+        const arr = rangeBadgeMap.get(p);
+        if (arr) arr.push(i + 1); else rangeBadgeMap.set(p, [i + 1]);
+      }
+    });
+  } else if (mode === 'size') {
+    sizePreviewGroups.forEach((g, i) => {
       for (const p of g) {
         const arr = rangeBadgeMap.get(p);
         if (arr) arr.push(i + 1); else rangeBadgeMap.set(p, [i + 1]);
@@ -877,22 +1057,40 @@ export default function PdfSplitterClient() {
           return;
         }
       } else {
-        // mode === 'size' — pre-compute each single-page PDF's byte size,
-        // then greedily chunk by accumulated size.
+        // mode === 'size' — chunk by REAL measured page byte sizes. The exact
+        // same computation (chunkBySize on measured sizes) drives the live
+        // preview, so the ZIP always contains exactly the files the preview
+        // promised — and every file stays ≤ the limit, because a chunk's real
+        // rebuilt size is never bigger than the sum of its single-page sizes
+        // (shared fonts/images de-duplicate, overhead exists once per file).
         const limitBytes = Math.max(1, sizeKB) * 1024;
-        const pageSizes: number[] = [];
-        for (let i = 0; i < pageCount; i += 1) {
-          const tmp = await PDFDocument.create();
-          const [p] = await tmp.copyPages(srcDoc, [i]);
-          tmp.addPage(p);
-          const tmpBytes = await tmp.save({ useObjectStreams: true, addDefaultPage: false });
-          pageSizes.push(tmpBytes.length);
-          setProgress(15 + Math.round(((i + 1) / pageCount) * 35));
-          if (i % 4 === 0) {
-            await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        const key = sizeMeasureKeyFor(originalFile, pageCount);
+        const cached = sizeMeasure && sizeMeasure.key === key && sizeMeasure.sizes.length === pageCount
+          ? sizeMeasure
+          : null;
+        if (cached) {
+          // Fast path: the background measurement already landed — instant.
+          if (cached.wholeBytes <= limitBytes) {
+            // The whole PDF rebuilt already fits the limit — one file, no split.
+            groups = [Array.from({ length: pageCount }, (_, i) => i)];
+          } else {
+            groups = chunkBySize(cached.sizes, limitBytes);
+          }
+        } else {
+          // Measurement hadn't finished — measure right now with progress,
+          // then chunk identically (and cache for next time).
+          const measured = await measurePdfPageSizes(srcDoc, pageCount, (done) => {
+            setProgress(15 + Math.round((done / Math.max(1, pageCount)) * 35));
+          });
+          if (sizeMeasureKeyFor(originalFile, pageCount) === key) {
+            setSizeMeasure({ key, sizes: measured.sizes, wholeBytes: measured.wholeBytes });
+          }
+          if (measured.wholeBytes <= limitBytes) {
+            groups = [Array.from({ length: pageCount }, (_, i) => i)];
+          } else {
+            groups = chunkBySize(measured.sizes, limitBytes);
           }
         }
-        groups = chunkBySize(pageSizes, limitBytes);
         if (groups.length === 0) {
           setError('Could not split by size — please try a larger size limit.');
           setIsProcessing(false);
@@ -978,7 +1176,7 @@ export default function PdfSplitterClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, pageCount, mode, customRanges, everyN, sizeKB, selectedPages, mergeExtracted, rotations]);
+  }, [originalFile, pageCount, mode, customRanges, everyN, sizeKB, sizeMeasure, selectedPages, mergeExtracted, rotations]);
 
   // ─── Download ZIP ───
   const handleDownload = useCallback(() => {
@@ -1031,6 +1229,14 @@ export default function PdfSplitterClient() {
     setCustomFrom(1);
     setCustomTo(3);
     setEditingRangeIdx(null);
+    // Size mode back to its defaults — fresh file, fresh measurement.
+    setSizeKB(500);
+    setSizeUnit('KB');
+    setSizeInputStr('500');
+    setSizeMeasure(null);
+    setMeasuringSizes(false);
+    setMeasurePct(0);
+    sizeMeasureSeqRef.current += 1;
     lastClickedPageRef.current = null;
     destroyThumbDoc();
   }, [destroyThumbDoc]);
@@ -1255,13 +1461,13 @@ export default function PdfSplitterClient() {
                               {thumbs.map((t) => {
                                 const selected = selectedPages.has(t.pageNum - 1);
                                 const applied = (((rotations[t.pageNum - 1] ?? 0) % 360) + 360) % 360;
-                                // Range (Custom) + Fixed (every-N) modes: applied ranges/chunks
+                                // Range (Custom) + Fixed (every-N) + Size modes: applied ranges/chunks
                                 // light their pages up here with a badge naming the group(s) that
                                 // cover the page ("1", "2·3") — the user sees exactly what every
                                 // range or chunk grabbed, live as the numbers change.
-                                const rangeHits = mode === 'ranges' || mode === 'every' ? rangeBadgeMap.get(t.pageNum - 1) : undefined;
+                                const rangeHits = mode === 'ranges' || mode === 'every' || mode === 'size' ? rangeBadgeMap.get(t.pageNum - 1) : undefined;
                                 const lit = selected || (rangeHits !== undefined && rangeHits.length > 0);
-                                const interactive = mode !== 'ranges' && mode !== 'every';
+                                const interactive = mode !== 'ranges' && mode !== 'every' && mode !== 'size';
                                 return (
                                   <div
                                     key={t.pageNum}
@@ -1799,26 +2005,24 @@ export default function PdfSplitterClient() {
                                 <Label htmlFor="split-size-m" className="text-[10px] font-semibold">Maximum size per file</Label>
                                 <Input
                                   id="split-size-m"
-                                  type="number"
-                                  min={1}
-                                  step={sizeUnit === 'MB' ? '0.01' : '1'}
-                                  value={sizeUnit === 'KB' ? sizeKB : Math.round((sizeKB / 1024) * 100) / 100}
-                                  onChange={(e) => {
-                                    const v = parseFloat(e.target.value);
-                                    if (Number.isNaN(v) || v <= 0) return;
-                                    setSizeKB(sizeUnit === 'MB' ? Math.max(1, Math.round(v * 1024)) : Math.max(1, Math.round(v)));
-                                  }}
-                                  className="mt-1 text-sm h-10 tabular-nums"
+                                  type="text"
                                   inputMode="decimal"
+                                  autoComplete="off"
+                                  value={sizeInputStr}
+                                  onChange={(e) => handleSizeInputChange(e.target.value)}
+                                  onBlur={handleSizeInputBlur}
+                                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur(); } }}
+                                  className="mt-1 text-sm h-10 tabular-nums"
+                                  aria-label={`Maximum size per file in ${sizeUnit === 'KB' ? 'kilobytes' : 'megabytes'}`}
                                 />
                               </div>
-                              <div className="flex h-10 rounded-md border border-border/60 overflow-hidden shrink-0">
+                              <div className="flex h-10 rounded-md border border-border/60 overflow-hidden shrink-0" role="group" aria-label="Size unit">
                                 {(['KB', 'MB'] as const).map((u) => (
                                   <button
                                     key={u}
                                     type="button"
                                     aria-pressed={sizeUnit === u}
-                                    onClick={() => setSizeUnit(u)}
+                                    onClick={() => handleSizeUnitChange(u)}
                                     className={`px-3 text-[11px] font-bold transition-colors ${sizeUnit === u ? 'bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:text-foreground'}`}
                                   >
                                     {u}
@@ -1829,12 +2033,35 @@ export default function PdfSplitterClient() {
                             <p className="text-[11px] text-foreground leading-relaxed">
                               This PDF will be split into files no larger than{' '}
                               <span className="font-bold tabular-nums">
-                                {sizeUnit === 'KB' ? sizeKB : Math.round((sizeKB / 1024) * 100) / 100} {sizeUnit}
+                                {sizeUnit === 'KB' ? sizeKB : kbAsMbString(sizeKB)} {sizeUnit}
                               </span>{' '}
                               each.
                             </p>
+                            {sizeUnderLimit && (
+                              <p className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
+                                This PDF is already smaller than your {sizeUnit === 'KB' ? `${sizeKB} KB` : `${kbAsMbString(sizeKB)} MB`} limit — it stays as one file. Type a smaller number to split it.
+                              </p>
+                            )}
+                            {measuringSizes ? (
+                              <p className="text-[10px] text-muted-foreground leading-relaxed animate-pulse">
+                                Measuring exact page sizes… {measurePct}%
+                              </p>
+                            ) : sizePreviewGroups.length > 0 ? (
+                              <div className="p-2.5 rounded-lg bg-muted/30 border border-border/40">
+                                <div className="text-[10px] font-semibold text-muted-foreground mb-1">
+                                  Live preview — {sizePreviewGroups.length} file{sizePreviewGroups.length === 1 ? '' : 's'} will be created:
+                                </div>
+                                <p className="text-[11px] text-foreground font-mono break-words tabular-nums leading-snug max-h-24 overflow-y-auto">
+                                  {buildPreviewLabel(sizePreviewGroups)}
+                                </p>
+                              </div>
+                            ) : (
+                              <p className="text-[10px] text-muted-foreground leading-relaxed">
+                                Rough estimate: ~{sizeChunksEstimate} file{sizeChunksEstimate === 1 ? '' : 's'} — the exact live preview appears after page sizes are measured.
+                              </p>
+                            )}
                             <p className="text-[10px] text-muted-foreground leading-relaxed">
-                              Single pages larger than the limit become their own file. Rough estimate: ~{sizeChunksEstimate} file{sizeChunksEstimate === 1 ? '' : 's'} — the exact count depends on each page's size.
+                              Single pages larger than the limit become their own file — a file can never be smaller than its own page.
                             </p>
                           </div>
                         )}
@@ -2032,7 +2259,7 @@ export default function PdfSplitterClient() {
                 <p>Here are five reasons people pick our tool:</p>
                 <ul>
                   <li>
-                    <strong>Three split modes.</strong> Pick Page Ranges (add ranges like 1-3, then 5-7, then 10 — each Apply makes one split PDF), One Page per File (10-page PDF becomes 10 small PDFs), or Every N Pages (split every 5 pages for a 20-page PDF gives 4 splits). Choose whichever fits your task.
+                    <strong>Four split modes.</strong> Pick Page Ranges (add ranges like 1-3, then 5-7, then 10 — each Apply makes one split PDF), One Page per File (10-page PDF becomes 10 small PDFs), Every N Pages (split every 5 pages for a 20-page PDF gives 4 splits), or Split by Size (type a limit in KB or MB and each output file stays under it). Choose whichever fits your task.
                   </li>
                   <li>
                     <strong>ZIP download.</strong> Every split PDF is bundled into one ZIP archive using JSZip. You click Download once and get a single file containing all the splits — no need to save them one by one.
@@ -2066,10 +2293,10 @@ export default function PdfSplitterClient() {
                     <strong>Add your PDF.</strong> Click the drop zone and pick a file, drag a PDF onto the zone, or paste from clipboard with Ctrl/Cmd + V. The file name, page count, and size appear in the panel below.
                   </li>
                   <li>
-                    <strong>Pick a split mode.</strong> Choose Page Ranges (type From and To, tap Apply, repeat for every range), One Page per File (every page becomes its own PDF), or Every N Pages (type a number N for chunked splits). Each mode is best for a different job.
+                    <strong>Pick a split mode.</strong> Choose Page Ranges (type From and To, tap Apply, repeat for every range), One Page per File (every page becomes its own PDF), Every N Pages (type a number N for chunked splits), or Split by Size (type a KB or MB limit per file). Each mode is best for a different job.
                   </li>
                   <li>
-                    <strong>Set the details.</strong> For Page Ranges, type From and To and tap Apply for each range. For Every N Pages, type N. Verify the preview shows the right number of splits before you click.
+                    <strong>Set the details.</strong> For Page Ranges, type From and To and tap Apply for each range. For Every N Pages, type N. For Split by Size, type a number and pick KB or MB. Verify the preview shows the right number of splits before you click.
                   </li>
                   <li>
                     <strong>Click Split &amp; ZIP.</strong> The tool reads your PDF in the browser, builds one PDF per split, bundles them all into a single ZIP archive, and offers it for download. Save the ZIP and unzip to see your splits.
@@ -2087,6 +2314,9 @@ export default function PdfSplitterClient() {
                   </li>
                   <li>
                     <strong>100-page contract into exhibits.</strong> A paralegal has a fat contract PDF with 10 exhibits, each starting on a known page. They drop it in, switch to Page Ranges, add the ranges 1-12, 13-28, 29-45 one by one, click Split &amp; ZIP. Each exhibit becomes its own file.
+                  </li>
+                  <li>
+                    <strong>Scan too big for email.</strong> A job seeker scanned 40 signed pages into one 30 MB PDF, but the application portal rejects files over 5 MB. They drop it in, switch to Size, type 5 and pick MB, click Split &amp; ZIP. Every part is under the limit and the live preview shows how many files they will get before splitting.
                   </li>
                 </ul>
 
@@ -2111,7 +2341,7 @@ export default function PdfSplitterClient() {
                 </ul>
 
                 <h3>PDF Splitter Glossary: Key Terms Explained</h3>
-                <p>These six words show up a lot when people talk about splitting PDFs. Here is what each one means:</p>
+                <p>These seven words show up a lot when people talk about splitting PDFs. Here is what each one means:</p>
                 <dl>
                   <div>
                     <dt><strong>Page Range</strong></dt>
@@ -2124,6 +2354,10 @@ export default function PdfSplitterClient() {
                   <div>
                     <dt><strong>Every N Pages</strong></dt>
                     <dd>A split mode that starts a new PDF every N pages. With N=3 and 10 pages, you get 4 splits: 1-3, 4-6, 7-9, and page 10.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>Split by Size (KB / MB)</strong></dt>
+                    <dd>A split mode that packs pages into files under a size limit you type, in kilobytes or megabytes. Handy when an upload form or email provider rejects big files.</dd>
                   </div>
                   <div>
                     <dt><strong>ZIP Archive</strong></dt>
