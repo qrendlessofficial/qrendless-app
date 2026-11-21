@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -214,9 +215,8 @@ export default function PdfMetadataClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [updatedOnce, setUpdatedOnce] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<number>(0);
   const [pageCount, setPageCount] = useState<number | null>(null);
-  const [rotations, setRotations] = useState<Record<number, number>>({});
+  const [rotations, setRotations] = useState<Record<number, number>>({}); // card rotate buttons — bake into the output (same-to-same with Merge PDF)
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
   // Instant drawer response: flip the drawer DOM synchronously in the tap frame.
   // React's async commit (measured ~40ms desktop dev; 100-300ms on phones) must
@@ -261,6 +261,11 @@ export default function PdfMetadataClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick PDF files (.pdf).');
       return;
@@ -276,7 +281,6 @@ export default function PdfMetadataClient() {
     setCustom([]);
     setWipe(false);
     setUpdatedOnce(false);
-    setPreviewRotation(0);
     setPageCount(null);
     setRotations({});
     if (resultBlobUrlRef.current?.startsWith('blob:')) {
@@ -504,12 +508,20 @@ export default function PdfMetadataClient() {
     setResultBlobUrl(null);
     setResultSize(0);
     try {
-      const { PDFDocument, PDFName, PDFDict, PDFHexString } = await import('pdf-lib');
+      const { PDFDocument, PDFName, PDFDict, PDFHexString, degrees } = await import('pdf-lib');
       setProgress(25);
       const arrayBuffer = await originalFile.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
       if (pdfDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+      // Card rotate buttons bake into the output — same-to-same with Merge PDF:
+      // the preview Rotate spins the card AND the saved PDF keeps that rotation.
+      const cardRotation = ((rotations[0] ?? 0) % 360 + 360) % 360;
+      if (cardRotation !== 0) {
+        for (const pg of pdfDoc.getPages()) {
+          pg.setRotation(degrees((pg.getRotation().angle + cardRotation) % 360));
+        }
+      }
       setProgress(55);
 
       pdfDoc.setTitle(meta.title);
@@ -611,7 +623,7 @@ export default function PdfMetadataClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, meta, custom, wipe, isReading]);
+  }, [originalFile, meta, custom, wipe, isReading, rotations]);
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
@@ -640,7 +652,6 @@ export default function PdfMetadataClient() {
     setIsProcessing(false);
     setIsReading(false);
     setPageCount(null);
-    setPreviewRotation(0);
     setRotations({});
   }, []);
 
@@ -685,7 +696,7 @@ export default function PdfMetadataClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="max-w-3xl mx-auto">
                   {/* ── UPLOAD DROPZONE (gold-standard shared component) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -841,7 +852,7 @@ export default function PdfMetadataClient() {
                                   ref={previewCanvasRef}
                                   data-file-idx={0}
                                   className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[0] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
                                 />
                                 {pageCount != null && pageCount > 0 ? (
                                   <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
@@ -873,7 +884,7 @@ export default function PdfMetadataClient() {
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                onClick={() => setRotations((prev) => ({ ...prev, [0]: ((prev[0] ?? 0) + 90) % 360 }))}
                                 className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
                                 aria-label="Rotate preview"
                               >

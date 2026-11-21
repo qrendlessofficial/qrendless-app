@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 import { Card, CardContent } from '@/components/ui/card';
@@ -652,17 +653,22 @@ export default function ZPLGeneratorClient() {
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO (primary gradient)
+            SECTION 1.5: HEADER (Blueprint Bench — logo tile beside the title)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
-                ZPL Generator — Zebra + Honeywell + TSC Labels
-              </h1>
-              <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
-                Generate Zebra Programming Language (ZPL II) labels for Zebra, Honeywell, and TSC industrial label printers. Configure label size, barcode type, position, and caption. Copy the ZPL text or download the .zpl file.
-              </p>
+        <section className="qre-grid">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Code2 className="h-5 w-5" /></div>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">ZPL Generator — Zebra + Honeywell + TSC Labels</h1>
+                </div>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Generate Zebra Programming Language (ZPL II) labels for Zebra, Honeywell, and TSC industrial label printers. Configure label size, barcode type, position, and caption. Copy the ZPL text or download the .zpl file.</p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
@@ -671,9 +677,9 @@ export default function ZPLGeneratorClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" id="tool">
+        <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-6xl mx-auto">
+            <div className="w-full">
 
               {/* Quick Examples */}
               <div className="mb-4 sm:mb-6">
@@ -695,10 +701,10 @@ export default function ZPLGeneratorClient() {
                 </div>
               </div>
 
-              {/* Main grid: settings (left) | ZPL + PNG + actions (right) */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+              {/* Main grid: settings (left) | ZPL + PNG + actions (right) — equal-height columns */}
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
                 {/* ── LEFT: Label dimensions + Barcode config + Data + Caption ── */}
-                <div className="space-y-4">
+                <div className="flex flex-col gap-4">
                   {/* Label dimensions */}
                   <Card className="border-border/40 shadow-sm">
                     <CardContent className="p-4 sm:p-6">
@@ -1115,7 +1121,7 @@ export default function ZPLGeneratorClient() {
                 </div>
 
                 {/* ── RIGHT: ZPL preview + PNG preview + actions ── */}
-                <div className="space-y-4">
+                <div className="flex flex-col gap-4">
                   {/* PNG preview */}
                   <Card className="border-border/40 shadow-sm">
                     <CardContent className="p-4 sm:p-6">

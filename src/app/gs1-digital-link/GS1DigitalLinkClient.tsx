@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -634,17 +635,22 @@ export default function GS1DigitalLinkClient() {
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO TITLE (clean, plain bg)
+            SECTION 1.5: HEADER (Blueprint Bench — logo tile beside the title)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
-                GS1 Digital Link
-              </h1>
-              <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
-                Encode GTIN, batch, expiry, serial, and other GS1 Application Identifiers as a Digital Link URL. Render as a QR code ready for retail checkout.
-              </p>
+        <section className="qre-grid">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Globe className="h-5 w-5" /></div>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">GS1 Digital Link</h1>
+                </div>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Encode GTIN, batch, expiry, serial, and other GS1 Application Identifiers as a Digital Link URL. Render as a QR code ready for retail checkout.</p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
@@ -652,9 +658,9 @@ export default function GS1DigitalLinkClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" id="tool">
+        <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-6xl mx-auto">
+            <div className="w-full">
               {/* Examples row */}
               <div className="mb-4 sm:mb-6">
                 <div className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
@@ -686,10 +692,10 @@ export default function GS1DigitalLinkClient() {
                 </div>
               </div>
 
-              {/* Main grid: inputs (left) | preview + outputs (right) */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+              {/* Main grid: inputs (left) | preview + outputs (right) — equal-height columns */}
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
                 {/* ── LEFT: Primary + secondaries + domain ── */}
-                <div className="space-y-4">
+                <div className="flex flex-col gap-4">
                   <Card className="border-border/40 shadow-sm">
                     <CardContent className="p-4 sm:p-6">
                       <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
@@ -897,7 +903,7 @@ export default function GS1DigitalLinkClient() {
                 </div>
 
                 {/* ── RIGHT: URL preview + QR + outputs ── */}
-                <div className="space-y-4">
+                <div className="flex flex-col gap-4">
                   {/* URL preview */}
                   <Card className="border-border/40 shadow-sm">
                     <CardContent className="p-4 sm:p-6">

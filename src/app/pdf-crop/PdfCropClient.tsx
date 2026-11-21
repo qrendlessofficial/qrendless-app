@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 /**
  * PDF Crop Tool — visual drag-to-crop (same-to-same as Image Cropper) + per-page crops
  * ─────────────────────────────────────────────────────────────────────────────
@@ -503,6 +504,11 @@ export default function PdfCropClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name),
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick a PDF file (.pdf).');
       return;
@@ -1077,7 +1083,7 @@ export default function PdfCropClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={pdfFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
             {!pdfFile ? (
-              <div className="max-w-2xl mx-auto">
+              <div className="max-w-3xl mx-auto">
                 {/* ── UPLOAD DROPZONE ── */}
                 <PdfUploadDropzone
                   fileInputRef={fileInputRef}

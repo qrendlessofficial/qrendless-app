@@ -3,20 +3,23 @@
 /**
  * PdfUploadDropzone — shared upload dropzone for ALL PDF tool pages.
  * ─────────────────────────────────────────────────────────────────────────────
- * Upload box unification — reference design (same-to-same with image tools):
- *   · flat dashed border + card surface (no texture, no hard shadows)
- *   · PDF logo sits in a soft icon tile (subtle border, gentle hover scale)
- *   · bold label: "Drop a PDF, click to browse, or paste" (release cue on dragOver)
- *   · ONE mono format line: badges + "processed locally, never uploaded"
- *   · mono tip line below the box (paste hint lives there now)
- *   · dragOver keeps the existing primary cue (solid border + tint + scale)
+ * iLovePDF parity restyle (owner request: "clean, no over text, no confusion"):
+ *   · flat dashed border + card surface, full-width tall box (fills the pane)
+ *   · PDF logo in a soft icon tile
+ *   · ONE primary "Select PDF files" pill (whole box is still clickable)
+ *   · ONE short line: "or drop PDFs here" — no mono badge line inside the box
+ *   · tiny trust line below the box: "PDF · processed locally, never uploaded"
+ *   · dragOver keeps the primary cue (solid border + tint + scale)
  *   · error state uses destructive tokens (works in dark mode automatically)
+ * ADD-ONLY behaviour: new optional `onPasteFile` prop wires a real window
+ * paste listener (with cleanup) so tools that promise "paste" in their copy
+ * actually support it. The listener is mounted ONLY when the prop is provided.
  * Local input ref behaviour, keyboard support and aria are UNCHANGED.
  * Accepted-but-decorative props (subtitle/buttonLabel) stay in the contract so
  * existing callers keep compiling; they are no longer rendered.
  */
 
-import { useRef, type ChangeEvent, type DragEvent, type RefObject } from 'react';
+import { useEffect, useRef, type ChangeEvent, type ClipboardEvent, type DragEvent, type RefObject } from 'react';
 import { Loader2 } from '@/components/shared/sprite-icons';
 
 type PdfUploadDropzoneProps = {
@@ -31,12 +34,27 @@ type PdfUploadDropzoneProps = {
   ariaLabel?: string;
   accept?: string;
   multiple?: boolean;
+  /**
+   * ADD-ONLY: when provided, the dropzone listens for window `paste` events
+   * and forwards the first pasted file to this callback (cleanup on unmount).
+   * Tools without their own paste listener should pass `(f) => void loadFile(f)`
+   * so the upload flow fully matches the copy.
+   */
+  onPasteFile?: (file: File) => void;
   /** Kept for call-site compatibility — no longer rendered (box is fully clickable). */
   buttonLabel?: string;
-  /** Kept for call-site compatibility — replaced by the mono format line. */
+  /** Kept for call-site compatibility — replaced by the short "or drop" line. */
   subtitle?: string;
-  /** Mono format chips rendered as one dotted line, e.g. ['PDF'] → "PDF · processed locally, never uploaded". */
+  /** Trust line rendered under the box, e.g. ['PDF'] → "PDF · processed locally, never uploaded". */
   formatBadges?: string[];
+  /**
+   * ADD-ONLY: colour class for the trust line under the box. Defaults to
+   * `text-muted-foreground` (correct on light pages). Tools whose upload state
+   * sits on the full-indigo workspace background pass a light tone
+   * (e.g. `text-white/80`) so the line stays readable — same-to-same with the
+   * previous indigo design.
+   */
+  trustLineClassName?: string;
 };
 
 export default function PdfUploadDropzone({
@@ -51,7 +69,9 @@ export default function PdfUploadDropzone({
   ariaLabel = 'Upload a PDF: click, drag and drop, or paste from clipboard',
   accept = 'application/pdf,.pdf',
   multiple = true,
+  onPasteFile,
   formatBadges = ['PDF'],
+  trustLineClassName,
 }: PdfUploadDropzoneProps) {
   // IMPORTANT: This component renders its OWN file input with a LOCAL ref.
   // It must NOT attach the parent's `fileInputRef` to the internal input —
@@ -64,8 +84,30 @@ export default function PdfUploadDropzone({
     el?.click();
   };
 
+  // ADD-ONLY paste support: mounted only when the parent wires `onPasteFile`.
+  useEffect(() => {
+    if (!onPasteFile) return;
+    const handler = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i += 1) {
+        const item = items[i];
+        if (item.kind === 'file') {
+          const f = item.getAsFile();
+          if (f) {
+            e.preventDefault();
+            onPasteFile(f);
+            return;
+          }
+        }
+      }
+    };
+    window.addEventListener('paste', handler);
+    return () => window.removeEventListener('paste', handler);
+  }, [onPasteFile]);
+
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <div
         onDrop={onDrop}
         onDragOver={onDragOver}
@@ -80,7 +122,7 @@ export default function PdfUploadDropzone({
           }
         }}
         aria-label={ariaLabel}
-        className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 px-6 py-14 text-center transition-colors duration-200 sm:px-10 sm:py-16 ${
+        className={`group relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 px-6 py-12 text-center transition-colors duration-200 sm:py-20 ${
           dragOver
             ? 'border-solid border-primary bg-primary/5'
             : 'border-dashed border-border bg-card hover:border-primary/60'
@@ -126,13 +168,13 @@ export default function PdfUploadDropzone({
           )}
         </div>
 
-        <h3 className="mt-4 mb-2.5 text-xl font-bold leading-snug tracking-[-0.01em] text-foreground sm:text-2xl">
-          {dragOver ? 'Release to drop your PDF' : 'Drop a PDF, click to browse, or paste'}
-        </h3>
-
-        <p className="font-mono text-xs text-muted-foreground sm:text-sm">
-          {formatBadges.join(' · ')} · processed locally, never uploaded
-        </p>
+        {/* iLovePDF pattern: one primary pill + one short drop line — minimal text */}
+        <span className="mt-5 inline-flex items-center rounded-xl bg-primary px-7 py-3 text-sm font-bold text-primary-foreground shadow-md transition-colors group-hover:bg-primary/90 sm:text-base">
+          Select PDF files
+        </span>
+        <span className="mt-2.5 text-sm text-muted-foreground">
+          {dragOver ? 'Release to drop your PDF' : 'or drop PDFs here'}
+        </span>
 
         {error && (
           <div className="mt-4 inline-block rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs font-medium text-destructive">
@@ -140,6 +182,11 @@ export default function PdfUploadDropzone({
           </div>
         )}
       </div>
+
+      {/* Tiny trust line below the box (outside the dashed area, non-intrusive) */}
+      <p className={`mt-2 text-center text-[11px] ${trustLineClassName ?? 'text-muted-foreground'}`}>
+        {formatBadges.join(' · ')} · processed locally, never uploaded
+      </p>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import JSZip from 'jszip';
@@ -255,10 +256,20 @@ export default function BulkImageResizerClient() {
   const addFiles = useCallback((fileList: FileList | File[] | null) => {
     if (!fileList) return;
     const incoming = Array.from(fileList).filter(
-      (f) => f.type.startsWith('image/') && f.size <= 50 * 1024 * 1024
+      (f) => f.type.startsWith('image/') && f.size <= IMAGE_MAX_FILE_BYTES
     );
-    if (incoming.length === 0) return;
+    const sizeSkipped = Array.from(fileList).filter(
+      (f) => f.type.startsWith('image/') && f.size > IMAGE_MAX_FILE_BYTES
+    );
+    const sizeMsg = sizeSkipped.length > 0
+      ? `${sizeSkipped.length} image${sizeSkipped.length === 1 ? ' was' : 's were'} skipped — over the 50 MB per-image limit (largest: ${sizeSkipped[0].name}).`
+      : null;
+    if (incoming.length === 0) {
+      if (sizeMsg) setError(sizeMsg);
+      return;
+    }
     setError(null);
+    if (sizeMsg) setError(sizeMsg);
 
     void Promise.all(
       incoming.map(

@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { Reorder } from 'framer-motion';
 import dynamic from 'next/dynamic';
@@ -51,7 +52,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Merging', desc: 'Combine 2 or 20 PDFs in seconds. No waiting, no queue. The merged PDF is ready as soon as you click.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDFs never leave your device. The pdf-lib library does all the work inside your browser. No uploads. No tracking.', color: 'from-primary to-primary' },
-  { icon: Settings2, title: 'Drag to Reorder + Page Ranges', desc: 'Drag any file card to a new position — the numbered badges update as you drag. Type pages like "1-3, 5" under a card to include only those pages. Add more files anytime.', color: 'from-amber-600 to-amber-500' },
+  { icon: Settings2, title: 'Drag to Reorder', desc: 'Drag any file card to a new position — the numbered badges update as you drag, and files merge in that exact order. Add more files anytime.', color: 'from-amber-600 to-amber-500' },
   { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Merge PDFs on the go.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -66,7 +67,7 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDFs', desc: 'Click to pick files, drag and drop many at once, or paste from your clipboard. Add as many PDFs as you need.' },
-  { icon: Settings2, title: '2. Set the Order and Pages', desc: 'Drag cards to reorder — each card is numbered. Optionally type pages under a card, like "1-3, 5", to include only those pages of that file.' },
+  { icon: Settings2, title: '2. Set the Order', desc: 'Drag cards to reorder — each card is numbered, and files merge in that exact order. Add more files anytime.' },
   { icon: FileDown, title: '3. Download the Merged PDF', desc: 'Click Merge PDFs. The combined PDF is built in your browser. Click Download and the file saves to your device.' },
 ];
 
@@ -74,12 +75,12 @@ const FAQ_ITEMS = [
   { q: 'Is the PDF merger free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Merge two PDFs or twenty — same free price forever.' },
   { q: 'How does the PDF merger work?', a: 'The tool loads each PDF you add using the pdf-lib JavaScript library. It creates a new empty PDF, copies all pages from each file in the order you added them, and saves the result as one combined PDF. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDFs never leave your device. All merging happens inside your browser using pdf-lib. There is no upload, no server, no copy of your files saved anywhere. 100% private.' },
-  { q: 'What order do the PDFs merge in?', a: 'The order shown by the numbered cards. Drag any card to a new position — the numbers update as you drag, and files merge in that exact order. You can also sort all files A-Z by filename from the settings panel.' },
-  { q: 'Can I merge only some pages of a file?', a: 'Yes. Type the pages to include under that file card, like "1-3, 5". Leave the field empty to include every page of that file. Pages are copied in document order, and out-of-range pages are skipped. This works per file — each card has its own field.' },
-  { q: 'How many PDFs can I merge at once?', a: 'There is no fixed limit. The limit is your device memory. Most phones and laptops can merge 20 to 50 PDFs at once. Very large or many large PDFs may take longer or use a lot of memory.' },
+  { q: 'What order do the PDFs merge in?', a: 'The order shown by the numbered cards. Drag any card to a new position — the numbers update as you drag, and files merge in that exact order.' },
+  { q: 'Can I rotate pages before merging?', a: 'Yes. Click the Rotate button on a file card to turn that file 90 degrees clockwise. Click again for another quarter turn, and the rotation is saved into the merged PDF — handy for fixing sideways scans.' },
+  { q: 'How many PDFs can I merge at once?', a: 'There is no fixed file count — what matters is the combined batch limit of 300 MB. Most phones and laptops can merge 20 to 50 typical PDFs at once. Very large or many large PDFs may take longer or use more memory.' },
   { q: 'Does merging reduce PDF quality?', a: 'No. Merging copies the pages as-is. The text, fonts, and images in each PDF stay exactly the same in the merged file. There is no recompression or quality loss.' },
   { q: 'Can I merge password-protected PDFs?', a: 'No. The tool cannot open password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then merge that copy here.' },
-  { q: 'What is the maximum PDF size I can merge?', a: 'There is no hard limit set by the tool. The limit is your device memory. Most modern phones and laptops can handle PDFs up to about 100 MB each. Very large files may take longer to process.' },
+  { q: 'What is the maximum PDF size I can merge?', a: 'Each file can be up to 100 MB, with a combined batch limit of 300 MB. This guard protects your browser tab from memory crashes — larger batches would exhaust device memory while merging. Split very large PDFs first, then merge the parts.' },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -88,42 +89,6 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-// Parse "1, 3, 5-7" → zero-based page indices in the order typed.
-// Out-of-range pages are skipped. Used for per-file "Pages" fields (PDFCraft
-// Combine-dialog parity). Empty input → empty result (caller uses all pages).
-function parsePageRangeIndices(input: string, total: number): number[] {
-  const result: number[] = [];
-  if (!input.trim()) return result;
-  const seen = new Set<number>();
-  const parts = input.split(',');
-  for (const part of parts) {
-    const trimmed = part.trim();
-    if (!trimmed) continue;
-    const dash = trimmed.indexOf('-');
-    if (dash >= 0) {
-      const a = parseInt(trimmed.slice(0, dash).trim(), 10);
-      const b = parseInt(trimmed.slice(dash + 1).trim(), 10);
-      if (!isNaN(a) && !isNaN(b)) {
-        const lo = Math.max(1, Math.min(a, b));
-        const hi = Math.min(total, Math.max(a, b));
-        for (let i = lo; i <= hi; i++) {
-          if (i >= 1 && !seen.has(i)) {
-            seen.add(i);
-            result.push(i - 1);
-          }
-        }
-      }
-    } else {
-      const n = parseInt(trimmed, 10);
-      if (!isNaN(n) && n >= 1 && n <= total && !seen.has(n)) {
-        seen.add(n);
-        result.push(n - 1);
-      }
-    }
-  }
-  return result;
 }
 
 interface PdfQueueItem {
@@ -169,31 +134,6 @@ async function addPerFileBookmarks(
   merged.catalog.set(PDFName.of('Outlines'), outlinesRef);
 }
 
-// PDFCraft parity (CLI page_list): a range that ends before it starts is refused
-// instead of silently swapped, and a page past the end is refused too. Returns
-// the first problem found, or null when the text parses cleanly.
-function validatePageRange(input: string, total: number): string | null {
-  for (const part of input.split(',')) {
-    const trimmed = part.trim();
-    if (!trimmed) continue;
-    const dash = trimmed.indexOf('-');
-    if (dash >= 0) {
-      const a = parseInt(trimmed.slice(0, dash).trim(), 10);
-      const b = parseInt(trimmed.slice(dash + 1).trim(), 10);
-      if (Number.isNaN(a) || Number.isNaN(b) || a < 1 || b < 1) {
-        return `"${trimmed}" is not a valid page range. Use numbers like 1-3, 5.`;
-      }
-      if (b < a) return `"${trimmed}" ends before it starts. Write the range the other way, like ${b}-${a}.`;
-      if (a > total || b > total) return `"${trimmed}" is past the end: this file has ${total} page${total === 1 ? '' : 's'}.`;
-    } else {
-      const n = parseInt(trimmed, 10);
-      if (Number.isNaN(n) || n < 1) return `"${trimmed}" is not a valid page number.`;
-      if (n > total) return `Page ${n} is out of range: this file has ${total} page${total === 1 ? '' : 's'}.`;
-    }
-  }
-  return null;
-}
-
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfMergerClient() {
   const [items, setItems] = useState<PdfQueueItem[]>([]);
@@ -228,12 +168,6 @@ export default function PdfMergerClient() {
   // that file, so its card shows a "Preview unavailable" badge instead of a
   // silently blank thumbnail. Merge flow is unaffected.
   const [previewFailed, setPreviewFailed] = useState<Record<string, boolean>>({});
-  // Per-file page ranges (PDFCraft Combine-dialog parity): keyed by item id.
-  // Empty string = include every page of that file.
-  const [pageRanges, setPageRanges] = useState<Record<string, string>>({});
-  // PDFCraft doc_combine always adds one bookmark per file. Kept as a toggle
-  // (default on) so the behaviour can be turned off for plain concatenation.
-  const [addBookmarks, setAddBookmarks] = useState<boolean>(true);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const idCounterRef = useRef<number>(0);
@@ -311,6 +245,11 @@ export default function PdfMergerClient() {
     );
     if (arr.length === 0) {
       setError('Please pick one or more PDF files (.pdf).');
+      return;
+    }
+    const sizeErr = pdfBatchSizeRejection(arr);
+    if (sizeErr) {
+      setError(sizeErr);
       return;
     }
     setError(null);
@@ -432,33 +371,6 @@ export default function PdfMergerClient() {
   // ─── Remove ───
   const removeItem = useCallback((id: string) => {
     setItems((prev) => prev.filter((it) => it.id !== id));
-    setPageRanges((prev) => {
-      if (!(id in prev)) return prev;
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-  }, []);
-
-  // ─── Per-file page range input ───
-  const setPageRangeFor = useCallback((id: string, value: string) => {
-    setPageRanges((prev) => ({ ...prev, [id]: value }));
-  }, []);
-
-  // ─── Sort files A-Z by filename ───
-  const handleSortAZ = useCallback(() => {
-    setItems((prev) => [...prev].sort((a, b) => a.name.localeCompare(b.name)));
-  }, []);
-
-  // ─── More sort orders (PDFCraft Combine tab parity: sort by pages, size, modified) ───
-  const handleSortByPages = useCallback(() => {
-    setItems((prev) => [...prev].sort((a, b) => (a.pageCount ?? Number.MAX_SAFE_INTEGER) - (b.pageCount ?? Number.MAX_SAFE_INTEGER)));
-  }, []);
-  const handleSortBySize = useCallback(() => {
-    setItems((prev) => [...prev].sort((a, b) => a.size - b.size));
-  }, []);
-  const handleSortByDate = useCallback(() => {
-    setItems((prev) => [...prev].sort((a, b) => a.file.lastModified - b.file.lastModified));
   }, []);
 
   // ─── Merge PDFs ───
@@ -487,28 +399,7 @@ export default function PdfMergerClient() {
           const bytes = new Uint8Array(arrayBuffer);
           const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
           if (src.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
-          // Per-file page range: empty → all pages; typed → only those pages.
-          const rangeText = (pageRanges[item.id] ?? '').trim();
-          if (rangeText) {
-            // PDFCraft refuses bad ranges with a clear message before doing work.
-            const problem = validatePageRange(rangeText, src.getPageCount());
-            if (problem) {
-              setError(`${item.name}: ${problem}`);
-              setIsProcessing(false);
-              return;
-            }
-          }
-          let pageIndices: number[] = src.getPageIndices();
-          if (rangeText) {
-            const parsed = parsePageRangeIndices(rangeText, src.getPageCount());
-            if (parsed.length === 0) {
-              setError(`The pages value for ${item.name} matched no pages. Example: 1-3, 5`);
-              setIsProcessing(false);
-              return;
-            }
-            pageIndices = parsed;
-          }
-          const pages = await merged.copyPages(src, pageIndices);
+          const pages = await merged.copyPages(src, src.getPageIndices());
           if (pages.length > 0) {
             bookmarkEntries.push({ title: item.name.replace(/\.pdf$/i, ''), pageIndex: merged.getPageCount() });
           }
@@ -536,7 +427,7 @@ export default function PdfMergerClient() {
       }
       // One bookmark per source file (PDFCraft doc_combine parity) — best effort,
       // a failure to write outlines must not lose the merged pages.
-      if (addBookmarks && bookmarkEntries.length > 0) {
+      if (bookmarkEntries.length > 0) {
         try {
           await addPerFileBookmarks(merged, bookmarkEntries);
         } catch {
@@ -556,7 +447,7 @@ export default function PdfMergerClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [items, rotations, pageRanges, addBookmarks]);
+  }, [items, rotations]);
 
   // ─── Download merged PDF ───
   const handleDownload = useCallback(() => {
@@ -628,7 +519,7 @@ export default function PdfMergerClient() {
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={items.length > 0 && !hasResult ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
-            <div className={items.length > 0 && !hasResult ? 'w-full' : 'max-w-2xl mx-auto'}>
+            <div className={items.length > 0 && !hasResult ? 'w-full' : 'max-w-3xl mx-auto'}>
               {/* Hidden file input — always mounted so the workspace's "+ add"
                   floating button can trigger it even when the dropzone isn't shown. */}
               <input
@@ -708,7 +599,7 @@ export default function PdfMergerClient() {
                       title="Merge PDF"
                       icon={<Layers className="h-5 w-5" />}
                       className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
-                      infoText="Files merge in the order shown — drag cards to reorder, or type page ranges under each card."
+                      infoText="Files merge in the order shown — drag cards to reorder."
                       actionLabel={`Merge ${items.length} PDF${items.length === 1 ? '' : 's'}`}
                       onAction={handleMerge}
                       isProcessing={isProcessing}
@@ -762,18 +653,7 @@ export default function PdfMergerClient() {
                                 {formatBytes(items[0].size)}{items[0].pageCount ? ` · ${items[0].pageCount} page${items[0].pageCount === 1 ? '' : 's'}` : ''}
                               </p>
                             </div>
-                            <div className="px-4 pb-2.5">
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                value={pageRanges[items[0].id] ?? ''}
-                                onChange={(e) => setPageRangeFor(items[0].id, e.target.value)}
-                                placeholder={items[0].pageCount ? `All pages · e.g. 1-${Math.min(3, items[0].pageCount)}` : 'All pages · e.g. 1-3, 5'}
-                                aria-label={`Pages of ${items[0].name} to include`}
-                                className="w-full h-7 rounded-none border border-slate-200 dark:border-slate-700 bg-muted/60 dark:bg-slate-800 px-2 text-[11px] tabular-nums text-foreground dark:text-slate-200 placeholder:text-muted-foreground dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-primary"
-                              />
-                              <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">Pages to include from this file — leave empty for all.</p>
-                            </div>
+
                           </div>
                           <div className="flex items-center gap-2">
                             <button
@@ -850,17 +730,7 @@ export default function PdfMergerClient() {
                                 <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={item.name}>{item.name}</p>
                                 <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(item.size)}{item.pageCount ? ` · ${item.pageCount}p` : ''}</p>
                               </div>
-                              <div className="px-2 pb-1.5 pt-1" onPointerDown={(e) => e.stopPropagation()}>
-                                <input
-                                  type="text"
-                                  inputMode="numeric"
-                                  value={pageRanges[item.id] ?? ''}
-                                  onChange={(e) => setPageRangeFor(item.id, e.target.value)}
-                                  placeholder={item.pageCount ? `All pages · e.g. 1-${Math.min(3, item.pageCount)}` : 'All pages · e.g. 1-3, 5'}
-                                  aria-label={`Pages of ${item.name} to include`}
-                                  className="w-full h-6 rounded-none border border-slate-200 dark:border-slate-700 bg-muted/60 dark:bg-slate-800 px-1.5 text-[10px] tabular-nums text-foreground dark:text-slate-200 placeholder:text-muted-foreground dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-primary"
-                                />
-                              </div>
+
                             </Reorder.Item>
                           ))}
                           <button
@@ -887,42 +757,12 @@ export default function PdfMergerClient() {
                   rightPane={
                     <PdfOptionList>
                       <PdfOptionItem
-                        title="Drag to reorder · optional page ranges"
-                        subtitle="Cards merge in the order shown — drag any card to move it. Type pages like 1-3, 5 under a card to include only those pages."
+                        title="Drag to reorder"
+                        subtitle="Cards merge in the order shown — drag any card to move it."
                         selected
                         onClick={() => {
                           /* informational row — order is implicit, nothing to toggle */
                         }}
-                      />
-                      <PdfOptionItem
-                        title="Sort files A-Z by filename"
-                        subtitle="One click re-numbers every card alphabetically by file name."
-                        selected={false}
-                        onClick={handleSortAZ}
-                      />
-                      <PdfOptionItem
-                        title="Sort by page count (fewest first)"
-                        subtitle="One click re-numbers every card by page count, smallest first. Files with an unknown page count go last."
-                        selected={false}
-                        onClick={handleSortByPages}
-                      />
-                      <PdfOptionItem
-                        title="Sort by file size (smallest first)"
-                        subtitle="One click re-numbers every card by file size, smallest first."
-                        selected={false}
-                        onClick={handleSortBySize}
-                      />
-                      <PdfOptionItem
-                        title="Sort by date modified (oldest first)"
-                        subtitle="One click re-numbers every card by the date each file was last modified, oldest first."
-                        selected={false}
-                        onClick={handleSortByDate}
-                      />
-                      <PdfOptionItem
-                        title="Add a bookmark per file"
-                        subtitle="The merged PDF gets one bookmark per source file, pointing at the first page of that file — the same Combine Files behaviour as PDFCraft. Click to turn off for a plain concatenation."
-                        selected={addBookmarks}
-                        onClick={() => setAddBookmarks((v) => !v)}
                       />
                     </PdfOptionList>
                   }

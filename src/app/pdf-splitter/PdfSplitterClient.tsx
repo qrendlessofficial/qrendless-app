@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import JSZip from 'jszip';
@@ -12,7 +13,6 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import {
   PdfToolWorkspace,
-  PdfFileCard,
   PdfModeTab,
   PdfPillSelect,
 } from '@/components/shared/PdfToolWorkspace';
@@ -361,6 +361,11 @@ export default function PdfSplitterClient() {
   // ─── Add files (bulk) ───
   const addFiles = useCallback(async (newFiles: FileList | File[]) => {
     const pdfs = Array.from(newFiles).filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick PDF files (.pdf).');
       return;
@@ -629,7 +634,7 @@ export default function PdfSplitterClient() {
     setSplitResults([]);
     setZipBytes(null);
     try {
-      const { PDFDocument } = await import('pdf-lib');
+      const { PDFDocument, degrees } = await import('pdf-lib');
       const arrayBuffer = await originalFile.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
@@ -744,12 +749,18 @@ export default function PdfSplitterClient() {
       const total = groups.length;
       const usedNames = new Set<string>();
 
+      // Card rotate buttons bake into the output — same-to-same with Merge PDF:
+      // the preview Rotate spins the card AND every split part keeps that rotation.
+      const cardRotation = ((rotations[0] ?? 0) % 360 + 360) % 360;
       for (let g = 0; g < total; g += 1) {
         const group = groups[g];
         if (group.length === 0) continue;
         const out = await PDFDocument.create();
         const copied = await out.copyPages(srcDoc, group);
         for (const page of copied) {
+          if (cardRotation !== 0) {
+            page.setRotation(degrees((page.getRotation().angle + cardRotation) % 360));
+          }
           out.addPage(page);
         }
         const outBytes = await out.save({ useObjectStreams: outUseStreams, addDefaultPage: false });
@@ -811,7 +822,7 @@ export default function PdfSplitterClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, pageCount, mode, rangesInput, everyN, sizeKB, mergeAllRanges, selectedPages, mergeExtracted, allowCompression, bookmarkSplits, bookmarkGroups]);
+  }, [originalFile, pageCount, mode, rangesInput, everyN, sizeKB, mergeAllRanges, selectedPages, mergeExtracted, allowCompression, bookmarkSplits, bookmarkGroups, rotations]);
 
   // ─── Download ZIP ───
   const handleDownload = useCallback(() => {
@@ -879,7 +890,7 @@ export default function PdfSplitterClient() {
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile && !hasResult ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
-            <div className={originalFile && !hasResult ? 'w-full' : 'max-w-2xl mx-auto'}>
+            <div className={originalFile && !hasResult ? 'w-full' : 'max-w-3xl mx-auto'}>
               {!originalFile ? (
                 /* ── UPLOAD AREA ── */
                 <PdfUploadDropzone

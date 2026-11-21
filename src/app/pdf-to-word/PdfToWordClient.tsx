@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 /**
  * PDF to Word — convert a PDF into an editable .docx file.
  * PDFCraft parity: create.export-docx (Word export).
@@ -1418,6 +1419,11 @@ export default function PdfToWordClient() {
   const loadFile = useCallback(async (f: File) => {
     if (isProcessing) return;
     setError(null);
+    const sizeErr = pdfSizeRejection(f.size, f.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (!f.name.toLowerCase().endsWith('.pdf')) {
       setError('That file is not a PDF. Choose a file that ends with .pdf.');
       return;
@@ -1439,18 +1445,22 @@ export default function PdfToWordClient() {
     }
   }, [isProcessing]);
 
+  const [dragOver, setDragOver] = useState(false);
   const onDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    setDragOver(false);
     const f = e.dataTransfer?.files?.[0];
     if (f) void loadFile(f);
   }, [loadFile]);
 
   const onDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    setDragOver(true);
   }, []);
 
   const onDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    setDragOver(false);
   }, []);
 
   const onFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1819,17 +1829,19 @@ export default function PdfToWordClient() {
                         </div>
                       ) : (
                         <div className="flex items-center justify-center h-full p-4">
-                          <div className="w-full max-w-md">
+                          <div className="w-full max-w-3xl">
                             <PdfUploadDropzone
                               fileInputRef={fileInputRef}
                               onDrop={onDrop}
                               onDragOver={onDragOver}
                               onDragLeave={onDragLeave}
                               onFileInput={onFileInput}
-                              dragOver={false}
+                              onPasteFile={(f) => void loadFile(f)}
+                              dragOver={dragOver}
                               isProcessing={false}
                               error={error}
                               buttonLabel="Select PDF"
+                              trustLineClassName="text-white/80"
                               subtitle="Your PDF never leaves your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac)."
                             />
                           </div>
