@@ -326,17 +326,16 @@ export default function PdfSplitterClient() {
   const [rangesInput, setRangesInput] = useState<string>('1-3, 5-7, 10');
   const [everyN, setEveryN] = useState<number>(5);
   const [sizeKB, setSizeKB] = useState<number>(500);
-  // ── iLovePDF-parity settings (mobile-only UI; engine flags are shared) ──
-  const [mergeAllRanges, setMergeAllRanges] = useState<boolean>(false);
+  // ── Selection state ──
   const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set());
   // Visual page picker state (same pattern as PDF Rotator / Extract Pages)
   const [thumbs, setThumbs] = useState<Thumb[]>([]);
   const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
   const [mergeExtracted, setMergeExtracted] = useState<boolean>(false);
   const [sizeUnit, setSizeUnit] = useState<'KB' | 'MB'>('KB');
-  const [allowCompression, setAllowCompression] = useState<boolean>(true);
-  const [addFrom, setAddFrom] = useState<number>(1);
-  const [addTo, setAddTo] = useState<number>(1);
+  // Quick range select (smart selection — hundreds of pages in one tap)
+  const [rangeFrom, setRangeFrom] = useState<number>(1);
+  const [rangeTo, setRangeTo] = useState<number>(1);
   // PDFCraft doc_split bookmarks: true — top-level bookmarks as split points.
   const [bookmarkSplits, setBookmarkSplits] = useState<BookmarkSplitPoint[]>([]);
   const [splitResults, setSplitResults] = useState<SplitResult[]>([]);
@@ -369,6 +368,41 @@ export default function PdfSplitterClient() {
   const fileInputRef = useRef<HTMLInputElement>(null) as RefObject<HTMLInputElement>;
   const zipUrlRef = useRef<string | null>(null);
   const thumbUrlsRef = useRef<string[]>([]);
+  // Incremental thumbnails: keep one pdf.js document alive so "Load more" can
+  // render the next batch without re-parsing the file (500/1000-page PDFs).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const thumbDocRef = useRef<any>(null);
+  const thumbNextRef = useRef<number>(1);
+  const lastClickedPageRef = useRef<number | null>(null);
+
+  const destroyThumbDoc = useCallback(() => {
+    const doc = thumbDocRef.current;
+    thumbDocRef.current = null;
+    thumbNextRef.current = 1;
+    if (doc) { try { doc.destroy(); } catch { /* ignore */ } }
+  }, []);
+
+  // Render one page of a pdf.js document to a JPEG blob URL (Rotator pattern).
+  const renderThumbFromDoc = useCallback(async (
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    doc: any,
+    pageNum: number,
+  ): Promise<Thumb | null> => {
+    const page = await doc.getPage(pageNum);
+    const viewport = page.getViewport({ scale: 0.4 });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.floor(viewport.width));
+    canvas.height = Math.max(1, Math.floor(viewport.height));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+    const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
+    try { await page.cleanup(); } catch { /* ignore */ }
+    if (!blob) return null;
+    return { url: URL.createObjectURL(blob), pageNum };
+  }, []);
 
   // Auto-close the mobile settings drawer whenever the workspace leaves the files state
   useEffect(() => {
@@ -404,12 +438,15 @@ export default function PdfSplitterClient() {
     setProgress(0);
     setRotations({});
     setSelectedPages(new Set());
-    setMergeAllRanges(false);
     setMergeExtracted(false);
+    setRangeFrom(1);
+    setRangeTo(1);
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     thumbUrlsRef.current = [];
     setThumbs([]);
     setIsGeneratingThumbs(false);
+    destroyThumbDoc();
+    lastClickedPageRef.current = null;
     if (zipUrlRef.current && zipUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(zipUrlRef.current);
       zipUrlRef.current = null;
@@ -440,7 +477,7 @@ export default function PdfSplitterClient() {
       }
       setPageCount(0);
     }
-  }, [files.length]);
+  }, [files.length, destroyThumbDoc]);
 
   // ─── File input + drag/drop + paste handlers ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -495,8 +532,9 @@ export default function PdfSplitterClient() {
         URL.revokeObjectURL(zipUrlRef.current);
       }
       thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+      destroyThumbDoc();
     };
-  }, []);
+  }, [destroyThumbDoc]);
 
   // ─── Render first page of EACH uploaded PDF to canvas (bulk file cards) ───
   // Single-file mode now uses the visual page-picker grid (img thumbnails, same
@@ -596,9 +634,11 @@ export default function PdfSplitterClient() {
     [bookmarkSplits, pageCount],
   );
 
-  // ─── Generate page thumbnails for the visual picker (same pattern as PDF Rotator / Extract Pages) ───
+  // ─── Generate page thumbnails for the visual picker (same pattern as PDF Rotator) ───
   // pdf.js renders each page to a canvas, canvas → JPEG blob → object URL.
   // Pages appear one-by-one as they render, so even big PDFs show progress.
+  // The pdf.js document STAYS OPEN so "Load more pages" can render the next
+  // batch on demand — a 1000-page PDF never renders all thumbnails up front.
   useEffect(() => {
     if (!originalFile || pageCount <= 0) return;
     let cancelled = false;
@@ -616,30 +656,23 @@ export default function PdfSplitterClient() {
         const buf = await originalFile.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;
-        if (cancelled) return;
+        if (cancelled) {
+          try { await loadingTask.destroy(); } catch { /* ignore */ }
+          return;
+        }
+        thumbDocRef.current = pdf;
+        thumbNextRef.current = 1;
         const total = Math.min(pdf.numPages, MAX_THUMBS);
         const newThumbs: Thumb[] = [];
         for (let i = 1; i <= total; i++) {
           if (cancelled) return;
-          const page = await pdf.getPage(i);
-          const viewport = page.getViewport({ scale: 0.4 });
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.floor(viewport.width));
-          canvas.height = Math.max(1, Math.floor(viewport.height));
-          const ctx = canvas.getContext('2d');
-          if (!ctx) throw new Error('Could not get canvas context.');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-          const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
-          if (blob && !cancelled) {
-            const url = URL.createObjectURL(blob);
-            newThumbs.push({ url, pageNum: i });
+          const thumb = await renderThumbFromDoc(pdf, i);
+          if (thumb && !cancelled) {
+            newThumbs.push(thumb);
             setThumbs([...newThumbs]);
           }
-          try { await page.cleanup(); } catch { /* ignore */ }
         }
-        try { await pdf.cleanup(); } catch { /* ignore */ }
+        thumbNextRef.current = total + 1;
       } catch {
         // Thumbnail generation is best-effort — the Select-pages number grid still works fully.
         if (!cancelled) setThumbs([]);
@@ -648,7 +681,7 @@ export default function PdfSplitterClient() {
       }
     })();
     return () => { cancelled = true; };
-  }, [originalFile, pageCount]);
+  }, [originalFile, pageCount, renderThumbFromDoc]);
 
   // ─── Toggle one page for splitting (click a thumbnail box) ───
   // selectedPages stores 0-based page indices (shared with the number grid in
@@ -664,6 +697,85 @@ export default function PdfSplitterClient() {
     });
     setMode((prevMode) => (prevMode === 'select' ? prevMode : 'select'));
   }, []);
+
+  // ─── Load more thumbnails on demand (big PDFs: 500/1000 pages) ───
+  // Renders the next MAX_THUMBS pages from the still-open pdf.js document.
+  const loadMoreThumbs = useCallback(() => {
+    const doc = thumbDocRef.current;
+    if (!doc || isGeneratingThumbs) return;
+    const from = thumbNextRef.current;
+    const to = Math.min(from + MAX_THUMBS - 1, pageCount);
+    if (from > pageCount || to < from) return;
+    thumbNextRef.current = to + 1;
+    void (async () => {
+      setIsGeneratingThumbs(true);
+      const batch: Thumb[] = [];
+      for (let i = from; i <= to; i += 1) {
+        try {
+          const thumb = await renderThumbFromDoc(doc, i);
+          if (thumb) batch.push(thumb);
+        } catch {
+          break;
+        }
+      }
+      if (batch.length > 0) setThumbs((prev) => [...prev, ...batch]);
+      setIsGeneratingThumbs(false);
+    })();
+  }, [isGeneratingThumbs, pageCount, renderThumbFromDoc]);
+
+  // ─── Smart selection — split a 1000-page PDF without tapping page by page ──
+  const selectAllPages = useCallback(() => {
+    setMode('select');
+    setSelectedPages(new Set(Array.from({ length: pageCount }, (_, i) => i)));
+  }, [pageCount]);
+
+  const clearSelection = useCallback(() => {
+    setMode('select');
+    setSelectedPages(new Set());
+  }, []);
+
+  const invertSelection = useCallback(() => {
+    setMode('select');
+    setSelectedPages((prev) => {
+      const next = new Set<number>();
+      for (let i = 0; i < pageCount; i += 1) if (!prev.has(i)) next.add(i);
+      return next;
+    });
+  }, [pageCount]);
+
+  // Quick range select: "from – to" selects hundreds of pages in one tap.
+  // ADDS to the current selection so ranges combine (1-10, then 50-60…).
+  const selectRange = useCallback(() => {
+    if (pageCount <= 0) return;
+    const a = Math.min(Math.max(1, Math.round(rangeFrom)), pageCount);
+    const b = Math.min(Math.max(1, Math.round(rangeTo)), pageCount);
+    const lo = Math.min(a, b);
+    const hi = Math.max(a, b);
+    setMode('select');
+    setSelectedPages((prev) => {
+      const next = new Set(prev);
+      for (let p = lo; p <= hi; p += 1) next.add(p - 1);
+      return next;
+    });
+  }, [rangeFrom, rangeTo, pageCount]);
+
+  // Shift-click: click page A, shift-click page B → the whole A–B span selects.
+  const handleThumbClick = useCallback((e: React.MouseEvent, pageNum: number) => {
+    const last = lastClickedPageRef.current;
+    if (e.shiftKey && last !== null && last !== pageNum) {
+      const lo = Math.min(last, pageNum);
+      const hi = Math.max(last, pageNum);
+      setMode('select');
+      setSelectedPages((prev) => {
+        const next = new Set(prev);
+        for (let p = lo; p <= hi; p += 1) next.add(p - 1);
+        return next;
+      });
+    } else {
+      togglePage(pageNum);
+    }
+    lastClickedPageRef.current = pageNum;
+  }, [togglePage]);
 
   // ─── Computed splits preview (depends on mode, ranges, everyN, pageCount) ───
   // For 'size' mode we don't compute the actual splits here (expensive — we
@@ -698,26 +810,6 @@ export default function PdfSplitterClient() {
     ? Math.max(1, Math.ceil(originalSize / (sizeKB * 1024)))
     : 0;
 
-  // Mobile Range preview: when "Merge all ranges" is checked, all listed ranges
-  // become ONE file at split time — the live preview must say the same thing.
-  const mobileRangePreviewCount = (mode === 'ranges' && mergeAllRanges && previewSplits.length > 1)
-    ? 1
-    : previewSplits.length;
-
-  // Add Range (mobile Custom range rows — appends "from-to" to the ranges input)
-  const handleAddRange = useCallback(() => {
-    if (pageCount <= 0) return;
-    const from = Math.min(Math.max(1, addFrom), pageCount);
-    const to = Math.min(Math.max(1, addTo), pageCount);
-    const lo = Math.min(from, to);
-    const hi = Math.max(from, to);
-    const token = lo === hi ? `${lo}` : `${lo}-${hi}`;
-    setRangesInput((prev) => {
-      const trimmed = prev.trim().replace(/,+$/, '');
-      return trimmed ? `${trimmed}, ${token}` : token;
-    });
-  }, [addFrom, addTo, pageCount]);
-
   // ─── Split PDF ───
   const handleSplit = useCallback(async () => {
     if (!originalFile || pageCount === 0) return;
@@ -742,10 +834,6 @@ export default function PdfSplitterClient() {
           setError('No valid page ranges. Use the format 1-3, 5-7, 10 with pages that exist in your PDF.');
           setIsProcessing(false);
           return;
-        }
-        if (mergeAllRanges && groups.length > 1) {
-          // "Merge all ranges in one PDF file" — every listed range becomes one PDF
-          groups = [groups.flat()];
         }
       } else if (mode === 'individual') {
         groups = Array.from({ length: pageCount }, (_, i) => [i]);
@@ -819,7 +907,7 @@ export default function PdfSplitterClient() {
           const tmp = await PDFDocument.create();
           const [p] = await tmp.copyPages(srcDoc, [i]);
           tmp.addPage(p);
-          const tmpBytes = await tmp.save({ useObjectStreams: allowCompression, addDefaultPage: false });
+          const tmpBytes = await tmp.save({ useObjectStreams: true, addDefaultPage: false });
           pageSizes.push(tmpBytes.length);
           setProgress(15 + Math.round(((i + 1) / pageCount) * 35));
           if (i % 4 === 0) {
@@ -834,9 +922,8 @@ export default function PdfSplitterClient() {
         }
       }
 
-      // Size mode honors the "Allow compression" toggle (object streams shrink the
-      // file). All other modes keep the default compressed save, exactly as before.
-      const outUseStreams = mode === 'size' ? allowCompression : true;
+      // All modes save with default compression (object streams) — one less
+      // setting to think about. Splitting copies pages as-is; no quality loss.
       const zip = new JSZip();
       const outResults: SplitResult[] = [];
       const baseName = (originalFile.name.replace(/\.[^.]+$/, '') || 'document').slice(0, 60).replace(/[^\w-]+/g, '_') || 'document';
@@ -859,7 +946,7 @@ export default function PdfSplitterClient() {
           }
           out.addPage(copied[ci]);
         }
-        const outBytes = await out.save({ useObjectStreams: outUseStreams, addDefaultPage: false });
+        const outBytes = await out.save({ useObjectStreams: true, addDefaultPage: false });
         const outBuf = outBytes.slice().buffer;
         const blob = new Blob([outBuf], { type: 'application/pdf' });
 
@@ -918,7 +1005,7 @@ export default function PdfSplitterClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, pageCount, mode, rangesInput, everyN, sizeKB, mergeAllRanges, selectedPages, mergeExtracted, allowCompression, bookmarkSplits, bookmarkGroups, rotations]);
+  }, [originalFile, pageCount, mode, rangesInput, everyN, sizeKB, selectedPages, mergeExtracted, bookmarkSplits, bookmarkGroups, rotations]);
 
   // ─── Download ZIP ───
   const handleDownload = useCallback(() => {
@@ -964,9 +1051,12 @@ export default function PdfSplitterClient() {
     setRotations({});
     setIsProcessing(false);
     setSelectedPages(new Set());
-    setMergeAllRanges(false);
     setMergeExtracted(false);
-  }, []);
+    setRangeFrom(1);
+    setRangeTo(1);
+    lastClickedPageRef.current = null;
+    destroyThumbDoc();
+  }, [destroyThumbDoc]);
 
   return (
     <ContentPageShell>
@@ -1159,9 +1249,73 @@ export default function PdfSplitterClient() {
                            that page for splitting (primary border + check badge), and the
                            selection stays in sync with "Select pages" in settings. */
                         <>
+                          {/* ── Smart selection toolbar (Select pages / Extract all modes) —
+                              one tap replaces page-by-page tapping on huge PDFs ── */}
+                          {(mode === 'select' || mode === 'individual') && (
+                            <div className="shrink-0 mb-2 space-y-1.5">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[10px] sm:text-xs text-muted-foreground tabular-nums mr-auto" aria-live="polite">
+                                  {sortedSelectedPages.length === 0
+                                    ? 'Nothing selected yet'
+                                    : `${sortedSelectedPages.length} of ${pageCount} page${pageCount === 1 ? '' : 's'} selected`}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={selectAllPages}
+                                  className="h-7 px-2.5 text-[10px] sm:text-[11px] font-semibold border border-border bg-card text-foreground shadow-[2px_2px_0_0_rgba(25,28,35,0.15)] hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-95 transition-colors"
+                                >
+                                  Select all
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={clearSelection}
+                                  className="h-7 px-2.5 text-[10px] sm:text-[11px] font-semibold border border-border bg-card text-foreground shadow-[2px_2px_0_0_rgba(25,28,35,0.15)] hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-95 transition-colors"
+                                >
+                                  Clear
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={invertSelection}
+                                  className="h-7 px-2.5 text-[10px] sm:text-[11px] font-semibold border border-border bg-card text-foreground shadow-[2px_2px_0_0_rgba(25,28,35,0.15)] hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-95 transition-colors"
+                                >
+                                  Invert
+                                </button>
+                              </div>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[10px] text-muted-foreground shrink-0">Range</span>
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  max={pageCount || 1}
+                                  value={rangeFrom}
+                                  onChange={(e) => setRangeFrom(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                                  className="h-7 w-14 px-1 text-center text-[11px] tabular-nums"
+                                  aria-label="Quick range from page"
+                                />
+                                <span className="text-[10px] text-muted-foreground">–</span>
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  max={pageCount || 1}
+                                  value={rangeTo}
+                                  onChange={(e) => setRangeTo(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                                  className="h-7 w-14 px-1 text-center text-[11px] tabular-nums"
+                                  aria-label="Quick range to page"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={selectRange}
+                                  className="h-7 px-2.5 text-[10px] sm:text-[11px] font-semibold border border-border bg-card text-foreground shadow-[2px_2px_0_0_rgba(25,28,35,0.15)] hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-95 transition-colors"
+                                >
+                                  Select
+                                </button>
+                                <span className="text-[10px] text-muted-foreground hidden sm:inline">· Shift-click two boxes to grab a span</span>
+                              </div>
+                            </div>
+                          )}
                           {pageCount > MAX_THUMBS && (
                             <span className="block mb-2 text-[10px] sm:text-xs text-muted-foreground text-center shrink-0">
-                              Showing first {MAX_THUMBS} of {pageCount} pages — to split pages past page {MAX_THUMBS}, use the page numbers under Pages → Select pages, or type ranges
+                              Showing first {MAX_THUMBS} of {pageCount} pages — tap "Load more pages" below for the next batch, or grab any pages instantly with Select all / Range
                             </span>
                           )}
                           {thumbs.length === 0 ? (
@@ -1184,7 +1338,7 @@ export default function PdfSplitterClient() {
                                     key={t.pageNum}
                                     role="button"
                                     tabIndex={0}
-                                    onClick={() => togglePage(t.pageNum)}
+                                    onClick={(e) => handleThumbClick(e, t.pageNum)}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePage(t.pageNum); } }}
                                     aria-pressed={selected}
                                     aria-label={`Page ${t.pageNum}${selected ? ' (selected to split out)' : ''}. Click to ${selected ? 'remove this page from' : 'add this page to'} the split selection.`}
@@ -1231,6 +1385,25 @@ export default function PdfSplitterClient() {
                                   </div>
                                 );
                               })}
+                            </div>
+                          )}
+                          {/* ── Load more pages on demand (huge PDFs render in batches of 30) ── */}
+                          {thumbs.length > 0 && thumbs.length < pageCount && (
+                            <div className="mt-3 flex justify-center shrink-0">
+                              <button
+                                type="button"
+                                onClick={loadMoreThumbs}
+                                disabled={isGeneratingThumbs}
+                                className="inline-flex h-9 items-center gap-2 px-4 text-[11px] font-bold uppercase tracking-wide border border-border bg-card text-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-95 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+                              >
+                                {isGeneratingThumbs ? (
+                                  <>
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Rendering pages…
+                                  </>
+                                ) : (
+                                  <>Load more pages ({thumbs.length} of {pageCount} shown)</>
+                                )}
+                              </button>
                             </div>
                           )}
                         </>
@@ -1350,59 +1523,13 @@ export default function PdfSplitterClient() {
                                     className="mt-1 text-sm h-10 tabular-nums"
                                   />
                                   <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
-                                    1-3 means pages 1, 2, 3. A single number means just that page.
+                                    1-3 means pages 1, 2, 3. A single number means just that page. Each range becomes one PDF file.
                                   </p>
                                 </div>
-                                <div className="flex items-end gap-2">
-                                  <div className="flex-1 min-w-0">
-                                    <Label htmlFor="split-add-from-m" className="text-[10px] font-semibold">From page</Label>
-                                    <Input
-                                      id="split-add-from-m"
-                                      type="number"
-                                      min={1}
-                                      max={pageCount || 1}
-                                      value={addFrom}
-                                      onChange={(e) => setAddFrom(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
-                                      className="mt-1 text-sm h-10 tabular-nums"
-                                    />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <Label htmlFor="split-add-to-m" className="text-[10px] font-semibold">to</Label>
-                                    <Input
-                                      id="split-add-to-m"
-                                      type="number"
-                                      min={1}
-                                      max={pageCount || 1}
-                                      value={addTo}
-                                      onChange={(e) => setAddTo(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
-                                      className="mt-1 text-sm h-10 tabular-nums"
-                                    />
-                                  </div>
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    className="h-10 shrink-0 text-[11px]"
-                                    onClick={handleAddRange}
-                                  >
-                                    Add Range
-                                  </Button>
-                                </div>
-                                <div className="flex items-start gap-2">
-                                  <Checkbox
-                                    id="split-merge-ranges-m"
-                                    checked={mergeAllRanges}
-                                    onCheckedChange={(v) => setMergeAllRanges(v === true)}
-                                    className="mt-0.5"
-                                  />
-                                  <Label htmlFor="split-merge-ranges-m" className="text-[11px] font-normal leading-snug">
-                                    Merge all ranges in one PDF file
-                                  </Label>
-                                </div>
-                                {mobileRangePreviewCount > 0 && (
+                                {previewSplits.length > 0 && (
                                   <div className="p-2.5 rounded-lg bg-muted/30 border border-border/40">
                                     <div className="text-[10px] font-semibold text-muted-foreground mb-1">
-                                      Preview — {mergeAllRanges && mode === 'ranges' ? 'all ranges will be merged into 1 PDF' : `${mobileRangePreviewCount} split${mobileRangePreviewCount === 1 ? '' : 's'} will be created`}:
+                                      Preview — {previewSplits.length} split{previewSplits.length === 1 ? '' : 's'} will be created:
                                     </div>
                                     <p className="text-[11px] text-foreground font-mono break-words tabular-nums leading-snug">
                                       {buildPreviewLabel(previewSplits)}
@@ -1458,9 +1585,9 @@ export default function PdfSplitterClient() {
                                     ))}
                                   </ul>
                                 )}
-                                {mobileRangePreviewCount > 0 && (
+                                {previewSplits.length > 0 && (
                                   <div className="mt-2 text-[10px] font-semibold text-muted-foreground">
-                                    Preview — {mobileRangePreviewCount} split{mobileRangePreviewCount === 1 ? '' : 's'} will be created
+                                    Preview — {previewSplits.length} split{previewSplits.length === 1 ? '' : 's'} will be created
                                   </div>
                                 )}
                               </div>
@@ -1472,7 +1599,16 @@ export default function PdfSplitterClient() {
                           <>
                             <PdfPillSelect<'all' | 'select'>
                               value={mode === 'select' ? 'select' : 'all'}
-                              onChange={(v) => setMode(v === 'select' ? 'select' : 'individual')}
+                              onChange={(v) => {
+                                if (v === 'select') {
+                                  setMode('select');
+                                } else {
+                                  // "Extract all pages" — light every page box up in the
+                                  // preview too, so what you see matches what you get.
+                                  setMode('individual');
+                                  setSelectedPages(new Set(Array.from({ length: pageCount }, (_, i) => i)));
+                                }
+                              }}
                               options={[
                                 { value: 'all', label: 'Extract all pages', icon: <FileText className="h-3 w-3" /> },
                                 { value: 'select', label: 'Select pages', icon: <MousePointerClick className="h-3 w-3" /> },
@@ -1487,11 +1623,48 @@ export default function PdfSplitterClient() {
                               <div className="space-y-2.5">
                                 <p className="text-[11px] text-foreground leading-relaxed">
                                   {sortedSelectedPages.length === 0
-                                    ? 'No pages selected yet — tap pages below to select them.'
+                                    ? 'No pages selected yet — tap page boxes on the left, or use the quick tools below.'
                                     : `${sortedSelectedPages.length} page${sortedSelectedPages.length === 1 ? '' : 's'} selected · ${selectFilesCount} PDF file${selectFilesCount === 1 ? '' : 's'} will be created.`}
                                 </p>
-                                <div className="grid grid-cols-6 gap-1.5 max-h-56 overflow-y-auto p-1.5 rounded-lg border border-border/40 bg-muted/20">
-                                  {Array.from({ length: Math.min(pageCount, 300) }, (_, i) => {
+                                {/* Quick range select — hundreds of pages in one tap. */}
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="text-[10px] text-muted-foreground shrink-0">Select range</span>
+                                  <Input
+                                    type="number"
+                                    min={1}
+                                    max={pageCount || 1}
+                                    value={rangeFrom}
+                                    onChange={(e) => setRangeFrom(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                                    className="h-8 w-16 px-1 text-center text-[11px] tabular-nums"
+                                    aria-label="Quick range from page"
+                                  />
+                                  <span className="text-[10px] text-muted-foreground">–</span>
+                                  <Input
+                                    type="number"
+                                    min={1}
+                                    max={pageCount || 1}
+                                    value={rangeTo}
+                                    onChange={(e) => setRangeTo(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                                    className="h-8 w-16 px-1 text-center text-[11px] tabular-nums"
+                                    aria-label="Quick range to page"
+                                  />
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 shrink-0 text-[11px]"
+                                    onClick={selectRange}
+                                  >
+                                    Select
+                                  </Button>
+                                </div>
+                                {/* Full number grid — every page of the PDF, however big it is.
+                                    content-visibility keeps 1000+ buttons cheap to paint. */}
+                                <div
+                                  className="grid grid-cols-6 gap-1.5 max-h-56 overflow-y-auto p-1.5 rounded-lg border border-border/40 bg-muted/20"
+                                  style={{ contentVisibility: 'auto' }}
+                                >
+                                  {Array.from({ length: pageCount }, (_, i) => {
                                     const selected = selectedPages.has(i);
                                     return (
                                       <button
@@ -1511,16 +1684,13 @@ export default function PdfSplitterClient() {
                                     );
                                   })}
                                 </div>
-                                {pageCount > 300 && (
-                                  <p className="text-[10px] text-muted-foreground">Showing the first 300 pages.</p>
-                                )}
                                 <div className="flex items-center gap-2">
                                   <Button
                                     type="button"
                                     variant="outline"
                                     size="sm"
                                     className="h-8 text-[11px]"
-                                    onClick={() => setSelectedPages(new Set(Array.from({ length: pageCount }, (_, i) => i)))}
+                                    onClick={selectAllPages}
                                   >
                                     Select all
                                   </Button>
@@ -1529,9 +1699,18 @@ export default function PdfSplitterClient() {
                                     variant="outline"
                                     size="sm"
                                     className="h-8 text-[11px]"
-                                    onClick={() => setSelectedPages(new Set())}
+                                    onClick={clearSelection}
                                   >
                                     Clear
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 text-[11px]"
+                                    onClick={invertSelection}
+                                  >
+                                    Invert
                                   </Button>
                                 </div>
                                 <div className="flex items-start gap-2">
@@ -1604,18 +1783,6 @@ export default function PdfSplitterClient() {
                             <p className="text-[10px] text-muted-foreground leading-relaxed">
                               Single pages larger than the limit become their own file. Rough estimate: ~{sizeChunksEstimate} file{sizeChunksEstimate === 1 ? '' : 's'} — the exact count depends on each page's size.
                             </p>
-                            <div className="flex items-start gap-2">
-                              <Checkbox
-                                id="split-compression-m"
-                                checked={allowCompression}
-                                onCheckedChange={(v) => setAllowCompression(v === true)}
-                                className="mt-0.5"
-                              />
-                              <Label htmlFor="split-compression-m" className="text-[11px] font-normal leading-snug">
-                                Allow compression
-                                <span className="block text-[10px] text-muted-foreground">Smaller output files. Turn off for maximum fidelity.</span>
-                              </Label>
-                            </div>
                           </div>
                         )}
                       </div>
