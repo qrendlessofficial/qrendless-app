@@ -75,7 +75,7 @@ const USE_CASES = [
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
   { icon: Settings2, title: '2. Pick Number, Font, Style, Position', desc: 'Set the start page and the first number, pick from 17 fonts, then style it: size, color, Bold, Italic, Underline, background box, border, opacity, rotation. Choose All pages or add custom ranges like 1–3 and 7–9.' },
-  { icon: FileDown, title: '3. Add Numbers and Download', desc: 'The preview grid shows every page — numbered pages light up with their number badge. Drag the number where you like, then click "Add Page Numbers". Download the numbered PDF.' },
+  { icon: FileDown, title: '3. Add Numbers and Download', desc: 'The preview grid shows every page — numbered pages light up with their real number drawn right on the page. Drag the number where you like, then click "Add Page Numbers". Download the numbered PDF.' },
 ];
 
 const FAQ_ITEMS = [
@@ -444,7 +444,7 @@ export default function PdfPageNumbersClient() {
   // Scope for the loaded document — null = all pages from start page.
   // ─── Per-page numbering map (drives the WHOLE preview grid) ───
   // pageNum → the display number that page shows; a page missing from the map
-  // stays clean (no number, no badge, not lit). The SAME computation the PDF
+  // stays clean (no number, not lit). The SAME computation the PDF
   // engine runs (start page / custom chips), so the preview can never disagree
   // with the output. Rebuilt only when a numbering input actually changes.
   const displayMap = useMemo(() => {
@@ -1000,6 +1000,20 @@ export default function PdfPageNumbersClient() {
     setEditingPnIdx(null);
     clearResult();
   }, [clearResult]);
+
+  // ─── Entering Custom range PRE-ADDS a full "1–N" chip ───
+  // Page numbers must be pre-applied the moment the mode switches — zero
+  // typing, zero dead-end. An empty custom scope used to disable the action
+  // button and force manual range typing for every stretch of pages on big
+  // PDFs; now the switch lands on a ready full-document chip the user can
+  // tap to edit into any sub-range (Apply → Update flow) or Clear all to
+  // deliberately start from an empty slate.
+  const enterCustomScope = useCallback(() => {
+    setPageScope('custom');
+    setEditingPnIdx(null);
+    setPnRanges((prev) => (prev.length > 0 || !numPages ? prev : [{ from: 1, to: numPages }]));
+    clearResult();
+  }, [numPages, clearResult]);
 
   const onFormatChange = useCallback((v: NumFormat) => { setFormat(v); clearResult(); }, [clearResult]);
   const onMarginChange = useCallback((v: NumMargin) => { setMargin(v); clearResult(); }, [clearResult]);
@@ -1694,11 +1708,11 @@ export default function PdfPageNumbersClient() {
                         {/* ── SPLITTER-STYLE PREVIEW GRID — SAME-TO-SAME page boxes ──
                             Rotator/Splitter's exact page-box markup: the same small
                             clean flat boxes (square thumb area, hard offset shadow,
-                            flat corners, badge top-left, caption below). Numbered
-                            pages light up (primary border + tint) and show a badge
-                            with the number THAT page gets; clean pages stay plain.
-                            The number stamp renders at its real position with the
-                            chosen style on every numbered page. */}
+                            flat corners, caption below). Numbered pages light up
+                            (primary border + tint) and their REAL number is drawn on
+                            the page at the exact position and style the output will
+                            have — the number appears exactly ONCE per page, never in
+                            a second badge pill. Clean pages stay plain. */}
                         {numPages !== null && numPages > MAX_THUMBS && (
                           <span className="block mb-2 text-[10px] sm:text-xs text-muted-foreground text-center shrink-0">
                             Showing first {thumbs.length} of {numPages} pages — tap "Load more pages" below for the next batch
@@ -1808,16 +1822,12 @@ export default function PdfPageNumbersClient() {
                                         </div>
                                       );
                                     })()}
-                                    {/* Top-left badge — same badge style/position as the
-                                        Splitter. Shows the number THIS page will display. */}
-                                    {numbered && (
-                                      <span
-                                        className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-5 min-w-5 max-w-[85%] px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums shadow-sm truncate"
-                                        title={`Page ${t.pageNum} will show "${text}"`}
-                                      >
-                                        {text}
-                                      </span>
-                                    )}
+                                    {/* NO top-left badge — the number is already drawn
+                                        ON the pdf page by the stamp overlay above, at the
+                                        exact position and style the output will have. A
+                                        second pill would show every number twice (badge +
+                                        page), so it is removed completely: what you see on
+                                        the page IS the only number that page gets. */}
                                   </div>
                                   <div className="px-2 pt-1 pb-1.5 text-center">
                                     <p className={`text-[11px] font-medium ${numbered ? 'text-primary font-bold' : 'text-slate-700 dark:text-slate-200'}`}>Page {t.pageNum}</p>
@@ -1847,7 +1857,7 @@ export default function PdfPageNumbersClient() {
                           </div>
                         )}
                         <p className="mt-1.5 text-center text-[10px] text-muted-foreground/80 leading-snug shrink-0">
-                          Numbered pages light up with a badge showing their number · drag the number's frame to move it · click a page to jump the number there · scroll or pinch the frame to resize.
+                          Numbered pages light up with their real number drawn on the page — exactly what the output looks like · drag the number's frame to move it · click a page to jump the number there · scroll or pinch the frame to resize.
                         </p>
                       </div>
                     }
@@ -1887,11 +1897,13 @@ export default function PdfPageNumbersClient() {
 
                         {/* ─── APPLY TO PAGES: every page (default) or custom range chips ───
                             Same-to-same flow as the Splitter: pick All pages or Custom
-                            range, set From and To, tap Apply. Chips are clamped into the
-                            document, reversed ranges auto-swap, tap a chip to edit it
-                            (Apply becomes Update), and the pages each chip grabs light
-                            up in the preview with their number badges — live as the
-                            numbers change. */}
+                            range, set From and To, tap Apply. Switching to Custom range
+                            PRE-ADDS a full 1–N chip so numbering stays applied with zero
+                            typing — tap the chip to edit it (Apply becomes Update).
+                            Chips are clamped into the document, reversed ranges
+                            auto-swap, and the pages each chip grabs light up in the
+                            preview with their real number drawn on the page — live as
+                            the numbers change. */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Apply to pages</span>
                           <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Apply page numbers to pages">
@@ -1905,7 +1917,7 @@ export default function PdfPageNumbersClient() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => { setPageScope('custom'); setEditingPnIdx(null); }}
+                              onClick={enterCustomScope}
                               aria-pressed={pageScope === 'custom'}
                               className={`inline-flex h-11 items-center justify-center gap-2 border text-sm font-bold transition-all cursor-pointer ${pageScope === 'custom' ? 'border-primary bg-primary/5 ring-1 ring-primary/40 text-foreground' : 'border-border/60 text-muted-foreground hover:bg-muted/40'}`}
                             >
@@ -1954,7 +1966,7 @@ export default function PdfPageNumbersClient() {
                               </p>
                               {pnRanges.length === 0 ? (
                                 <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                                  No ranges yet — add your first range above.
+                                  No ranges — numbering is paused. Add your first range above, or switch back to All pages.
                                 </p>
                               ) : (
                                 <div className="mt-2">
@@ -2012,7 +2024,7 @@ export default function PdfPageNumbersClient() {
                                     })}
                                   </div>
                                   <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                                    Ranged pages light up in the preview with their number badges.
+                                    Ranged pages light up in the preview with their real number drawn on the page.
                                   </p>
                                 </div>
                               )}
@@ -2523,7 +2535,7 @@ export default function PdfPageNumbersClient() {
                     isProcessing={isProcessing}
                     actionDisabled={!numPages || pageScopeInvalid || numberedCount === 0}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'The live preview reflects every setting in real time — every numbered page lights up with its number badge, and you can drag the number on any page to place it before you add numbers.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'The live preview reflects every setting in real time — every numbered page lights up with its real number drawn on the page, and you can drag the number on any page to place it before you add numbers.'}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
