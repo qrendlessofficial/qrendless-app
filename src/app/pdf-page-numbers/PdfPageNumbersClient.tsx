@@ -1,7 +1,7 @@
 'use client';
 
 import { pdfSizeRejection } from '@/lib/pdf-size-guard';
-import { useState, useCallback, useRef, useEffect, useLayoutEffect, type RefObject } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, type RefObject } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
@@ -39,8 +39,7 @@ import {
   Italic,
   Underline,
   Square,
-  ChevronLeft,
-  ChevronRight,
+  Loader2,
 } from '@/components/shared/sprite-icons';
 import {
   getFontsByCategory,
@@ -51,7 +50,7 @@ import {
   type FontDef,
 } from '@/lib/pdf-fonts';
 import { measureTextTracked, drawTextTracked } from '@/lib/pdf-text-tracking';
-import type { PDFDocumentProxy, PDFDocumentLoadingTask } from 'pdfjs-dist';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -76,7 +75,7 @@ const USE_CASES = [
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
   { icon: Settings2, title: '2. Pick Number, Font, Style, Position', desc: 'Set the start page and the first number, pick from 17 fonts, then style it: size, color, Bold, Italic, Underline, background box, border, opacity, rotation. Choose All pages or add custom ranges like 1–3 and 7–9.' },
-  { icon: FileDown, title: '3. Add Numbers and Download', desc: 'Flip through the live preview to check any page, drag the number where you like, then click "Add Page Numbers". Download the numbered PDF.' },
+  { icon: FileDown, title: '3. Add Numbers and Download', desc: 'The preview grid shows every page — numbered pages light up with their number badge. Drag the number where you like, then click "Add Page Numbers". Download the numbered PDF.' },
 ];
 
 const FAQ_ITEMS = [
@@ -85,7 +84,7 @@ const FAQ_ITEMS = [
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All page numbering happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
   { q: 'What positions can I pick for page numbers?', a: 'Yes — nine zones: tap a cell in the 3×3 position grid (Top Left to Bottom Right), or drag the number right in the live preview to place it anywhere, clicking the page to jump it there. Want all-over coverage? Turn on Mosaic and the page number repeats across the whole page in a grid. Bottom-center is the most common choice; the margin setting keeps the number away from the page edge so it never gets cut off in print.' },
   { q: 'What number formats can I use?', a: 'Eight formats: plain number (1, 2, 3...), "Page 1", "1 of N" (where N is the number of numbered pages), "1/N", lowercase roman numerals (i, ii, iii), uppercase roman numerals (I, II, III), lowercase letters (a, b, c), and uppercase letters (A, B, C). All formats use the page number that matches the page position in the numbered run.' },
-  { q: 'Can I number only specific pages?', a: 'Yes. In the "Apply to pages" section pick Custom range, set From and To (say 1 to 3), and tap Add — add as many ranges as you need; each becomes a chip you can remove with one tap. Only those pages get numbers, counted 1, 2, 3… (or i, ii, iii… for roman formats) in page order. All pages (the default) numbers every page from the start page. This is handy for numbering an appendix or a section that starts mid-document.' },
+  { q: 'Can I number only specific pages?', a: 'Yes. In the "Apply to pages" section pick Custom range, set From and To (say 1 to 3), and tap Apply — add as many ranges as you need; each becomes a chip you can edit or remove with one tap. Only those pages get numbers, counted 1, 2, 3… (or i, ii, iii… for roman formats) in page order. All pages (the default) numbers every page from the start page. This is handy for numbering an appendix or a section that starts mid-document.' },
   { q: 'Can I style the numbers — bold, italic, background?', a: 'Yes. Every text style from the watermark tool is here: Bold, Italic, and Underline toggles; a background box behind the number with its own color and padding; a border with its own color and width; any text color; opacity from 10% to 100%; rotation from -180° to +180°; and letter spacing. The live preview shows the exact styled number before you apply.' },
   { q: 'Can I pick the font size?', a: 'Yes. The font size slider runs from 8 to 144 points. The default is 12 points. A bigger size is good for big pages or posters. A smaller size is good for dense documents with little white space at the edges. You can also scroll or pinch the number\'s frame in the preview to zoom it.' },
   { q: 'Which fonts can I use for the page numbers?', a: '17 fonts in five groups — Sans (Helvetica, Roboto, Inter, Poppins, Montserrat), Serif (Times, Playfair Display, Merriweather), Signature (Dancing Script, Great Vibes, Pacifico, Sacramento, Satisfy), Display (Lobster, Bebas Neue, Anton, Oswald) and Mono (Courier). Every button is drawn in its own typeface so you see exactly what you get. Premium fonts are embedded into the PDF right in your browser.' },
@@ -349,6 +348,25 @@ function NumberStepper({ id, value, min, max, onChange, ariaLabel }: {
   );
 }
 
+// ─── Preview thumbnail grid (SAME-TO-SAME pipeline with the Splitter preview) ──
+// Thumbnails render ONCE per upload with pdf.js (scale 0.4, JPEG blob URLs) and
+// pages appear one-by-one as they render. Numbering state is pure UI on top, so
+// taps and setting changes are instant and the preview can never drift away from
+// what "Add Page Numbers" saves. Cap how many thumbnails render up front (more
+// is slow on very big PDFs) — "Load more pages" renders the next batch on demand
+// from the still-open pdf.js document (1000-page PDFs never render all at once).
+// Each thumb also carries the page's VIEW dimensions in PDF points (pdf.js
+// viewport at scale 1, /Rotate already applied) — the number stamp on the
+// thumbnail is anchored with the EXACT same zone math the PDF engine draws with.
+const MAX_THUMBS = 30;
+
+interface PnThumb {
+  url: string;
+  pageNum: number;
+  w: number; // view width in pt (scale 1)
+  h: number; // view height in pt (scale 1)
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfPageNumbersClient() {
   // ─── File state (single PDF — numbering works on one document at a time) ──
@@ -404,9 +422,14 @@ export default function PdfPageNumbersClient() {
   const [pnRanges, setPnRanges] = useState<PnRange[]>([]);
   const [rangeFrom, setRangeFrom] = useState<number>(1);
   const [rangeTo, setRangeTo] = useState<number>(1);
+  // Index of the range chip currently being edited (tap a chip → its numbers
+  // load into the inputs → Apply turns into Update and rewrites THAT range in
+  // place, same-to-same with the Splitter). Tap the chip again to cancel.
+  const [editingPnIdx, setEditingPnIdx] = useState<number | null>(null);
 
-  // ─── Preview page navigation (user request: preview ANY page, not just 1) ──
-  const [previewPage, setPreviewPage] = useState<number>(1);
+  // ─── Splitter-style preview grid (same-to-same page boxes) ───
+  const [thumbs, setThumbs] = useState<PnThumb[]>([]);
+  const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
 
   const [resultBlobUrl, setResultBlobUrl] = useState<string | null>(null);
   const [resultSize, setResultSize] = useState<number>(0);
@@ -419,28 +442,54 @@ export default function PdfPageNumbersClient() {
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
 
   // Scope for the loaded document — null = all pages from start page.
-  const pnScopePages = pageScope === 'custom' && numPages ? buildPnScope(pnRanges, numPages) : null;
-  const pageScopeInvalid = pageScope === 'custom' && (!pnScopePages || pnScopePages.size === 0);
-  const startPos = Math.max(1, Math.min(startPage, numPages ?? 1));
-  const numberedCount = numPages
-    ? (pnScopePages ? pnScopePages.size : Math.max(0, numPages - startPos + 1))
-    : 0;
-  const previewPageStamped = numPages
-    ? (pnScopePages ? pnScopePages.has(previewPage) : previewPage >= startPos)
-    : false;
-  // The number THIS previewed page will show (null = page stays clean).
-  const previewDisplay = (() => {
-    if (!numPages || numberedCount === 0) return null;
-    if (pnScopePages) {
-      if (!pnScopePages.has(previewPage)) return null;
+  // ─── Per-page numbering map (drives the WHOLE preview grid) ───
+  // pageNum → the display number that page shows; a page missing from the map
+  // stays clean (no number, no badge, not lit). The SAME computation the PDF
+  // engine runs (start page / custom chips), so the preview can never disagree
+  // with the output. Rebuilt only when a numbering input actually changes.
+  const displayMap = useMemo(() => {
+    const m = new Map<number, number>();
+    if (!numPages) return m;
+    if (pageScope === 'custom') {
+      const scope = buildPnScope(pnRanges, numPages);
       let count = 0;
-      for (let i = 1; i <= previewPage; i++) if (pnScopePages.has(i)) count++;
-      return count + numberStart - 1;
+      for (let p = 1; p <= numPages; p++) {
+        if (scope.has(p)) {
+          count++;
+          m.set(p, numberStart + count - 1);
+        }
+      }
+    } else {
+      const sp = Math.max(1, Math.min(startPage, numPages));
+      for (let p = sp; p <= numPages; p++) m.set(p, p - sp + numberStart);
     }
-    if (previewPage < startPos) return null;
-    return previewPage - startPos + numberStart;
-  })();
-  const previewText = previewDisplay !== null ? formatLabel(previewDisplay, format, numberedCount) : '';
+    return m;
+  }, [numPages, pageScope, pnRanges, startPage, numberStart]);
+  const numberedCount = displayMap.size;
+  const pageScopeInvalid = pageScope === 'custom' && numberedCount === 0;
+  // The number text each END of the numbered run shows — the two hidden
+  // measurer spans render exactly these so per-page stamp widths interpolate
+  // between them ("1" vs "10" digit growth) without measuring every page.
+  const firstDisplay = numberedCount > 0 ? numberStart : null;
+  const lastDisplay = numberedCount > 0 ? numberStart + numberedCount - 1 : null;
+  const firstText = firstDisplay !== null ? formatLabel(firstDisplay, format, numberedCount) : '';
+  const lastText = lastDisplay !== null ? formatLabel(lastDisplay, format, numberedCount) : '';
+  // Custom range LIVE typing preview (same-to-same with the Splitter): the
+  // From/To numbers the user is typing right now light their pages in the grid
+  // with a dashed border — every keystroke updates instantly, before Apply.
+  const pendingRangePages = useMemo(() => {
+    if (pageScope !== 'custom' || !numPages) return [] as number[];
+    const { from, to } = clampPnRange(rangeFrom, rangeTo, numPages);
+    const pages: number[] = [];
+    for (let p = from; p <= to; p++) pages.push(p - 1);
+    return pages;
+  }, [pageScope, numPages, rangeFrom, rangeTo]);
+  const pendingRangeSet = useMemo(() => new Set<number>(pendingRangePages), [pendingRangePages]);
+  const pendingRangeLabel = pendingRangePages.length > 0
+    ? (pendingRangePages.length === 1
+        ? `page ${pendingRangePages[0] + 1}`
+        : `pages ${pendingRangePages[0] + 1}–${pendingRangePages[pendingRangePages.length - 1] + 1}`)
+    : 'no pages';
 
   // Instant drawer response: flip the drawer DOM synchronously in the tap frame.
   // React's async commit (measured ~40ms desktop dev; 100-300ms on phones) must
@@ -463,38 +512,92 @@ export default function PdfPageNumbersClient() {
   };
   const fileInputRef = useRef<HTMLInputElement>(null) as RefObject<HTMLInputElement>;
   const resultBlobUrlRef = useRef<string | null>(null);
-  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  // ─── Live preview geometry (same-to-same with the Add Watermark preview) ───
-  // previewDims = the SELECTED page's VIEW dimensions in PDF points (the
-  // pdf.js viewport already includes /Rotate) — drives the preview box's real
-  // page aspect. previewBoxW = measured on-screen width of that box
-  // (ResizeObserver) so the overlay can scale pt→px with the exact ratio the
-  // engine uses. textWpx = measured pixel width of the number text in the
-  // preview font, so right/center/middle anchoring and every Mosaic tile hug
-  // the REAL glyphs instead of a char-count guess.
-  const [previewDims, setPreviewDims] = useState<{ w: number; h: number } | null>(null);
-  const [previewBoxW, setPreviewBoxW] = useState<number>(0);
-  const [textWpx, setTextWpx] = useState<number | null>(null);
-  const previewBoxRef = useRef<HTMLDivElement | null>(null);
-  const previewRoRef = useRef<ResizeObserver | null>(null);
-  const measSpanRef = useRef<HTMLSpanElement | null>(null);
+  // ─── Splitter-style thumbnail pipeline (same-to-same) ───
+  // Incremental thumbnails: one pdf.js document stays open so "Load more
+  // pages" can render the next batch without re-parsing the file (500/1000
+  // page PDFs).
+  const thumbUrlsRef = useRef<string[]>([]);
+  const thumbDocRef = useRef<PDFDocumentProxy | null>(null);
+  const thumbNextRef = useRef<number>(1);
+
+  const destroyThumbDoc = useCallback(() => {
+    const doc = thumbDocRef.current;
+    thumbDocRef.current = null;
+    thumbNextRef.current = 1;
+    if (doc) { try { doc.destroy(); } catch { /* ignore */ } }
+  }, []);
+
+  // Render one page of a pdf.js document to a JPEG blob URL (Splitter
+  // pattern). Also captures the page's VIEW dimensions (scale-1 viewport,
+  // /Rotate already applied) — the number stamp on the thumbnail anchors
+  // with the EXACT same zone math the PDF engine draws with, per page.
+  const renderThumbFromDoc = useCallback(async (doc: PDFDocumentProxy, pageNum: number): Promise<PnThumb | null> => {
+    const page = await doc.getPage(pageNum);
+    const viewportBase = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: 0.4 });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.floor(viewport.width));
+    canvas.height = Math.max(1, Math.floor(viewport.height));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+    const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
+    try { await page.cleanup(); } catch { /* ignore */ }
+    if (!blob) return null;
+    return { url: URL.createObjectURL(blob), pageNum, w: viewportBase.width, h: viewportBase.height };
+  }, []);
+
+  useEffect(() => { thumbUrlsRef.current = thumbs.map((t) => t.url); }, [thumbs]);
+
+  // ─── Grid cell measurement ───
+  // One ResizeObserver on the FIRST thumbnail's square area measures the cell
+  // inner size (every cell in the grid is identical) — the stamp overlay uses
+  // it to place the number exactly over the displayed thumbnail image.
+  const [cellInnerPx, setCellInnerPx] = useState<number>(0);
+  const cellRoRef = useRef<ResizeObserver | null>(null);
+  const attachCellMeasure = useCallback((el: HTMLDivElement | null) => {
+    cellRoRef.current?.disconnect();
+    cellRoRef.current = null;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver((entries) => {
+        const w = entries[0]?.contentRect?.width ?? 0;
+        const h = entries[0]?.contentRect?.height ?? 0;
+        const s = Math.min(w, h);
+        setCellInnerPx((prev) => (Math.abs(prev - s) < 0.5 ? prev : s));
+      });
+      ro.observe(el);
+      cellRoRef.current = ro;
+    }
+  }, []);
+
+  // ─── Measured number-label width in PT ───
+  // The two hidden measurer spans render at font-size = fontSize px, i.e.
+  // 1px = 1pt, so their pixel width IS the PDF point width the engine will
+  // draw. first/last = the narrowest and widest label in the numbered run;
+  // per-page widths interpolate between them by label length ("1" vs "10"
+  // digit growth) without measuring every page. Right/center/middle zone
+  // anchoring and every Mosaic tile hug the REAL glyphs instead of a
+  // char-count guess.
+  const [textWptFirst, setTextWptFirst] = useState<number | null>(null);
+  const [textWptLast, setTextWptLast] = useState<number | null>(null);
+  const measFirstRef = useRef<HTMLSpanElement | null>(null);
+  const measLastRef = useRef<HTMLSpanElement | null>(null);
+
   const stampDragMovedRef = useRef<boolean>(false);
   const stampPinchRef = useRef<{ d0: number; s0: number } | null>(null);
   // Live font-size mirror for gesture handlers (pinch zoom reads the current
   // value without re-binding listeners mid-gesture).
   const fontSizeRef = useRef<number>(fontSize);
   fontSizeRef.current = fontSize;
-  // Callback ref: the preview box mounts only after a file is uploaded, so
-  // the ResizeObserver must attach on mount (not in a mount-time effect).
-  // The same mount point also binds the non-passive wheel listener used for
-  // frame zoom (see stampWheelHandlerRef). The bound-ref guard keeps exactly
-  // ONE listener even when React StrictMode mounts → unmounts → remounts
-  // the same DOM node in dev (otherwise every wheel tick zoomed twice).
+  // Callback ref: binds the non-passive wheel listener used for frame zoom
+  // to the grid container (see stampWheelHandlerRef). The bound-ref guard
+  // keeps exactly ONE listener even when React StrictMode mounts → unmounts
+  // → remounts the same DOM node in dev (otherwise every wheel tick zoomed
+  // twice).
   const stampWheelBoundRef = useRef<{ el: HTMLDivElement; fn: (e: WheelEvent) => void } | null>(null);
-  const attachPreviewBox = useCallback((el: HTMLDivElement | null) => {
-    previewBoxRef.current = el;
-    previewRoRef.current?.disconnect();
-    previewRoRef.current = null;
+  const attachGridWheel = useCallback((el: HTMLDivElement | null) => {
     if (stampWheelBoundRef.current) {
       stampWheelBoundRef.current.el.removeEventListener('wheel', stampWheelBoundRef.current.fn);
       stampWheelBoundRef.current = null;
@@ -503,14 +606,6 @@ export default function PdfPageNumbersClient() {
       const fn = (e: WheelEvent) => stampWheelHandlerRef.current(e);
       el.addEventListener('wheel', fn, { passive: false });
       stampWheelBoundRef.current = { el, fn };
-    }
-    if (el && typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver((entries) => {
-        const w = entries[0]?.contentRect?.width ?? 0;
-        setPreviewBoxW((prev) => (Math.abs(prev - w) < 0.5 ? prev : Math.round(w * 10) / 10));
-      });
-      ro.observe(el);
-      previewRoRef.current = ro;
     }
   }, []);
   // Cache for fetched custom-font TTF ArrayBuffers — keyed by font id. The
@@ -529,104 +624,87 @@ export default function PdfPageNumbersClient() {
   useEffect(() => {
     return () => {
       if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+      thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+      destroyThumbDoc();
     };
-  }, []);
+  }, [destroyThumbDoc]);
 
-  // ─── Render the SELECTED preview page to canvas (real preview, under the
-  // number overlay). The parsed pdf.js document is cached per File so
-  // flipping preview pages never re-parses the file (critical on 1000-page
-  // PDFs). Every render cancels the previous task before touching the canvas
-  // (pdf.js forbids two concurrent renders on one canvas), and switching
-  // files / leaving the workspace destroys the document to free the worker's
-  // memory — no leaks even after many page flips.
-  // pdf.js v6 destroys the document through its LOADING TASK (the proxy has
-  // no public destroy), so the cache keeps the task alongside its promise.
-  const pdfjsDocEntryRef = useRef<{ key: File; task: PDFDocumentLoadingTask | null; docPromise: Promise<PDFDocumentProxy> } | null>(null);
-  const getPdfjsDoc = useCallback((file: File): Promise<PDFDocumentProxy> => {
-    const cached = pdfjsDocEntryRef.current;
-    if (cached && cached.key === file) return cached.docPromise;
-    const pdfjsPromise = (async () => {
-      const pdfjs = await import('pdfjs-dist');
-      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      const buf = await file.arrayBuffer();
-      return pdfjs.getDocument({ data: buf });
-    })();
-    const entry: { key: File; task: PDFDocumentLoadingTask | null; docPromise: Promise<PDFDocumentProxy> } = { key: file, task: null, docPromise: null as unknown as Promise<PDFDocumentProxy> };
-    entry.docPromise = pdfjsPromise.then((t) => {
-      entry.task = t;
-      pdfjsDocEntryRef.current = entry;
-      return t.promise;
-    });
-    pdfjsDocEntryRef.current = entry;
-    // A failed load clears its own cache entry (the next call retries).
-    entry.docPromise.catch(() => {
-      if (pdfjsDocEntryRef.current === entry) pdfjsDocEntryRef.current = null;
-    });
-    // Destroy the previous file's document (frees the pdf.js worker memory).
-    if (cached && cached.key !== file && cached.task) {
-      cached.task.destroy().catch(() => {});
-    }
-    return entry.docPromise;
-  }, []);
-  const destroyPdfjsDoc = useCallback(() => {
-    const cached = pdfjsDocEntryRef.current;
-    pdfjsDocEntryRef.current = null;
-    if (cached?.task) cached.task.destroy().catch(() => {});
-  }, []);
-  // Free the pdf.js worker document when the component unmounts (memory).
-  useEffect(() => () => destroyPdfjsDoc(), [destroyPdfjsDoc]);
-
+  // ─── Generate page thumbnails for the preview grid (SAME-TO-SAME with the
+  // Splitter preview): pdf.js renders each page to a canvas → JPEG blob URL.
+  // Pages appear one-by-one as they render, so even big PDFs show progress.
+  // The pdf.js document STAYS OPEN so "Load more pages" can render the next
+  // batch on demand — a 1000-page PDF never renders all thumbnails up front.
   useEffect(() => {
+    if (!pdfFile || !numPages || numPages <= 0) return;
     let cancelled = false;
-    let task: { cancel: () => void } | null = null;
-    async function renderPreview() {
-      if (!pdfFile) {
-        setPreviewDims(null);
-        return;
-      }
-      const canvas = previewCanvasRef.current;
-      if (!canvas) return;
+    // Clean any previous thumbnails before regenerating
+    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    thumbUrlsRef.current = [];
+    setThumbs([]);
+    setIsGeneratingThumbs(true);
+    (async () => {
       try {
-        const doc = await getPdfjsDoc(pdfFile);
-        if (cancelled) return;
-        const pageNo = Math.max(1, Math.min(previewPage, doc.numPages));
-        const page = await doc.getPage(pageNo);
-        if (cancelled) return;
-        const ctx = canvas.getContext('2d');
-        if (!ctx || cancelled) return;
-        // Crop-PDF-grade render (longest side ≤1600, scale ≤2.5) so the page
-        // stays crisp at the full-size preview box (same-to-same sizing).
-        const viewportBase = page.getViewport({ scale: 1 });
-        // Real VIEW dimensions in points for THIS page (pdf.js viewport
-        // already includes /Rotate) — the preview box takes the true page
-        // aspect and the overlay scales pt→px with the same ratio the
-        // engine uses.
-        setPreviewDims({ w: viewportBase.width, h: viewportBase.height });
-        const scale = Math.min(2.5, 1600 / Math.max(viewportBase.width, viewportBase.height));
-        const viewport = page.getViewport({ scale });
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        canvas.style.maxWidth = '100%';
-        canvas.style.maxHeight = '100%';
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        const renderTask = page.render({ canvas, canvasContext: ctx, viewport });
-        task = renderTask;
-        await renderTask.promise;
+        const pdfjsLib = await import('pdfjs-dist');
+        if (pdfjsLib.GlobalWorkerOptions) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        }
+        const buf = await pdfFile.arrayBuffer();
+        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
+        const pdf = await loadingTask.promise;
+        if (cancelled) {
+          try { await loadingTask.destroy(); } catch { /* ignore */ }
+          return;
+        }
+        destroyThumbDoc();
+        thumbDocRef.current = pdf;
+        thumbNextRef.current = 1;
+        const total = Math.min(pdf.numPages, MAX_THUMBS);
+        const newThumbs: PnThumb[] = [];
+        for (let i = 1; i <= total; i++) {
+          if (cancelled) return;
+          const thumb = await renderThumbFromDoc(pdf, i);
+          if (thumb && !cancelled) {
+            newThumbs.push(thumb);
+            setThumbs([...newThumbs]);
+          }
+        }
+        thumbNextRef.current = total + 1;
       } catch {
-        // Render cancelled (page flip) or pdfjs failed — the number
-        // overlay still shows on the last painted page
+        // Thumbnail generation is best-effort — the settings still work fully.
+        if (!cancelled) setThumbs([]);
+      } finally {
+        if (!cancelled) setIsGeneratingThumbs(false);
       }
-    }
-    void renderPreview();
-    return () => {
-      cancelled = true;
-      try { task?.cancel(); } catch { /* already done */ }
-    };
-  }, [pdfFile, previewPage, getPdfjsDoc]);
+    })();
+    return () => { cancelled = true; };
+  }, [pdfFile, numPages, renderThumbFromDoc, destroyThumbDoc]);
 
-  // ─── Preview font + scale (computed once per render, shared by the
-  // measurer span, the overlay number, and the anchor math below) ───
+  // ─── Load more thumbnails on demand (big PDFs: 500/1000 pages) ───
+  // Renders the next MAX_THUMBS pages from the still-open pdf.js document.
+  const loadMoreThumbs = useCallback(() => {
+    const doc = thumbDocRef.current;
+    if (!doc || isGeneratingThumbs) return;
+    const from = thumbNextRef.current;
+    const to = Math.min(from + MAX_THUMBS - 1, doc.numPages);
+    if (from > doc.numPages || to < from) return;
+    thumbNextRef.current = to + 1;
+    void (async () => {
+      setIsGeneratingThumbs(true);
+      const batch: PnThumb[] = [];
+      for (let i = from; i <= to; i += 1) {
+        try {
+          const thumb = await renderThumbFromDoc(doc, i);
+          if (thumb) batch.push(thumb);
+        } catch {
+          break;
+        }
+      }
+      if (batch.length > 0) setThumbs((prev) => [...prev, ...batch]);
+      setIsGeneratingThumbs(false);
+    })();
+  }, [isGeneratingThumbs, renderThumbFromDoc]);
+
+  // ─── Preview font CSS (shared by the measurer spans and every stamp) ───
   const previewCss = getPreviewFontCss(fontDef, bold, italic);
   // Premium fonts ship one weight — the browser synthesizes bold/italic the
   // same way the PDF engine simulates them (fill+stroke / slant), so what you
@@ -634,73 +712,85 @@ export default function PdfPageNumbersClient() {
   const effPreviewCss = fontDef.source === 'custom'
     ? { fontFamily: previewCss.fontFamily, fontWeight: bold ? 700 : 400, fontStyle: italic ? 'italic' : 'normal' }
     : previewCss;
-  const viewWpt = previewDims?.w ?? 595;
-  const viewHpt = previewDims?.h ?? 842;
-  const previewScale = previewBoxW > 0 && viewWpt > 0 ? previewBoxW / viewWpt : 0;
-  const previewFontPx = previewScale > 0 ? fontSize * previewScale : 0;
-  const previewLsPx = letterSpacing * previewScale;
 
-  // Measure the REAL rendered text width in the preview font (two-pass,
-  // settled before paint): the overlay anchors — right/center/middle zones
-  // and every Mosaic tile — use this instead of a char-count estimate, so
-  // the number sits properly left/right and the size slider drives the
-  // preview 1:1 with what the PDF engine will draw.
+  // Measure the REAL rendered text width (two spans, settled before paint).
   useLayoutEffect(() => {
-    const el = measSpanRef.current;
-    if (!el) return;
-    const w = el.getBoundingClientRect().width; // fractional — offsetWidth rounds
-    setTextWpx((prev) => (prev !== null && Math.abs(prev - w) < 0.5 ? prev : w));
-  }, [previewText, fontId, bold, italic, letterSpacing, previewFontPx, previewDims]);
+    const a = measFirstRef.current;
+    const b = measLastRef.current;
+    if (!a || !b) return;
+    const wa = a.getBoundingClientRect().width; // fractional — offsetWidth rounds
+    const wb = b.getBoundingClientRect().width;
+    setTextWptFirst((prev) => (prev !== null && Math.abs(prev - wa) < 0.5 ? prev : wa));
+    setTextWptLast((prev) => (prev !== null && Math.abs(prev - wb) < 0.5 ? prev : wb));
+  }, [firstText, lastText, fontId, bold, italic, letterSpacing, fontSize]);
 
-  // pt→display anchor computation — EXACT same zone/tile math as the drawing
-  // engine (handleAddNumbers), mapped into preview space. In PDF space the
+  // Per-page label width in pt — linear interpolation between the measured
+  // first/last widths by label length (digits grow near-uniformly; formats
+  // with a fixed prefix keep the error sub-pixel).
+  const textWidthPtFor = useCallback((text: string): number => {
+    if (textWptFirst === null || textWptLast === null) return 0;
+    const lenA = firstText.length;
+    const lenB = lastText.length;
+    if (lenB <= lenA) return textWptFirst;
+    const t = Math.max(0, Math.min(1, (text.length - lenA) / (lenB - lenA)));
+    return textWptFirst + (textWptLast - textWptFirst) * t;
+  }, [textWptFirst, textWptLast, firstText, lastText]);
+
+  // px-per-pt scale of the DISPLAYED thumbnail image inside its square cell:
+  // the canvas is rendered at scale 0.4 and the browser fits it into the
+  // square (object-contain behavior: capped by min(1, S/natW, S/natH)).
+  const imgScaleFor = useCallback((t: PnThumb): number => {
+    const natScale = 0.4;
+    if (cellInnerPx <= 0) return natScale;
+    const natW = Math.max(1, t.w * natScale);
+    const natH = Math.max(1, t.h * natScale);
+    return natScale * Math.min(1, cellInnerPx / natW, cellInnerPx / natH);
+  }, [cellInnerPx]);
+
+  // pt→px anchor computation for ONE thumbnail — EXACT same zone/tile math
+  // as the drawing engine (handleAddNumbers), scaled into the thumb image's
+  // pixel space (origin = the displayed image's top-left). In PDF space the
   // anchor (vx, vy) sits at the number's baseline-left; here it becomes a
   // top-left pixel position (the span lifts its baseline onto it). The page
-  // margin preset feeds the same edge the engine uses, so the preview and
-  // the output agree at every margin.
-  const computeAnchorsFor = useCallback((Wpt: number, Hpt: number): Array<{ x: number; y: number }> => {
-    if (!previewDims || previewScale <= 0 || Wpt <= 0 || Hpt <= 0) return [];
-    const dispH = viewHpt * previewScale;
+  // margin preset feeds the same edge the engine uses, and customPos is
+  // clamped to THIS page's view dims — pages of different sizes clamp like
+  // the engine does, so the preview and the output agree on every page.
+  const anchorsForThumb = useCallback((t: PnThumb, textWpt: number): Array<{ x: number; y: number }> => {
+    const scale = imgScaleFor(t);
+    if (scale <= 0 || t.w <= 0 || t.h <= 0) return [];
     const edge = MARGIN_PT[margin] + NUMBER_PADDING;
     const rad = (rotation * Math.PI) / 180;
     const c = Math.abs(Math.cos(rad));
     const s = Math.abs(Math.sin(rad));
-    const rotW = Wpt * c + Hpt * s;
-    const rotH = Wpt * s + Hpt * c;
-    const toDisp = (vx: number, vy: number) => ({ x: vx * previewScale, y: dispH - vy * previewScale });
+    const rotW = textWpt * c + fontSize * s;
+    const rotH = textWpt * s + fontSize * c;
+    const toDisp = (vx: number, vy: number) => ({ x: vx * scale, y: t.h * scale - vy * scale });
     if (!mosaic && customPos) {
       // Free placement (drag/click in the preview) — the stored view-space
       // anchor is used exactly as-is (clamped to the page), the same point
       // the PDF engine draws from.
-      const vx = Math.max(0, Math.min(viewWpt, customPos.x));
-      const vy = Math.max(0, Math.min(viewHpt, customPos.y));
+      const vx = Math.max(0, Math.min(t.w, customPos.x));
+      const vy = Math.max(0, Math.min(t.h, customPos.y));
       return [toDisp(vx, vy)];
     }
     if (mosaic) {
       // Same centered, overlap-free tile grid as the engine (incl. the
       // 200-tile safety valve that stretches spacing on tiny stamps).
-      return mosaicTilesPt(Wpt, Hpt, rotW, rotH, viewWpt, viewHpt).map((t) => toDisp(t.x, t.y));
+      return mosaicTilesPt(textWpt, fontSize, rotW, rotH, t.w, t.h).map((tile) => toDisp(tile.x, tile.y));
     }
-    const anchor = zoneAnchorV(position, rotW, rotH, Hpt, viewWpt, viewHpt, edge);
+    const anchor = zoneAnchorV(position, rotW, rotH, fontSize, t.w, t.h, edge);
     return [toDisp(anchor.x, anchor.y)];
-  }, [previewDims, previewScale, viewWpt, viewHpt, rotation, mosaic, customPos, position, margin]);
+  }, [imgScaleFor, margin, rotation, mosaic, customPos, position, fontSize]);
 
-  // The previewed page's number anchors at baseline-left with the measured
-  // pixel width. Empty when the page stays clean (custom range / start page).
-  const computeStampAnchors = (): Array<{ x: number; y: number }> => {
-    if (!previewDims || !textWpx || previewScale <= 0 || previewFontPx <= 0 || !previewText) return [];
-    return computeAnchorsFor(textWpx / previewScale, fontSize);
-  };
-
-  // Style for the preview number — mirrors what the engine draws: real font
-  // (CSS B/I for standard fonts, browser-synthesized for premium), scaled
-  // padding/border/underline/spacing, and rotation around the text's own
-  // baseline-left point (the exact pivot pdf-lib uses). `top` is the BASELINE
-  // position; translateY(-78%) lifts the line box so its baseline (~78% down,
-  // same empirical ratio as the Add Text overlay) sits exactly on that point,
-  // then rotate pivots around it — pdf-lib's drawText rotates around the pen
-  // anchor too, so glyphs land where the PDF puts them.
-  const stampStyle = (ax: number, ay: number): React.CSSProperties => ({
+  // Style for a thumbnail's number stamp — mirrors what the engine draws:
+  // real font (CSS B/I for standard fonts, browser-synthesized for premium),
+  // scaled padding/border/underline/spacing, and rotation around the text's
+  // own baseline-left point (the exact pivot pdf-lib uses). `top` is the
+  // BASELINE position; translateY(-78%) lifts the line box so its baseline
+  // (~78% down, same empirical ratio as the Add Text overlay) sits exactly
+  // on that point, then rotate pivots around it — pdf-lib's drawText rotates
+  // around the pen anchor too, so glyphs land where the PDF puts them.
+  const stampStyleAt = (ax: number, ay: number, scale: number): React.CSSProperties => ({
     position: 'absolute',
     left: `${ax}px`,
     top: `${ay}px`,
@@ -709,19 +799,68 @@ export default function PdfPageNumbersClient() {
     fontFamily: effPreviewCss.fontFamily,
     fontWeight: effPreviewCss.fontWeight,
     fontStyle: effPreviewCss.fontStyle,
-    fontSize: `${previewFontPx}px`,
+    fontSize: `${fontSize * scale}px`,
     color,
     opacity: Math.max(0, Math.min(1, opacity / 100)),
     whiteSpace: 'pre',
     lineHeight: 1.2,
-    letterSpacing: previewLsPx ? `${previewLsPx}px` : undefined,
+    letterSpacing: letterSpacing !== 0 ? `${letterSpacing * scale}px` : undefined,
     background: bgEnabled ? bgColor : undefined,
-    padding: bgEnabled ? `${Math.max(0, bgPadding) * previewScale}px` : undefined,
-    outline: borderEnabled ? `${Math.max(0.5, borderWidth) * previewScale}px solid ${borderColor}` : undefined,
+    padding: bgEnabled ? `${Math.max(0, bgPadding) * scale}px` : undefined,
+    outline: borderEnabled ? `${Math.max(0.5, borderWidth) * scale}px solid ${borderColor}` : undefined,
     textDecorationLine: underline ? 'underline' : undefined,
-    textDecorationThickness: `${Math.max(1, previewFontPx / 18)}px`,
-    textUnderlineOffset: `${previewFontPx * 0.08}px`,
+    textDecorationThickness: `${Math.max(1, (fontSize * scale) / 18)}px`,
+    textUnderlineOffset: `${fontSize * scale * 0.08}px`,
+    pointerEvents: 'none',
   });
+
+  // Straight selection frame around the ROTATED number on a thumbnail —
+  // rotated-AABB math around the baseline-left anchor (same ratios as the
+  // stamp span transform). Grown to a minimum 24px touch target so even a
+  // tiny 12pt stamp stays grabbable on every device.
+  const frameForThumb = (a: { x: number; y: number }, textWpt: number, scale: number) => {
+    const phi = (-rotation * Math.PI) / 180;
+    const cosP = Math.cos(phi);
+    const sinP = Math.sin(phi);
+    const w = textWpt * scale;
+    const H = fontSize * scale * 1.2;
+    const extra = (bgEnabled ? Math.max(0, bgPadding) * scale : 0) + (borderEnabled ? Math.max(0.5, borderWidth) * scale : 0);
+    const pad = 3 + extra;
+    const halfW = (w * Math.abs(cosP) + H * Math.abs(sinP)) / 2 + pad;
+    const halfH = (w * Math.abs(sinP) + H * Math.abs(cosP)) / 2 + pad;
+    const cx = a.x + (w / 2) * cosP + 0.28 * H * sinP;
+    const cy = a.y + (w / 2) * sinP - 0.28 * H * cosP;
+    return {
+      left: cx - Math.max(halfW, 12),
+      top: cy - Math.max(halfH, 12),
+      width: Math.max(halfW * 2, 24),
+      height: Math.max(halfH * 2, 24),
+    };
+  };
+
+  // Find the thumbnail <img> for an event target — the drag/click mapping
+  // uses the img's on-screen rect because it IS the displayed page (exact in
+  // every case, no fit math needed).
+  const thumbImgFromEvent = useCallback((target: EventTarget | null): { img: HTMLImageElement; thumb: PnThumb } | null => {
+    if (!(target instanceof Element)) return null;
+    const cell = target.closest('[data-pn-thumb]');
+    if (!cell) return null;
+    const img = cell.querySelector('img[data-pn-page-img]');
+    if (!(img instanceof HTMLImageElement)) return null;
+    const pageNum = Number(cell.getAttribute('data-pn-thumb'));
+    const thumb = thumbs.find((t) => t.pageNum === pageNum) ?? null;
+    return thumb ? { img, thumb } : null;
+  }, [thumbs]);
+
+  // client coordinate → view-space pt on a thumbnail (clamped to the page).
+  const thumbClientToPt = useCallback((img: HTMLImageElement, thumb: PnThumb, clientX: number, clientY: number) => {
+    const rect = img.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    return {
+      x: Math.max(0, Math.min(thumb.w, ((clientX - rect.left) / rect.width) * thumb.w)),
+      y: Math.max(0, Math.min(thumb.h, thumb.h - ((clientY - rect.top) / rect.height) * thumb.h)),
+    };
+  }, []);
 
   // ─── Load PDF to read page count ───
   const loadPdf = useCallback(async (file: File) => {
@@ -743,7 +882,13 @@ export default function PdfPageNumbersClient() {
     setProgress(0);
     setProgressLabel('');
     setNumPages(null);
-    setPreviewPage(1);
+    // A new file invalidates the preview grid (thumbnails regenerate for the
+    // new document — same-to-same with the Splitter's upload flow).
+    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    thumbUrlsRef.current = [];
+    setThumbs([]);
+    setIsGeneratingThumbs(false);
+    destroyThumbDoc();
     setPdfFile(file);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
@@ -759,7 +904,7 @@ export default function PdfPageNumbersClient() {
     } finally {
       setIsReading(false);
     }
-  }, []);
+  }, [destroyThumbDoc]);
 
   // ─── File input + drag/drop + paste handlers ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -816,24 +961,43 @@ export default function PdfPageNumbersClient() {
   // stale result). Add the From–To inputs as a range chip (clamped +
   // swapped like the Splitter), then auto-advance the inputs to the next
   // page so adding "1–3" then "4–6" is two taps. Enter in either input
-  // adds too.
+  // adds too. EDIT (same-to-same with the Splitter): tapping an applied chip
+  // loads its numbers into the inputs — Apply becomes Update and changes
+  // THAT range in place, so fixing a mistake never means remove-and-retype.
   const addPnRange = useCallback(() => {
     if (!numPages) return;
     const r = clampPnRange(rangeFrom, rangeTo, numPages);
-    setPnRanges((prev) => [...prev, r]);
+    if (editingPnIdx !== null) {
+      setPnRanges((prev) => prev.map((old, i) => (i === editingPnIdx ? r : old)));
+      setEditingPnIdx(null);
+    } else {
+      setPnRanges((prev) => [...prev, r]);
+    }
     const next = Math.min(numPages, r.to + 1);
     setRangeFrom(next);
     setRangeTo(next);
     clearResult();
-  }, [numPages, rangeFrom, rangeTo, clearResult]);
+  }, [numPages, rangeFrom, rangeTo, editingPnIdx, clearResult]);
+  // Tap a chip to edit it; tap it again to cancel the edit.
+  const startEditPnRange = useCallback((index: number) => {
+    const r = pnRanges[index];
+    if (!r) return;
+    setRangeFrom(r.from);
+    setRangeTo(r.to);
+    setEditingPnIdx((cur) => (cur === index ? null : index));
+    clearResult();
+  }, [pnRanges, clearResult]);
   const removePnRange = useCallback((idx: number) => {
     setPnRanges((prev) => prev.filter((_, i) => i !== idx));
+    // Keep the editing pointer consistent with the shifted list.
+    setEditingPnIdx((cur) => (cur === null ? null : cur === idx ? null : cur > idx ? cur - 1 : cur));
     clearResult();
   }, [clearResult]);
   const clearPnRanges = useCallback(() => {
     setPnRanges([]);
     setRangeFrom(1);
     setRangeTo(1);
+    setEditingPnIdx(null);
     clearResult();
   }, [clearResult]);
 
@@ -864,41 +1028,26 @@ export default function PdfPageNumbersClient() {
   const onBorderWidthChange = useCallback((v: number) => { setBorderWidth(v); clearResult(); }, [clearResult]);
   const onLetterSpacingChange = useCallback((v: number) => { setLetterSpacing(v); clearResult(); }, [clearResult]);
 
-  // ─── Drag / click placement in the live preview (same-to-same with Add Watermark) ───
-  // Convert a mouse/touch client coordinate → PDF view-space points using the
-  // preview box's on-screen rect (it carries the real page aspect).
-  const previewBoxToView = useCallback((clientX: number, clientY: number): { x: number; y: number } | null => {
-    const el = previewBoxRef.current;
-    if (!el) return null;
-    const rect = el.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return null;
-    const px = clientX - rect.left;
-    const py = clientY - rect.top;
-    return {
-      x: Math.max(0, Math.min(viewWpt, (px / rect.width) * viewWpt)),
-      y: Math.max(0, Math.min(viewHpt, viewHpt - (py / rect.height) * viewHpt)),
-    };
-  }, [viewWpt, viewHpt]);
-
-  // Click anywhere on the page preview to JUMP the number there (fast
-  // placement); dragging the number itself fine-tunes. Ignored while Mosaic
-  // repeats the number (position is meaningless there) and for clicks that
-  // end a drag.
-  const handlePreviewClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (mosaic || isDraggingStamp || stampDragMovedRef.current || !previewText) return;
-    const pt = previewBoxToView(e.clientX, e.clientY);
+  // ─── Drag / click placement on the preview grid ───
+  // Click any page box to JUMP the number there (fast placement); dragging a
+  // stamp frame fine-tunes; two-finger pinch or wheel on a frame resizes.
+  const handleThumbClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (mosaic || isDraggingStamp || stampDragMovedRef.current) return;
+    const hit = thumbImgFromEvent(e.target);
+    if (!hit) return;
+    const pt = thumbClientToPt(hit.img, hit.thumb, e.clientX, e.clientY);
     if (!pt) return;
     setCustomPos({ x: Math.round(pt.x), y: Math.round(pt.y) });
     clearResult();
-  }, [mosaic, isDraggingStamp, previewText, previewBoxToView, clearResult]);
+  }, [mosaic, isDraggingStamp, thumbImgFromEvent, thumbClientToPt, clearResult]);
 
-  // Drag / pinch the selection frame: mousedown/touchstart on it →
-  // document-level move updates the anchor in real time, release ends. Same
-  // gesture model as the Add Watermark overlay: the cursor becomes the
-  // number's anchor point. Starting with TWO fingers is a pinch-zoom instead
-  // of a drag — the finger distance scales the font size (8–144 pt clamp).
+  // Drag / pinch a stamp frame: mousedown/touchstart on it → document-level
+  // move updates the anchor in real time, release ends. The cursor becomes
+  // the number's anchor point. Starting with TWO fingers is a pinch-zoom
+  // instead of a drag — the finger distance scales the font size (8–144 pt
+  // clamp).
   const handleStampDragStart = useCallback((e: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>) => {
-    if (mosaic || !previewText) return;
+    if (mosaic) return;
     e.preventDefault();
     e.stopPropagation();
     stampDragMovedRef.current = false;
@@ -928,7 +1077,9 @@ export default function PdfPageNumbersClient() {
       }
       const mx = 'touches' in ev ? ev.touches[0]?.clientX ?? 0 : (ev as MouseEvent).clientX;
       const my = 'touches' in ev ? ev.touches[0]?.clientY ?? 0 : (ev as MouseEvent).clientY;
-      const pt = previewBoxToView(mx, my);
+      const hit = thumbImgFromEvent(ev.target);
+      if (!hit) return;
+      const pt = thumbClientToPt(hit.img, hit.thumb, mx, my);
       if (!pt) return;
       setCustomPos({ x: Math.round(pt.x), y: Math.round(pt.y) });
     };
@@ -951,17 +1102,17 @@ export default function PdfPageNumbersClient() {
     document.addEventListener('touchmove', onMove, { passive: false });
     document.addEventListener('touchend', onUp);
     document.addEventListener('touchcancel', onUp);
-  }, [mosaic, previewText, previewBoxToView, clearResult]);
+  }, [mosaic, thumbImgFromEvent, thumbClientToPt, clearResult]);
 
-  // Wheel zoom on the selection frame — zooms ONLY when the cursor hovers
-  // the frame itself (checked via [data-stamp-frame]); elsewhere the page
-  // scrolls normally. Attached as a non-passive native listener on the
-  // preview box (React's root wheel listener is passive, so preventDefault
+  // Wheel zoom on a stamp frame — zooms ONLY when the cursor hovers the
+  // frame itself (checked via [data-stamp-frame]); elsewhere the grid
+  // scrolls normally. Attached as a non-passive native listener on the grid
+  // container (React's root wheel listener is passive, so preventDefault
   // inside onWheel would not stop the scroll). The handler reads fresh state
-  // through a ref because the box outlives re-renders.
+  // through a ref because the grid outlives re-renders.
   const stampWheelHandlerRef = useRef<(e: WheelEvent) => void>(() => {});
   stampWheelHandlerRef.current = (e: WheelEvent) => {
-    if (mosaic || !previewText) return;
+    if (mosaic) return;
     if (!(e.target instanceof Element) || !e.target.closest('[data-stamp-frame]')) return;
     e.preventDefault();
     zoomStampSize(e.deltaY < 0 ? 2 : -2);
@@ -1339,16 +1490,20 @@ export default function PdfPageNumbersClient() {
     setCustomPos(null);
     setIsDraggingStamp(false);
     stampDragMovedRef.current = false;
-    // Full clean slate: preview back to page 1, page targeting back to "all
+    // Full clean slate: thumbnails cleared, page targeting back to "all
     // pages", range chips cleared, pdf.js worker document freed.
-    setPreviewPage(1);
     setPageScope('all');
     setPnRanges([]);
     setRangeFrom(1);
     setRangeTo(1);
+    setEditingPnIdx(null);
     setMosaic(false);
-    destroyPdfjsDoc();
-  }, [destroyPdfjsDoc]);
+    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    thumbUrlsRef.current = [];
+    setThumbs([]);
+    setIsGeneratingThumbs(false);
+    destroyThumbDoc();
+  }, [destroyThumbDoc]);
 
   const formatList = Object.keys(FORMAT_META) as NumFormat[];
   const fontCount = getFontsByCategory().reduce((n, g) => n + g.fonts.length, 0);
@@ -1363,7 +1518,7 @@ export default function PdfPageNumbersClient() {
           <PdfToolHero
             icon={<Hash className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="PDF Page Numbers"
-            tagline="Add page numbers to any PDF in your browser. Pick the start page and first number, style the number (font, size, color, Bold, Italic, Underline, background), choose All pages or custom ranges, and flip through the live preview before you apply. 100% browser-based — your PDF never leaves your device."
+            tagline="Add page numbers to any PDF in your browser. Pick the start page and first number, style the number (font, size, color, Bold, Italic, Underline, background), choose All pages or custom ranges, and watch every page light up with its number in the live preview grid before you apply. 100% browser-based — your PDF never leaves your device."
           />
         )}
 
@@ -1517,169 +1672,183 @@ export default function PdfPageNumbersClient() {
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
-                        {/* Live page-number preview — real PDF page + number overlay */}
-                        <div className="flex flex-col items-center justify-center flex-1 py-4">
-                          <div
-                            ref={attachPreviewBox}
-                            onClick={handlePreviewClick}
-                            className="mx-auto rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative w-[min(100%,calc(58vh_*_var(--pn-ar,0.75)))] lg:w-[min(100%,calc((100dvh_-_57px_-_6rem)_*_var(--pn-ar,0.75)))]"
-                            style={
-                              {
-                                aspectRatio: previewDims ? `${previewDims.w} / ${previewDims.h}` : '3 / 4',
-                                '--pn-ar': previewDims ? (previewDims.w / previewDims.h).toFixed(6) : '0.75',
-                              } as React.CSSProperties
-                            }
-                          >
-                            {/* Real PDF page rendered to canvas (background) */}
-                            <canvas
-                              ref={previewCanvasRef}
-                              className="absolute inset-0 m-auto bg-white cursor-crosshair"
-                              style={{ maxWidth: '100%', maxHeight: '100%' }}
-                            />
-                            {/* Hidden measurer — measures the REAL rendered
-                                width of this page's number in the preview font
-                                so right/center anchoring and every Mosaic tile
-                                hug the true glyphs instead of an estimate. */}
-                            <span
-                              ref={measSpanRef}
-                              aria-hidden="true"
-                              style={{ position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: -99999, top: 0, lineHeight: 1.2, padding: 0, margin: 0, fontFamily: effPreviewCss.fontFamily, fontWeight: effPreviewCss.fontWeight, fontStyle: effPreviewCss.fontStyle, fontSize: `${previewFontPx}px`, letterSpacing: previewLsPx ? `${previewLsPx}px` : undefined }}
-                            >
-                              {previewText}
-                            </span>
-                            {/* Number overlay — HTML like the Add Watermark
-                                preview: the browser lays out the REAL number,
-                                size scales pt→px 1:1 with the page (the size
-                                slider drives it directly), and each stamp is
-                                anchored with the EXACT same zone/tile math the
-                                PDF engine uses. The single stamp gets a
-                                straight (axis-aligned) selection frame that
-                                NEVER rotates with the text — only the number
-                                (and its background/border) rotates inside it.
-                                The frame is the drag handle: grab it to move,
-                                scroll or pinch it to resize. Mosaic tiles stay
-                                non-interactive. Pages outside the numbering
-                                scope show NO number — exactly what the output
-                                will look like. */}
-                            {previewDims && previewScale > 0 && textWpx !== null && previewText && (() => {
-                              const anchors = computeStampAnchors();
-                              // Straight selection frame around the ROTATED
-                              // number — rotated-AABB math around the
-                              // baseline-left anchor: d = baseline direction,
-                              // u = ascender direction, line box = 1.2em with
-                              // the baseline at 78% (same ratios as the span
-                              // transform).
-                              const frameFor = (a: { x: number; y: number }) => {
-                                const phi = (-rotation * Math.PI) / 180;
-                                const cosP = Math.cos(phi);
-                                const sinP = Math.sin(phi);
-                                const w = textWpx;
-                                const H = previewFontPx * 1.2;
-                                const extra = (bgEnabled ? Math.max(0, bgPadding) * previewScale : 0) + (borderEnabled ? Math.max(0.5, borderWidth) * previewScale : 0);
-                                const pad = 3 + extra;
-                                const halfW = (w * Math.abs(cosP) + H * Math.abs(sinP)) / 2 + pad;
-                                const halfH = (w * Math.abs(sinP) + H * Math.abs(cosP)) / 2 + pad;
-                                const cx = a.x + (w / 2) * cosP + 0.28 * H * sinP;
-                                const cy = a.y + (w / 2) * sinP - 0.28 * H * cosP;
-                                return { left: cx - halfW, top: cy - halfH, width: halfW * 2, height: halfH * 2 };
-                              };
+                        {/* Hidden measurer spans — measure the REAL rendered width
+                            of the narrowest and widest number labels in the preview
+                            font (font-size = fontSize px ⇒ 1px = 1pt, so the pixel
+                            width IS the PDF point width the engine draws) so every
+                            stamp's anchoring hugs the true glyphs. */}
+                        <span
+                          ref={measFirstRef}
+                          aria-hidden="true"
+                          style={{ position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: -99999, top: 0, lineHeight: 1.2, padding: 0, margin: 0, fontFamily: effPreviewCss.fontFamily, fontWeight: effPreviewCss.fontWeight, fontStyle: effPreviewCss.fontStyle, fontSize: `${fontSize}px`, letterSpacing: letterSpacing !== 0 ? `${letterSpacing}px` : undefined }}
+                        >
+                          {firstText}
+                        </span>
+                        <span
+                          ref={measLastRef}
+                          aria-hidden="true"
+                          style={{ position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: -99999, top: 0, lineHeight: 1.2, padding: 0, margin: 0, fontFamily: effPreviewCss.fontFamily, fontWeight: effPreviewCss.fontWeight, fontStyle: effPreviewCss.fontStyle, fontSize: `${fontSize}px`, letterSpacing: letterSpacing !== 0 ? `${letterSpacing}px` : undefined }}
+                        >
+                          {lastText}
+                        </span>
+                        {/* ── SPLITTER-STYLE PREVIEW GRID — SAME-TO-SAME page boxes ──
+                            Rotator/Splitter's exact page-box markup: the same small
+                            clean flat boxes (square thumb area, hard offset shadow,
+                            flat corners, badge top-left, caption below). Numbered
+                            pages light up (primary border + tint) and show a badge
+                            with the number THAT page gets; clean pages stay plain.
+                            The number stamp renders at its real position with the
+                            chosen style on every numbered page. */}
+                        {numPages !== null && numPages > MAX_THUMBS && (
+                          <span className="block mb-2 text-[10px] sm:text-xs text-muted-foreground text-center shrink-0">
+                            Showing first {thumbs.length} of {numPages} pages — tap "Load more pages" below for the next batch
+                          </span>
+                        )}
+                        {thumbs.length === 0 ? (
+                          <div className="flex items-center justify-center py-6 text-muted-foreground">
+                            {isGeneratingThumbs ? (
+                              <div className="flex items-center gap-2 text-xs">
+                                <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
+                              </div>
+                            ) : (
+                              <span className="text-xs">No thumbnails.</span>
+                            )}
+                          </div>
+                        ) : (
+                          <div ref={attachGridWheel} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 flex-1 content-start">
+                            {thumbs.map((t, tIdx) => {
+                              const display = displayMap.get(t.pageNum);
+                              const numbered = display !== undefined;
+                              const text = numbered ? formatLabel(display, format, numberedCount) : '';
+                              // Live typing preview: pages in the currently typed (not
+                              // yet applied) From–To range light up with a dashed border.
+                              const pendingLit = pageScope === 'custom' && pendingRangeSet.has(t.pageNum - 1) && !numbered;
+                              const scale = imgScaleFor(t);
+                              const textWpt = numbered ? textWidthPtFor(text) : 0;
+                              const anchors = numbered ? anchorsForThumb(t, textWpt) : [];
+                              const frame = !mosaic && anchors[0] ? frameForThumb(anchors[0], textWpt, scale) : null;
                               return (
                                 <div
-                                  className={`absolute inset-0 ${mosaic ? 'pointer-events-none' : ''}`}
-                                  {...(mosaic ? { role: 'img', 'aria-label': 'Page numbers live preview' } : {})}
+                                  key={t.pageNum}
+                                  data-pn-thumb={t.pageNum}
+                                  role={numbered && !mosaic ? 'button' : undefined}
+                                  tabIndex={numbered && !mosaic ? 0 : undefined}
+                                  onClick={numbered && !mosaic ? handleThumbClick : undefined}
+                                  onKeyDown={numbered && !mosaic ? (e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      setCustomPos({ x: Math.round(t.w / 2), y: Math.round(t.h / 2) });
+                                      clearResult();
+                                    }
+                                  } : undefined}
+                                  aria-label={numbered && !mosaic
+                                    ? `Page ${t.pageNum} — will show number "${text}". Click to place the number here.`
+                                    : pendingLit
+                                      ? `Page ${t.pageNum} — in the range you are typing`
+                                      : `Page ${t.pageNum} — no page number`}
+                                  className={`rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-md overflow-hidden border flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors ${numbered ? (mosaic ? 'cursor-default' : 'cursor-crosshair') : 'cursor-default'} ${numbered ? 'border-primary bg-primary/5 dark:bg-primary/10' : 'border-border dark:border-slate-700'} ${numbered && !mosaic ? 'hover:border-primary/50' : ''} ${pendingLit ? 'border-dashed' : ''}`}
                                 >
-                                  {anchors.map((a, i) => (
-                                    <span key={i} style={stampStyle(a.x, a.y)}>{previewText}</span>
-                                  ))}
-                                  {!mosaic && anchors[0] && (() => {
-                                    const f = frameFor(anchors[0]);
-                                    return (
-                                      <div
-                                        data-stamp-frame
-                                        onMouseDown={handleStampDragStart}
-                                        onTouchStart={handleStampDragStart}
-                                        onClick={(e) => e.stopPropagation()}
-                                        role="slider"
-                                        aria-label="Drag to move the page number on the page — scroll or pinch to resize"
-                                        aria-valuemin={0}
-                                        aria-valuemax={Math.round(viewWpt)}
-                                        aria-valuenow={Math.round(customPos ? customPos.x : anchors[0].x / (previewScale || 1))}
-                                        style={{
-                                          position: 'absolute',
-                                          left: `${f.left}px`,
-                                          top: `${f.top}px`,
-                                          width: `${f.width}px`,
-                                          height: `${f.height}px`,
-                                          border: isDraggingStamp ? '1.5px solid rgba(220,38,38,0.85)' : '1px dashed rgba(220,38,38,0.55)',
-                                          boxShadow: isDraggingStamp ? '0 0 0 3px rgba(220,38,38,0.18)' : 'none',
-                                          borderRadius: '2px',
-                                          cursor: isDraggingStamp ? 'grabbing' : 'grab',
-                                          pointerEvents: 'auto',
-                                          userSelect: 'none',
-                                          touchAction: 'none',
-                                          zIndex: 6,
-                                        }}
-                                      />
-                                    );
-                                  })()}
+                                  <div ref={tIdx === 0 ? attachCellMeasure : undefined} className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                    {/* Thumbnail is a JPEG rendered once at upload
+                                        (same as the Splitter): numbering state is pure
+                                        CSS + state on top, so taps are instant. */}
+                                    <img
+                                      src={t.url}
+                                      alt={`Page ${t.pageNum}`}
+                                      data-pn-page-img=""
+                                      className="max-w-full max-h-full object-contain pointer-events-none bg-white border border-slate-200 dark:border-slate-600 shadow-sm"
+                                      draggable={false}
+                                    />
+                                    {/* Number stamp overlay — the browser lays out the
+                                        REAL number scaled pt→px with the exact ratio the
+                                        engine uses, anchored with the EXACT same zone/tile
+                                        math the PDF engine draws with. The stamp gets a
+                                        straight (axis-aligned) drag frame that NEVER
+                                        rotates with the text. Mosaic tiles stay
+                                        non-interactive. Pages outside the numbering scope
+                                        show NO number — exactly what the output looks like. */}
+                                    {numbered && cellInnerPx > 0 && (() => {
+                                      const imgW = t.w * scale;
+                                      const imgH = t.h * scale;
+                                      return (
+                                        <div className="absolute flex items-center justify-center pointer-events-none" style={{ inset: 4 }}>
+                                          <div className="relative" style={{ width: `${imgW}px`, height: `${imgH}px` }}>
+                                            {anchors.map((a, i) => (
+                                              <span key={i} style={stampStyleAt(a.x, a.y, scale)}>{text}</span>
+                                            ))}
+                                            {frame && (
+                                              <div
+                                                data-stamp-frame
+                                                onMouseDown={handleStampDragStart}
+                                                onTouchStart={handleStampDragStart}
+                                                onClick={(e) => e.stopPropagation()}
+                                                role="slider"
+                                                aria-label={`Drag to move the page number on page ${t.pageNum} — scroll or pinch to resize`}
+                                                aria-valuemin={0}
+                                                aria-valuemax={Math.round(t.w)}
+                                                aria-valuenow={Math.round(customPos ? customPos.x : anchors[0].x / (scale || 1))}
+                                                style={{
+                                                  position: 'absolute',
+                                                  left: `${frame.left}px`,
+                                                  top: `${frame.top}px`,
+                                                  width: `${frame.width}px`,
+                                                  height: `${frame.height}px`,
+                                                  border: isDraggingStamp ? '1.5px solid rgba(220,38,38,0.85)' : '1px dashed rgba(220,38,38,0.55)',
+                                                  boxShadow: isDraggingStamp ? '0 0 0 3px rgba(220,38,38,0.18)' : 'none',
+                                                  borderRadius: '2px',
+                                                  cursor: isDraggingStamp ? 'grabbing' : 'grab',
+                                                  pointerEvents: 'auto',
+                                                  userSelect: 'none',
+                                                  touchAction: 'none',
+                                                  zIndex: 6,
+                                                }}
+                                              />
+                                            )}
+                                          </div>
+                                        </div>
+                                      );
+                                    })()}
+                                    {/* Top-left badge — same badge style/position as the
+                                        Splitter. Shows the number THIS page will display. */}
+                                    {numbered && (
+                                      <span
+                                        className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-5 min-w-5 max-w-[85%] px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums shadow-sm truncate"
+                                        title={`Page ${t.pageNum} will show "${text}"`}
+                                      >
+                                        {text}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="px-2 pt-1 pb-1.5 text-center">
+                                    <p className={`text-[11px] font-medium ${numbered ? 'text-primary font-bold' : 'text-slate-700 dark:text-slate-200'}`}>Page {t.pageNum}</p>
+                                  </div>
                                 </div>
                               );
-                            })()}
+                            })}
                           </div>
-                          {/* Preview page navigation — flip through ANY page of the
-                              uploaded PDF (1000-page files included); the number
-                              overlay re-anchors to each page instantly. In custom
-                              range mode the badge says whether THIS page gets a
-                              number. */}
-                          <div className="mt-2.5 flex items-center justify-center gap-1.5" role="group" aria-label="Preview page navigation">
+                        )}
+                        {/* ── Load more pages on demand (huge PDFs render in batches of 30) ── */}
+                        {thumbs.length > 0 && numPages !== null && thumbs.length < numPages && (
+                          <div className="mt-3 flex justify-center shrink-0">
                             <button
                               type="button"
-                              onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
-                              disabled={previewPage <= 1}
-                              aria-label="Previous page"
-                              className="inline-flex h-8 w-8 items-center justify-center border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                              onClick={loadMoreThumbs}
+                              disabled={isGeneratingThumbs}
+                              className="inline-flex h-9 items-center gap-2 px-4 text-[11px] font-bold uppercase tracking-wide border border-border bg-card text-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-95 transition-colors disabled:opacity-50 disabled:pointer-events-none"
                             >
-                              <ChevronLeft className="h-4 w-4" />
-                            </button>
-                            <span className="inline-flex h-8 items-center gap-1 border border-border/60 bg-background pl-2 pr-2.5 text-xs font-bold text-foreground tabular-nums">
-                              <input
-                                id="pn-preview-page"
-                                type="number"
-                                min={1}
-                                max={numPages || 1}
-                                value={previewPage}
-                                onChange={(e) => {
-                                  const n = parseInt(e.target.value, 10);
-                                  if (!isNaN(n)) setPreviewPage(Math.max(1, Math.min(numPages || 1, n)));
-                                }}
-                                onBlur={(e) => {
-                                  const n = parseInt(e.target.value, 10);
-                                  setPreviewPage(Math.max(1, Math.min(numPages || 1, isNaN(n) ? previewPage : n)));
-                                }}
-                                className="h-6 w-12 bg-transparent text-center text-xs font-bold text-foreground outline-none"
-                                aria-label="Preview page number"
-                              />
-                              <span className="text-muted-foreground font-semibold">of {numPages ?? '…'}</span>
-                              {pageScope === 'custom' && pnRanges.length > 0 && (
-                                <span className={previewPageStamped ? 'text-primary' : 'text-muted-foreground font-medium'}>
-                                  · {previewPageStamped ? 'numbered' : 'clean'}
-                                </span>
+                              {isGeneratingThumbs ? (
+                                <>
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Rendering pages…
+                                </>
+                              ) : (
+                                <>Load more pages ({thumbs.length} of {numPages} shown)</>
                               )}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPage((p) => Math.min(numPages || 1, p + 1))}
-                              disabled={!numPages || previewPage >= numPages}
-                              aria-label="Next page"
-                              className="inline-flex h-8 w-8 items-center justify-center border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                            >
-                              <ChevronRight className="h-4 w-4" />
                             </button>
                           </div>
-                          <p className="mt-1.5 text-center text-[10px] text-muted-foreground/80 leading-snug">
-                            Drag the number to move it · scroll or pinch its frame to resize · click the page to jump it there. Use the arrows to preview any page.
-                          </p>
-                        </div>
+                        )}
+                        <p className="mt-1.5 text-center text-[10px] text-muted-foreground/80 leading-snug shrink-0">
+                          Numbered pages light up with a badge showing their number · drag the number's frame to move it · click a page to jump the number there · scroll or pinch the frame to resize.
+                        </p>
                       </div>
                     }
                     rightPane={
@@ -1718,9 +1887,11 @@ export default function PdfPageNumbersClient() {
 
                         {/* ─── APPLY TO PAGES: every page (default) or custom range chips ───
                             Same-to-same flow as the Splitter: pick All pages or Custom
-                            range, set From and To, tap Add. Chips are clamped into the
-                            document, reversed ranges auto-swap, and the badge under the
-                            preview says whether the shown page gets a number. */}
+                            range, set From and To, tap Apply. Chips are clamped into the
+                            document, reversed ranges auto-swap, tap a chip to edit it
+                            (Apply becomes Update), and the pages each chip grabs light
+                            up in the preview with their number badges — live as the
+                            numbers change. */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Apply to pages</span>
                           <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Apply page numbers to pages">
@@ -1734,7 +1905,7 @@ export default function PdfPageNumbersClient() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setPageScope('custom')}
+                              onClick={() => { setPageScope('custom'); setEditingPnIdx(null); }}
                               aria-pressed={pageScope === 'custom'}
                               className={`inline-flex h-11 items-center justify-center gap-2 border text-sm font-bold transition-all cursor-pointer ${pageScope === 'custom' ? 'border-primary bg-primary/5 ring-1 ring-primary/40 text-foreground' : 'border-border/60 text-muted-foreground hover:bg-muted/40'}`}
                             >
@@ -1768,51 +1939,80 @@ export default function PdfPageNumbersClient() {
                                 <Button
                                   type="button"
                                   size="sm"
-                                  className="h-9 px-4 shrink-0 text-xs font-bold"
+                                  className="h-9 flex-1 min-w-16 shrink-0 text-[11px] font-bold"
                                   onClick={addPnRange}
                                   disabled={!numPages}
                                 >
-                                  Add
+                                  {editingPnIdx !== null ? 'Update' : 'Apply'}
                                 </Button>
                               </div>
+                              <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
+                                Type the pages, tap Apply. Only those pages get numbers — add as many ranges as you need.
+                              </p>
+                              <p className="mt-0.5 text-[10px] font-semibold text-primary tabular-nums" aria-live="polite">
+                                Live: {pendingRangeLabel} {editingPnIdx !== null ? '— tap Update to change this range.' : '— tap Apply to add this range.'}
+                              </p>
                               {pnRanges.length === 0 ? (
                                 <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                                  Add a page range — e.g. 1 to 3. Only those pages get numbers.
+                                  No ranges yet — add your first range above.
                                 </p>
                               ) : (
                                 <div className="mt-2">
                                   <div className="flex items-center justify-between mb-1">
                                     <span className="text-[10px] font-semibold text-muted-foreground tabular-nums" aria-live="polite">
-                                      Numbering <strong className="text-foreground">{numberedCount}</strong> of {numPages ?? '?'} pages
+                                      {editingPnIdx !== null
+                                        ? `Editing range ${editingPnIdx + 1} — change the numbers, tap Update`
+                                        : `Numbering ${numberedCount} of ${numPages ?? '?'} pages · tap a range to edit it`}
                                     </span>
-                                    <button
-                                      type="button"
-                                      onClick={clearPnRanges}
-                                      className="text-[10px] font-semibold text-muted-foreground hover:text-red-600 transition-colors"
-                                    >
-                                      Clear all
-                                    </button>
+                                    {editingPnIdx !== null ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingPnIdx(null)}
+                                        className="text-[10px] font-semibold text-primary hover:underline underline-offset-2"
+                                      >
+                                        Cancel
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={clearPnRanges}
+                                        className="text-[10px] font-semibold text-muted-foreground hover:text-red-600 transition-colors"
+                                      >
+                                        Clear all
+                                      </button>
+                                    )}
                                   </div>
                                   <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1.5 rounded-lg border border-border/40 bg-muted/20">
-                                    {pnRanges.map((r, i) => (
-                                      <span
-                                        key={`${r.from}-${r.to}-${i}`}
-                                        className="inline-flex items-center gap-0.5 h-7 pl-2 pr-0.5 border bg-primary/10 border-primary/40 text-primary text-[11px] font-bold tabular-nums"
-                                      >
-                                        {r.from === r.to ? `${r.from}` : `${r.from}–${r.to}`}
-                                        <button
-                                          type="button"
-                                          onClick={() => removePnRange(i)}
-                                          aria-label={`Remove range ${r.from} to ${r.to}`}
-                                          className="inline-flex items-center justify-center h-5 w-5 hover:bg-primary/20 transition-colors"
+                                    {pnRanges.map((r, i) => {
+                                      const editing = i === editingPnIdx;
+                                      return (
+                                        <span
+                                          key={`${r.from}-${r.to}-${i}`}
+                                          className={`inline-flex items-center gap-0.5 h-7 pl-2 pr-0.5 border text-[11px] font-bold tabular-nums transition-colors ${editing ? 'bg-primary border-primary text-primary-foreground' : 'bg-primary/10 border-primary/40 text-primary'}`}
                                         >
-                                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                                        </button>
-                                      </span>
-                                    ))}
+                                          <button
+                                            type="button"
+                                            onClick={() => startEditPnRange(i)}
+                                            aria-label={`Edit range ${r.from} to ${r.to}`}
+                                            title={editing ? 'Editing — change the numbers above, then tap Update' : 'Tap to edit this range'}
+                                            className="inline-flex items-center h-5 px-0.5 hover:underline underline-offset-2"
+                                          >
+                                            {r.from === r.to ? `${r.from}` : `${r.from}–${r.to}`}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => removePnRange(i)}
+                                            aria-label={`Remove range ${r.from} to ${r.to}`}
+                                            className={`inline-flex items-center justify-center h-5 w-5 transition-colors ${editing ? 'hover:bg-primary-foreground/25' : 'hover:bg-primary/20'}`}
+                                          >
+                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                          </button>
+                                        </span>
+                                      );
+                                    })}
                                   </div>
                                   <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                                    The badge under the preview shows whether the page gets a number.
+                                    Ranged pages light up in the preview with their number badges.
                                   </p>
                                 </div>
                               )}
@@ -2216,9 +2416,9 @@ export default function PdfPageNumbersClient() {
                               </p>
                               <p className="mt-1 text-[10px] leading-snug" aria-live="polite">
                                 {customPos && !mosaic ? (
-                                  <span className="font-semibold text-primary">Custom — drag the number in the preview to fine-tune, or tap a zone to snap back.</span>
+                                  <span className="font-semibold text-primary">Custom — drag the number's frame on any page to fine-tune, or tap a zone to snap back.</span>
                                 ) : (
-                                  <span className="text-muted-foreground">Or drag the number in the preview to place it anywhere.</span>
+                                  <span className="text-muted-foreground">Or drag the number's frame on any page in the preview to place it anywhere.</span>
                                 )}
                               </p>
                             </div>
@@ -2323,7 +2523,7 @@ export default function PdfPageNumbersClient() {
                     isProcessing={isProcessing}
                     actionDisabled={!numPages || pageScopeInvalid || numberedCount === 0}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'The live preview reflects every setting in real time — drag the number to place it, and flip pages under the preview to check each page before you add numbers.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'The live preview reflects every setting in real time — every numbered page lights up with its number badge, and you can drag the number on any page to place it before you add numbers.'}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
