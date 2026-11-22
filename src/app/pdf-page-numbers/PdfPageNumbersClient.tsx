@@ -60,7 +60,7 @@ const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Numbering', desc: 'Click "Add Page Numbers" and the tool loops through every page in seconds. No waiting, no page reload, no queue. Numbers are saved inside the PDF.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. The pdf-lib library does all the work inside your browser. No uploads. No tracking. No copies.', color: 'from-primary to-primary' },
   { icon: Settings2, title: '9 Positions + Drag + Mosaic', desc: 'Tap a zone in the 3×3 grid, drag the number anywhere in the live preview, or turn on Mosaic to repeat it all over the page. A margin preset keeps it clear of the edge.', color: 'from-amber-600 to-amber-500' },
-  { icon: Type, title: 'Full Style Control', desc: '17 fonts, size 8–144 pt, color, opacity, rotation, Bold, Italic, Underline, a background box, and a border. Eight formats: plain number, "Page 1", "1 of N", "1/N", roman numerals, and letters. Number every page or only custom ranges.', color: 'from-teal-600 to-teal-500' },
+  { icon: Type, title: 'Full Style Control', desc: '17 fonts, size 8–144 pt, color, opacity, rotation, Bold, Italic, Underline, a background box, and a border. Nine formats: plain number, "Page 1", "1 of N", "1/N", "Page 1 of N", roman numerals, and letters. Number every page or only custom ranges.', color: 'from-teal-600 to-teal-500' },
 ];
 
 const USE_CASES = [
@@ -83,10 +83,10 @@ const FAQ_ITEMS = [
   { q: 'How does the PDF page numberer work?', a: 'The tool loads your PDF in your browser using the pdf-lib JavaScript library. It loops through the pages and draws a small text string (the page number) at the position you pick. The font, size, style, and format are applied on every page. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All page numbering happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
   { q: 'What positions can I pick for page numbers?', a: 'Yes — nine zones: tap a cell in the 3×3 position grid (Top Left to Bottom Right), or drag the number right in the live preview to place it anywhere, clicking the page to jump it there. Want all-over coverage? Turn on Mosaic and the page number repeats across the whole page in a grid. Bottom-center is the most common choice; the margin setting keeps the number away from the page edge so it never gets cut off in print.' },
-  { q: 'What number formats can I use?', a: 'Eight formats: plain number (1, 2, 3...), "Page 1", "1 of N" (where N is the number of numbered pages), "1/N", lowercase roman numerals (i, ii, iii), uppercase roman numerals (I, II, III), lowercase letters (a, b, c), and uppercase letters (A, B, C). All formats use the page number that matches the page position in the numbered run.' },
+  { q: 'What number formats can I use?', a: 'Nine formats: plain number (1, 2, 3...), "Page 1", "1 of N" (where N is the number of numbered pages), "1/N", "Page 1 of N", lowercase roman numerals (i, ii, iii), uppercase roman numerals (I, II, III), lowercase letters (a, b, c), and uppercase letters (A, B, C). The format picker sits at the top of the settings panel so you choose it first — every button shows a live sample (like "Sample: Page 1 of 10"). All formats use the page number that matches the page position in the numbered run.' },
   { q: 'Can I number only specific pages?', a: 'Yes. In the "Apply to pages" section pick Custom range, set From and To (say 1 to 3), and tap Apply — add as many ranges as you need; each becomes a chip you can edit or remove with one tap. Only those pages get numbers, counted 1, 2, 3… (or i, ii, iii… for roman formats) in page order. All pages (the default) numbers every page 1, 2, 3… This is handy for numbering an appendix or a section that starts mid-document.' },
   { q: 'Can I style the numbers — bold, italic, background?', a: 'Yes. Every text style from the watermark tool is here: Bold, Italic, and Underline toggles; a background box behind the number with its own color and padding; a border with its own color and width; any text color; opacity from 10% to 100%; rotation from -180° to +180°; and letter spacing. The live preview shows the exact styled number before you apply.' },
-  { q: 'Can I pick the font size?', a: 'Yes. The font size slider runs from 8 to 144 points. The default is 12 points. A bigger size is good for big pages or posters. A smaller size is good for dense documents with little white space at the edges. You can also scroll or pinch the number\'s frame in the preview to zoom it.' },
+  { q: 'Can I pick the font size?', a: 'Yes. The font size slider runs from 8 to 144 points. The default is 45 points — large enough to be clearly visible on any page, and the slider or a scroll/pinch on the number\'s frame in the preview lets you set exactly the size you need.' },
   { q: 'Which fonts can I use for the page numbers?', a: '17 fonts in five groups — Sans (Helvetica, Roboto, Inter, Poppins, Montserrat), Serif (Times, Playfair Display, Merriweather), Signature (Dancing Script, Great Vibes, Pacifico, Sacramento, Satisfy), Display (Lobster, Bebas Neue, Anton, Oswald) and Mono (Courier). Every button is drawn in its own typeface so you see exactly what you get. Premium fonts are embedded into the PDF right in your browser.' },
   { q: 'Can I skip the first page (cover or title)?', a: 'Yes. Switch "Apply to pages" to Custom range and add a range that starts at page 2 (say 2 to 10) — page 1 (the cover) stays clean while every numbered page counts 1, 2, 3… in order. Add as many ranges as you need.' },
   { q: 'Will the page numbers reduce PDF quality?', a: 'No. Adding page numbers is a small text-overlay operation. The original text, images, and fonts in your PDF stay exactly as they were. Only a few new text objects (the numbers) are added on top. No re-render, no recompression, no quality loss.' },
@@ -320,20 +320,26 @@ export default function PdfPageNumbersClient() {
   const [numPages, setNumPages] = useState<number | null>(null);
 
   // ─── Numbering settings ───
-  const [position, setPosition] = useState<Position>('bottom-center');
+  // START AT THE FULL CORNER: bottom-right, flush to the page edge (margin
+  // 'none' below) and sized to be clearly visible (fontSize 45 below) — the
+  // user re-sets any of it with one tap on the grid, presets or slider.
+  const [position, setPosition] = useState<Position>('bottom-right');
   // Numbering is PRE-APPLIED with fixed defaults: numbering starts on page 1
   // and the first numbered page shows 1. There are no start-page / first-
   // number steppers (removed as confusing UX) — custom range chips decide
   // WHICH pages get numbers, and every numbered run always counts 1, 2, 3…
   const [format, setFormat] = useState<NumFormat>('plain');
-  // Page-edge margin preset.
-  const [margin, setMargin] = useState<NumMargin>('medium');
+  // Page-edge margin preset — 'none' (2 pt) starts the number FLUSH at the
+  // full page corner; Small / Medium / Large move it inward from there.
+  const [margin, setMargin] = useState<NumMargin>('none');
 
   // ─── Style settings (same-to-same with the Add Watermark tool) ───
   // Font system — one shared PDF_FONTS list (standard pdf-lib fonts with real
   // Bold/Italic variants + premium TTFs embedded on apply).
   const [fontId, setFontId] = useState<string>('helvetica');
-  const [fontSize, setFontSize] = useState<number>(12);
+  // 45 pt default — big and clean in the preview on any page size; the slider
+  // (8–144 pt) and the frame wheel/pinch zoom let the user set their own size.
+  const [fontSize, setFontSize] = useState<number>(45);
   const [color, setColor] = useState<string>('#000000');
   const [opacity, setOpacity] = useState<number>(100);
   const [rotation, setRotation] = useState<number>(0);
@@ -1461,10 +1467,17 @@ export default function PdfPageNumbersClient() {
 
   const formatList = Object.keys(FORMAT_META) as NumFormat[];
   const fontCount = getFontsByCategory().reduce((n, g) => n + g.fonts.length, 0);
+  // The full-screen split-view workspace exists ONLY while a file is loaded
+  // and no result is ready yet. In the RESULT state the page returns to the
+  // normal document flow — marketing sections and footer come back below the
+  // result card, so the page never looks cut off after applying (the old
+  // h-full workspace wrapper used to leave a bare floating card on an empty
+  // locked page — the "structure break" users saw right after applying).
+  const showWorkspace = !!pdfFile && !resultBlobUrl;
 
   return (
     <ContentPageShell>
-      <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
+      <div className={showWorkspace ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 1: HERO (gold-standard small-size pattern from PDF Compressor)
             ═══════════════════════════════════════════════════════════════════ */}
@@ -1484,7 +1497,7 @@ export default function PdfPageNumbersClient() {
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
         <section id="tool" className="bg-background scroll-mt-14">
-          <div className={pdfFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
+          <div className={showWorkspace ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!pdfFile ? (
                 <div className="max-w-3xl mx-auto">
                   {/* ── UPLOAD DROPZONE (gold-standard shared component) ── */}
@@ -1718,8 +1731,11 @@ export default function PdfPageNumbersClient() {
                                         engine uses, anchored with the EXACT same zone/tile
                                         math the PDF engine draws with. The stamp gets a
                                         straight (axis-aligned) drag frame that NEVER
-                                        rotates with the text. Mosaic tiles stay
-                                        non-interactive. Pages outside the numbering scope
+                                        rotates with the text — and it is ALWAYS drawn fully
+                                        visible (solid red + glow ring, the same look the drag
+                                        state used to reserve for itself) so it can be seen and
+                                        grabbed on sight, with no click needed first. Mosaic tiles
+                                        stay non-interactive. Pages outside the numbering scope
                                         show NO number — exactly what the output looks like. */}
                                     {numbered && cellInnerPx > 0 && (() => {
                                       const imgW = t.w * scale;
@@ -1747,8 +1763,8 @@ export default function PdfPageNumbersClient() {
                                                   top: `${frame.top}px`,
                                                   width: `${frame.width}px`,
                                                   height: `${frame.height}px`,
-                                                  border: isDraggingStamp ? '1.5px solid rgba(220,38,38,0.85)' : '1px dashed rgba(220,38,38,0.55)',
-                                                  boxShadow: isDraggingStamp ? '0 0 0 3px rgba(220,38,38,0.18)' : 'none',
+                                                  border: '1.5px solid rgba(220,38,38,0.9)',
+                                                  boxShadow: isDraggingStamp ? '0 0 0 5px rgba(220,38,38,0.28)' : '0 0 0 3px rgba(220,38,38,0.18)',
                                                   borderRadius: '2px',
                                                   cursor: isDraggingStamp ? 'grabbing' : 'grab',
                                                   pointerEvents: 'auto',
@@ -1808,6 +1824,36 @@ export default function PdfPageNumbersClient() {
                             impact. Numbering is pre-applied automatically (every page
                             counts 1, 2, 3… from page 1) and custom range chips decide
                             WHICH pages get numbers. ─── */}
+
+                        {/* ─── NUMBER FORMAT — FIRST section of the panel: the user
+                            picks the format first, then applies the rest of the settings
+                            below. All nine formats, each with a live sample, in a
+                            compact 2-column grid (full-width rows used to bury this
+                            choice at the very bottom of the panel). ─── */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Number format</span>
+                          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Number format">
+                            {formatList.map((f) => {
+                              const meta = FORMAT_META[f];
+                              const active = format === f;
+                              return (
+                                <button
+                                  key={f}
+                                  type="button"
+                                  onClick={() => onFormatChange(f)}
+                                  className={`group relative flex flex-col items-start justify-center px-2.5 py-2 text-left border transition-all ${active ? 'border-primary bg-primary/5 ring-1 ring-primary/40' : 'border-border/60 hover:border-primary/40 hover:bg-muted/40'}`}
+                                  aria-pressed={active}
+                                >
+                                  <span className={`text-[13px] font-bold uppercase tracking-wide truncate w-full pr-4 ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</span>
+                                  <span className="mt-0.5 text-[11px] text-muted-foreground leading-snug tabular-nums truncate w-full">Sample: {meta.sample}</span>
+                                  {active && (
+                                    <svg className="absolute top-1.5 right-1.5 h-3 w-3 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
 
                         {/* ─── APPLY TO PAGES: every page (default) or custom range chips ───
                             Same-to-same flow as the Splitter: pick All pages or Custom
@@ -2377,7 +2423,7 @@ export default function PdfPageNumbersClient() {
                               })}
                             </div>
                             <p className="mt-1 text-[10px] text-muted-foreground leading-snug">
-                              How far the number sits from the page edge — keeps it clear of the edge so it never gets cut off in print.
+                              How far the number sits from the page edge — None keeps it flush at the full page corner; Small, Medium and Large move it inward so it never gets cut off in print.
                             </p>
                           </div>
                         </div>
@@ -2424,30 +2470,9 @@ export default function PdfPageNumbersClient() {
                           </div>
                         </div>
 
-                        {/* Number format button rows — bordered section */}
-                        {formatList.map((f) => {
-                          const meta = FORMAT_META[f];
-                          const active = format === f;
-                          return (
-                            <button
-                              key={f}
-                              type="button"
-                              onClick={() => onFormatChange(f)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
-                              aria-pressed={active}
-                            >
-                              <div className="min-w-0 flex-1">
-                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</p>
-                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug tabular-nums">Sample: {meta.sample}</p>
-                              </div>
-                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
-                                {active ? (
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                                ) : null}
-                              </div>
-                            </button>
-                          );
-                        })}
+                        {/* Number format rows moved to the TOP of the panel (first
+                            section) — the user chooses the format first, then applies
+                            the rest of the settings. */}
 
                         {/* Margin presets were moved INTO the Position section above —
                             placement controls (zone + edge distance) now live together. */}
@@ -2507,7 +2532,7 @@ export default function PdfPageNumbersClient() {
         </section>
 
 
-        {!pdfFile && (<>
+        {!showWorkspace && (<>
           {/* Demo image — clean text-free illustration with SEO microdata */}
           <ToolDemoImage
           src="/images/pdf-tools/pdf-page-numbers.webp"
@@ -2526,7 +2551,7 @@ export default function PdfPageNumbersClient() {
                 The Best Free PDF Page Numberer
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Nine positions, eight formats, full styling — Bold, Italic, Underline, background box, and any color. No signup, no watermark, no limits. 100% browser-based.
+                Nine positions, nine formats, full styling — Bold, Italic, Underline, background box, and any color. No signup, no watermark, no limits. 100% browser-based.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -2639,8 +2664,8 @@ export default function PdfPageNumbersClient() {
                 <p>
                   A <strong>PDF Page Numbers tool</strong> stamps a small number on every page of
                   a PDF file. You pick the position (top or bottom, left, center, or right), the
-                  format (plain number, Page 1, 1 of N, or 1/N), the font, the size, and the
-                  starting page. The tool loops through every page and draws the right number on
+                  format (plain number, Page 1, 1 of N, 1/N, or Page 1 of N), the font, and the
+                  size. The tool loops through every page and draws the right number on
                   top.
                 </p>
                 <p>
@@ -2666,8 +2691,8 @@ export default function PdfPageNumbersClient() {
                     printed books.
                   </li>
                   <li>
-                    <strong>Eight formats.</strong> Pick plain number (1, 2, 3), Page 1, 1 of N
-                    (where N is the number of numbered pages), 1/N, roman numerals
+                    <strong>Nine formats.</strong> Pick plain number (1, 2, 3), Page 1, 1 of N
+                    (where N is the number of numbered pages), 1/N, Page 1 of N, roman numerals
                     (i, ii, iii or I, II, III), or letters (a, b, c or A, B, C). Choose the format
                     that matches the way your readers will cite the file.
                   </li>
@@ -2827,9 +2852,10 @@ export default function PdfPageNumbersClient() {
                   </div>
                   <div>
                     <dt><strong>Margin</strong></dt>
-                    <dd>The distance from the page edge to the page number text. The tool adds
-                    a small margin so the number does not get cut off in print. Default is
-                    medium; pick small or large for less or more breathing room.</dd>
+                    <dd>The distance from the page edge to the page number text. None keeps
+                    the number flush at the full page corner; Small, Medium and Large add
+                    a margin so the number does not get cut off in print. Default is
+                    none; pick small, medium or large for more breathing room.</dd>
                   </div>
                 </dl>
 
@@ -2874,8 +2900,9 @@ export default function PdfPageNumbersClient() {
                   </li>
                   <li>
                     <strong>Using a font size that is too small.</strong> An 8-point number is
-                    hard to read on a print-out and invisible on a phone screen. Stick to 10 or
-                    12 points for most documents.
+                    hard to read on a print-out and invisible on a phone screen. The 45-point
+                    default is easy to see; drop it down a little for dense documents and
+                    nudge it up for posters.
                   </li>
                   <li>
                     <strong>Picking a position that overlaps content.</strong> If your PDF has
@@ -2971,7 +2998,7 @@ export default function PdfPageNumbersClient() {
               Ready to Add Page Numbers?
             </h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no watermark. Nine positions, eight formats, full styling. 100% browser-based.
+              Free, no signup, no watermark. Nine positions, nine formats, full styling. 100% browser-based.
             </p>
             <a
               href="#tool"
