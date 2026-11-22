@@ -33,6 +33,8 @@ import {
   FileType,
   Check,
   X,
+  Plus,
+  Minus,
   RotateCcw,
   RotateCw,
   CheckCircle2,
@@ -64,7 +66,7 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. Thumbnails render right away — tap "Load more pages" for the next batch on long PDFs. Your file stays on your device.' },
-  { icon: Settings2, title: '2. Pick the Pages to Remove', desc: 'Tap thumbnails, or type a From–To range and tap "Mark pages" — marked pages light up red. Keep at least one page.' },
+  { icon: Settings2, title: '2. Pick the Pages to Remove', desc: 'Tap thumbnails, or type a From–To range — or several at once, like "1-5, 80-100" — and tap "Mark pages". Marked pages light up red. Keep at least one page.' },
   { icon: FileDown, title: '3. Remove and Download', desc: 'Click "Remove Pages". The tool saves a new PDF without the pages you picked. Then click "Download" to save the trimmed PDF.' },
 ];
 
@@ -72,7 +74,7 @@ const FAQ_ITEMS = [
   { q: 'Is the PDF page remover free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Delete pages from one PDF or a hundred — same free price forever.' },
   { q: 'How does the PDF page remover work?', a: 'The tool loads your PDF in your browser using pdf-lib and pdf.js. You see page thumbnails — tap "Load more pages" for the next batch on long PDFs — and you can click pages or type a From–To range to mark them. When you click Remove Pages, the tool calls pdfDoc.removePage(index) for each page you picked, then saves the new PDF. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All page removal happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
-  { q: 'Can I delete more than one page at a time?', a: 'Yes. You can click as many pages as you want, or type a From–To range and tap "Mark pages" to mark many pages at once. The tool will remove every page you marked, all in one pass. The remaining pages keep their original order.' },
+  { q: 'Can I delete more than one page at a time?', a: 'Yes. Click pages, type a From–To range, or type several ranges at once — for example "1-5, 42, 80-100" — and tap "Mark pages". The tool removes every marked page in one pass, and the remaining pages keep their original order.' },
   { q: 'What happens if I mark every page for removal?', a: 'A PDF must have at least one page. If you mark every page, the tool will warn you and stop. Pick at least one page to keep, then click Remove Pages again.' },
   { q: 'Are the deleted pages really gone?', a: 'Yes. The new PDF you download is a fresh file that does not contain the pages you removed. Your original file is never changed — if you want a page back, just upload the original PDF again.' },
   { q: 'Will deleting pages reduce the file size?', a: 'Usually yes. Pages you remove also remove their text, images, and resources. A PDF with fewer pages is almost always smaller than the same PDF with more pages.' },
@@ -97,6 +99,15 @@ interface Thumb {
 // the next batch on demand — a 1000-page PDF never renders everything up front.
 const MAX_THUMBS = 30;
 
+// When a marked range lands OUTSIDE the rendered thumbnail window (e.g. pages
+// 80-100 of a 100-page PDF), we auto-render up to this many of those pages so
+// the user can SEE them light up red. Bounded so a "1-1000" apply on a huge
+// document never renders a thousand canvases in one go.
+const MAX_AUTO_RENDER = 60;
+
+// Marked-range chips: show at most this many chips, then a "+N more" note.
+const MAX_CHIPS = 60;
+
 // Manual range helper (Splitter Custom-range parity): the inclusive 1-based
 // page list for a From–To pair. Clamps to [1, total] and accepts reversed
 // input ("5 to 2" still works), so the live range preview can never point
@@ -112,17 +123,65 @@ function rangePagesOf(from: number, to: number, total: number): number[] {
   return arr;
 }
 
+// Parse a free-form multi-range list like "1-5, 42, 80-100" (commas or
+// semicolons; each item is a single page or an A–B range; "1 to 5" and
+// reversed "100-80" both work; every number clamps into [1, total]).
+// Returns a sorted, unique 1-based page array. This is what makes MIDDLE and
+// non-serial pages of any document selectable and deletable in one pass.
+function parseRanges(text: string, total: number): number[] {
+  if (!text || !text.trim() || total <= 0) return [];
+  const out = new Set<number>();
+  for (const raw of text.split(/[,;\n]+/)) {
+    const tok = raw.replace(/\s+/g, '').toLowerCase();
+    if (!tok) continue;
+    const m = tok.match(/^(\d+)(?:(?:-|–|—|to)(\d+))?$/);
+    if (!m) continue;
+    const a = parseInt(m[1], 10);
+    const b = m[2] !== undefined ? parseInt(m[2], 10) : a;
+    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+    const lo = Math.max(1, Math.min(a, b));
+    const hi = Math.min(total, Math.max(a, b));
+    for (let p = lo; p <= hi; p += 1) out.add(p);
+  }
+  return [...out].sort((x, y) => x - y);
+}
+
+// Compact a set of 1-based pages into inclusive [from, to] ranges, ascending —
+// the shape used by the marked-range chips ("1–5", "42", "80–100").
+function rangesOf(pages: Iterable<number>): Array<[number, number]> {
+  const sorted = [...pages].sort((a, b) => a - b);
+  const out: Array<[number, number]> = [];
+  for (const n of sorted) {
+    const last = out[out.length - 1];
+    if (last && n === last[1] + 1) last[1] = n;
+    else out.push([n, n]);
+  }
+  return out;
+}
+
+function rangesLabel(ranges: Array<[number, number]>): string {
+  return ranges.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ');
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfPageRemoverClient() {
   const [files, setFiles] = useState<File[]>([]);
   const [numPages, setNumPages] = useState<number | null>(null);
   const [thumbs, setThumbs] = useState<Thumb[]>([]);
   const [removeSet, setRemoveSet] = useState<Set<number>>(new Set());
-  // Manual range (Splitter Custom-range parity): From/To number inputs whose
-  // pages light up live (dashed) as the numbers change — the marked selection
-  // grows or shrinks with them. "Mark pages" commits the range.
-  const [rangeFrom, setRangeFrom] = useState<number>(1);
-  const [rangeTo, setRangeTo] = useState<number>(1);
+  // Manual selection (Splitter Custom-range parity, upgraded for multi-range):
+  // From/To numeric strings with explicit − / + steppers, PLUS a free-form
+  // list field that accepts several ranges at once ("1-5, 42, 80-100") so
+  // MIDDLE and non-serial pages can be marked and deleted in one pass — even
+  // pages that have no rendered thumbnail yet. "Mark pages" merges everything.
+  const [rangeFrom, setRangeFrom] = useState<string>('');
+  const [rangeTo, setRangeTo] = useState<string>('');
+  const [rangeList, setRangeList] = useState<string>('');
+  // Per-apply feedback: what the last "Mark pages" added, shown next to the
+  // marked chips ("+21 (80–100)") so out-of-window applies are confirmed.
+  const [lastApplied, setLastApplied] = useState<{ count: number; label: string; total: number } | null>(null);
+  // True while the bounded auto-render of a just-marked range is running.
+  const [isRenderingRange, setIsRenderingRange] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
@@ -154,6 +213,10 @@ export default function PdfPageRemoverClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
   const thumbUrlsRef = useRef<string[]>([]);
+  // Mirrors the current thumbnails' page numbers so callbacks (auto-render of
+  // marked ranges, load-more dedupe) always read fresh data without stale
+  // closures — critical for the 1000-page memory-safety story.
+  const thumbsRef = useRef<Thumb[]>([]);
   // Incremental thumbnails (Splitter parity): keep one pdf.js document alive so
   // "Load more pages" can render the next batch without re-parsing the file
   // (500/1000-page PDFs). Destroyed on reset / new upload / unmount.
@@ -200,6 +263,7 @@ export default function PdfPageRemoverClient() {
 
   useEffect(() => { resultBlobUrlRef.current = resultBlobUrl; }, [resultBlobUrl]);
   useEffect(() => { thumbUrlsRef.current = thumbs.map((t) => t.url); }, [thumbs]);
+  useEffect(() => { thumbsRef.current = thumbs; }, [thumbs]);
   useEffect(() => {
     return () => {
       if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
@@ -239,8 +303,10 @@ export default function PdfPageRemoverClient() {
     setResultSize(0);
     setProgress(0);
     setRemoveSet(new Set());
-    setRangeFrom(1);
-    setRangeTo(1);
+    setRangeFrom('');
+    setRangeTo('');
+    setRangeList('');
+    setLastApplied(null);
     setFiles([file]);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
@@ -318,7 +384,8 @@ export default function PdfPageRemoverClient() {
   }, [originalFile, numPages, renderThumbFromDoc]);
 
   // ─── Load more thumbnails on demand (Splitter parity — big PDFs: 500/1000 pages) ───
-  // Renders the next MAX_THUMBS pages from the still-open pdf.js document.
+  // Renders the next MAX_THUMBS pages from the still-open pdf.js document,
+  // skipping any page already auto-rendered by a marked range (no duplicates).
   const loadMoreThumbs = useCallback(() => {
     const doc = thumbDocRef.current;
     if (!doc || isGeneratingThumbs || !numPages) return;
@@ -326,10 +393,12 @@ export default function PdfPageRemoverClient() {
     const to = Math.min(from + MAX_THUMBS - 1, numPages);
     if (from > numPages || to < from) return;
     thumbNextRef.current = to + 1;
+    const have = new Set(thumbsRef.current.map((t) => t.pageNum));
     void (async () => {
       setIsGeneratingThumbs(true);
       const batch: Thumb[] = [];
       for (let i = from; i <= to; i += 1) {
+        if (have.has(i)) continue;
         try {
           const thumb = await renderThumbFromDoc(doc, i);
           if (thumb) batch.push(thumb);
@@ -337,7 +406,13 @@ export default function PdfPageRemoverClient() {
           break;
         }
       }
-      if (batch.length > 0) setThumbs((prev) => [...prev, ...batch]);
+      if (batch.length > 0) {
+        setThumbs((prev) => {
+          const map = new Map(prev.map((t) => [t.pageNum, t] as const));
+          for (const t of batch) map.set(t.pageNum, t);
+          return [...map.values()].sort((a, b) => a.pageNum - b.pageNum);
+        });
+      }
       setIsGeneratingThumbs(false);
     })();
   }, [isGeneratingThumbs, numPages, renderThumbFromDoc]);
@@ -413,30 +488,108 @@ export default function PdfPageRemoverClient() {
 
   const clearSelection = useCallback(() => {
     setRemoveSet(new Set());
-    setRangeFrom(1);
-    setRangeTo(1);
+    setRangeFrom('');
+    setRangeTo('');
+    setRangeList('');
+    setLastApplied(null);
   }, []);
 
-  // ─── Manual range (Splitter Custom-range parity) ───
-  // The From/To numbers light their pages in the preview LIVE (dashed border)
-  // on every keystroke / stepper click — the selection visually grows or
-  // shrinks before anything is committed. "Mark pages" then adds exactly those
-  // pages to the removal set. Pages past the thumbnail window work too.
-  const pendingRangeIdx = numPages && numPages > 0
-    ? rangePagesOf(rangeFrom, rangeTo, numPages)
-    : [];
-  const pendingRangeSet = new Set<number>(pendingRangeIdx);
-  const pendingRangeLabel = pendingRangeIdx.length > 0
-    ? (pendingRangeIdx.length === 1
-        ? `page ${pendingRangeIdx[0]}`
-        : `pages ${pendingRangeIdx[0]}–${pendingRangeIdx[pendingRangeIdx.length - 1]}`)
-    : 'no pages';
+  // ─── Pending (typed but not yet applied) selection: From–To pair + list ───
+  // Both fields feed ONE pending union: the From–To pair (when both are set)
+  // plus every page in the multi-range list. Rendered thumbnails inside the
+  // pending union light up with a dashed border on every keystroke/step.
+  const pairFromN = rangeFrom.trim() === '' ? NaN : parseInt(rangeFrom, 10);
+  const pairToN = rangeTo.trim() === '' ? NaN : parseInt(rangeTo, 10);
+  const pairValid = numPages !== null && numPages > 0
+    && Number.isFinite(pairFromN) && Number.isFinite(pairToN);
+  const pairLo = pairValid ? Math.max(1, Math.min(pairFromN, pairToN)) : 0;
+  const pairHi = pairValid ? Math.min(numPages, Math.max(pairFromN, pairToN)) : 0;
+  const pendingListPages = numPages !== null && numPages > 0 ? parseRanges(rangeList, numPages) : [];
+  const pendingUnion = new Set<number>(pendingListPages);
+  if (pairValid) {
+    for (let p = pairLo; p <= pairHi; p += 1) pendingUnion.add(p);
+  }
+  const pendingTotal = pendingUnion.size;
 
-  // ─── Add the typed range to the removal set (Splitter Apply parity) ───
+  // Compact chips for the committed selection — the whole removal set is
+  // always visible here, including pages with no rendered thumbnail.
+  const markedRanges = rangesOf(removeSet);
+  const shownChips = markedRanges.slice(0, MAX_CHIPS);
+  const hiddenChipCount = markedRanges.length - shownChips.length;
+
+  // ─── Steppers: increase/decrease the From or To endpoint by one page ───
+  // Empty fields seed from the other endpoint (or 1) so the first tap is
+  // always meaningful; everything clamps into [1, numPages].
+  const stepRange = useCallback((which: 'from' | 'to', delta: number) => {
+    const cap = Math.max(1, numPages || 1);
+    const raw = (which === 'from' ? rangeFrom : rangeTo).trim();
+    let base = raw === '' ? NaN : parseInt(raw, 10);
+    if (!Number.isFinite(base)) {
+      const otherRaw = (which === 'from' ? rangeTo : rangeFrom).trim();
+      const otherN = otherRaw === '' ? NaN : parseInt(otherRaw, 10);
+      base = Number.isFinite(otherN) ? Math.min(cap, Math.max(1, otherN)) : 1;
+    }
+    const next = Math.min(cap, Math.max(1, base + delta));
+    (which === 'from' ? setRangeFrom : setRangeTo)(String(next));
+  }, [numPages, rangeFrom, rangeTo]);
+
+  // ─── Scroll the preview grid to a page's thumbnail (after auto-render) ───
+  const scrollToPage = useCallback((pageNum: number) => {
+    requestAnimationFrame(() => {
+      const el = document.querySelector(`[data-page="${pageNum}"]`);
+      if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+  }, []);
+
+  // ─── Auto-render thumbnails for a just-marked range (bounded, deduped) ───
+  // Pages outside the rendered window (e.g. "80-100" of a 100-page PDF) turn
+  // red like the rest, so a middle-of-document apply is VISIBLE, not silent.
+  // Hard-capped at MAX_AUTO_RENDER pages per apply — a "1-1000" mark on a
+  // 1000-page document never spawns a thousand canvases in one go.
+  const ensureThumbsFor = useCallback(async (pages: number[]) => {
+    const doc = thumbDocRef.current;
+    if (!doc) return;
+    const have = new Set(thumbsRef.current.map((t) => t.pageNum));
+    const missing = [...new Set(pages)].filter((p) => !have.has(p)).sort((a, b) => a - b);
+    if (missing.length === 0) return;
+    const target = missing.slice(0, MAX_AUTO_RENDER);
+    setIsRenderingRange(true);
+    try {
+      const batch: Thumb[] = [];
+      for (const p of target) {
+        try {
+          const thumb = await renderThumbFromDoc(doc, p);
+          if (thumb) batch.push(thumb);
+        } catch { /* skip an unavailable page — marking still works by number */ }
+      }
+      if (batch.length > 0) {
+        setThumbs((prev) => {
+          const map = new Map(prev.map((t) => [t.pageNum, t] as const));
+          for (const t of batch) map.set(t.pageNum, t);
+          return [...map.values()].sort((a, b) => a.pageNum - b.pageNum);
+        });
+      }
+    } finally {
+      setIsRenderingRange(false);
+    }
+  }, [renderThumbFromDoc]);
+
+  // ─── Mark pages: merges the From–To pair AND the multi-range list at once ───
+  // "1-5" applied, then "80-100" applied — both survive (union). A single list
+  // like "1-5, 42, 80-100" lands in one pass. Serial or middle pages alike.
+  // After committing, out-of-window pages auto-render (bounded) and the grid
+  // scrolls to the first newly marked page so the user SEES the result.
   const applyRange = useCallback(() => {
     if (!numPages) return;
-    const pages = rangePagesOf(rangeFrom, rangeTo, numPages);
-    if (pages.length === 0) return;
+    const pages = new Set<number>();
+    if (pairValid) {
+      for (let p = pairLo; p <= pairHi; p += 1) pages.add(p);
+    }
+    parseRanges(rangeList, numPages).forEach((p) => pages.add(p));
+    if (pages.size === 0) {
+      setError('Type a From–To range, or a list like 1-5, 42, 80-100, then tap "Mark pages".');
+      return;
+    }
     const merged = new Set(removeSet);
     pages.forEach((p) => merged.add(p));
     if (merged.size >= numPages) {
@@ -445,11 +598,30 @@ export default function PdfPageRemoverClient() {
     }
     setError(null);
     setRemoveSet(merged);
+    setLastApplied({ count: pages.size, label: rangesLabel(rangesOf(pages)), total: merged.size });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     resultBlobUrlRef.current = null;
     setResultBlobUrl(null);
     setResultSize(0);
-  }, [numPages, rangeFrom, rangeTo, removeSet]);
+    const first = Math.min(...pages);
+    if (thumbsRef.current.some((t) => t.pageNum === first)) scrollToPage(first);
+    void ensureThumbsFor([...pages]).then(() => scrollToPage(first));
+  }, [numPages, pairValid, pairLo, pairHi, rangeList, removeSet, ensureThumbsFor, scrollToPage]);
+
+  // ─── Unmark a chip's pages (the × on "1–5" / "80–100" chips) ───
+  const unmarkPages = useCallback((pages: number[]) => {
+    setRemoveSet((prev) => {
+      const next = new Set(prev);
+      pages.forEach((p) => next.delete(p));
+      return next;
+    });
+    setLastApplied(null);
+    if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+    resultBlobUrlRef.current = null;
+    setResultBlobUrl(null);
+    setResultSize(0);
+    setError(null);
+  }, []);
 
   // ─── Remove pages: use pdf-lib to drop selected indices ───
   const handleRemove = useCallback(async () => {
@@ -521,8 +693,10 @@ export default function PdfPageRemoverClient() {
     setNumPages(null);
     setThumbs([]);
     setRemoveSet(new Set());
-    setRangeFrom(1);
-    setRangeTo(1);
+    setRangeFrom('');
+    setRangeTo('');
+    setRangeList('');
+    setLastApplied(null);
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
@@ -699,7 +873,7 @@ export default function PdfPageRemoverClient() {
                             light up red; pages in the typed range light up dashed before Apply. */}
                         {numPages !== null && numPages > MAX_THUMBS && (
                           <span className="block mb-2 text-[10px] sm:text-xs text-muted-foreground text-center shrink-0">
-                            Showing first {MAX_THUMBS} of {numPages} pages — tap "Load more pages" below for the next batch, or use Mark all visible / Pages to remove in Settings to grab pages instantly
+                            Showing {thumbs.length} of {numPages} pages — marked pages render automatically, or tap "Load more pages" below; any page can be marked by number in Pages to remove
                           </span>
                         )}
                         {thumbs.length === 0 ? (
@@ -717,12 +891,14 @@ export default function PdfPageRemoverClient() {
                             {thumbs.map((t) => {
                               const marked = removeSet.has(t.pageNum);
                               // Live typing preview: pages in the currently typed (not yet
-                              // applied) From–To range light up with a dashed border — the
-                              // selection visibly grows/shrinks with every number change.
-                              const pendingLit = pendingRangeSet.has(t.pageNum);
+                              // applied) From–To pair or multi-range list light up with a
+                              // dashed border — the selection visibly grows/shrinks with
+                              // every number change.
+                              const pendingLit = pendingUnion.has(t.pageNum);
                               return (
                                 <div
                                   key={t.pageNum}
+                                  data-page={t.pageNum}
                                   role="button"
                                   tabIndex={0}
                                   onClick={() => togglePage(t.pageNum)}
@@ -815,52 +991,145 @@ export default function PdfPageRemoverClient() {
                             </Button>
                           </div>
                         </div>
-                        {/* Pages to remove — Splitter Custom-range parity: From/To number inputs
-                            (type or step up/down) whose pages light up LIVE in the preview
-                            (dashed) as the numbers change; "Mark pages" commits the range. Pages
-                            past the thumbnail window work too — any page number up to the count. */}
+                        {/* Pages to remove — Splitter Custom-range parity, upgraded for
+                            multi-range: From/To with explicit − / + steppers PLUS a
+                            free-form list ("1-5, 42, 80-100") so ANY page — serial or
+                            middle of the document — can be marked and deleted, even pages
+                            with no rendered thumbnail yet. "Mark pages" merges everything
+                            at once; out-of-window pages auto-render so the marks are seen. */}
                         <div className="border-t border-border/70 py-4 px-3 -mx-1 space-y-2">
                           <Label htmlFor="remove-range-from" className="text-[10px] font-semibold">
                             Pages to remove
                           </Label>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => stepRange('from', -1)}
+                              aria-label="Decrease From page"
+                              className="inline-flex h-9 w-7 shrink-0 items-center justify-center border border-border bg-card text-foreground hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90 transition-colors"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </button>
                             <Input
                               id="remove-range-from"
-                              type="number"
-                              min={1}
-                              max={numPages || 1}
+                              type="text"
+                              inputMode="numeric"
                               value={rangeFrom}
-                              onChange={(e) => setRangeFrom(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                              onChange={(e) => { const v = e.target.value; setRangeFrom(v === '' ? '' : String(Math.max(1, parseInt(v, 10) || 1))); }}
                               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyRange(); } }}
-                              className="h-9 w-16 px-1 text-center text-xs tabular-nums"
+                              placeholder="From"
+                              className="h-9 w-12 px-1 text-center text-xs tabular-nums"
                               aria-label="Remove range from page"
                             />
-                            <span className="text-[11px] text-muted-foreground shrink-0">–</span>
+                            <button
+                              type="button"
+                              onClick={() => stepRange('from', 1)}
+                              aria-label="Increase From page"
+                              className="inline-flex h-9 w-7 shrink-0 items-center justify-center border border-border bg-card text-foreground hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90 transition-colors"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </button>
+                            <span className="text-[11px] text-muted-foreground shrink-0 px-0.5">–</span>
+                            <button
+                              type="button"
+                              onClick={() => stepRange('to', -1)}
+                              aria-label="Decrease To page"
+                              className="inline-flex h-9 w-7 shrink-0 items-center justify-center border border-border bg-card text-foreground hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90 transition-colors"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </button>
                             <Input
-                              type="number"
-                              min={1}
-                              max={numPages || 1}
+                              id="remove-range-to"
+                              type="text"
+                              inputMode="numeric"
                               value={rangeTo}
-                              onChange={(e) => setRangeTo(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                              onChange={(e) => { const v = e.target.value; setRangeTo(v === '' ? '' : String(Math.max(1, parseInt(v, 10) || 1))); }}
                               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyRange(); } }}
-                              className="h-9 w-16 px-1 text-center text-xs tabular-nums"
+                              placeholder="To"
+                              className="h-9 w-12 px-1 text-center text-xs tabular-nums"
                               aria-label="Remove range to page"
                             />
-                            <Button
+                            <button
                               type="button"
-                              size="sm"
-                              onClick={applyRange}
-                              disabled={isProcessing || !numPages}
-                              className="h-9 flex-1 min-w-16 shrink-0 text-[11px] font-bold"
+                              onClick={() => stepRange('to', 1)}
+                              aria-label="Increase To page"
+                              className="inline-flex h-9 w-7 shrink-0 items-center justify-center border border-border bg-card text-foreground hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90 transition-colors"
                             >
-                              Mark pages
-                            </Button>
+                              <Plus className="h-3 w-3" />
+                            </button>
                           </div>
+                          <Input
+                            id="remove-range-list"
+                            type="text"
+                            value={rangeList}
+                            onChange={(e) => setRangeList(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyRange(); } }}
+                            placeholder={`Multiple ranges, e.g. 1-5, 42, 80-${numPages ?? 100}`}
+                            className="h-9 text-xs"
+                            aria-label="Multiple page ranges, e.g. 1-5, 42, 80-100"
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={applyRange}
+                            disabled={isProcessing || !numPages || pendingTotal === 0}
+                            className="h-9 w-full text-[11px] font-bold"
+                          >
+                            {isRenderingRange ? (
+                              <>
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Rendering marked pages…
+                              </>
+                            ) : (
+                              <>Mark pages{pendingTotal > 0 ? ` (${pendingTotal})` : ''}</>
+                            )}
+                          </Button>
                           <p className="text-[10px] font-semibold text-primary tabular-nums" aria-live="polite">
-                            Live: {pendingRangeLabel} — tap "Mark pages" to add {pendingRangeIdx.length === 1 ? 'it' : 'them'} to the removal.
+                            {pendingTotal > 0
+                              ? `Live: ${pendingTotal} page${pendingTotal === 1 ? '' : 's'} will be marked${pairValid ? ` · From–To ${pairLo}–${pairHi}` : ''}${pendingListPages.length > 0 ? ` · list: ${rangesLabel(rangesOf(pendingListPages))}` : ''} — tap "Mark pages".`
+                              : 'Type a From–To range or a list like 1-5, 42, 80-100 — middle pages work too.'}
                           </p>
+                          {/* Marked chips — the ENTIRE committed selection is always visible
+                              here, including pages with no rendered thumbnail. Tap a chip's ×
+                              to unmark that whole range. Counts update in real time. */}
+                          <div className="border border-border/70 bg-muted/30 px-2 py-2 space-y-1.5">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <span className="text-[10px] font-bold text-foreground tabular-nums">
+                                Marked {removeSet.size} of {numPages ?? '—'} · {remainingCount} will remain
+                              </span>
+                              {lastApplied && (
+                                <span className="text-[10px] font-semibold text-primary tabular-nums" aria-live="polite">
+                                  +{lastApplied.count} ({lastApplied.label})
+                                </span>
+                              )}
+                            </div>
+                            {removeSet.size > 0 ? (
+                              <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+                                {shownChips.map(([a, b]) => (
+                                  <span
+                                    key={`${a}-${b}`}
+                                    className="inline-flex items-center gap-1 border border-destructive/40 bg-destructive/10 text-destructive px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
+                                  >
+                                    {a === b ? `Page ${a}` : `${a}–${b}`}
+                                    <button
+                                      type="button"
+                                      onClick={() => unmarkPages(rangePagesOf(a, b, numPages || 1))}
+                                      aria-label={`Unmark pages ${a} to ${b}`}
+                                      className="inline-flex items-center justify-center hover:opacity-70 active:scale-90 transition-transform"
+                                    >
+                                      <X className="h-2.5 w-2.5" />
+                                    </button>
+                                  </span>
+                                ))}
+                                {hiddenChipCount > 0 && (
+                                  <span className="text-[10px] text-muted-foreground self-center">+{hiddenChipCount} more range{hiddenChipCount === 1 ? '' : 's'}…</span>
+                                )}
+                              </div>
+                            ) : (
+                              <p className="text-[10px] text-muted-foreground">Nothing marked yet — tap thumbnails or use the fields above.</p>
+                            )}
+                          </div>
                           <p className="text-[10px] text-muted-foreground leading-snug">
-                            Marked pages grow or shrink as the numbers change — pages without a thumbnail work too, any page up to {numPages ?? '—'}.
+                            Any page number works, with or without a thumbnail — up to {numPages ?? '—'}.
                           </p>
                         </div>
                       </div>
