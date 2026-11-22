@@ -59,7 +59,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Splitting', desc: 'Break a PDF into many smaller PDFs in seconds. No waiting, no queue. The splits are ready as soon as you click.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib and JSZip do all the work inside your browser. No uploads. No tracking.', color: 'from-primary to-primary' },
-  { icon: Settings2, title: 'Four Split Modes', desc: 'Add page ranges one by one (1-3, Apply, then 5-7). Split into one PDF per page. Or split every N pages into chunks. Or split by target size in KB or MB. Whatever you need.', color: 'from-amber-600 to-amber-500' },
+  { icon: Settings2, title: 'Every Split Mode You Need', desc: 'Add page ranges one by one (1-3, Apply, then 5-7). Split into one PDF per page. Split every N pages into chunks. Let Smart auto-detect split points for you. Or split by target size in KB or MB. Whatever you need.', color: 'from-amber-600 to-amber-500' },
   { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser, any OS. Desktop, tablet, mobile. No install needed. Split PDFs on the go.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -74,7 +74,7 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
-  { icon: Settings2, title: '2. Pick a Split Mode', desc: 'Choose page ranges (add them one by one: type 1-3, tap Apply, then 5-7, Apply), one PDF per page, or split every N pages.' },
+  { icon: Settings2, title: '2. Pick a Split Mode', desc: 'Choose page ranges (type 1-3, tap Apply, then 5-7, Apply), one PDF per page, every N pages, Smart auto-detect, or a KB / MB size limit.' },
   { icon: FileDown, title: '3. Download the ZIP', desc: 'Click Split PDF. The splits are built in your browser, zipped with JSZip, and offered as one download.' },
 ];
 
@@ -85,7 +85,8 @@ const FAQ_ITEMS = [
   { q: 'What are page ranges?', a: 'A page range tells the tool which pages go into one split file. Type a From and To page (say 1 and 3) and tap Apply — pages 1, 2, 3 become one PDF. Keep adding ranges one by one (4-6, then 7-9…) and each range becomes its own PDF in the ZIP. Applied pages light up in the preview so you can see exactly what each range covers.' },
   { q: 'Can I split every page into its own PDF?', a: 'Yes. Pick the "Split into individual pages" option. The tool will create one small PDF for each page of your PDF. For a 10-page PDF you get 10 small PDFs, all in one ZIP.' },
   { q: 'Can I split every N pages?', a: 'Yes. Pick the "Split every N pages" option and type a number N (or tap − / +). The tool will create a new split every N pages, and the preview updates instantly as you change N. For a 10-page PDF with N=3 you get 4 splits: pages 1-3, 4-6, 7-9, and 10.' },
-  { q: 'Can I split a PDF by file size (KB or MB)?', a: 'Yes. Open the Size tab and type the maximum size per file — switch between KB and MB with the toggle. The tool measures the real size of every page in your browser, groups pages so each file stays under your limit, and shows a live preview of the exact files before you split. If the PDF is already smaller than your limit, the tool tells you instead of splitting.' },
+  { q: 'Can I split a PDF by file size (KB or MB)?', a: 'Yes. Open the Size tab and type the maximum size per file — switch between KB and MB with the toggle, or tap − / + to step the value up and down. The tool measures the real size of every page in your browser, groups pages so each file stays under your limit, and shows a live preview of the exact files before you split. If the PDF is already smaller than your limit, the tool tells you instead of splitting.' },
+  { q: 'What does the Smart split option do?', a: 'Smart finds natural split points for you — no numbers to type. It reads the text of every page in your browser and starts a new file wherever a new document or section begins: repeating first-line headers (invoice or receipt batches), chapter or section headings like “Chapter 2” or “1. Introduction”, and blank separator pages. It shows you a preview of what it found before you download; if no structure is found, it tells you and suggests Custom ranges or Fixed chunks instead.' },
   { q: 'Does splitting reduce PDF quality?', a: 'No. Splitting copies pages as-is into new PDFs. The text, fonts, and images stay exactly the same as the original. There is no recompression or quality loss.' },
   { q: 'Can I split a password-protected PDF?', a: 'No. The tool cannot open password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then split that copy here.' },
 ];
@@ -252,17 +253,67 @@ async function measurePdfPageSizes(
 }
 
 /**
+ * Extract the "first line" text of every page for Smart detection.
+ * The header band (top 12% of the page) is where repeating document headers
+ * and chapter titles live — extracting ONLY that band makes repeated-header
+ * detection robust (the old full-page text mixed the header with the body, so
+ * two pages of the same invoice never matched). Falls back to the full page
+ * text when a page has no text in the top band (unusual layouts).
+ */
+async function extractSmartFirstLines(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  jsDoc: any,
+  totalPages: number,
+  onProgress?: (done: number) => void,
+): Promise<string[]> {
+  const firstLines: string[] = [];
+  for (let i = 0; i < totalPages; i += 1) {
+    try {
+      const pg = await jsDoc.getPage(i + 1);
+      const vp = pg.getViewport({ scale: 1 });
+      const tc = await pg.getTextContent();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const items: any[] = tc.items ?? [];
+      const top = items
+        .filter((it) => typeof it.str === 'string' && it.str.trim().length > 0 && Array.isArray(it.transform))
+        .filter((it) => (vp.height - it.transform[5]) < vp.height * 0.12)
+        .map((it) => it.str);
+      const joined = top.length > 0
+        ? top.join(' ')
+        : items.map((it) => (typeof it.str === 'string' ? it.str : '')).join(' ');
+      firstLines.push(joined.replace(/\s+/g, ' ').trim().slice(0, 120));
+      try { await pg.cleanup(); } catch { /* ignore */ }
+    } catch {
+      firstLines.push('');
+    }
+    onProgress?.(i + 1);
+  }
+  return firstLines;
+}
+
+/**
  * Smart split (local auto-detect) — finds natural split boundaries from each
  * page's opening text. A new group starts at:
- *   - pages whose first line repeats on other pages (batch documents: invoices,
- *     receipts, statements — each document begins with the same header)
  *   - chapter/section-style headings ("Chapter 2", "1. Introduction", "Appendix A")
- *   - the page right after a blank separator page
- * Page 1 always starts the first group. Returns [] when no structure is found
- * (caller shows a friendly fallback message). 100% local — no upload, no AI API.
+ *   - repeated first-line headers — batch documents (invoices, receipts,
+ *     statements). Two shapes are handled:
+ *       A) the same header repeats on EVERY page of each document (scanned
+ *          batches): consecutive same-header runs become one group each;
+ *       B) the header appears only on the first page of each document (a
+ *          minority of pages): those pages start a new group;
+ *   - the page right after a blank separator page.
+ * Page 1 always starts the first group. Returns null when no structure is
+ * found (caller shows a friendly fallback message). The matched signal is
+ * reported back so the UI can explain WHY Smart cut where it cut.
+ * 100% local — no upload, no AI API.
  */
-function detectSmartGroups(firstLines: string[], totalPages: number): number[][] {
-  if (firstLines.length !== totalPages) return [];
+interface SmartDetectResult {
+  groups: number[][];
+  signal: 'headings' | 'repeat' | 'blank';
+}
+
+function detectSmartGroups(firstLines: string[], totalPages: number): SmartDetectResult | null {
+  if (firstLines.length !== totalPages) return null;
   const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
   const cap = Math.max(2, Math.floor(totalPages * 0.6));
 
@@ -290,19 +341,51 @@ function detectSmartGroups(firstLines: string[], totalPages: number): number[][]
     }
   });
 
-  // Signal 3: blank separator page → the NEXT page starts a new group
+  // Signal 3: blank separator page → the NEXT page starts a new group.
+  // Only trusted when the document HAS text overall and blanks are a small
+  // minority — an image-only PDF (every page looks "blank" to the text
+  // extractor) is not a stack of blank separators, and must fall through to
+  // the honest "no structure found" message instead of exploding into
+  // one-page files.
   const blankNext: number[] = [];
   firstLines.forEach((line, idx) => {
     if (idx > 0 && idx < totalPages - 1 && line.length < 3) blankNext.push(idx + 1);
   });
+  const textyPages = firstLines.filter((l) => l.length > 10).length;
+  const blankUsable = blankNext.length > 0
+    && blankNext.length <= Math.max(1, Math.floor(totalPages * 0.3))
+    && textyPages >= Math.ceil(totalPages * 0.3);
 
   // Priority chain — signals are never mixed (mixing over-splits: filler pages
   // that happen to repeat text would poison real chapter boundaries).
   let boundaryList: number[];
-  if (headingPages.length > 0) boundaryList = headingPages;
-  else if (repeatPages.length > 0) boundaryList = repeatPages;
-  else if (blankNext.length > 0) boundaryList = blankNext;
-  else return [];
+  let signal: SmartDetectResult['signal'];
+  if (headingPages.length > 0) {
+    boundaryList = headingPages; signal = 'headings';
+  } else {
+    // Case A: consecutive same-header runs (header printed on every page of
+    // each document). Fires only when EVERY run holds 2+ pages and there are
+    // 2+ runs — a 100-unique-page book (all runs length 1) or a letterhead on
+    // every page (one single run) can never explode into one-page files.
+    const keys = firstLines.map((line) => norm(line).slice(0, 48));
+    const runs: number[][] = [];
+    for (let i = 0; i < totalPages; i += 1) {
+      if (i > 0 && keys[i] && keys[i] === keys[i - 1]) runs[runs.length - 1].push(i);
+      else runs.push([i]);
+    }
+    if (runs.length >= 2 && runs.every((r) => r.length >= 2)) {
+      boundaryList = runs.map((r) => r[0]);
+      signal = 'repeat';
+    } else if (repeatPages.length > 0) {
+      // Case B: header repeated on a minority of pages — each occurrence
+      // starts a new document.
+      boundaryList = repeatPages; signal = 'repeat';
+    } else if (blankUsable) {
+      boundaryList = blankNext; signal = 'blank';
+    } else {
+      return null;
+    }
+  }
 
   const boundaries = new Set<number>([0, ...boundaryList]);
   const sorted = Array.from(boundaries).sort((a, b) => a - b);
@@ -316,7 +399,7 @@ function detectSmartGroups(firstLines: string[], totalPages: number): number[][]
       groups.push(grp);
     }
   }
-  return groups;
+  return { groups, signal };
 }
 
 function buildPreviewLabel(arr: number[][]): string {
@@ -384,6 +467,15 @@ export default function PdfSplitterClient() {
   const [measuringSizes, setMeasuringSizes] = useState<boolean>(false);
   const [measurePct, setMeasurePct] = useState<number>(0);
   const sizeMeasureSeqRef = useRef(0);
+  // ── Smart mode: auto-detected split points (cached per file) ──
+  // The SAME detection the Split runs (pdf.js page text → detectSmartGroups),
+  // executed up-front with a live progress so the user SEES what Smart found
+  // before downloading. Cached in smartAnalysis so Split is instant afterwards
+  // — the preview and the ZIP can never disagree.
+  const [smartAnalysis, setSmartAnalysis] = useState<{ key: string; groups: number[][]; signal: string; scanned: boolean } | null>(null);
+  const [smartScanning, setSmartScanning] = useState<boolean>(false);
+  const [smartPct, setSmartPct] = useState<number>(0);
+  const smartSeqRef = useRef(0);
   // Quick range select (smart selection — hundreds of pages in one tap)
   const [rangeFrom, setRangeFrom] = useState<number>(1);
   const [rangeTo, setRangeTo] = useState<number>(1);
@@ -534,6 +626,11 @@ export default function PdfSplitterClient() {
     setMeasuringSizes(false);
     setMeasurePct(0);
     sizeMeasureSeqRef.current += 1;
+    // A new file invalidates the Smart-mode scan cache too.
+    setSmartAnalysis(null);
+    setSmartScanning(false);
+    setSmartPct(0);
+    smartSeqRef.current += 1;
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     thumbUrlsRef.current = [];
     setThumbs([]);
@@ -848,6 +945,64 @@ export default function PdfSplitterClient() {
     setEditingRangeIdx(null);
   }, []);
 
+  // ─── Smart mode: scan page text and find split points (cached per file) ───
+  // Same detection the Split uses, run up-front with a visible progress so the
+  // user sees the found groups BEFORE downloading. Split reuses this cache —
+  // instant split, and the preview always matches the ZIP.
+  const runSmartDetect = useCallback(async (force = false) => {
+    if (!originalFile || pageCount <= 0 || smartScanning) return;
+    const key = sizeMeasureKeyFor(originalFile, pageCount);
+    if (!force && smartAnalysis && smartAnalysis.key === key && smartAnalysis.scanned) return;
+    const seq = ++smartSeqRef.current;
+    setSmartScanning(true);
+    setSmartPct(0);
+    try {
+      const pdfjs = await import('pdfjs-dist');
+      if (pdfjs.GlobalWorkerOptions) {
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      }
+      const buf = await originalFile.arrayBuffer();
+      // Private copy — pdf.js detaches the buffer it is handed.
+      const task = pdfjs.getDocument({ data: new Uint8Array(buf.slice(0)), disableRange: true, disableStream: true });
+      const jsDoc = await task.promise;
+      const firstLines = await extractSmartFirstLines(jsDoc, pageCount, (done) => {
+        if (seq === smartSeqRef.current) {
+          setSmartPct(Math.round((done / pageCount) * 100));
+        }
+      });
+      // Yield to the main thread between pages keeps the UI smooth on big
+      // files; extractSmartFirstLines awaits internally per page.
+      if (firstLines.length === pageCount) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      }
+      try { await task.destroy(); } catch { /* ignore */ }
+      const res = firstLines.length === pageCount ? detectSmartGroups(firstLines, pageCount) : null;
+      if (seq !== smartSeqRef.current) return;
+      setSmartAnalysis({
+        key,
+        groups: res ? res.groups : [],
+        signal: res ? res.signal : '',
+        scanned: true,
+      });
+    } catch {
+      // Scanning is best-effort — show the friendly fallback in the panel.
+      if (seq === smartSeqRef.current) {
+        setSmartAnalysis({ key, groups: [], signal: '', scanned: true });
+      }
+    } finally {
+      if (seq === smartSeqRef.current) setSmartScanning(false);
+    }
+  }, [originalFile, pageCount, smartScanning, smartAnalysis]);
+
+  // Auto-detect the moment Smart is picked (one tap = answer). The cache key
+  // makes this run once per file; re-entering Smart shows the result instantly.
+  useEffect(() => {
+    if (mode !== 'smart' || !originalFile || pageCount <= 0) return;
+    const key = sizeMeasureKeyFor(originalFile, pageCount);
+    if (smartAnalysis && smartAnalysis.key === key && smartAnalysis.scanned) return;
+    void runSmartDetect();
+  }, [mode, originalFile, pageCount, smartAnalysis, runSmartDetect]);
+
   // ─── Size-mode limit input (free typing) ───
   // The field holds the RAW string so clearing it or typing decimals ("0.",
   // "1.5") never snaps back mid-keystroke. The canonical limit (sizeKB, whole
@@ -869,6 +1024,23 @@ export default function PdfSplitterClient() {
   const handleSizeInputBlur = useCallback(() => {
     // Normalize: empty/garbage/intermediate ("500.") snaps to the canonical limit.
     setSizeInputStr(kbToUnitString(sizeKB, sizeUnit));
+  }, [sizeKB, sizeUnit]);
+
+  // − / + steppers for the size limit (KB and MB both). Adaptive step so small
+  // values adjust finely and big values move fast:
+  //   KB:  <100 → ±10 · 100–999 → ±50 · ≥1000 → ±100
+  //   MB:  <1 → ±0.1 · 1–9.9 → ±0.5 · ≥10 → ±1
+  const stepSizeLimit = useCallback((dir: 1 | -1) => {
+    const cur = Math.max(1, sizeKB);
+    let step: number;
+    if (sizeUnit === 'KB') {
+      step = cur < 100 ? 10 : cur < 1000 ? 50 : 100;
+    } else {
+      step = cur < 1024 ? 102 : cur < 10240 ? 512 : 1024;
+    }
+    const next = Math.max(1, cur + dir * step);
+    setSizeKB(next);
+    setSizeInputStr(kbToUnitString(next, sizeUnit));
   }, [sizeKB, sizeUnit]);
 
   // Shift-click: click page A, shift-click page B → the whole A–B span selects.
@@ -948,6 +1120,12 @@ export default function PdfSplitterClient() {
     ? Math.max(1, Math.ceil(originalSize / (sizeKB * 1024)))
     : 0;
 
+  // Smart mode: is the cached scan result for THIS file, and did it find nothing?
+  // (Used to disable Split with a clear message instead of an error on click.)
+  const smartScannedEmpty = mode === 'smart' && !!smartAnalysis
+    && smartAnalysis.key === sizeMeasureKeyFor(originalFile, pageCount)
+    && smartAnalysis.scanned && smartAnalysis.groups.length <= 1;
+
   // Range (Custom) + Fixed (every-N) + Size modes: map every page to the
   // applied range / chunk numbers that cover it (1-based). The preview lights
   // each page up and shows a badge like "1" or "2·3" so the user can SEE what
@@ -975,6 +1153,20 @@ export default function PdfSplitterClient() {
       }
     });
   }
+
+  // Custom range LIVE typing preview: the From/To numbers the user is typing
+  // right now light their pages in the grid (dashed border) and show a live
+  // line under the inputs — every keystroke updates instantly, increasing or
+  // decreasing, before Apply is ever tapped.
+  const pendingRangeIdx = mode === 'ranges' && pageCount > 0
+    ? rangeIndices(customFrom, customTo, pageCount)
+    : [];
+  const pendingRangeSet = new Set<number>(pendingRangeIdx);
+  const pendingRangeLabel = pendingRangeIdx.length > 0
+    ? (pendingRangeIdx.length === 1
+        ? `page ${pendingRangeIdx[0] + 1}`
+        : `pages ${pendingRangeIdx[0] + 1}–${pendingRangeIdx[pendingRangeIdx.length - 1] + 1}`)
+    : 'no pages';
 
   // ─── Split PDF ───
   const handleSplit = useCallback(async () => {
@@ -1021,36 +1213,40 @@ export default function PdfSplitterClient() {
         }
         groups = mergeExtracted ? [sel] : sel.map((p) => [p]);
       } else if (mode === 'smart') {
-        // Smart (local auto-detect): extract each page's opening text with pdf.js
-        // and find natural boundaries — repeated headers, section headings, blank
-        // separators. 100% in-browser; the source bytes are passed as a private
-        // copy because pdf.js detaches the buffer it is handed.
-        setProgress(12);
-        const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        const firstLines: string[] = [];
-        try {
-          const smartTask = pdfjs.getDocument({ data: bytes.slice(0) });
-          const jsDoc = await smartTask.promise;
-          for (let i = 0; i < pageCount; i += 1) {
-            try {
-              const pg = await jsDoc.getPage(i + 1);
-              const tc = await pg.getTextContent();
-              const text = tc.items.map((it) => ('str' in it ? it.str : '')).join(' ').replace(/\s+/g, ' ').trim();
-              firstLines.push(text.slice(0, 120));
-            } catch {
-              firstLines.push('');
-            }
-            setProgress(12 + Math.round(((i + 1) / pageCount) * 28));
-            if (i % 4 === 0) {
-              await new Promise<void>((resolve) => setTimeout(resolve, 0));
-            }
+        // Smart (local auto-detect): reuse the panel's cached detection when it
+        // already ran for THIS file (instant split, preview === ZIP). Otherwise
+        // extract each page's opening text with pdf.js and find natural
+        // boundaries — repeated headers, section headings, blank separators.
+        // 100% in-browser; the source bytes are passed as a private copy because
+        // pdf.js detaches the buffer it is handed.
+        const smartKey = sizeMeasureKeyFor(originalFile, pageCount);
+        const cachedSmart = smartAnalysis && smartAnalysis.key === smartKey && smartAnalysis.scanned
+          ? smartAnalysis
+          : null;
+        if (cachedSmart && cachedSmart.groups.length > 1) {
+          groups = cachedSmart.groups;
+        } else {
+          setProgress(12);
+          const pdfjs = await import('pdfjs-dist');
+          pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+          let firstLines: string[] = [];
+          try {
+            const smartTask = pdfjs.getDocument({ data: bytes.slice(0) });
+            const jsDoc = await smartTask.promise;
+            firstLines = await extractSmartFirstLines(jsDoc, pageCount, (done) => {
+              setProgress(12 + Math.round((done / Math.max(1, pageCount)) * 28));
+            });
+            try { await smartTask.destroy(); } catch { /* ignore */ }
+          } catch {
+            firstLines = [];
           }
-          try { await smartTask.destroy(); } catch { /* ignore */ }
-        } catch {
-          firstLines.length = 0;
+          const res = firstLines.length === pageCount ? detectSmartGroups(firstLines, pageCount) : null;
+          groups = res ? res.groups : [];
+          // Cache for the panel so it shows the same result.
+          if (sizeMeasureKeyFor(originalFile, pageCount) === smartKey) {
+            setSmartAnalysis({ key: smartKey, groups, signal: res ? res.signal : '', scanned: true });
+          }
         }
-        groups = firstLines.length === pageCount ? detectSmartGroups(firstLines, pageCount) : [];
         if (groups.length <= 1) {
           setError('Smart could not find repeating headers, section titles, or blank separators in this PDF. Try Custom ranges or Fixed (every N pages) instead.');
           setIsProcessing(false);
@@ -1176,7 +1372,7 @@ export default function PdfSplitterClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, pageCount, mode, customRanges, everyN, sizeKB, sizeMeasure, selectedPages, mergeExtracted, rotations]);
+  }, [originalFile, pageCount, mode, customRanges, everyN, sizeKB, sizeMeasure, smartAnalysis, selectedPages, mergeExtracted, rotations]);
 
   // ─── Download ZIP ───
   const handleDownload = useCallback(() => {
@@ -1237,6 +1433,11 @@ export default function PdfSplitterClient() {
     setMeasuringSizes(false);
     setMeasurePct(0);
     sizeMeasureSeqRef.current += 1;
+    // Smart mode scan cache back to its defaults too.
+    setSmartAnalysis(null);
+    setSmartScanning(false);
+    setSmartPct(0);
+    smartSeqRef.current += 1;
     lastClickedPageRef.current = null;
     destroyThumbDoc();
   }, [destroyThumbDoc]);
@@ -1410,13 +1611,21 @@ export default function PdfSplitterClient() {
                       onAction={handleSplit}
                       isProcessing={isProcessing}
                       progress={isProcessing ? progress : null}
-                      actionDisabled={pageCount === 0 || (mode === 'ranges' && customRanges.length === 0)}
+                      actionDisabled={pageCount === 0
+                        || (mode === 'ranges' && customRanges.length === 0)
+                        || smartScannedEmpty}
                       actionHint={pageCount > 0
                         ? mode === 'ranges'
                           ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Add page ranges below — every range becomes one PDF file · Split outputs a ZIP.`
                           : mode === 'select'
                             ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Tap a page box to select it for splitting · Split outputs a ZIP.`
-                            : `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Split outputs a ZIP.`
+                            : mode === 'smart'
+                              ? smartScanning
+                                ? `${pageCount} page${pageCount === 1 ? '' : 's'} · Scanning for split points… ${smartPct}%`
+                                : smartScannedEmpty
+                                  ? `${pageCount} page${pageCount === 1 ? '' : 's'} · Smart found no split points — pick Custom or Fixed below.`
+                                  : `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Smart found your split points — tap Split PDF.`
+                              : `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Split outputs a ZIP.`
                         : 'Reading PDF…'}
                       headerBadge={
                         <button
@@ -1466,7 +1675,10 @@ export default function PdfSplitterClient() {
                                 // cover the page ("1", "2·3") — the user sees exactly what every
                                 // range or chunk grabbed, live as the numbers change.
                                 const rangeHits = mode === 'ranges' || mode === 'every' || mode === 'size' ? rangeBadgeMap.get(t.pageNum - 1) : undefined;
-                                const lit = selected || (rangeHits !== undefined && rangeHits.length > 0);
+                                // Live typing preview: pages in the currently typed (not yet
+                                // applied) From–To range light up with a dashed border.
+                                const pendingLit = mode === 'ranges' && pendingRangeSet.has(t.pageNum - 1);
+                                const lit = selected || (rangeHits !== undefined && rangeHits.length > 0) || pendingLit;
                                 const interactive = mode !== 'ranges' && mode !== 'every' && mode !== 'size';
                                 return (
                                   <div
@@ -1479,7 +1691,7 @@ export default function PdfSplitterClient() {
                                     aria-label={interactive
                                       ? `Page ${t.pageNum}${selected ? ' (selected to split out)' : ''}. Click to ${selected ? 'remove this page from' : 'add this page to'} the split selection.`
                                       : `Page ${t.pageNum}${rangeHits && rangeHits.length > 0 ? ` — part of applied range ${rangeHits.join(', ')}` : ''}`}
-                                    className={`rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-md overflow-hidden border flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors ${interactive ? 'cursor-pointer' : 'cursor-default'} ${lit ? 'border-primary bg-primary/5 dark:bg-primary/10' : interactive ? 'border-border dark:border-slate-700 hover:border-primary/50' : 'border-border dark:border-slate-700'}`}
+                                    className={`rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-md overflow-hidden border flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors ${interactive ? 'cursor-pointer' : 'cursor-default'} ${lit ? 'border-primary bg-primary/5 dark:bg-primary/10' : interactive ? 'border-border dark:border-slate-700 hover:border-primary/50' : 'border-border dark:border-slate-700'} ${pendingLit && !(rangeHits && rangeHits.length > 0) ? 'border-dashed' : ''}`}
                                   >
                                     <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                                       {/* Thumbnail is a JPEG rendered once at upload (same as Rotate PDF):
@@ -1709,6 +1921,9 @@ export default function PdfSplitterClient() {
                                   <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
                                     Type the pages, tap Apply. Every range becomes its own PDF file — add as many as you need. Applied pages light up in the preview.
                                   </p>
+                                  <p className="mt-0.5 text-[10px] font-semibold text-primary tabular-nums" aria-live="polite">
+                                    Live: {pendingRangeLabel} — tap Apply to add this range.
+                                  </p>
                                 </div>
                                 {customRanges.length === 0 ? (
                                   <p className="text-[11px] text-muted-foreground">No ranges yet — add your first range above.</p>
@@ -1831,11 +2046,60 @@ export default function PdfSplitterClient() {
                             )}
 
                             {mode === 'smart' && (
-                              <div className="p-2.5 rounded-lg bg-muted/30 border border-border/40">
-                                <p className="text-[11px] font-semibold text-foreground">Smart auto-detect</p>
-                                <p className="text-[10px] text-muted-foreground leading-relaxed mt-1">
-                                  Finds natural split points for you: repeating first-line headers (invoice or receipt batches), chapter / section headings, and blank separator pages. A new file starts at each one. Runs 100% locally in your browser — nothing is uploaded.
-                                </p>
+                              <div className="space-y-3">
+                                {/* WHY smart — one glance explains when to use it */}
+                                <div className="p-2.5 rounded-lg bg-muted/30 border border-border/40">
+                                  <p className="text-[11px] font-semibold text-foreground">Smart — auto-detect split points</p>
+                                  <p className="text-[10px] text-muted-foreground leading-relaxed mt-1">
+                                    <span className="font-semibold text-foreground">Why Smart:</span> one tap instead of typing ranges. It reads the text of every page and starts a new file wherever a new document or section begins — no numbers to figure out yourself.
+                                  </p>
+                                  <p className="text-[10px] text-muted-foreground leading-relaxed mt-1">
+                                    <span className="font-semibold text-foreground">How to use:</span> Smart scans as soon as you open this tab → check the preview it finds below → tap Split PDF. Nothing is uploaded; the scan runs in your browser.
+                                  </p>
+                                </div>
+                                {smartScanning ? (
+                                  <p className="text-[10px] text-muted-foreground leading-relaxed animate-pulse">
+                                    Scanning page text for split points… {smartPct}%
+                                  </p>
+                                ) : smartAnalysis && smartAnalysis.key === sizeMeasureKeyFor(originalFile, pageCount) && smartAnalysis.groups.length > 1 ? (
+                                  <div className="p-2.5 rounded-lg bg-muted/30 border border-border/40">
+                                    <div className="text-[10px] font-semibold text-muted-foreground mb-1">
+                                      Found {smartAnalysis.groups.length} document{smartAnalysis.groups.length === 1 ? '' : 's'} — {smartAnalysis.signal === 'headings' ? 'section / chapter headings' : smartAnalysis.signal === 'repeat' ? 'repeating first-line headers (batch documents)' : smartAnalysis.signal === 'blank' ? 'blank separator pages' : 'your document structure'}:
+                                    </div>
+                                    <p className="text-[11px] text-foreground font-mono break-words tabular-nums leading-snug max-h-24 overflow-y-auto">
+                                      {buildPreviewLabel(smartAnalysis.groups)}
+                                    </p>
+                                    <button
+                                      type="button"
+                                      onClick={() => void runSmartDetect(true)}
+                                      className="mt-1.5 text-[10px] font-semibold text-primary hover:underline underline-offset-2"
+                                    >
+                                      Scan again
+                                    </button>
+                                  </div>
+                                ) : smartAnalysis && smartAnalysis.key === sizeMeasureKeyFor(originalFile, pageCount) && smartAnalysis.scanned ? (
+                                  <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+                                    <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
+                                      Smart could not find repeating headers, section titles, or blank separator pages in this PDF. Split didn&apos;t run — use <span className="font-semibold">Custom</span> ranges or <span className="font-semibold">Fixed</span> (every N pages) instead.
+                                    </p>
+                                    <button
+                                      type="button"
+                                      onClick={() => void runSmartDetect(true)}
+                                      className="mt-1.5 text-[10px] font-semibold text-primary hover:underline underline-offset-2"
+                                    >
+                                      Scan again
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    className="h-9 w-full text-[11px] font-bold"
+                                    onClick={() => void runSmartDetect()}
+                                  >
+                                    <Zap className="h-3.5 w-3.5" /> Detect split points
+                                  </Button>
+                                )}
                               </div>
                             )}
                           </>
@@ -2000,7 +2264,15 @@ export default function PdfSplitterClient() {
                                 <div className="text-xs font-bold text-foreground tabular-nums">{pageCount}</div>
                               </div>
                             </div>
-                            <div className="flex items-end gap-2">
+                            <div className="flex items-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => stepSizeLimit(-1)}
+                                aria-label="Decrease size limit"
+                                className="inline-flex h-10 w-9 shrink-0 items-center justify-center border border-border bg-background text-foreground text-base font-bold hover:border-primary/60 hover:text-primary active:scale-95 transition-colors"
+                              >
+                                −
+                              </button>
                               <div className="flex-1 min-w-0">
                                 <Label htmlFor="split-size-m" className="text-[10px] font-semibold">Maximum size per file</Label>
                                 <Input
@@ -2011,11 +2283,24 @@ export default function PdfSplitterClient() {
                                   value={sizeInputStr}
                                   onChange={(e) => handleSizeInputChange(e.target.value)}
                                   onBlur={handleSizeInputBlur}
-                                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur(); } }}
+                                  onFocus={(e) => e.currentTarget.select()}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur(); }
+                                    else if (e.key === 'ArrowUp') { e.preventDefault(); stepSizeLimit(1); }
+                                    else if (e.key === 'ArrowDown') { e.preventDefault(); stepSizeLimit(-1); }
+                                  }}
                                   className="mt-1 text-sm h-10 tabular-nums"
                                   aria-label={`Maximum size per file in ${sizeUnit === 'KB' ? 'kilobytes' : 'megabytes'}`}
                                 />
                               </div>
+                              <button
+                                type="button"
+                                onClick={() => stepSizeLimit(1)}
+                                aria-label="Increase size limit"
+                                className="inline-flex h-10 w-9 shrink-0 items-center justify-center border border-border bg-background text-foreground text-base font-bold hover:border-primary/60 hover:text-primary active:scale-95 transition-colors"
+                              >
+                                +
+                              </button>
                               <div className="flex h-10 rounded-md border border-border/60 overflow-hidden shrink-0" role="group" aria-label="Size unit">
                                 {(['KB', 'MB'] as const).map((u) => (
                                   <button
@@ -2030,6 +2315,9 @@ export default function PdfSplitterClient() {
                                 ))}
                               </div>
                             </div>
+                            <p className="text-[10px] text-muted-foreground leading-relaxed">
+                              Type a number (tap inside to replace it), use − / + to step it up or down, or tap KB / MB to switch units. The preview below updates live.
+                            </p>
                             <p className="text-[11px] text-foreground leading-relaxed">
                               This PDF will be split into files no larger than{' '}
                               <span className="font-bold tabular-nums">
