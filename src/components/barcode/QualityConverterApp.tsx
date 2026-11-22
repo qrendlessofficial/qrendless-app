@@ -1,5 +1,7 @@
 'use client';
 
+import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
+
 /**
  * QREndless — Barcode Quality Converter / Enhancer (same engine as QR Enhancer)
  *
@@ -773,6 +775,11 @@ const UploadZone = memo(function UploadZone() {
       toast.warning('Please wait for current batch to finish');
       return;
     }
+    const oversize = files.find((f) => f.size > IMAGE_MAX_FILE_BYTES);
+    if (oversize) {
+      toast.error(`"${oversize.name}" is too large (over 50 MB). This limit keeps the browser tab safe from memory crashes — compress the image first.`);
+      return;
+    }
     processFilesForConversion(files);
   }, [isBulkProcessing]);
 
@@ -806,8 +813,9 @@ const UploadZone = memo(function UploadZone() {
         }}
         onClick={() => !isBulkProcessing && fileInputRef.current?.click()}
         className={`
-          absolute inset-0 flex flex-col items-center justify-center gap-2
-          cursor-pointer transition-all duration-300 p-3 sm:p-5
+          flex w-full flex-col items-center justify-center gap-2.5
+          cursor-pointer transition-all duration-300 group
+          px-4 py-12 sm:px-10 sm:py-16
           rounded-2xl border-2 border-dashed
           ${isBulkProcessing ? 'pointer-events-none cursor-wait' : ''}
           ${dragActive
@@ -840,36 +848,39 @@ const UploadZone = memo(function UploadZone() {
               transition={dragActive ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
               className="relative"
             >
-              <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
+              <div className={`rounded-xl flex items-center justify-center border p-4 sm:p-5 transition-all duration-200 group-hover:scale-105 ${
                 dragActive
-                  ? 'bg-primary shadow-lg shadow-primary/30'
-                  : 'bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30'
+                  ? 'bg-primary border-primary shadow-lg shadow-primary/30'
+                  : 'bg-primary/10 dark:bg-primary/20 border-primary/20 dark:border-primary/30'
               }`}>
-                <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
+                <svg width="36" height="31" viewBox="0 0 28 24" fill="none" className="sm:w-10 sm:h-[34px]">
                   <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={dragActive ? 'fill-primary' : 'fill-primary/60 dark:fill-primary/70'} />
                   <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={dragActive ? 'fill-primary/80' : 'fill-primary/30 dark:fill-primary/50'} />
                 </svg>
               </div>
-              <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
+              <div className={`absolute -top-1.5 -right-1.5 h-5 w-5 sm:h-6 sm:w-6 rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
                 dragActive ? 'bg-primary shadow-primary/40' : 'bg-primary shadow-primary/20'
               }`}>
-                <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-primary-foreground" />
+                <Upload className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-primary-foreground" />
               </div>
             </motion.div>
 
             <div className="text-center">
-              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+              <h3 className="text-xl sm:text-2xl font-bold text-foreground leading-snug tracking-[-0.01em]">
                 {dragActive ? 'Drop barcode image here' : 'Drop barcode image here, or browse'}
+              </h3>
+              <p className="mt-2 font-mono text-[11px] sm:text-sm text-muted-foreground">
+                PNG · JPG · WebP · GIF · BMP · processed locally, never uploaded
               </p>
-              <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+              <div className="flex items-center justify-center gap-1 mt-2 text-[11px] sm:text-xs text-muted-foreground">
                 <span>or paste</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">Ctrl</kbd>
+                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-4 min-w-[18px] px-0.5 rounded border border-border bg-background text-[9px] sm:text-[10px] font-mono font-medium text-foreground shadow-sm">Ctrl</kbd>
                 <span className="text-muted-foreground/60">/</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">{'\u2318'}</kbd>
+                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-4 min-w-[18px] px-0.5 rounded border border-border bg-background text-[9px] sm:text-[10px] font-mono font-medium text-foreground shadow-sm">{'\u2318'}</kbd>
                 <span className="text-muted-foreground/60">+</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
+                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-4 min-w-[18px] px-0.5 rounded border border-border bg-background text-[9px] sm:text-[10px] font-mono font-medium text-foreground shadow-sm">V</kbd>
               </div>
-              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
+              <p className="text-[10px] sm:text-[11px] text-muted-foreground/70 mt-1.5">
                 Screenshots, photos & barcode images
               </p>
             </div>
@@ -2387,7 +2398,7 @@ export function QualityConverterApp() {
         {itemCount === 0 ? (
           /* ── Empty State — Premium Landing ── */
           <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
-            <div className="max-w-lg mx-auto">
+            <div className="max-w-3xl mx-auto">
 
               {/* Title bar — Blueprint Bench parity: brand icon tile beside the H2.
                   (h2 not h1: the page's primary h1 is server-rendered for SEO.) */}
@@ -2404,8 +2415,10 @@ export function QualityConverterApp() {
                 <UploadJsonButton store={useConverterStore} label="Enhancer" size="sm" className="text-[11px] sm:text-xs" />
               </div>
 
-              {/* Upload Zone */}
-              <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+              {/* Upload Zone — big-box parity with Image Upscaler: large flat
+                  dashed surface with logo tile + bold title, full left-right
+                  cover of the tool container. */}
+              <div className="rounded-2xl overflow-hidden relative shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
                 <UploadZone />
               </div>
 

@@ -1,5 +1,7 @@
 'use client';
 
+import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
+
 /**
  * QREndless — QR Quality Converter / Enhancer (v10 — Original Preview Preserve)
  *
@@ -414,6 +416,11 @@ const UploadZone = memo(function UploadZone() {
   const handleFiles = useCallback((files: File[]) => {
     if (isBulkProcessing) {
       toast.warning('Please wait for current batch to finish');
+      return;
+    }
+    const oversize = files.find((f) => f.size > IMAGE_MAX_FILE_BYTES);
+    if (oversize) {
+      toast.error(`"${oversize.name}" is too large (over 50 MB). This limit keeps the browser tab safe from memory crashes — compress the image first.`);
       return;
     }
     processFilesForConversion(files);

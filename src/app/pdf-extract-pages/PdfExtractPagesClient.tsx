@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -222,6 +223,11 @@ export default function PdfExtractPagesClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick PDF files (.pdf).');
       return;
@@ -494,11 +500,18 @@ export default function PdfExtractPagesClient() {
     setTrimmedUrl(null);
     setTrimmedSize(0);
     try {
-      const { PDFDocument } = await import('pdf-lib');
+      const { PDFDocument, degrees } = await import('pdf-lib');
       setProgress(20);
       const bytes = await originalFile.arrayBuffer();
       const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
       if (src.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+      // Card rotate buttons bake into the output — same-to-same with Merge PDF.
+      // Single-file view keys rotations by page index; bulk view keys by file
+      // index (only files[0] is extracted, so its card rotation covers all pages).
+      const cardRotationFor = (zeroBasedPage: number): number => {
+        if (files.length === 1) return ((rotations[zeroBasedPage] ?? 0) % 360 + 360) % 360;
+        return ((rotations[0] ?? 0) % 360 + 360) % 360;
+      };
       if (outputMode === 'separate') {
         // ── Separate files mode (PDFCraft parity): one PDF per selected page, zipped ──
         const JSZip = (await import('jszip')).default;
@@ -507,6 +520,10 @@ export default function PdfExtractPagesClient() {
         for (let i = 0; i < ordered.length; i++) {
           const one = await PDFDocument.create();
           const [copied] = await one.copyPages(src, [ordered[i] - 1]);
+          const rot = cardRotationFor(ordered[i] - 1);
+          if (rot !== 0) {
+            copied.setRotation(degrees((copied.getRotation().angle + rot) % 360));
+          }
           one.addPage(copied);
           const pageBytes = await one.save();
           // PDFCraft names each separate file <stem>-page<n>.pdf (n = the source page).
@@ -527,8 +544,12 @@ export default function PdfExtractPagesClient() {
         const newPdf = await PDFDocument.create();
         const zeroBased = ordered.map((p) => p - 1);
         const pages = await newPdf.copyPages(src, zeroBased);
-        for (const p of pages) {
-          newPdf.addPage(p);
+        for (let j = 0; j < pages.length; j += 1) {
+          const rot = cardRotationFor(zeroBased[j]);
+          if (rot !== 0) {
+            pages[j].setRotation(degrees((pages[j].getRotation().angle + rot) % 360));
+          }
+          newPdf.addPage(pages[j]);
         }
         setProgress(85);
         const outBytes = await newPdf.save();
@@ -544,6 +565,14 @@ export default function PdfExtractPagesClient() {
       if (deleteAfter) {
         setProgress(90);
         const trimmedDoc = await PDFDocument.load(new Uint8Array(bytes.slice(0)), { ignoreEncryption: true });
+        // Remaining pages keep their card rotation too (same-to-same with the extracted output).
+        const tPages = trimmedDoc.getPages();
+        for (let pi = 0; pi < tPages.length; pi += 1) {
+          const rot = cardRotationFor(pi);
+          if (rot !== 0) {
+            tPages[pi].setRotation(degrees((tPages[pi].getRotation().angle + rot) % 360));
+          }
+        }
         for (const pageNum of [...ordered].sort((a, b) => b - a)) {
           trimmedDoc.removePage(pageNum - 1);
         }
@@ -564,7 +593,7 @@ export default function PdfExtractPagesClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, pageCount, pageRange, outputMode, deleteAfter]);
+  }, [originalFile, pageCount, pageRange, outputMode, deleteAfter, files.length, rotations]);
 
   // ─── Download the trimmed source (delete-after extraction) ───
   const handleDownloadTrimmed = useCallback(() => {
@@ -619,7 +648,13 @@ export default function PdfExtractPagesClient() {
 
   // ─── Remove a single file from the bulk list ───
   const removeFile = useCallback((idx: number) => {
-    setFiles((prev) => prev.filter((_, i) => i !== idx));
+    setFiles((prev) => {
+      const next = prev.filter((_, i) => i !== idx);
+      // Bulk → single-file view switches the rotation keys from file index back
+      // to page index — clear the store so the two meanings never mix.
+      if (next.length === 1) setRotations({});
+      return next;
+    });
   }, []);
 
   return (
@@ -646,7 +681,7 @@ export default function PdfExtractPagesClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="max-w-3xl mx-auto">
                   {/* ── UPLOAD DROPZONE (gold-standard shared component) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -812,21 +847,34 @@ export default function PdfExtractPagesClient() {
                               <div className="flex-1 grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3 content-start">
                                 {thumbs.map((t) => {
                                   const selected = selectedSet.has(t.pageNum);
+                                  const pageRotation = rotations[t.pageNum - 1] ?? 0;
                                   return (
-                                    <button
+                                    <div
                                       key={t.pageNum}
-                                      type="button"
+                                      role="button"
+                                      tabIndex={0}
                                       onClick={() => togglePage(t.pageNum)}
+                                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePage(t.pageNum); } }}
                                       aria-pressed={selected}
                                       aria-label={`Page ${t.pageNum}${selected ? ' (selected for extraction)' : ''}`}
-                                      className={`text-center group rounded-lg p-1 transition-all border-2 ${selected ? 'border-primary bg-primary/10' : 'border-transparent hover:border-border/60 hover:bg-muted/30'}`}
+                                      className={`text-center group cursor-pointer rounded-lg p-1 transition-all border-2 outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'border-primary bg-primary/10' : 'border-transparent hover:border-border/60 hover:bg-muted/30'}`}
                                     >
                                       <div className="relative aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border border-border/40 flex items-center justify-center p-1">
-                                        <img src={t.url} alt={`Page ${t.pageNum}`} className="max-w-full max-h-full object-contain" />
+                                        <img src={t.url} alt={`Page ${t.pageNum}`} className="max-w-full max-h-full object-contain" style={{ transform: `rotate(${pageRotation}deg)`, transition: 'transform 0.3s ease' }} />
                                         {/* Page number badge (top-left) */}
                                         <span className={`absolute top-1 left-1 inline-flex h-5 min-w-5 px-1 items-center justify-center rounded-full text-[10px] font-bold tabular-nums ${selected ? 'bg-primary text-primary-foreground' : 'bg-black/60 text-white'}`}>
                                           {t.pageNum}
                                         </span>
+                                        {/* Rotate button (bottom-right, hover) — same-to-same with Merge PDF cards:
+                                            spins this page AND the rotation bakes into the extracted output. */}
+                                        <button
+                                          type="button"
+                                          onClick={(e) => { e.stopPropagation(); setRotations((prev) => ({ ...prev, [t.pageNum - 1]: ((prev[t.pageNum - 1] ?? 0) + 90) % 360 })); }}
+                                          className="absolute bottom-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white hover:text-primary"
+                                          aria-label={`Rotate page ${t.pageNum}`}
+                                        >
+                                          <RotateCw className="h-3 w-3" />
+                                        </button>
                                         {/* Check / add button (top-right) */}
                                         <span className={`absolute top-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-white text-[10px] font-bold transition-all ${selected ? 'bg-primary' : 'bg-black/40 opacity-0 group-hover:opacity-100'}`}>
                                           {selected ? (
@@ -845,7 +893,7 @@ export default function PdfExtractPagesClient() {
                                       <div className={`text-[10px] mt-1 font-semibold ${selected ? 'text-primary' : 'text-foreground'}`}>
                                         Page {t.pageNum}
                                       </div>
-                                    </button>
+                                    </div>
                                   );
                                 })}
                                 {/* Add more card — box type, SAME structure as page thumbnails */}

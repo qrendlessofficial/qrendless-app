@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -1228,9 +1229,8 @@ export default function PdfToMarkdownClient() {
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<number>(0);
   const [pageCount, setPageCount] = useState<number | null>(null);
-  const [rotations, setRotations] = useState<Record<number, number>>({});
+  const [rotations, setRotations] = useState<Record<number, number>>({}); // card rotate buttons — single + bulk share one store (same-to-same with Merge PDF)
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
   // PDFCraft parity options (create.export-markdown): headings, emphasis,
   // pipe tables, markup escaping and the page separator.
@@ -1285,6 +1285,11 @@ export default function PdfToMarkdownClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick PDF files (.pdf).');
       return;
@@ -1294,7 +1299,6 @@ export default function PdfToMarkdownClient() {
     setHasResult(false);
     setProgress(0);
     setProgressLabel('');
-    setPreviewRotation(0);
     setPageCount(null);
     setRotations({});
     setCopied(false);
@@ -1548,7 +1552,6 @@ export default function PdfToMarkdownClient() {
     setError(null);
     setHasResult(false);
     setIsProcessing(false);
-    setPreviewRotation(0);
     setPageCount(null);
     setRotations({});
     setCopied(false);
@@ -1583,7 +1586,7 @@ export default function PdfToMarkdownClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="max-w-3xl mx-auto">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -1759,7 +1762,7 @@ export default function PdfToMarkdownClient() {
                                   ref={previewCanvasRef}
                                   data-file-idx={0}
                                   className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[0] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
                                 />
                                 {pageCount != null && pageCount > 0 ? (
                                   <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
@@ -1786,7 +1789,7 @@ export default function PdfToMarkdownClient() {
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                onClick={() => setRotations((prev) => ({ ...prev, [0]: ((prev[0] ?? 0) + 90) % 360 }))}
                                 className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
                                 aria-label="Rotate preview"
                               >

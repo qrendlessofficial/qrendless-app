@@ -1,5 +1,6 @@
 'use client';
 
+import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import {
@@ -946,11 +947,20 @@ export default function BarcodeScannerClient() {
     async (files: FileList | File[]) => {
       const fileArray = Array.from(files).filter((f) => f.type.startsWith('image/'));
       if (fileArray.length === 0) return;
+      const rejected = fileArray.filter((f) => f.size > IMAGE_MAX_FILE_BYTES);
+      for (const f of rejected) {
+        setResults((prev) => [
+          { filename: f.name, format: '—', text: 'Image too large (over 50 MB) — use a smaller image.', status: 'error', count: 1 },
+          ...prev,
+        ].slice(0, MAX_CAMERA_RESULTS));
+      }
+      const scannable = fileArray.filter((f) => f.size <= IMAGE_MAX_FILE_BYTES);
+      if (scannable.length === 0) return;
 
       setIsProcessing(true);
       // Process files one by one — add each result as it completes (no fragile index math)
-      for (let i = 0; i < fileArray.length; i++) {
-        const result = await decodeImage(fileArray[i]);
+      for (let i = 0; i < scannable.length; i++) {
+        const result = await decodeImage(scannable[i]);
         if (result.status === 'success' && result.text) {
           addScanResult({ filename: result.filename, format: result.format, text: result.text, status: 'success' });
         } else {

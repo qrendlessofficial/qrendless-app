@@ -1,5 +1,7 @@
 'use client';
 
+import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
+
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { Reorder } from 'framer-motion';
@@ -124,8 +126,7 @@ export default function JpgToPdfClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<number>(0);
-  const [rotations, setRotations] = useState<Record<string, number>>({});
+  const [rotations, setRotations] = useState<Record<string, number>>({}); // card rotate buttons — bake into the output PDF (same-to-same with Merge PDF)
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pdfBlobUrlRef = useRef<string | null>(null);
   const itemUrlsRef = useRef<string[]>([]);
@@ -178,7 +179,6 @@ export default function JpgToPdfClient() {
     setHasResult(false);
     setProgress(0);
     setProgressLabel('');
-    setPreviewRotation(0);
     setRotations({});
     if (pdfBlobUrlRef.current?.startsWith('blob:')) {
       URL.revokeObjectURL(pdfBlobUrlRef.current);
@@ -187,9 +187,14 @@ export default function JpgToPdfClient() {
     setPdfBlobUrl(null);
     setPdfSize(0);
     const accepted: ImageItem[] = [];
+    let sizeSkipped = 0;
     for (const file of list) {
       const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name);
       if (!isImage) continue;
+      if (file.size > IMAGE_MAX_FILE_BYTES) {
+        sizeSkipped++;
+        continue;
+      }
       const url = URL.createObjectURL(file);
       try {
         const dims = await new Promise<{ w: number; h: number }>((resolve, reject) => {
@@ -210,8 +215,13 @@ export default function JpgToPdfClient() {
         // skip bad files silently
       }
     }
+    if (sizeSkipped > 0) {
+      setError(`${sizeSkipped} image${sizeSkipped === 1 ? ' was' : 's were'} skipped — over the 50 MB per-image limit. This keeps the browser tab safe from memory crashes.`);
+    }
     if (accepted.length === 0) {
-      setError('Please pick image files (JPG, PNG, or WebP).');
+      setError(sizeSkipped > 0
+        ? 'All selected images were over the 50 MB per-image limit.'
+        : 'Please pick image files (JPG, PNG, or WebP).');
       return;
     }
     setImageItems((prev) => [...prev, ...accepted]);
@@ -290,12 +300,15 @@ export default function JpgToPdfClient() {
     setPdfSize(0);
     setHasResult(false);
     try {
-      const { PDFDocument } = await import('pdf-lib');
+      const { PDFDocument, degrees } = await import('pdf-lib');
       const pdfDoc = await PDFDocument.create();
       const total = imageItems.length;
       const marginPt = MARGIN_PTS[margin];
       for (let i = 0; i < total; i++) {
         const item = imageItems[i];
+        // Card rotate buttons bake into the output — same-to-same with Merge PDF:
+        // the created page keeps the rotation shown on its card preview.
+        const cardRotation = ((rotations[item.id] ?? 0) % 360 + 360) % 360;
         setProgressLabel(`Embedding image ${i + 1} of ${total}...`);
         const bytes = await item.file.arrayBuffer();
         let img: { width: number; height: number };
@@ -360,6 +373,9 @@ export default function JpgToPdfClient() {
           width: drawW,
           height: drawH,
         });
+        if (cardRotation !== 0) {
+          page.setRotation(degrees(cardRotation));
+        }
         setProgress(Math.round(((i + 1) / total) * 90));
       }
       setProgressLabel('Saving PDF...');
@@ -377,7 +393,7 @@ export default function JpgToPdfClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [imageItems, pageSize, orientation, margin, fitDpi]);
+  }, [imageItems, pageSize, orientation, margin, fitDpi, rotations]);
 
   // ─── Download the PDF ───
   const handleDownload = useCallback(() => {
@@ -401,7 +417,6 @@ export default function JpgToPdfClient() {
     setError(null);
     setHasResult(false);
     setIsProcessing(false);
-    setPreviewRotation(0);
     setRotations({});
   }, []);
 
@@ -429,7 +444,7 @@ export default function JpgToPdfClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="max-w-3xl mx-auto">
                   {/* ── UPLOAD DROPZONE (standardized — matches all other PDF tools) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -591,7 +606,7 @@ export default function JpgToPdfClient() {
                                   src={imageItems[0].url}
                                   alt={imageItems[0].file.name}
                                   className="bg-white shadow-sm border border-slate-200 dark:border-slate-600 object-contain"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[imageItems[0].id] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
                                   draggable={false}
                                 />
                                 <button
@@ -613,7 +628,7 @@ export default function JpgToPdfClient() {
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                onClick={() => setRotations((prev) => ({ ...prev, [imageItems[0].id]: ((prev[imageItems[0].id] ?? 0) + 90) % 360 }))}
                                 className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
                                 aria-label="Rotate preview"
                               >
