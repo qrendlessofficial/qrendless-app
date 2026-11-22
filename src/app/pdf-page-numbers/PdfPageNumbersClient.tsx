@@ -1,7 +1,7 @@
 'use client';
 
 import { pdfSizeRejection } from '@/lib/pdf-size-guard';
-import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, type RefObject } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, Fragment, type RefObject } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
@@ -60,7 +60,7 @@ const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Numbering', desc: 'Click "Add Page Numbers" and the tool loops through every page in seconds. No waiting, no page reload, no queue. Numbers are saved inside the PDF.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. The pdf-lib library does all the work inside your browser. No uploads. No tracking. No copies.', color: 'from-primary to-primary' },
   { icon: Settings2, title: '9 Positions + Drag + Mosaic', desc: 'Tap a zone in the 3×3 grid, drag the number anywhere in the live preview, or turn on Mosaic to repeat it all over the page. A margin preset keeps it clear of the edge.', color: 'from-amber-600 to-amber-500' },
-  { icon: Type, title: 'Full Style Control', desc: '17 fonts, size 8–144 pt, color, opacity, rotation, Bold, Italic, Underline, a background box, and a border. Nine formats: plain number, "Page 1", "1 of N", "1/N", "Page 1 of N", roman numerals, and letters. Number every page or only custom ranges.', color: 'from-teal-600 to-teal-500' },
+  { icon: Type, title: 'Full Style Control', desc: '17 fonts, size 8–144 pt, color, opacity, rotation, Bold, Italic, Underline, a background badge in 7 shapes (square, rounded, pill, circle, hexagon, diamond, star), and a border. Nine formats: plain number, "Page 1", "1 of N", "1/N", "Page 1 of N", roman numerals, and letters. Number every page or only custom ranges.', color: 'from-teal-600 to-teal-500' },
 ];
 
 const USE_CASES = [
@@ -74,7 +74,7 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
-  { icon: Settings2, title: '2. Pick Number, Font, Style, Position', desc: 'Numbers are pre-applied automatically — every page counts 1, 2, 3… Pick from 17 fonts, then style it: size, color, Bold, Italic, Underline, background box, border, opacity, rotation. Place it with the position grid, margin presets, Mosaic or drag. Choose All pages or add custom ranges like 1–3 and 7–9.' },
+  { icon: Settings2, title: '2. Pick Number, Font, Style, Position', desc: 'Numbers are pre-applied automatically — every page counts 1, 2, 3… Pick from 17 fonts, then style it: size, color, Bold, Italic, Underline, a shaped background badge (square, rounded, circle, star and more), border, opacity, rotation. Place it with the position grid, margin presets, Mosaic or drag. Choose All pages or add custom ranges like 1–3 and 7–9.' },
   { icon: FileDown, title: '3. Add Numbers and Download', desc: 'The preview grid shows every page — numbered pages light up with their real number drawn right on the page. Drag the number where you like, then click "Add Page Numbers". Download the numbered PDF.' },
 ];
 
@@ -85,7 +85,7 @@ const FAQ_ITEMS = [
   { q: 'What positions can I pick for page numbers?', a: 'Yes — nine zones: tap a cell in the 3×3 position grid (Top Left to Bottom Right), or drag the number right in the live preview to place it anywhere, clicking the page to jump it there. Want all-over coverage? Turn on Mosaic and the page number repeats across the whole page in a grid. Bottom-center is the most common choice; the margin setting keeps the number away from the page edge so it never gets cut off in print.' },
   { q: 'What number formats can I use?', a: 'Nine formats: plain number (1, 2, 3...), "Page 1", "1 of N" (where N is the number of numbered pages), "1/N", "Page 1 of N", lowercase roman numerals (i, ii, iii), uppercase roman numerals (I, II, III), lowercase letters (a, b, c), and uppercase letters (A, B, C). The format picker sits at the top of the settings panel so you choose it first — every button shows a live sample (like "Sample: Page 1 of 10"). All formats use the page number that matches the page position in the numbered run.' },
   { q: 'Can I number only specific pages?', a: 'Yes. In the "Apply to pages" section pick Custom range, set From and To (say 1 to 3), and tap Apply — add as many ranges as you need; each becomes a chip you can edit or remove with one tap. Only those pages get numbers, counted 1, 2, 3… (or i, ii, iii… for roman formats) in page order. All pages (the default) numbers every page 1, 2, 3… This is handy for numbering an appendix or a section that starts mid-document.' },
-  { q: 'Can I style the numbers — bold, italic, background?', a: 'Yes. Every text style from the watermark tool is here: Bold, Italic, and Underline toggles; a background box behind the number with its own color and padding; a border with its own color and width; any text color; opacity from 10% to 100%; rotation from -180° to +180°; and letter spacing. The live preview shows the exact styled number before you apply.' },
+  { q: 'Can I style the numbers — bold, italic, background?', a: 'Yes. Every text style from the watermark tool is here: Bold, Italic, and Underline toggles; a background badge behind the number with its own color and padding in seven shape presets — square, rounded, pill, circle, hexagon, diamond, and starburst — with square, circle, hexagon and star staying a true 1:1 badge at every font size; a border with its own color and width; any text color; opacity from 10% to 100%; rotation from -180° to +180°; and letter spacing. The live preview shows the exact styled number before you apply.' },
   { q: 'Can I pick the font size?', a: 'Yes. The font size slider runs from 8 to 144 points. The default is 45 points — large enough to be clearly visible on any page, and the slider or a scroll/pinch on the number\'s frame in the preview lets you set exactly the size you need.' },
   { q: 'Which fonts can I use for the page numbers?', a: '17 fonts in five groups — Sans (Helvetica, Roboto, Inter, Poppins, Montserrat), Serif (Times, Playfair Display, Merriweather), Signature (Dancing Script, Great Vibes, Pacifico, Sacramento, Satisfy), Display (Lobster, Bebas Neue, Anton, Oswald) and Mono (Courier). Every button is drawn in its own typeface so you see exactly what you get. Premium fonts are embedded into the PDF right in your browser.' },
   { q: 'Can I skip the first page (cover or title)?', a: 'Yes. Switch "Apply to pages" to Custom range and add a range that starts at page 2 (say 2 to 10) — page 1 (the cover) stays clean while every numbered page counts 1, 2, 3… in order. Add as many ranges as you need.' },
@@ -195,6 +195,104 @@ const MARGIN_PT: Record<NumMargin, number> = {
 };
 
 const NUMBER_PADDING = 4; // points inside the position cell
+
+// ─── Background-shape presets (fix: the badge used to stretch into a long
+// rectangle as the font size grew — now square-based presets force a TRUE
+// 1:1 square at every size, plus premium shapes) ─────────────────────────────
+// Square-based presets use side = max(text width, text height) + 2·padding,
+// so the badge is square whether the number is 8 pt or 144 pt. Pill hugs the
+// natural text box as a capsule. The path builder below is the single source
+// of truth: the SAME string feeds the PDF engine (page.drawSvgPath) and the
+// live preview (inline SVG), so both render identical geometry.
+type BgShape = 'square' | 'rounded' | 'pill' | 'circle' | 'hexagon' | 'diamond' | 'starburst';
+
+const BG_SHAPES: Array<{ id: BgShape; label: string; pw: number; ph: number }> = [
+  { id: 'square', label: 'Square', pw: 18, ph: 18 },
+  { id: 'rounded', label: 'Rounded', pw: 18, ph: 18 },
+  { id: 'pill', label: 'Pill', pw: 26, ph: 16 },
+  { id: 'circle', label: 'Circle', pw: 18, ph: 18 },
+  { id: 'hexagon', label: 'Hexagon', pw: 17, ph: 18 },
+  { id: 'diamond', label: 'Diamond', pw: 18, ph: 18 },
+  { id: 'starburst', label: 'Star', pw: 19, ph: 19 },
+];
+
+// Glyph-box ratios shared by the engine and the preview: the visual box of a
+// line of text spans 0.85em above the baseline to 0.20em below it.
+const ASC_RATIO = 0.85;
+const DESC_RATIO = 0.20;
+// Vertical center of that glyph box, as an offset ABOVE the baseline (em).
+const SHAPE_LIFT_RATIO = (ASC_RATIO - DESC_RATIO) / 2;
+
+// Bounding box of a background-shape preset around a text box (w×h) with
+// `pad` clearance. Square-based presets force a TRUE SQUARE — side =
+// max(text width, text height) + 2·pad — so the badge keeps its 1:1 shape
+// at every font size instead of stretching into a long rectangle.
+function bgShapeBox(shape: BgShape, textW: number, textH: number, pad: number): { w: number; h: number } {
+  if (shape === 'pill') return { w: textW + pad * 2, h: textH + pad * 2 };
+  const side = Math.max(textW, textH) + pad * 2;
+  return { w: side, h: side };
+}
+
+// SVG path for a background-shape preset, centered at (0,0), y-down. All
+// shapes are symmetric about both axes, so the engine's y-flip inside
+// drawSvgPath renders the exact same geometry the preview's inline SVG does.
+function shapeBoxPath(shape: BgShape, w: number, h: number): string {
+  const hw = Math.max(0.5, w / 2);
+  const hh = Math.max(0.5, h / 2);
+  const f = (n: number) => (Math.round(n * 100) / 100).toString();
+  switch (shape) {
+    case 'rounded': {
+      const r = Math.min(hw, hh) * 0.28;
+      return [
+        `M ${f(-hw + r)} ${f(-hh)}`,
+        `H ${f(hw - r)}`,
+        `A ${f(r)} ${f(r)} 0 0 1 ${f(hw)} ${f(-hh + r)}`,
+        `V ${f(hh - r)}`,
+        `A ${f(r)} ${f(r)} 0 0 1 ${f(hw - r)} ${f(hh)}`,
+        `H ${f(-hw + r)}`,
+        `A ${f(r)} ${f(r)} 0 0 1 ${f(-hw)} ${f(hh - r)}`,
+        `V ${f(-hh + r)}`,
+        `A ${f(r)} ${f(r)} 0 0 1 ${f(-hw + r)} ${f(-hh)}`,
+        'Z',
+      ].join(' ');
+    }
+    case 'pill': {
+      const r = Math.min(hw, hh);
+      return [
+        `M ${f(-hw + r)} ${f(-hh)}`,
+        `H ${f(hw - r)}`,
+        `A ${f(r)} ${f(r)} 0 0 1 ${f(hw - r)} ${f(hh)}`,
+        `H ${f(-hw + r)}`,
+        `A ${f(r)} ${f(r)} 0 0 1 ${f(-hw + r)} ${f(-hh)}`,
+        'Z',
+      ].join(' ');
+    }
+    case 'circle':
+      return `M ${f(-hw)} 0 A ${f(hw)} ${f(hh)} 0 0 1 ${f(hw)} 0 A ${f(hw)} ${f(hh)} 0 0 1 ${f(-hw)} 0 Z`;
+    case 'hexagon': {
+      const R = hh;
+      const q = Math.min(hw, R * 0.866);
+      return `M 0 ${f(-R)} L ${f(q)} ${f(-R / 2)} L ${f(q)} ${f(R / 2)} L 0 ${f(R)} L ${f(-q)} ${f(R / 2)} L ${f(-q)} ${f(-R / 2)} Z`;
+    }
+    case 'diamond':
+      return `M 0 ${f(-hh)} L ${f(hw)} 0 L 0 ${f(hh)} L ${f(-hw)} 0 Z`;
+    case 'starburst': {
+      const spikes = 12;
+      const R = Math.min(hw, hh);
+      const inner = R * 0.76;
+      let d = '';
+      for (let k = 0; k < spikes * 2; k += 1) {
+        const ang = (Math.PI * k) / spikes - Math.PI / 2;
+        const rad = k % 2 === 0 ? R : inner;
+        d += `${k === 0 ? 'M' : 'L'} ${f(Math.cos(ang) * rad)} ${f(Math.sin(ang) * rad)} `;
+      }
+      return `${d.trim()} Z`;
+    }
+    case 'square':
+    default:
+      return `M ${f(-hw)} ${f(-hh)} H ${f(hw)} V ${f(hh)} H ${f(-hw)} Z`;
+  }
+}
 
 // ─── Apply-to-pages custom ranges (same-to-same with the Splitter) ──────────
 // A range is a 1-based closed interval [from, to]. Ranges are clamped into
@@ -350,6 +448,9 @@ export default function PdfPageNumbersClient() {
   const [bgEnabled, setBgEnabled] = useState<boolean>(false);
   const [bgColor, setBgColor] = useState<string>('#FFFFFF');
   const [bgPadding, setBgPadding] = useState<number>(4);
+  // Shape preset for the background badge (square by default — always a true
+  // 1:1 square, never a stretched rectangle).
+  const [bgShape, setBgShape] = useState<BgShape>('square');
   // Border around the number box (rectangle outline).
   const [borderEnabled, setBorderEnabled] = useState<boolean>(false);
   const [borderColor, setBorderColor] = useState<string>('#000000');
@@ -733,12 +834,15 @@ export default function PdfPageNumbersClient() {
 
   // Style for a thumbnail's number stamp — mirrors what the engine draws:
   // real font (CSS B/I for standard fonts, browser-synthesized for premium),
-  // scaled padding/border/underline/spacing, and rotation around the text's
-  // own baseline-left point (the exact pivot pdf-lib uses). `top` is the
-  // BASELINE position; translateY(-78%) lifts the line box so its baseline
-  // (~78% down, same empirical ratio as the Add Text overlay) sits exactly
-  // on that point, then rotate pivots around it — pdf-lib's drawText rotates
-  // around the pen anchor too, so glyphs land where the PDF puts them.
+  // scaled underline/spacing, and rotation around the text's own baseline-left
+  // point (the exact pivot pdf-lib uses). `top` is the BASELINE position;
+  // translateY(-78%) lifts the line box so its baseline (~78% down, same
+  // empirical ratio as the Add Text overlay) sits exactly on that point, then
+  // rotate pivots around it — pdf-lib's drawText rotates around the pen anchor
+  // too, so glyphs land where the PDF puts them. The background/border box is
+  // NOT styled here anymore: when a background or border is on, the shape
+  // preset renders as an inline SVG placed behind this span (exact same path
+  // string the PDF engine draws), so preview and output stay pixel-identical.
   const stampStyleAt = (ax: number, ay: number, scale: number): React.CSSProperties => ({
     position: 'absolute',
     left: `${ax}px`,
@@ -754,9 +858,6 @@ export default function PdfPageNumbersClient() {
     whiteSpace: 'pre',
     lineHeight: 1.2,
     letterSpacing: letterSpacing !== 0 ? `${letterSpacing * scale}px` : undefined,
-    background: bgEnabled ? bgColor : undefined,
-    padding: bgEnabled ? `${Math.max(0, bgPadding) * scale}px` : undefined,
-    outline: borderEnabled ? `${Math.max(0.5, borderWidth) * scale}px solid ${borderColor}` : undefined,
     textDecorationLine: underline ? 'underline' : undefined,
     textDecorationThickness: `${Math.max(1, (fontSize * scale) / 18)}px`,
     textUnderlineOffset: `${fontSize * scale * 0.08}px`,
@@ -764,21 +865,21 @@ export default function PdfPageNumbersClient() {
   });
 
   // Straight selection frame around the ROTATED number on a thumbnail —
-  // rotated-AABB math around the baseline-left anchor (same ratios as the
-  // stamp span transform). Grown to a minimum 24px touch target so even a
-  // tiny 12pt stamp stays grabbable on every device.
-  const frameForThumb = (a: { x: number; y: number }, textWpt: number, scale: number) => {
+  // rotated-AABB math around the baseline-left anchor. (wPt, hPt) is the box
+  // being framed (text box, or the shape badge when a background/border is
+  // on) and liftPt is its center height above the baseline. Grown to a
+  // minimum 24px touch target so even a tiny 12pt stamp stays grabbable.
+  const frameForThumb = (a: { x: number; y: number }, wPt: number, hPt: number, liftPt: number, scale: number, padPx: number) => {
     const phi = (-rotation * Math.PI) / 180;
     const cosP = Math.cos(phi);
     const sinP = Math.sin(phi);
-    const w = textWpt * scale;
-    const H = fontSize * scale * 1.2;
-    const extra = (bgEnabled ? Math.max(0, bgPadding) * scale : 0) + (borderEnabled ? Math.max(0.5, borderWidth) * scale : 0);
-    const pad = 3 + extra;
-    const halfW = (w * Math.abs(cosP) + H * Math.abs(sinP)) / 2 + pad;
-    const halfH = (w * Math.abs(sinP) + H * Math.abs(cosP)) / 2 + pad;
-    const cx = a.x + (w / 2) * cosP + 0.28 * H * sinP;
-    const cy = a.y + (w / 2) * sinP - 0.28 * H * cosP;
+    const w = wPt * scale;
+    const h = hPt * scale;
+    const lift = liftPt * scale;
+    const halfW = (w * Math.abs(cosP) + h * Math.abs(sinP)) / 2 + padPx;
+    const halfH = (w * Math.abs(sinP) + h * Math.abs(cosP)) / 2 + padPx;
+    const cx = a.x + (w / 2) * cosP + lift * sinP;
+    const cy = a.y + (w / 2) * sinP - lift * cosP;
     return {
       left: cx - Math.max(halfW, 12),
       top: cy - Math.max(halfH, 12),
@@ -984,6 +1085,7 @@ export default function PdfPageNumbersClient() {
   const onBgEnabledChange = useCallback((v: boolean) => { setBgEnabled(v); clearResult(); }, [clearResult]);
   const onBgColorChange = useCallback((v: string) => { setBgColor(v); clearResult(); }, [clearResult]);
   const onBgPaddingChange = useCallback((v: number) => { setBgPadding(v); clearResult(); }, [clearResult]);
+  const onBgShapeChange = useCallback((v: BgShape) => { setBgShape(v); clearResult(); }, [clearResult]);
   const onBorderEnabledChange = useCallback((v: boolean) => { setBorderEnabled(v); clearResult(); }, [clearResult]);
   const onBorderColorChange = useCallback((v: string) => { setBorderColor(v); clearResult(); }, [clearResult]);
   const onBorderWidthChange = useCallback((v: number) => { setBorderWidth(v); clearResult(); }, [clearResult]);
@@ -1254,30 +1356,36 @@ export default function PdfPageNumbersClient() {
         const drawStampAt = (vx: number, vy: number) => {
           const anchorP = viewToPage(vx, vy, rot, W, H);
 
-          // ─── 1. Background rectangle + Border (BEFORE text so text appears on top) ───
-          // The rect hugs the unrotated text box around the same anchor the
-          // text is drawn from, and inherits the same draw rotation.
+          // ─── 1. Background shape + Border (BEFORE text so text appears on top) ───
+          // Drawn with drawSvgPath so every preset — square, rounded, pill,
+          // circle, hexagon, diamond, starburst — renders in the PDF exactly
+          // like the live preview. Square-based presets use side =
+          // max(textW, textH) + 2·pad: the badge stays a TRUE square at every
+          // font size instead of stretching into a long rectangle as the
+          // number grows. The shape is centered on the text's visual box
+          // (baseline-left anchor + ascender/descender extents) and inherits
+          // the same draw rotation, pivoting around the shape center.
           if (bgEnabled || borderEnabled) {
             const pad = Math.max(0, bgPadding);
-            const ascenderH = fontSize * 0.85;
-            const descenderH = fontSize * 0.20;
-            const rectVX = vx - pad;
-            const rectVY = vy - descenderH - pad;
-            const rectW = textWidth + pad * 2;
-            const rectH = ascenderH + descenderH + pad * 2;
-            const rc = viewToPage(rectVX, rectVY, rot, W, H);
-            page.drawRectangle({
-              x: rc.x,
-              y: rc.y,
-              width: rectW,
-              height: rectH,
-              color: bgEnabled ? bgRgbColor : undefined,
-              opacity: bgEnabled ? op : 0,
-              borderColor: borderEnabled ? borderRgbColor : undefined,
-              borderWidth: borderEnabled ? Math.max(0.5, borderWidth) : 0,
-              borderOpacity: borderEnabled ? op : 0,
+            const ascenderH = fontSize * ASC_RATIO;
+            const descenderH = fontSize * DESC_RATIO;
+            const box = bgShapeBox(bgShape, textWidth, ascenderH + descenderH, pad);
+            const cp = viewToPage(vx + textWidth / 2, vy + ((ascenderH - descenderH) / 2), rot, W, H);
+            const shapeOpts: Parameters<typeof page.drawSvgPath>[1] = {
+              x: cp.x,
+              y: cp.y,
               rotate: degrees(rotation + rot),
-            });
+            };
+            if (bgEnabled) {
+              shapeOpts.color = bgRgbColor;
+              shapeOpts.opacity = op;
+            }
+            if (borderEnabled) {
+              shapeOpts.borderColor = borderRgbColor;
+              shapeOpts.borderWidth = Math.max(0.5, borderWidth);
+              shapeOpts.borderOpacity = op;
+            }
+            page.drawSvgPath(shapeBoxPath(bgShape, box.w, box.h), shapeOpts);
           }
 
           // ─── 2. The page number ───
@@ -1425,7 +1533,7 @@ export default function PdfPageNumbersClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, position, fontSize, color, opacity, rotation, bold, italic, underline, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, letterSpacing, mosaic, customPos, fontDef, margin, format, pageScope, pnRanges]);
+  }, [pdfFile, numPages, position, fontSize, color, opacity, rotation, bold, italic, underline, bgEnabled, bgColor, bgPadding, bgShape, borderEnabled, borderColor, borderWidth, letterSpacing, mosaic, customPos, fontDef, margin, format, pageScope, pnRanges]);
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
@@ -1693,7 +1801,19 @@ export default function PdfPageNumbersClient() {
                               const scale = imgScaleFor(t);
                               const textWpt = numbered ? textWidthPtFor(text) : 0;
                               const anchors = numbered ? anchorsForThumb(t, textWpt) : [];
-                              const frame = !mosaic && anchors[0] ? frameForThumb(anchors[0], textWpt, scale) : null;
+                              // Shape badge (background/border) — the same path string the
+                              // PDF engine draws, sized from the SQUARE badge rule so the
+                              // preview box is a true 1:1 square at every font size.
+                              const shapeOn = bgEnabled || borderEnabled;
+                              const shapeBox = numbered && shapeOn
+                                ? bgShapeBox(bgShape, textWpt, fontSize * (ASC_RATIO + DESC_RATIO), Math.max(0, bgPadding))
+                                : null;
+                              const shapePathD = shapeBox ? shapeBoxPath(bgShape, shapeBox.w, shapeBox.h) : '';
+                              const frame = !mosaic && anchors[0]
+                                ? (shapeOn && shapeBox
+                                  ? frameForThumb(anchors[0], shapeBox.w, shapeBox.h, SHAPE_LIFT_RATIO * fontSize, scale, 3)
+                                  : frameForThumb(anchors[0], textWpt, fontSize * 1.2, fontSize * 0.336, scale, 3))
+                                : null;
                               return (
                                 <div
                                   key={t.pageNum}
@@ -1744,7 +1864,40 @@ export default function PdfPageNumbersClient() {
                                         <div className="absolute flex items-center justify-center pointer-events-none" style={{ inset: 4 }}>
                                           <div className="relative" style={{ width: `${imgW}px`, height: `${imgH}px` }}>
                                             {anchors.map((a, i) => (
-                                              <span key={i} style={stampStyleAt(a.x, a.y, scale)}>{text}</span>
+                                              <Fragment key={i}>
+                                                {/* Shape badge behind the number — exact same
+                                                    SVG path string the PDF engine draws with
+                                                    (drawSvgPath), centered on the text's visual
+                                                    box and rotated around its center. viewBox
+                                                    units are pt, so the stroke width matches
+                                                    the output at 1:1. */}
+                                                {shapeBox && (
+                                                  <svg
+                                                    width={shapeBox.w * scale}
+                                                    height={shapeBox.h * scale}
+                                                    viewBox={`${-shapeBox.w / 2} ${-shapeBox.h / 2} ${shapeBox.w} ${shapeBox.h}`}
+                                                    style={{
+                                                      position: 'absolute',
+                                                      left: `${a.x + (textWpt * scale) / 2 - (shapeBox.w * scale) / 2}px`,
+                                                      top: `${a.y - SHAPE_LIFT_RATIO * fontSize * scale - (shapeBox.h * scale) / 2}px`,
+                                                      transform: rotation !== 0 ? `rotate(${-rotation}deg)` : undefined,
+                                                      overflow: 'visible',
+                                                      pointerEvents: 'none',
+                                                    }}
+                                                    aria-hidden="true"
+                                                  >
+                                                    <path
+                                                      d={shapePathD}
+                                                      fill={bgEnabled ? bgColor : 'none'}
+                                                      fillOpacity={bgEnabled ? Math.max(0, Math.min(1, opacity / 100)) : undefined}
+                                                      stroke={borderEnabled ? borderColor : 'none'}
+                                                      strokeWidth={borderEnabled ? Math.max(0.5, borderWidth) : undefined}
+                                                      strokeOpacity={borderEnabled ? Math.max(0, Math.min(1, opacity / 100)) : undefined}
+                                                    />
+                                                  </svg>
+                                                )}
+                                                <span style={stampStyleAt(a.x, a.y, scale)}>{text}</span>
+                                              </Fragment>
                                             ))}
                                             {frame && (
                                               <div
@@ -1828,11 +1981,11 @@ export default function PdfPageNumbersClient() {
                         {/* ─── NUMBER FORMAT — FIRST section of the panel: the user
                             picks the format first, then applies the rest of the settings
                             below. All nine formats, each with a live sample, in a
-                            compact 2-column grid (full-width rows used to bury this
-                            choice at the very bottom of the panel). ─── */}
+                            compact 3-column grid (3×3 — every row properly filled,
+                            nothing dangling on its own). ─── */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Number format</span>
-                          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Number format">
+                          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Number format">
                             {formatList.map((f) => {
                               const meta = FORMAT_META[f];
                               const active = format === f;
@@ -1841,13 +1994,14 @@ export default function PdfPageNumbersClient() {
                                   key={f}
                                   type="button"
                                   onClick={() => onFormatChange(f)}
-                                  className={`group relative flex flex-col items-start justify-center px-2.5 py-2 text-left border transition-all ${active ? 'border-primary bg-primary/5 ring-1 ring-primary/40' : 'border-border/60 hover:border-primary/40 hover:bg-muted/40'}`}
+                                  className={`group relative flex flex-col items-start justify-center px-2 py-1.5 text-left border transition-all ${active ? 'border-primary bg-primary/5 ring-1 ring-primary/40' : 'border-border/60 hover:border-primary/40 hover:bg-muted/40'}`}
                                   aria-pressed={active}
+                                  title={meta.label}
                                 >
-                                  <span className={`text-[13px] font-bold uppercase tracking-wide truncate w-full pr-4 ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</span>
-                                  <span className="mt-0.5 text-[11px] text-muted-foreground leading-snug tabular-nums truncate w-full">Sample: {meta.sample}</span>
+                                  <span className={`text-[11px] font-bold uppercase tracking-wide truncate w-full pr-3.5 ${active ? 'text-primary' : 'text-foreground'}`}>{meta.label}</span>
+                                  <span className="mt-0.5 text-[10px] text-muted-foreground leading-snug tabular-nums truncate w-full">Sample: {meta.sample}</span>
                                   {active && (
-                                    <svg className="absolute top-1.5 right-1.5 h-3 w-3 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                    <svg className="absolute top-1 right-1 h-3 w-3 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
                                   )}
                                 </button>
                               );
@@ -2105,6 +2259,46 @@ export default function PdfPageNumbersClient() {
                               <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${bgEnabled ? 'translate-x-5' : 'translate-x-1'}`} />
                             </button>
                           </div>
+                          {/* Shape presets — square / rounded / pill / circle + premium
+                              hexagon, diamond, starburst. Active chip previews the shape
+                              in the CURRENT background color. Shown whenever a badge is
+                              rendered (background on, or border-only outline). */}
+                          {(bgEnabled || borderEnabled) && (
+                            <div className={bgEnabled ? 'mb-2.5' : ''}>
+                              <span className="text-[10px] text-muted-foreground block mb-1.5">Shape</span>
+                              <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Background shape">
+                                {BG_SHAPES.map((s) => {
+                                  const active = bgShape === s.id;
+                                  return (
+                                    <button
+                                      key={s.id}
+                                      type="button"
+                                      onClick={() => onBgShapeChange(s.id)}
+                                      aria-pressed={active}
+                                      aria-label={`${s.label} shape`}
+                                      title={s.label}
+                                      className={`flex flex-col items-center gap-1 px-1 py-1.5 border transition-all ${active ? 'border-primary bg-primary/5 ring-1 ring-primary/40' : 'border-border/60 hover:border-primary/40 hover:bg-muted/40'}`}
+                                    >
+                                      <svg width="24" height="20" viewBox="-14 -11 28 22" aria-hidden="true">
+                                        <path
+                                          d={shapeBoxPath(s.id, s.pw, s.ph)}
+                                          fill={active && bgEnabled ? bgColor : 'currentColor'}
+                                          fillOpacity={active && bgEnabled ? 0.9 : 0.45}
+                                          className={active && bgEnabled ? '' : 'text-slate-400 dark:text-slate-500'}
+                                          stroke={active && borderEnabled ? borderColor : 'none'}
+                                          strokeWidth={1.2}
+                                        />
+                                      </svg>
+                                      <span className={`text-[9px] leading-none ${active ? 'text-primary font-bold' : 'text-muted-foreground'}`}>{s.label}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
+                                Square, circle, hexagon and star keep a true 1:1 badge at every font size — the shape never stretches when you zoom the number.
+                              </p>
+                            </div>
+                          )}
                           {bgEnabled && (
                             <div className="space-y-2">
                               <div className="flex items-center gap-2">
