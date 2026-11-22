@@ -82,7 +82,7 @@ const FAQ_ITEMS = [
   { q: 'Is the PDF page numberer free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Add page numbers to one PDF or a hundred — same free price forever.' },
   { q: 'How does the PDF page numberer work?', a: 'The tool loads your PDF in your browser using the pdf-lib JavaScript library. It loops through the pages and draws a small text string (the page number) at the position you pick. The font, size, style, and format are applied on every page. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All page numbering happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
-  { q: 'What positions can I pick for page numbers?', a: 'Yes — nine zones: tap a cell in the 3×3 position grid (Top Left to Bottom Right), or drag the number right in the live preview to place it anywhere, clicking the page to jump it there. Want all-over coverage? Turn on Mosaic and the page number repeats across the whole page in a grid. Bottom-center is the most common choice; the margin setting keeps the number away from the page edge so it never gets cut off in print.' },
+  { q: 'What positions can I pick for page numbers?', a: 'Yes — nine zones: tap a cell in the 3×3 position grid (Top Left to Bottom Right) — the number starts at the top-right corner so it is instantly visible — or drag the number right in the live preview to place it anywhere, clicking the page to jump it there. Want all-over coverage? Turn on Mosaic and the page number repeats across the whole page in a grid. The margin setting keeps the number away from the page edge so it never gets cut off in print.' },
   { q: 'What number formats can I use?', a: 'Nine formats: plain number (1, 2, 3...), "Page 1", "1 of N" (where N is the number of numbered pages), "1/N", "Page 1 of N", lowercase roman numerals (i, ii, iii), uppercase roman numerals (I, II, III), lowercase letters (a, b, c), and uppercase letters (A, B, C). The format picker sits at the top of the settings panel so you choose it first — every button shows a live sample (like "Sample: Page 1 of 10"). All formats use the page number that matches the page position in the numbered run.' },
   { q: 'Can I number only specific pages?', a: 'Yes. In the "Apply to pages" section pick Custom range, set From and To (say 1 to 3), and tap Apply — add as many ranges as you need; each becomes a chip you can edit or remove with one tap. Only those pages get numbers, counted 1, 2, 3… (or i, ii, iii… for roman formats) in page order. All pages (the default) numbers every page 1, 2, 3… This is handy for numbering an appendix or a section that starts mid-document.' },
   { q: 'Can I style the numbers — bold, italic, background?', a: 'Yes. Every text style from the watermark tool is here: Bold, Italic, and Underline toggles; a background badge behind the number with its own color and padding in twelve shape presets — square, rounded, soft, pill, circle, hexagon, diamond, octagon, star, 6-point star, flower, and plus — every shape is sized so the number always fits neatly inside; a border with its own color and width; any text color; opacity from 10% to 100%; rotation from -180° to +180°; and letter spacing. The live preview shows the exact styled number before you apply.' },
@@ -197,7 +197,8 @@ const MARGIN_PT: Record<NumMargin, number> = {
 const NUMBER_PADDING = 4; // points inside the position cell
 
 // ─── Background-shape presets ────────────────────────────────────────────────
-// Twelve presets (5 base + 7 premium). Every shape goes through a PER-SHAPE
+// Twelve presets — 6 Classic + 6 Premium, picked from a tidy 3-column grid
+// (two full rows per group). Every shape goes through a PER-SHAPE
 // fit rule in bgShapeBox() so the badge box is sized so the number always
 // fits INSIDE the silhouette — deep silhouettes (diamond, hexagon, stars)
 // expand their bounding box instead of letting the glyphs poke through the
@@ -208,19 +209,32 @@ const NUMBER_PADDING = 4; // points inside the position cell
 // axes, so the engine's y-flip inside drawSvgPath is geometry-neutral.
 type BgShape = 'square' | 'rounded' | 'soft' | 'pill' | 'circle' | 'hexagon' | 'diamond' | 'octagon' | 'starburst' | 'star6' | 'flower' | 'plus';
 
-const BG_SHAPES: Array<{ id: BgShape; label: string; pw: number; ph: number }> = [
-  { id: 'square', label: 'Square', pw: 18, ph: 18 },
-  { id: 'rounded', label: 'Rounded', pw: 18, ph: 18 },
-  { id: 'soft', label: 'Soft', pw: 18, ph: 18 },
-  { id: 'pill', label: 'Pill', pw: 26, ph: 15 },
-  { id: 'circle', label: 'Circle', pw: 18, ph: 18 },
-  { id: 'hexagon', label: 'Hexagon', pw: 17, ph: 18 },
-  { id: 'diamond', label: 'Diamond', pw: 20, ph: 20 },
-  { id: 'octagon', label: 'Octagon', pw: 18, ph: 18 },
-  { id: 'starburst', label: 'Star', pw: 21, ph: 21 },
-  { id: 'star6', label: 'Star 6', pw: 17, ph: 19 },
-  { id: 'flower', label: 'Flower', pw: 21, ph: 21 },
-  { id: 'plus', label: 'Plus', pw: 18, ph: 18 },
+interface BgShapeDef { id: BgShape; label: string; pw: number; ph: number }
+
+const BG_SHAPE_GROUPS: Array<{ label: string; premium?: boolean; shapes: BgShapeDef[] }> = [
+  {
+    label: 'Classic',
+    shapes: [
+      { id: 'square', label: 'Square', pw: 18, ph: 18 },
+      { id: 'rounded', label: 'Rounded', pw: 18, ph: 18 },
+      { id: 'soft', label: 'Soft', pw: 18, ph: 18 },
+      { id: 'pill', label: 'Pill', pw: 26, ph: 15 },
+      { id: 'circle', label: 'Circle', pw: 18, ph: 18 },
+      { id: 'hexagon', label: 'Hexagon', pw: 17, ph: 18 },
+    ],
+  },
+  {
+    label: 'Premium',
+    premium: true,
+    shapes: [
+      { id: 'diamond', label: 'Diamond', pw: 20, ph: 20 },
+      { id: 'octagon', label: 'Octagon', pw: 18, ph: 18 },
+      { id: 'starburst', label: 'Star', pw: 21, ph: 21 },
+      { id: 'star6', label: 'Star 6', pw: 17, ph: 19 },
+      { id: 'flower', label: 'Flower', pw: 21, ph: 21 },
+      { id: 'plus', label: 'Plus', pw: 18, ph: 18 },
+    ],
+  },
 ];
 
 // Glyph-box ratios shared by the engine and the preview: the visual box of a
@@ -237,64 +251,97 @@ const PLUS_ARM_RATIO = 0.33;     // Plus: arm half-width as a fraction of the ha
 // Bounding box of a background-shape preset around a text box (w×h) with
 // `pad` clearance. Square-based presets force a TRUE SQUARE — side =
 // max(text width, text height) + 2·pad — so the badge keeps its 1:1 shape
-// at every font size. Pointed silhouettes expand so the glyphs stay inside:
-//   diamond  — largest axis-aligned rect in a rhombus is (tw+th) based
-//   hexagon  — pointy-top hexagon: rect needs R ≥ th/2 + tw/3.464
-//   star     — spikes leave a safe circle of ~0.75·R around the text
-//   star 6   — rect must fit inside the inner-vertex hexagon
-//   flower   — petals sit OUTSIDE the base circle, so the circle fits text
-//   plus     — narrow arms: the text must fit within one arm + cross span
+// at every font size. Every DEEP silhouette uses rigorous inscribed-rect
+// math on the clearance box (text + pad on all sides), so the glyphs can
+// never poke through an edge — including WIDE labels like "Page 1 of 20",
+// which used to punch straight through the hexagon/star/octagon edges:
+//   circle    — rect half-diagonal clears the radius
+//   diamond   — largest axis-aligned rect in a rhombus is (w+h) diagonal based
+//   hexagon   — orientation-aware: WIDE labels get a FLAT-TOP hexagon
+//               (R ≥ wr/2 + 0.2887·hr), tall labels keep the classic
+//               POINTY-TOP one (R = min(max(hr, wr/1.732), hr/2 + wr/3.464))
+//   star      — safe circle = apothem of the inner 12-gon (0.734·R)
+//   star 6    — rect must fit the flat-top hexagon through the inner
+//               vertices (0.66·R)
+//   octagon   — flats sit at 0.9239·(S/2) and chamfers cap x+y at 1.3066·(S/2)
+//   flower    — petals sit OUTSIDE the base circle, so the circle fits text
+//   plus      — narrow arms: the text must fit within one arm + cross span
 function bgShapeBox(shape: BgShape, textW: number, textH: number, pad: number): { w: number; h: number } {
   const tw = Math.max(1, textW);
   const th = Math.max(1, textH);
+  // Clearance box: the text box grown by `pad` on every side — the rect that
+  // must fit entirely INSIDE the silhouette.
+  const wr = tw + pad * 2;
+  const hr = th + pad * 2;
   switch (shape) {
     case 'pill': {
       // Horizontal stadium (capsule): height hugs the text, width follows the
       // text but never drops below 1.35× the height so the pill ALWAYS reads
       // as a pill — and r = h/2 exactly, so the cap arcs are exact semicircles.
-      const h = th + pad * 2;
-      const w = Math.max(tw + pad * 2, h * 1.35);
+      const h = hr;
+      const w = Math.max(wr, h * 1.35);
       return { w, h };
     }
     case 'circle': {
       // Rectangle-inside-circle: half-diagonal must clear the radius.
-      const side = 2 * (Math.hypot(tw / 2, th / 2) + pad);
+      const side = 2 * Math.hypot(wr / 2, hr / 2);
       return { w: side, h: side };
     }
     case 'diamond': {
-      const side = tw + th + pad * 2;
+      const side = wr + hr;
       return { w: side, h: side };
     }
     case 'hexagon': {
-      const R = (th + pad * 2) / 2 + tw / 3.464;
+      if (wr >= hr) {
+        // Flat-top hexagon for wide labels — the text sits across the wide
+        // middle band instead of forcing a tower-tall pointy hexagon.
+        const R = Math.max(wr / 2 + 0.2887 * hr, 0.5774 * hr);
+        return { w: 2 * R, h: 1.732 * R };
+      }
+      // Pointy-top hexagon for tall labels — rect corners on the slanted
+      // edges (valid only when the label is taller than wide, which the
+      // branch above guarantees never reaches here with a wide label).
+      const R = Math.min(Math.max(hr, wr / 1.732), hr / 2 + wr / 3.464);
       return { w: 1.732 * R, h: 2 * R };
     }
     case 'starburst': {
-      const side = 2 * ((Math.hypot(tw / 2, th / 2) + pad) / 0.75);
+      // Safe circle = apothem of the inner 12-gon: inner vertices at
+      // 0.76·R leave an inscribed circle of 0.76·cos(15°) = 0.734·R.
+      const side = 2 * (Math.hypot(wr / 2, hr / 2) / 0.734);
       return { w: side, h: side };
     }
     case 'star6': {
-      const r = (th + pad * 2) / 2 + tw / 3.464;
-      const R = r / STAR6_INNER_RATIO;
+      // The star's solid center is the FLAT-TOP hexagon through the inner
+      // vertices (0.66·R) — the text rect must fit inside it:
+      // 0.66·R ≥ wr/2 + 0.2887·hr (corner on the slant) and hr/2 ≤ 0.572·R.
+      const R = Math.max((wr / 2 + 0.2887 * hr) / STAR6_INNER_RATIO, hr / (2 * 0.866 * STAR6_INNER_RATIO));
       return { w: 1.732 * R, h: 2 * R };
     }
     case 'flower': {
       // Petals bulge past the base circle (to ~1.17R), so the box covers them
       // while the BASE circle is what must contain the text.
-      const R = Math.hypot(tw / 2, th / 2) + pad;
+      const R = Math.hypot(wr / 2, hr / 2);
       return { w: 2.34 * R, h: 2.34 * R };
+    }
+    case 'octagon': {
+      // Regular octagon inscribed in the box: the flat sides sit at
+      // cos(22.5°) = 0.9239·(S/2) and the chamfer edges cap x+y at
+      // (cos22.5°+sin22.5°) = 1.3066·(S/2) — wide/square labels need all
+      // three constraints, not just max(w, h).
+      const side = Math.max(wr / 0.9239, hr / 0.9239, (wr + hr) / 1.3066);
+      return { w: side, h: side };
     }
     case 'plus': {
       const armSpan = 2 * PLUS_ARM_RATIO; // usable strip width as a fraction of R
       const R = Math.min(
-        Math.max(th / armSpan, tw / 2),
-        Math.max(tw / armSpan, th / 2),
-      ) + pad;
+        Math.max(hr / armSpan, wr / 2),
+        Math.max(wr / armSpan, hr / 2),
+      );
       return { w: 2 * R, h: 2 * R };
     }
     default: {
-      // square / rounded / soft / octagon: rect fits the axis-aligned box.
-      const side = Math.max(tw, th) + pad * 2;
+      // square / rounded / soft: rect fits the axis-aligned box exactly.
+      const side = Math.max(wr, hr);
       return { w: side, h: side };
     }
   }
@@ -343,6 +390,13 @@ function shapeBoxPath(shape: BgShape, w: number, h: number): string {
     case 'circle':
       return `M ${f(-hw)} 0 A ${f(hw)} ${f(hh)} 0 0 1 ${f(hw)} 0 A ${f(hw)} ${f(hh)} 0 0 1 ${f(-hw)} 0 Z`;
     case 'hexagon': {
+      if (w > h) {
+        // Flat-top hexagon (wide labels): vertices left/right on the x-axis,
+        // flat top/bottom edges — the orientation bgShapeBox picked.
+        const R = hw;
+        const q = Math.min(hh, R * 0.866);
+        return `M ${f(-R)} 0 L ${f(-R / 2)} ${f(-q)} L ${f(R / 2)} ${f(-q)} L ${f(R)} 0 L ${f(R / 2)} ${f(q)} L ${f(-R / 2)} ${f(q)} Z`;
+      }
       const R = hh;
       const q = Math.min(hw, R * 0.866);
       return `M 0 ${f(-R)} L ${f(q)} ${f(-R / 2)} L ${f(q)} ${f(R / 2)} L 0 ${f(R)} L ${f(-q)} ${f(R / 2)} L ${f(-q)} ${f(-R / 2)} Z`;
@@ -445,22 +499,83 @@ function buildPnScope(ranges: PnRange[], total: number): Set<number> {
   return pages;
 }
 
+// ─── Stamp geometry helpers — single source of truth for the live preview
+// AND the PDF engine, so the two can never drift and a badge that fits the
+// page in one renderer always fits the page in the other.
+
+// Per-side spill (VIEW points) of the rotated stamp past the text box.
+interface StampInsets { left: number; right: number; top: number; bottom: number }
+
+// Exact per-side inset of the rotated TEXT+BADGE union around the baseline-left
+// anchor. The text box spans [0, textW] × [0, textH] from the anchor (baseline
+// at y=0); the optional badge is centered at (textW/2, lift) — the text's
+// visual-box center — and pivots on its own center, the SAME pivots the engine
+// (drawSvgPath rotate) and the preview (CSS rotate) draw with. This is what
+// fixes the "big text + hexagon breaks structure" bug: a long label ("Page 1
+// of 10") in a deep shape used to anchor only the TEXT against the page edge,
+// so the badge poked past the boundary and got chopped. With the exact union
+// insets, zone anchoring, drag clamping and mosaic tiling keep the WHOLE
+// badge on the page at any font size. For an unrotated badge-free stamp every
+// inset is exactly 0 — the proven classic zone math is untouched there.
+function stampInsets(textW: number, textH: number, badge: { w: number; h: number } | null, lift: number, rotationDeg: number): StampInsets {
+  const rad = (rotationDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const w = Math.max(0, textW);
+  const h = Math.max(0, textH);
+  const corners: Array<[number, number]> = [[0, 0], [w, 0], [0, h], [w, h]];
+  if (badge) {
+    const hw = Math.max(0, badge.w) / 2;
+    const hh = Math.max(0, badge.h) / 2;
+    const cx = w / 2;
+    corners.push([cx - hw, lift - hh], [cx + hw, lift - hh], [cx - hw, lift + hh], [cx + hw, lift + hh]);
+  }
+  let minX = 0;
+  let maxX = 0;
+  let minY = 0;
+  let maxY = 0;
+  for (const [cx, cy] of corners) {
+    const px = cx * cos - cy * sin;
+    const py = cx * sin + cy * cos;
+    if (px < minX) minX = px;
+    if (px > maxX) maxX = px;
+    if (py < minY) minY = py;
+    if (py > maxY) maxY = py;
+  }
+  return { left: -minX, right: maxX - w, top: maxY - h, bottom: -minY };
+}
+
+// Clamp a free-placed (drag/click) baseline anchor so the WHOLE stamp —
+// glyphs + badge, insets included — stays inside the page. When the stamp is
+// bigger than the page itself the bounds invert; collapsing to the midpoint
+// centers it instead of producing an invalid range (no NaN, no half-off-page
+// stamps on tiny pages).
+function clampStampAnchor(ax: number, ay: number, textW: number, textH: number, ins: StampInsets, viewW: number, viewH: number): { x: number; y: number } {
+  const pick = (v: number, lo: number, hi: number) => (hi < lo ? (lo + hi) / 2 : Math.min(Math.max(v, lo), hi));
+  return {
+    x: pick(ax, ins.left, viewW - textW - ins.right),
+    y: pick(ay, ins.bottom, viewH - textH - ins.top),
+  };
+}
+
 // ─── Shared zone anchor in VIEW space (x from left, baseline y up from bottom).
-// Used by BOTH the live preview (computeAnchorsFor) and the PDF engine so the
-// two can never drift. Rotation-aware: right/center alignment uses the rotated
-// bounding width (rotW), middle vertical uses the rotated height (rotH), and
-// top/bottom sit the UNROTATED text height against the edge — the exact zone
-// math the proven Add Watermark engine draws with.
-function zoneAnchorV(pos: Position, rotW: number, rotH: number, textH: number, viewW: number, viewH: number, edge: number): { x: number; y: number } {
+// Used by BOTH the live preview (anchorsForThumb) and the PDF engine. Rotation-
+// and badge-aware: `ins` (stampInsets) carries the exact per-side spill of the
+// rotated text+badge union, so every zone anchors the WHOLE stamp — glyphs +
+// square/hexagon/star badge — against the page edge, and center/middle
+// alignment centers the union EXACTLY on the page. For an unrotated badge-free
+// stamp ins is all zeros and this reduces to the classic proven formulas
+// (left: edge · center: (viewW−textW)/2 · right: viewW−edge−textW · etc).
+function zoneAnchorV(pos: Position, textW: number, textH: number, viewW: number, viewH: number, edge: number, ins: StampInsets): { x: number; y: number } {
   const meta = POSITION_META[pos];
   let x: number;
-  if (meta.align === 'left') x = edge;
-  else if (meta.align === 'center') x = (viewW - rotW) / 2;
-  else x = viewW - edge - rotW;
+  if (meta.align === 'left') x = edge + ins.left;
+  else if (meta.align === 'center') x = (viewW - textW - ins.left - ins.right) / 2 + ins.left;
+  else x = viewW - edge - textW - ins.right;
   let y: number;
-  if (meta.vertical === 'top') y = viewH - edge - textH;
-  else if (meta.vertical === 'middle') y = (viewH - rotH) / 2;
-  else y = edge;
+  if (meta.vertical === 'top') y = viewH - edge - textH - ins.top;
+  else if (meta.vertical === 'middle') y = (viewH - textH - ins.top - ins.bottom) / 2 + ins.bottom;
+  else y = edge + ins.bottom;
   return { x, y };
 }
 
@@ -508,8 +623,12 @@ const PRESET_COLORS = [
 ];
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
-  const clean = hex.replace('#', '');
+  // Hardened: a hand-typed hex ("zzz", "12", empty) can never reach pdf-lib as
+  // NaN — NaN color components would silently corrupt the output PDF. Invalid
+  // input falls back to black, exactly what the preview shows for bad CSS.
+  const clean = (hex || '').replace('#', '').trim().toLowerCase();
   const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  if (!/^[0-9a-f]{6}$/.test(full)) return { r: 0, g: 0, b: 0 };
   const num = parseInt(full, 16);
   return {
     r: ((num >> 16) & 255) / 255,
@@ -544,10 +663,11 @@ export default function PdfPageNumbersClient() {
   const [numPages, setNumPages] = useState<number | null>(null);
 
   // ─── Numbering settings ───
-  // START AT THE FULL CORNER: bottom-right, flush to the page edge (margin
+  // START AT THE UPPER CORNER: top-right, flush to the page edge (margin
   // 'none' below) and sized to be clearly visible (fontSize 45 below) — the
+  // number lands where every user instantly sees and understands it, and the
   // user re-sets any of it with one tap on the grid, presets or slider.
-  const [position, setPosition] = useState<Position>('bottom-right');
+  const [position, setPosition] = useState<Position>('top-right');
   // Numbering is PRE-APPLIED with fixed defaults: numbering starts on page 1
   // and the first numbered page shows 1. There are no start-page / first-
   // number steppers (removed as confusing UX) — custom range chips decide
@@ -607,6 +727,9 @@ export default function PdfPageNumbersClient() {
   // ─── Splitter-style preview grid (same-to-same page boxes) ───
   const [thumbs, setThumbs] = useState<PnThumb[]>([]);
   const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
+  // Bumped by the "Retry page previews" button — re-runs thumbnail generation
+  // after a failure instead of leaving a dead empty grid (no silent dead-end).
+  const [thumbRetryNonce, setThumbRetryNonce] = useState<number>(0);
 
   const [resultBlobUrl, setResultBlobUrl] = useState<string | null>(null);
   const [resultSize, setResultSize] = useState<number>(0);
@@ -687,6 +810,19 @@ export default function PdfPageNumbersClient() {
     setSettingsOpen(false);
   };
   const fileInputRef = useRef<HTMLInputElement>(null) as RefObject<HTMLInputElement>;
+  // Session epoch — bumped on every new file / reset / unmount. In-flight async
+  // work (thumbnail batches, the numbering engine) captures the epoch at start
+  // and aborts instead of writing stale state when the session changed under
+  // it: no ghost results after Back, no post-reset thumbnails, no leaked blobs.
+  const sessionRef = useRef(0);
+  // Detaches document-level drag listeners if the component unmounts mid-drag
+  // (no leaked listeners, no stuck grab cursor).
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => {
+    sessionRef.current += 1;
+    dragCleanupRef.current?.();
+    dragCleanupRef.current = null;
+  }, []);
   const resultBlobUrlRef = useRef<string | null>(null);
   // ─── Splitter-style thumbnail pipeline (same-to-same) ───
   // Incremental thumbnails: one pdf.js document stays open so "Load more
@@ -733,6 +869,11 @@ export default function PdfPageNumbersClient() {
   // it to place the number exactly over the displayed thumbnail image.
   const [cellInnerPx, setCellInnerPx] = useState<number>(0);
   const cellRoRef = useRef<ResizeObserver | null>(null);
+  // The ref is passed as a fresh INLINE arrow on every render, so React
+  // detaches + reattaches the observer each time the grid re-renders and the
+  // measurement is ALWAYS taken from the live layout — a stale measurement
+  // (e.g. taken mid-load at a different column count) used to leave every
+  // stamp overlay scaled wrong against the page images.
   const attachCellMeasure = useCallback((el: HTMLDivElement | null) => {
     cellRoRef.current?.disconnect();
     cellRoRef.current = null;
@@ -813,6 +954,7 @@ export default function PdfPageNumbersClient() {
   useEffect(() => {
     if (!pdfFile || !numPages || numPages <= 0) return;
     let cancelled = false;
+    const ep = sessionRef.current;
     // Clean any previous thumbnails before regenerating
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     thumbUrlsRef.current = [];
@@ -839,21 +981,23 @@ export default function PdfPageNumbersClient() {
         for (let i = 1; i <= total; i++) {
           if (cancelled) return;
           const thumb = await renderThumbFromDoc(pdf, i);
-          if (thumb && !cancelled) {
+          if (thumb && !cancelled && sessionRef.current === ep) {
             newThumbs.push(thumb);
             setThumbs([...newThumbs]);
           }
         }
         thumbNextRef.current = total + 1;
       } catch {
-        // Thumbnail generation is best-effort — the settings still work fully.
-        if (!cancelled) setThumbs([]);
+        // Thumbnail generation is best-effort — the settings still work fully,
+        // and the empty grid shows a one-tap "Retry page previews" button
+        // (no silent dead-end).
+        if (!cancelled && sessionRef.current === ep) setThumbs([]);
       } finally {
-        if (!cancelled) setIsGeneratingThumbs(false);
+        if (!cancelled && sessionRef.current === ep) setIsGeneratingThumbs(false);
       }
     })();
     return () => { cancelled = true; };
-  }, [pdfFile, numPages, renderThumbFromDoc, destroyThumbDoc]);
+  }, [pdfFile, numPages, renderThumbFromDoc, destroyThumbDoc, thumbRetryNonce]);
 
   // ─── Load more thumbnails on demand (big PDFs: 500/1000 pages) ───
   // Renders the next MAX_THUMBS pages from the still-open pdf.js document.
@@ -863,11 +1007,13 @@ export default function PdfPageNumbersClient() {
     const from = thumbNextRef.current;
     const to = Math.min(from + MAX_THUMBS - 1, doc.numPages);
     if (from > doc.numPages || to < from) return;
+    const ep = sessionRef.current;
     thumbNextRef.current = to + 1;
     void (async () => {
       setIsGeneratingThumbs(true);
       const batch: PnThumb[] = [];
       for (let i = from; i <= to; i += 1) {
+        if (sessionRef.current !== ep) break;
         try {
           const thumb = await renderThumbFromDoc(doc, i);
           if (thumb) batch.push(thumb);
@@ -875,8 +1021,14 @@ export default function PdfPageNumbersClient() {
           break;
         }
       }
-      if (batch.length > 0) setThumbs((prev) => [...prev, ...batch]);
-      setIsGeneratingThumbs(false);
+      if (sessionRef.current === ep) {
+        if (batch.length > 0) setThumbs((prev) => [...prev, ...batch]);
+        setIsGeneratingThumbs(false);
+      } else {
+        // Session changed mid-batch (reset/new file) — free the rendered
+        // blobs immediately instead of leaking them.
+        batch.forEach((t) => URL.revokeObjectURL(t.url));
+      }
     })();
   }, [isGeneratingThumbs, renderThumbFromDoc]);
 
@@ -935,28 +1087,43 @@ export default function PdfPageNumbersClient() {
     const scale = imgScaleFor(t);
     if (scale <= 0 || t.w <= 0 || t.h <= 0) return [];
     const edge = MARGIN_PT[margin] + NUMBER_PADDING;
-    const rad = (rotation * Math.PI) / 180;
-    const c = Math.abs(Math.cos(rad));
-    const s = Math.abs(Math.sin(rad));
-    const rotW = textWpt * c + fontSize * s;
-    const rotH = textWpt * s + fontSize * c;
+    // Badge-aware stamp geometry — EXACT same stampInsets / zone-anchor /
+    // clamp / mosaic math as the PDF engine below, so a deep badge (hexagon,
+    // star) around a long label ("Page 1 of 10") stays fully ON the page in
+    // the preview exactly like the saved output — no chopping at the page
+    // edge at any font size.
+    const badge = bgEnabled || borderEnabled
+      ? bgShapeBox(bgShape, textWpt, fontSize * (ASC_RATIO + DESC_RATIO), Math.max(0, bgPadding))
+      : null;
+    const ins = stampInsets(textWpt, fontSize, badge, SHAPE_LIFT_RATIO * fontSize, rotation);
+    const unionW = textWpt + ins.left + ins.right;
+    const unionH = fontSize + ins.top + ins.bottom;
     const toDisp = (vx: number, vy: number) => ({ x: vx * scale, y: t.h * scale - vy * scale });
     if (!mosaic && customPos) {
-      // Free placement (drag/click in the preview) — the stored view-space
-      // anchor is used exactly as-is (clamped to the page), the same point
-      // the PDF engine draws from.
-      const vx = Math.max(0, Math.min(t.w, customPos.x));
-      const vy = Math.max(0, Math.min(t.h, customPos.y));
-      return [toDisp(vx, vy)];
+      // Free placement (drag/click in the preview) — clamped with the SAME
+      // badge-aware clamp the engine applies, so preview and output agree.
+      const clamped = clampStampAnchor(customPos.x, customPos.y, textWpt, fontSize, ins, t.w, t.h);
+      return [toDisp(clamped.x, clamped.y)];
     }
     if (mosaic) {
-      // Same centered, overlap-free tile grid as the engine (incl. the
-      // 200-tile safety valve that stretches spacing on tiny stamps).
-      return mosaicTilesPt(textWpt, fontSize, rotW, rotH, t.w, t.h).map((tile) => toDisp(tile.x, tile.y));
+      // Same centered, overlap-free TEXT+BADGE tile grid as the engine (incl.
+      // the 200-tile safety valve), shifted so the whole badge stays inside
+      // the page; the clamp centers a page-sized badge symmetrically when it
+      // cannot fully fit.
+      return mosaicTilesPt(unionW, unionH, unionW, unionH, t.w, t.h).map((tile) => {
+        const safe = clampStampAnchor(tile.x + ins.left, tile.y + ins.bottom, textWpt, fontSize, ins, t.w, t.h);
+        return toDisp(safe.x, safe.y);
+      });
     }
-    const anchor = zoneAnchorV(position, rotW, rotH, fontSize, t.w, t.h, edge);
-    return [toDisp(anchor.x, anchor.y)];
-  }, [imgScaleFor, margin, rotation, mosaic, customPos, position, fontSize]);
+    const anchor = zoneAnchorV(position, textWpt, fontSize, t.w, t.h, edge, ins);
+    // Safety clamp: for a normal stamp the zone anchor already satisfies the
+    // bounds (badge flush at the edge — clamp is a no-op), but when the badge
+    // is larger than the page itself the raw zone math would push the anchor
+    // NEGATIVE and chop the shape off one side. The clamp centers it
+    // symmetrically instead — the shape stays whole and the spill is even.
+    const safe = clampStampAnchor(anchor.x, anchor.y, textWpt, fontSize, ins, t.w, t.h);
+    return [toDisp(safe.x, safe.y)];
+  }, [imgScaleFor, margin, rotation, mosaic, customPos, position, fontSize, bgEnabled, borderEnabled, bgShape, bgPadding]);
 
   // Style for a thumbnail's number stamp — mirrors what the engine draws:
   // real font (CSS B/I for standard fonts, browser-synthesized for premium),
@@ -1052,6 +1219,9 @@ export default function PdfPageNumbersClient() {
     }
     setError(null);
     setIsReading(true);
+    // New session — in-flight applies / thumbnail batches from the previous
+    // file abort at their next checkpoint instead of writing stale state.
+    sessionRef.current += 1;
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     setResultBlobUrl(null);
     setResultSize(0);
@@ -1193,6 +1363,14 @@ export default function PdfPageNumbersClient() {
 
   const onFormatChange = useCallback((v: NumFormat) => { setFormat(v); clearResult(); }, [clearResult]);
   const onMarginChange = useCallback((v: NumMargin) => { setMargin(v); clearResult(); }, [clearResult]);
+  // Font size — clamped to the slider range (8–144) and clears any stale
+  // result, exactly like every other styling control (no silent stale
+  // downloads after dragging the slider).
+  const onFontSizeChange = useCallback((v: number) => {
+    const n = Math.max(8, Math.min(144, Math.round(Number.isFinite(v) ? v : 45)));
+    setFontSize(n);
+    clearResult();
+  }, [clearResult]);
   // Zoom the number straight from the preview frame (wheel / pinch) —
   // clamps match the slider (font 8–144 pt).
   const zoomStampSize = useCallback((steps: number) => {
@@ -1272,19 +1450,30 @@ export default function PdfPageNumbersClient() {
       if (!pt) return;
       setCustomPos({ x: Math.round(pt.x), y: Math.round(pt.y) });
     };
-    const onUp = () => {
-      setIsDraggingStamp(false);
-      stampPinchRef.current = null;
-      if (stampDragMovedRef.current) clearResult();
-      // Reset the moved-flag AFTER the click event that trails this mouseup
-      // has been seen (the click handler uses it to ignore drag-ending
-      // clicks) — otherwise every later click-to-jump stays blocked.
-      setTimeout(() => { stampDragMovedRef.current = false; }, 0);
+    const detach = () => {
       document.removeEventListener('mousemove', onMove);
       document.removeEventListener('mouseup', onUp);
       document.removeEventListener('touchmove', onMove);
       document.removeEventListener('touchend', onUp);
       document.removeEventListener('touchcancel', onUp);
+    };
+    const onUp = () => {
+      setIsDraggingStamp(false);
+      stampPinchRef.current = null;
+      dragCleanupRef.current = null;
+      detach();
+      if (stampDragMovedRef.current) clearResult();
+      // Reset the moved-flag AFTER the click event that trails this mouseup
+      // has been seen (the click handler uses it to ignore drag-ending
+      // clicks) — otherwise every later click-to-jump stays blocked.
+      setTimeout(() => { stampDragMovedRef.current = false; }, 0);
+    };
+    // Registered so an unmount mid-drag always detaches the document-level
+    // listeners (no leaked listeners, no stuck drag state).
+    dragCleanupRef.current = () => {
+      setIsDraggingStamp(false);
+      stampPinchRef.current = null;
+      detach();
     };
     document.addEventListener('mousemove', onMove);
     document.addEventListener('mouseup', onUp);
@@ -1317,6 +1506,7 @@ export default function PdfPageNumbersClient() {
   // always shows exactly what that page gets.
   const handleAddNumbers = useCallback(async () => {
     if (!pdfFile || !numPages) return;
+    const ep = sessionRef.current;
     setError(null);
     setIsProcessing(true);
     setProgress(0);
@@ -1336,6 +1526,9 @@ export default function PdfPageNumbersClient() {
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
       if (pdfDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       pdfDoc.registerFontkit(fontkit);
+      // Session changed while reading (Back / new file) — abort with no
+      // output. No ghost result, no wasted CPU on a stale document.
+      if (sessionRef.current !== ep) return;
 
       // ─── Embed the chosen font ───
       // Standard fonts (Helvetica/Times/Courier) use pdf-lib's built-in
@@ -1366,6 +1559,7 @@ export default function PdfPageNumbersClient() {
       } catch {
         fontObj = await pdfDoc.embedFont(StandardFonts.Helvetica);
       }
+      if (sessionRef.current !== ep) return;
 
       setProgressLabel('Drawing numbers...');
       setProgress(50);
@@ -1450,13 +1644,14 @@ export default function PdfPageNumbersClient() {
         return;
       }
       const totalDisplay = numberedPages.length;
-      const rad = (rotation * Math.PI) / 180;
-      const cos = Math.abs(Math.cos(rad));
-      const sin = Math.abs(Math.sin(rad));
 
       for (let idx = 0; idx < numberedPages.length; idx++) {
         const page = pages[numberedPages[idx] - 1];
-        const { width: W, height: H } = page.getSize();
+        const sizeRaw = page.getSize();
+        // Degenerate-size guard: a damaged page with 0/negative dimensions
+        // must never produce NaN anchors (no crash, no corrupt output).
+        const W = Math.max(1, sizeRaw.width || 0);
+        const H = Math.max(1, sizeRaw.height || 0);
         const rot = norm360(page.getRotation()?.angle ?? 0);
         // Visible (view) page dimensions — swapped for quarter-turned pages
         const viewW = rot === 90 || rot === 270 ? H : W;
@@ -1471,8 +1666,23 @@ export default function PdfPageNumbersClient() {
           // keep fallback
         }
         const textWidth = baseTextWidth + boldExtraW + italicExtraW;
-        const rotW = textWidth * cos + textHeight * sin;
-        const rotH = textWidth * sin + textHeight * cos;
+        // ─── Badge-aware stamp geometry (shared with the preview) ───
+        // When a background/border shape is on, the silhouette is centered on
+        // the text's visual box, so a long label ("Page 1 of 10") in a deep
+        // shape (hexagon, star, diamond) pushes the badge far past the page
+        // edge when only the TEXT box is anchored — the badge poked past the
+        // boundary and got chopped. stampInsets() returns the exact per-side
+        // spill of the rotated text+badge union, so zone anchoring, drag
+        // clamping and mosaic tiling keep the WHOLE badge on the page at any
+        // font size, and the preview shows the exact same placement.
+        const stampBadge = bgEnabled || borderEnabled
+          ? bgShapeBox(bgShape, textWidth, textHeight * (ASC_RATIO + DESC_RATIO), Math.max(0, bgPadding))
+          : null;
+        const ins = stampInsets(textWidth, textHeight, stampBadge, SHAPE_LIFT_RATIO * fontSize, rotation);
+        const unionW = textWidth + ins.left + ins.right;
+        const unionH = textHeight + ins.top + ins.bottom;
+        const ascH = textHeight * ASC_RATIO;
+        const descH = textHeight * DESC_RATIO;
 
         // Draws this page's number (background box + text + underline) with
         // its rotated bounding box anchored at a VIEW-space (vx, vy). Shared
@@ -1491,12 +1701,9 @@ export default function PdfPageNumbersClient() {
           // number grows. The shape is centered on the text's visual box
           // (baseline-left anchor + ascender/descender extents) and inherits
           // the same draw rotation, pivoting around the shape center.
-          if (bgEnabled || borderEnabled) {
-            const pad = Math.max(0, bgPadding);
-            const ascenderH = fontSize * ASC_RATIO;
-            const descenderH = fontSize * DESC_RATIO;
-            const box = bgShapeBox(bgShape, textWidth, ascenderH + descenderH, pad);
-            const cp = viewToPage(vx + textWidth / 2, vy + ((ascenderH - descenderH) / 2), rot, W, H);
+          if ((bgEnabled || borderEnabled) && stampBadge) {
+            const box = stampBadge;
+            const cp = viewToPage(vx + textWidth / 2, vy + ((ascH - descH) / 2), rot, W, H);
             const shapeOpts: Parameters<typeof page.drawSvgPath>[1] = {
               x: cp.x,
               y: cp.y,
@@ -1607,36 +1814,49 @@ export default function PdfPageNumbersClient() {
 
         if (mosaic) {
           // ─── Mosaic: repeat this page's number across the whole page ───
-          // Tiles step along the PAGE axes with the rotated stamp box
-          // (rotW × rotH) as the cell footprint, so rotated stamps never
-          // overlap. The grid is centered and kept fully inside the page.
-          for (const tile of mosaicTilesPt(textWidth, textHeight, rotW, rotH, viewW, viewH)) {
-            drawStampAt(tile.x, tile.y);
+          // Tiles step along the PAGE axes with the rotated TEXT+BADGE union
+          // box as the cell footprint, so rotated stamps and deep-shape
+          // badges never overlap. Each tile is shifted by the union's
+          // left/bottom inset so the badge — not just the glyphs — stays
+          // inside the centered, fully-on-page grid.
+          for (const tile of mosaicTilesPt(unionW, unionH, unionW, unionH, viewW, viewH)) {
+            const safe = clampStampAnchor(tile.x + ins.left, tile.y + ins.bottom, textWidth, textHeight, ins, viewW, viewH);
+            drawStampAt(safe.x, safe.y);
           }
         } else {
           let vx: number;
           let vy: number;
           if (customPos) {
-            // Free placement from drag/click in the live preview — the stored
-            // view-space anchor is used exactly as-is (clamped to the page),
-            // same-to-same with what the preview shows. Per-page clamping
-            // keeps the anchor inside pages of a different size.
-            vx = Math.max(0, Math.min(viewW, customPos.x));
-            vy = Math.max(0, Math.min(viewH, customPos.y));
+            // Free placement from drag/click in the live preview — clamped
+            // with the EXACT same badge-aware clamp the preview uses, so the
+            // anchor (and the whole badge around it) stays on the page on
+            // every page size.
+            const clamped = clampStampAnchor(customPos.x, customPos.y, textWidth, textHeight, ins, viewW, viewH);
+            vx = clamped.x;
+            vy = clamped.y;
           } else {
-            const anchor = zoneAnchorV(position, rotW, rotH, textHeight, viewW, viewH, edge);
-            vx = anchor.x;
-            vy = anchor.y;
+            const anchor = zoneAnchorV(position, textWidth, textHeight, viewW, viewH, edge, ins);
+            // Same safety clamp as the preview: no-op for a fitting stamp
+            // (badge flush at the edge), symmetric centering when the badge
+            // is larger than the page — never a one-side chop.
+            const safe = clampStampAnchor(anchor.x, anchor.y, textWidth, textHeight, ins, viewW, viewH);
+            vx = safe.x;
+            vy = safe.y;
           }
           drawStampAt(vx, vy);
         }
-        if (idx % 5 === 0 && idx > 0) {
+        if (idx % 5 === 0) {
+          // Real-time progress with a live page counter on huge documents
+          // (1000+ pages), then a session guard + event-loop yield so the
+          // progress bar keeps painting — no frozen tab, no crash on any
+          // device, and Back/reset aborts cleanly within one batch.
+          if (sessionRef.current !== ep) return;
           setProgress(50 + Math.round((idx / numberedPages.length) * 35));
-          // Yield to the event loop so the progress bar keeps painting on
-          // huge documents (1000+ pages) — no frozen-tab feel.
+          setProgressLabel(`Drawing numbers... page ${idx + 1} of ${numberedPages.length}`);
           await new Promise((r) => setTimeout(r, 0));
         }
       }
+      if (sessionRef.current !== ep) return;
       setProgressLabel('Saving PDF...');
       setProgress(90);
       const outBytes = await pdfDoc.save({ useObjectStreams: true, addDefaultPage: false, objectsPerTick: 50 });
@@ -1644,6 +1864,11 @@ export default function PdfPageNumbersClient() {
       // lib's BlobPart generic mismatch (same quirk as the watermark engine).
       const blob = new Blob([outBytes as unknown as BlobPart], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
+      if (sessionRef.current !== ep) {
+        // Session changed while saving — discard the blob (no leak, no ghost result).
+        URL.revokeObjectURL(url);
+        return;
+      }
       setResultBlobUrl(url);
       resultBlobUrlRef.current = url;
       setResultSize(blob.size);
@@ -1673,6 +1898,7 @@ export default function PdfPageNumbersClient() {
 
   // ─── Reset ───
   const handleReset = useCallback(() => {
+    sessionRef.current += 1;
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     setPdfFile(null);
     setNumPages(null);
@@ -1906,13 +2132,24 @@ export default function PdfPageNumbersClient() {
                           </span>
                         )}
                         {thumbs.length === 0 ? (
-                          <div className="flex items-center justify-center py-6 text-muted-foreground">
+                          <div className="flex flex-col items-center justify-center py-6 text-muted-foreground gap-2">
                             {isGeneratingThumbs ? (
                               <div className="flex items-center gap-2 text-xs">
                                 <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
                               </div>
                             ) : (
-                              <span className="text-xs">No thumbnails.</span>
+                              <>
+                                <span className="text-xs">Page previews are not available.</span>
+                                {numPages ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setThumbRetryNonce((n) => n + 1)}
+                                    className="inline-flex h-8 items-center gap-1.5 px-3 text-[11px] font-bold uppercase tracking-wide border border-border bg-card text-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-95 transition-colors"
+                                  >
+                                    <RotateCw className="h-3.5 w-3.5" /> Retry page previews
+                                  </button>
+                                ) : null}
+                              </>
                             )}
                           </div>
                         ) : (
@@ -1969,15 +2206,21 @@ export default function PdfPageNumbersClient() {
                                       : `Page ${t.pageNum} — no page number`}
                                   className={`rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-md overflow-hidden border flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors ${numbered ? (mosaic ? 'cursor-default' : 'cursor-crosshair') : 'cursor-default'} ${numbered ? 'border-primary bg-primary/5 dark:bg-primary/10' : 'border-border dark:border-slate-700'} ${numbered && !mosaic ? 'hover:border-primary/50' : ''} ${pendingLit ? 'border-dashed' : ''}`}
                                 >
-                                  <div ref={tIdx === 0 ? attachCellMeasure : undefined} className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                  <div ref={(el) => { if (tIdx === 0) attachCellMeasure(el); }} className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                                     {/* Thumbnail is a JPEG rendered once at upload
                                         (same as the Splitter): numbering state is pure
-                                        CSS + state on top, so taps are instant. */}
+                                        CSS + state on top, so taps are instant. Explicit
+                                        width/height (from the SAME fit scale the stamp
+                                        overlay uses) make the element box EXACTLY the
+                                        displayed page — no object-contain letterbox
+                                        drift between the page image and the number
+                                        overlay at any grid size. */}
                                     <img
                                       src={t.url}
                                       alt={`Page ${t.pageNum}`}
                                       data-pn-page-img=""
                                       className="max-w-full max-h-full object-contain pointer-events-none bg-white border border-slate-200 dark:border-slate-600 shadow-sm"
+                                      style={scale > 0 ? { width: `${t.w * scale}px`, height: `${t.h * scale}px` } : undefined}
                                       draggable={false}
                                     />
                                     {/* Number stamp overlay — the browser lays out the
@@ -2419,41 +2662,50 @@ export default function PdfPageNumbersClient() {
                               <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${bgEnabled ? 'translate-x-5' : 'translate-x-1'}`} />
                             </button>
                           </div>
-                          {/* Shape presets — 5 base + 7 premium (12 total, 3 rows of 4).
-                              Active chip previews the shape in the CURRENT background
-                              color. Shown whenever a badge is rendered (background on,
-                              or border-only outline). */}
+                          {/* Shape presets — 6 Classic + 6 Premium (12 total), a tidy
+                              3-column grid with two full rows per group. Active chip
+                              previews the shape in the CURRENT background color. Shown
+                              whenever a badge is rendered (background on, or border-only
+                              outline). */}
                           {(bgEnabled || borderEnabled) && (
                             <div className={bgEnabled ? 'mb-2.5' : ''}>
                               <span className="text-[10px] text-muted-foreground block mb-1.5">Shape</span>
-                              <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Background shape">
-                                {BG_SHAPES.map((s) => {
-                                  const active = bgShape === s.id;
-                                  return (
-                                    <button
-                                      key={s.id}
-                                      type="button"
-                                      onClick={() => onBgShapeChange(s.id)}
-                                      aria-pressed={active}
-                                      aria-label={`${s.label} shape`}
-                                      title={s.label}
-                                      className={`flex flex-col items-center gap-1 px-1 py-1.5 border transition-all ${active ? 'border-primary bg-primary/5 ring-1 ring-primary/40' : 'border-border/60 hover:border-primary/40 hover:bg-muted/40'}`}
-                                    >
-                                      <svg width="24" height="20" viewBox="-14 -11 28 22" aria-hidden="true">
-                                        <path
-                                          d={shapeBoxPath(s.id, s.pw, s.ph)}
-                                          fill={active && bgEnabled ? bgColor : 'currentColor'}
-                                          fillOpacity={active && bgEnabled ? 0.9 : 0.45}
-                                          className={active && bgEnabled ? '' : 'text-slate-400 dark:text-slate-500'}
-                                          stroke={active && borderEnabled ? borderColor : 'none'}
-                                          strokeWidth={1.2}
-                                        />
-                                      </svg>
-                                      <span className={`text-[9px] leading-none ${active ? 'text-primary font-bold' : 'text-muted-foreground'}`}>{s.label}</span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
+                              {BG_SHAPE_GROUPS.map((group) => (
+                                <div key={group.label} className="mb-2 last:mb-0">
+                                  <div className="flex items-center gap-1 mb-1">
+                                    {group.premium && <Sparkles className="h-2.5 w-2.5 text-primary" />}
+                                    <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground/80">{group.label}</span>
+                                  </div>
+                                  <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={`${group.label} background shapes`}>
+                                    {group.shapes.map((s) => {
+                                      const active = bgShape === s.id;
+                                      return (
+                                        <button
+                                          key={s.id}
+                                          type="button"
+                                          onClick={() => onBgShapeChange(s.id)}
+                                          aria-pressed={active}
+                                          aria-label={`${s.label} shape`}
+                                          title={s.label}
+                                          className={`flex flex-col items-center gap-1 px-1 py-1.5 border transition-all ${active ? 'border-primary bg-primary/5 ring-1 ring-primary/40' : 'border-border/60 hover:border-primary/40 hover:bg-muted/40'}`}
+                                        >
+                                          <svg width="24" height="20" viewBox="-14 -11 28 22" aria-hidden="true">
+                                            <path
+                                              d={shapeBoxPath(s.id, s.pw, s.ph)}
+                                              fill={active && bgEnabled ? bgColor : 'currentColor'}
+                                              fillOpacity={active && bgEnabled ? 0.9 : 0.45}
+                                              className={active && bgEnabled ? '' : 'text-slate-400 dark:text-slate-500'}
+                                              stroke={active && borderEnabled ? borderColor : 'none'}
+                                              strokeWidth={1.2}
+                                            />
+                                          </svg>
+                                          <span className={`text-[9px] leading-none ${active ? 'text-primary font-bold' : 'text-muted-foreground'}`}>{s.label}</span>
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ))}
                             </div>
                           )}
                           {bgEnabled && (
@@ -2612,7 +2864,7 @@ export default function PdfPageNumbersClient() {
                             max={144}
                             step={1}
                             value={fontSize}
-                            onChange={(e) => setFontSize(parseInt(e.target.value, 10))}
+                            onChange={(e) => onFontSizeChange(parseInt(e.target.value, 10))}
                             className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
                             aria-label="Font size"
                           />
