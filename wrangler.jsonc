@@ -15,18 +15,14 @@
       "database_id": "9c4a805d-833c-41ce-8c78-69ec8a2bb0f0"
     }
   ],
-  // ─── R2 Bucket Binding (Crash Monitor archive) ──────────────────────────
-  // Bucket: qrendless-crash-archive
-  // Variable: CRASH_BUCKET (accessed via context.env.CRASH_BUCKET)
-  // Used by: /api/crash/ingest (oversized payload archive), /api/crash/events
-  //          (admin raw-dump fetch), /api/crash/cleanup (90-day TTL deletion)
-  // One-time setup: npx wrangler r2 bucket create qrendless-crash-archive
-  // (see cloudflare/CRASH-MONITOR-SETUP.md) — ingest degrades gracefully to
-  // inline storage until the bucket exists, so deploy order is safe.
-  "r2_buckets": [
-    {
-      "binding": "CRASH_BUCKET",
-      "bucket_name": "qrendless-crash-archive"
-    }
-  ]
+  // ─── R2 Archive Bucket (OPTIONAL — currently NOT deployed) ────────────────
+  // Decision: crash monitor runs D1-ONLY. The bucket is intentionally not
+  // bound, so `wrangler deploy` never validates an R2 resource and works with
+  // zero payment-method requirements. Ingest detects the missing CRASH_BUCKET
+  // binding and degrades gracefully (oversized payloads stored inline in D1
+  // with the same TTL cleanup — see functions/api/crash/ingest.ts).
+  // To enable R2 archival later: create the bucket, then re-add:
+  //   "r2_buckets": [{ "binding": "CRASH_BUCKET", "bucket_name": "qrendless-crash-archive" }]
+  // All crash endpoints already guard on env.CRASH_BUCKET — no code changes
+  // are needed to turn archival on or off (see cloudflare/CRASH-MONITOR-SETUP.md).
 }

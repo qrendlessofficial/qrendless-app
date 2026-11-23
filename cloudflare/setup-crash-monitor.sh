@@ -57,15 +57,20 @@ if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
   fi
 fi
 
-# ── Step 1: R2 archive bucket ──────────────────────────────────────────────
-step "Creating R2 bucket 'qrendless-crash-archive' (idempotent)..."
-if R2_OUT="$("${WRANGLER[@]}" r2 bucket create qrendless-crash-archive 2>&1)"; then
+# ── Step 1: R2 archive bucket (OPTIONAL — D1-only mode works without it) ───
+# Skip with SKIP_R2=1, or let a failure degrade to a warning: the monitor
+# runs fully on D1 alone (ingest stores oversized payloads inline).
+step "Creating R2 bucket 'qrendless-crash-archive' (optional, skippable)..."
+if [ "${SKIP_R2:-0}" = "1" ]; then
+  ok "SKIP_R2=1 — skipping R2 bucket (monitor runs D1-only)."
+elif R2_OUT="$("${WRANGLER[@]}" r2 bucket create qrendless-crash-archive 2>&1)"; then
   ok "R2 bucket created."
 elif echo "$R2_OUT" | grep -qiE "already exists|10004|occupied|in use"; then
   ok "R2 bucket already exists — skipped."
 else
   echo "$R2_OUT" >&2
-  fail "R2 bucket creation failed (check token has Workers R2 Storage: Edit)."
+  echo "⚠ R2 unavailable (e.g. not enabled on the account) — continuing in D1-ONLY mode." >&2
+  echo "  The monitor stores oversized payloads inline in D1; everything else is identical." >&2
 fi
 
 # ── Step 2: D1 schema ──────────────────────────────────────────────────────

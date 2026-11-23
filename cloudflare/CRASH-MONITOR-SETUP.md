@@ -20,32 +20,42 @@ silent drop).
 | Ingest gatekeeper (write-only, rate-limited, silent) | `functions/api/crash/ingest.ts` | Pages Function |
 | Admin read endpoints (issues / events / resolve / cleanup) | `functions/api/crash/*.ts` | Pages Function |
 | D1 schema | `d1-migrations/0002_crash_monitor.sql` | one-time |
-| R2 binding | `wrangler.jsonc` (`CRASH_BUCKET`) | config |
+| R2 binding | `wrangler.jsonc` (`CRASH_BUCKET`) | optional — not bound (D1-only mode) |
 | Admin dashboard (static, noindex, zero-SEO surface) | `public/admin/crashes.html` | static file |
 
 ## One-time steps (≈5 minutes)
+
+**Status: D1 steps are DONE on production** (2026-11-23). `crash_issues` +
+`crash_events` + indexes are live in `qrendless-db`. The monitor runs
+**D1-only** by decision — no R2 bucket, no payment method required.
+Oversized payloads degrade gracefully to inline D1 storage (same TTL
+cleanup). To add R2 archival later: enable R2, create the bucket, and
+re-add the `r2_buckets` binding in `wrangler.jsonc` — zero code changes
+needed (every endpoint guards on `env.CRASH_BUCKET`).
 
 **Option A — automated (recommended):** put a Cloudflare API token in
 `.env` (gitignored, never committed) as `CLOUDFLARE_API_TOKEN=...`
 (optionally plus `CLOUDFLARE_ACCOUNT_ID=...`), then run:
 
 ```bash
-bash cloudflare/setup-crash-monitor.sh
+bash cloudflare/setup-crash-monitor.sh            # D1-only (R2 optional step degrades to a warning)
+SKIP_R2=1 bash cloudflare/setup-crash-monitor.sh  # explicitly skip the R2 step
 ```
 
-The script is idempotent, never echoes the token, and verifies both the
-bucket and the two crash tables at the end. Token needs only:
-`Workers R2 Storage: Edit`, `D1: Edit`, `Account Settings: Read` — scoped
-to your account. You can rotate/delete the token once setup succeeds.
+The script is idempotent, never echoes the token, and verifies the two
+crash tables at the end. Token needs only: `D1: Edit`
+(+ `Workers R2 Storage: Edit` if you want the optional bucket,
++ `Account Settings: Read` for account discovery) — scoped to your
+account. You can rotate/delete the token once setup succeeds.
 
 **Option B — manual:**
 
 ```bash
-# 1. Create the R2 archive bucket
-npx wrangler r2 bucket create qrendless-crash-archive
-
-# 2. Apply the D1 schema (remote = production database)
+# 1. Apply the D1 schema (remote = production database)
 npx wrangler d1 execute qrendless-db --file=./d1-migrations/0002_crash_monitor.sql --remote
+
+# 2. (Optional) R2 archive bucket — only if you enable R2 archival
+npx wrangler r2 bucket create qrendless-crash-archive
 
 # 3. Deploy (existing flow — Pages Functions ship with the repo)
 ```
