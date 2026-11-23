@@ -110,12 +110,14 @@
 
         render();
         state.firstLoad = false;
+        failCount = 0; // verified authenticated load — lockout ladder resets
         sessionStorage.setItem('crash-seen', JSON.stringify(Object.keys(state.seen)));
       })
       .catch(function (err) {
         if (err.message === 'forbidden') {
-          setConn('err', 'bad token');
-          toast('Admin token rejected (403). Check the token.', 'err');
+          // Wrong token at connect OR token rotated mid-session → hard logout
+          // with lockout (never leave a rejected key in storage).
+          authFailed('Admin token rejected (403).');
         } else if (!quiet) {
           toast('Failed to load: ' + err.message, 'err');
         }
@@ -452,17 +454,90 @@
     pill.textContent = label;
   }
 
+  // ── Hardened identity (revealed ONLY after a verified 200) ────────────
+  var REAL_TITLE = 'Crash Monitor — QREndless Admin';
+  var REAL_BRAND = 'Crash Monitor';
+  var REAL_SUB = 'QREndless self-hosted error monitoring — D1 store';
+  function revealIdentity() {
+    document.title = REAL_TITLE;
+    $('brandTitle').textContent = REAL_BRAND;
+    $('brandSub').textContent = REAL_SUB;
+    $('logoutBtn').hidden = false;
+  }
+  function lockIdentity() {
+    document.title = 'QREndless';
+    $('brandTitle').textContent = 'QREndless';
+    $('brandSub').textContent = 'Restricted area — sign in to continue';
+    $('logoutBtn').hidden = true;
+  }
+
+  // ── Auth failure: exponential retry lockout (1s → 30s) ────────────────
+  var failCount = 0;
+  var lockTimer = null;
+  function authFailed(msg) {
+    failCount += 1;
+    var lockMs = Math.min(1000 * Math.pow(2, failCount - 1), 30000);
+    // Wipe the session so a bad token can never auto-restore or loop.
+    sessionStorage.removeItem('crash-key');
+    sessionStorage.removeItem('crash-base');
+    sessionStorage.removeItem('crash-seen');
+    state.key = '';
+    state.base = null;
+    clearInterval(state.timer);
+    $('app').hidden = true;
+    lockIdentity();
+    setConn('err', 'access denied');
+    toast(msg + ' Retries locked for ' + Math.round(lockMs / 1000) + 's.', 'err');
+    var btn = $('connectBtn'), input = $('adminKey');
+    btn.disabled = true; input.disabled = true;
+    var deadline = Date.now() + lockMs;
+    clearInterval(lockTimer);
+    lockTimer = setInterval(function () {
+      var left = deadline - Date.now();
+      if (left <= 0) {
+        clearInterval(lockTimer); lockTimer = null;
+        btn.disabled = false; input.disabled = false;
+        setConn('off', 'offline');
+        input.focus();
+      } else {
+        setConn('err', 'locked ' + Math.ceil(left / 1000) + 's');
+      }
+    }, 250);
+  }
+
+  function logout() {
+    failCount = 0;
+    sessionStorage.removeItem('crash-key');
+    sessionStorage.removeItem('crash-base');
+    sessionStorage.removeItem('crash-seen');
+    state.key = '';
+    state.base = null;
+    clearInterval(state.timer);
+    $('adminKey').value = '';
+    $('app').hidden = true;
+    lockIdentity();
+    setConn('off', 'offline');
+    toast('Logged out — session wiped from this browser.', 'ok');
+    $('adminKey').focus();
+  }
+
   function connect() {
+    if (lockTimer) { toast('Too many failed attempts — wait for the lockout to end.', 'err'); return; }
     var key = $('adminKey').value.trim();
     if (!key) { toast('Enter the admin token first.', 'err'); return; }
     state.key = key;
     setConn('off', 'connecting...');
     detectBase().then(function (base) {
-      if (!base) { setConn('err', 'no endpoint'); toast('No /api/crash endpoint found (production function or sandbox mirror).', 'err'); return; }
+      if (!base) { authFailed('No /api/crash endpoint reachable (wrong token or offline).'); return; }
       state.base = base;
       sessionStorage.setItem('crash-key', key);
       sessionStorage.setItem('crash-base', base);
+      // NOTE: failCount is NOT reset here — a "found endpoint" probe can still
+      // be a wrong token (403 counts as endpoint-exists). The counter only
+      // resets after load() verifies a real 200, so wrong-token attempts
+      // escalate 1s → 2s → 4s → … → 30s.
       setConn('on', base.indexOf('XTransformPort') !== -1 ? 'live (dev mirror)' : 'live');
+      revealIdentity();
       $('app').hidden = false;
       state.firstLoad = true;
       load(false);
@@ -483,7 +558,8 @@
     try { (JSON.parse(seenSaved || '[]')).forEach(function (fp) { state.seen[fp] = true; }); } catch (e) { /* fresh */ }
 
     $('connectBtn').addEventListener('click', connect);
-    $('adminKey').addEventListener('keydown', function (e) { if (e.key === 'Enter') connect(); });
+    $('logoutBtn').addEventListener('click', logout);
+    $('adminKey').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); connect(); } });
     $('refreshBtn').addEventListener('click', function () { load(false); });
     $('statusFilter').addEventListener('change', function () { state.firstLoad = true; load(false); });
     $('searchBox').addEventListener('input', renderIssues);
@@ -507,6 +583,7 @@
       state.base = savedBase;
       $('adminKey').value = savedKey;
       setConn('on', savedBase.indexOf('XTransformPort') !== -1 ? 'live (dev mirror)' : 'live');
+      revealIdentity();
       $('app').hidden = false;
       load(false);
       restartTimer();

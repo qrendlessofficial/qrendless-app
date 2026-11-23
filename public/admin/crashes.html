@@ -11,6 +11,13 @@
   The key is kept in sessionStorage only and never leaves the browser except
   in the Authorization header to this same origin.
 
+  HARDENED IDENTITY: the page reveals NOTHING until a valid token connects —
+  title/brand stay generic ("QREndless"), the whole app stays hidden, and the
+  real labels are injected by crashes.js only after a 200 auth check. Wrong
+  tokens trigger an exponential retry lockout (up to 30s). Logout wipes the
+  session and reverts to the generic locked state. robots.txt disallows
+  /admin/ for every allowed crawler and _headers adds X-Robots-Tag + no-store.
+
   Production:  /admin/crashes.html            → /api/crash/* (Pages Functions)
   Sandbox dev: /admin/crashes.html            → auto-detects ?XTransformPort=3030
 -->
@@ -19,7 +26,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
-  <title>Crash Monitor — QREndless Admin</title>
+  <title>QREndless</title>
   <link rel="stylesheet" href="/admin/crashes.css?v=2" />
 </head>
 <body>
@@ -27,13 +34,14 @@
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">!</span>
       <div>
-        <h1>Crash Monitor</h1>
-        <p class="sub">QREndless self-hosted error monitoring — D1 + R2 archive</p>
+        <h1 id="brandTitle">QREndless</h1>
+        <p class="sub" id="brandSub">Restricted area — sign in to continue</p>
       </div>
     </div>
     <div class="conn">
       <input id="adminKey" type="password" placeholder="Admin token" autocomplete="off" aria-label="Admin token" />
       <button id="connectBtn" class="btn primary">Connect</button>
+      <button id="logoutBtn" class="btn subtle" hidden>Logout</button>
       <span id="connState" class="pill" data-state="off">offline</span>
     </div>
   </header>
@@ -71,6 +79,6 @@
   </main>
 
   <div id="toast" class="toast" hidden></div>
-  <script src="/admin/crashes.js?v=5"></script>
+  <script src="/admin/crashes.js?v=6"></script>
 </body>
 </html>
