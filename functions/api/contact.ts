@@ -85,7 +85,7 @@ async function verifyTurnstile(token: string, secret: string, ip: string): Promi
         remoteip: ip,
       }),
     });
-    const data = await res.json();
+    const data = (await res.json()) as { success?: boolean };
     return data.success === true;
   } catch {
     // If Turnstile verification fails (network error), reject the submission
