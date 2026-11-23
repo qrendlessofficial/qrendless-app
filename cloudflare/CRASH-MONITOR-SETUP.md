@@ -25,6 +25,21 @@ silent drop).
 
 ## One-time steps (≈5 minutes)
 
+**Option A — automated (recommended):** put a Cloudflare API token in
+`.env` (gitignored, never committed) as `CLOUDFLARE_API_TOKEN=...`
+(optionally plus `CLOUDFLARE_ACCOUNT_ID=...`), then run:
+
+```bash
+bash cloudflare/setup-crash-monitor.sh
+```
+
+The script is idempotent, never echoes the token, and verifies both the
+bucket and the two crash tables at the end. Token needs only:
+`Workers R2 Storage: Edit`, `D1: Edit`, `Account Settings: Read` — scoped
+to your account. You can rotate/delete the token once setup succeeds.
+
+**Option B — manual:**
+
 ```bash
 # 1. Create the R2 archive bucket
 npx wrangler r2 bucket create qrendless-crash-archive

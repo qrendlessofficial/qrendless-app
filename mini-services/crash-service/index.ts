@@ -382,7 +382,11 @@ Bun.serve({
   hostname: '0.0.0.0',
   async fetch(req): Promise<Response> {
     const url = new URL(req.url);
-    const path = url.pathname;
+    // Normalize trailing slash (Next dev 308s /api/crash/ingest → /api/crash/ingest/
+    // when the gateway forwards it; production Pages Functions are unaffected).
+    const path = url.pathname.length > 1 && url.pathname.endsWith('/')
+      ? url.pathname.slice(0, -1)
+      : url.pathname;
 
     // CORS preflight (dev only)
     if (req.method === 'OPTIONS') {
