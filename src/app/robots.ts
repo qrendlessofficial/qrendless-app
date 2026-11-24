@@ -7,6 +7,17 @@
  *     Gemini/Siri/Copilot/Meta AI answers (high-intent tool-query traffic)
  *   - BLOCK training-only bots → protects original content from model training
  *
+ * ⚠️  SECURITY: /admin/ is intentionally NOT listed in this file. A robots.txt
+ *   Disallow is a PUBLIC advertisement of a hidden path — every human, bot and
+ *   AI reading this file would learn the admin dashboard URL. Malicious bots
+ *   ignore robots.txt anyway, so the line gave zero protection while leaking
+ *   the path. Invisibility is instead enforced by:
+ *     - X-Robots-Tag: noindex, nofollow, noarchive on /admin/* (public/_headers,
+ *       applied at the CDN edge — cannot be stripped by page tampering)
+ *     - <meta name="robots" content="noindex"> in the dashboard HTML
+ *     - Bearer-token auth on every admin API (no data without the key)
+ *     - 404-grade obscurity: nothing on the site links to /admin/*
+ *
  * ⚠️  CLOUDFLARE DASHBOARD OVERRIDE:
  *   Cloudflare's managed AI Crawl Control may override this file at the network
  *   level. After deploy, verify at https://qrendless.pro/robots.txt and in
@@ -26,7 +37,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
 
       // ═══════════════════════════════════════════════════════════════════════
@@ -39,46 +50,46 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: 'GPTBot',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: 'OAI-SearchBot',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: 'ChatGPT-User',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
 
       // ─── Anthropic / Claude ───
       {
         userAgent: 'ClaudeBot',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: 'Claude-User',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: 'Claude-SearchBot',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
 
       // ─── Perplexity ───
       {
         userAgent: 'PerplexityBot',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: 'Perplexity-User',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
 
       // ─── Google AI (retrieval/grounding) ───
@@ -88,17 +99,17 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: 'Googlebot',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: 'Google-Agent',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: 'Google-NotebookLM',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
 
       // ─── Google AdSense crawlers (explicit allow — AdSense best practice) ───
@@ -107,24 +118,24 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: 'Mediapartners-Google',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: 'AdsBot-Google',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: 'AdsBot-Google-Mobile',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
 
       // ─── Microsoft / Copilot ───
       {
         userAgent: 'Bingbot',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
 
       // ─── Apple (Siri + Apple Intelligence + Spotlight) ───
@@ -133,46 +144,46 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: 'Applebot',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
 
       // ─── Meta AI (Facebook/Instagram/WhatsApp) ───
       {
         userAgent: 'meta-externalagent',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: 'Meta-ExternalFetcher',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
 
       // ─── Other AI search engines ───
       {
         userAgent: 'YouBot',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: 'MistralAI-User',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: 'MistralBot',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: 'DuckAssistBot',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       {
         userAgent: 'Bravebot',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
 
       // ═══════════════════════════════════════════════════════════════════════
