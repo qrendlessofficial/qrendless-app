@@ -7,7 +7,8 @@
  *   production                 →  this mirror
  *   Cloudflare D1 (SQLite)     →  bun:sqlite (same SQL schema, same statements)
  *   Cloudflare R2 bucket       →  filesystem blob store ./data/blobs/<key>
- *   ADMIN_TOKEN (Pages env)    →  CRASH_ADMIN_KEY env (default: qrendless-admin-dev)
+ *   SITE_CRASH_MONITOR /       →  dedicated key first (same name as production),
+ *   ADMIN_TOKEN (Pages env)       then CRASH_ADMIN_KEY env (default: qrendless-admin-dev)
  *   Pages rate limit 30/min    →  120/min (dev-friendly)
  *
  * All crash-processing rules (validation, PII scrubbing, capping,
@@ -36,7 +37,11 @@ import {
 } from '../../src/lib/crash/pipeline';
 
 const PORT = 3030;
-const ADMIN_KEY = process.env.CRASH_ADMIN_KEY || 'qrendless-admin-dev';
+const ADMIN_KEY =
+  process.env.SITE_CRASH_MONITOR ||
+  process.env['SITE CRASH MONITOR'] ||
+  process.env.CRASH_ADMIN_KEY ||
+  'qrendless-admin-dev';
 const RATE_LIMIT = 120;
 const RATE_WINDOW_MS = 60 * 1000;
 
@@ -441,4 +446,4 @@ Bun.serve({
 
 console.log(`[crash-service] dev mirror listening on http://0.0.0.0:${PORT}`);
 console.log(`[crash-service] db: ${DATA_DIR}crash.db | blobs: ${BLOB_DIR}`);
-console.log(`[crash-service] admin key: CRASH_ADMIN_KEY env or default "qrendless-admin-dev" (sandbox only)`);
+console.log(`[crash-service] admin key: SITE_CRASH_MONITOR env → CRASH_ADMIN_KEY env → default "qrendless-admin-dev" (sandbox only)`);

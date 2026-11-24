@@ -1,7 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    QREndless Crash Monitor — Admin Dashboard logic (vanilla JS, zero deps)
    Endpoint auto-detect: production /api/crash/* first, sandbox gateway
-   (?XTransformPort=3030) fallback. Auth: Bearer ADMIN_TOKEN.
+   (?XTransformPort=3030) fallback. Auth: Bearer <key> — dedicated
+   SITE_CRASH_MONITOR variable first, shared ADMIN_TOKEN fallback.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 (function () {

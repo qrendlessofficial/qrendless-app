@@ -60,8 +60,19 @@ npx wrangler r2 bucket create qrendless-crash-archive
 # 3. Deploy (existing flow — Pages Functions ship with the repo)
 ```
 
-No new environment variables are required: the admin endpoints reuse the
-existing `ADMIN_TOKEN` (the same token the contact-form admin already uses).
+Admin key — two options (set in Cloudflare Pages → Settings → Variables and
+Secrets → **Production** tab; env changes apply only to NEW deployments, so
+push any commit afterwards to trigger one):
+
+- **Dedicated (recommended):** add `SITE_CRASH_MONITOR` = <your key>.
+  Fully separated from the contact-form admin — the shared `ADMIN_TOKEN`
+  stays untouched. (The literal spaced spelling `SITE CRASH MONITOR` is
+  also accepted as an alias in case of a name typo.)
+- **Shared (legacy):** do nothing — the endpoints still accept the existing
+  `ADMIN_TOKEN` (the same token the contact-form admin uses).
+
+The dedicated variable wins when both are set. Constant-time compare in
+`functions/api/crash/_lib/admin.ts`.
 
 ## Verify
 
@@ -92,7 +103,8 @@ existing `ADMIN_TOKEN` (the same token the contact-form admin already uses).
   (no Origin/Referer) silently dropped, 30/min/IP rate limit, 64 KB body
   cap, PII scrubbed (emails / tokens / IPs / long digit runs), query strings
   stripped from all URLs (QR payloads never stored), always answers 204.
-- Admin endpoints: `Authorization: Bearer ADMIN_TOKEN`, constant-time compare,
-  cross-origin rejected. No public read path exists.
+- Admin endpoints: `Authorization: Bearer <key>` — dedicated
+  `SITE_CRASH_MONITOR` first, shared `ADMIN_TOKEN` as fallback; constant-time
+  compare, cross-origin rejected. No public read path exists.
 - Dashboard: static page with `noindex, nofollow`; token lives in
   sessionStorage only; zero sitemap/robots footprint.

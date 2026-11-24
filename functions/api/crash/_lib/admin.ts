@@ -2,9 +2,14 @@
  * QREndless Crash Monitor — Admin auth + response helpers (shared)
  * ═══════════════════════════════════════════════════════════════════════════
  * Same security model as functions/api/contact.ts:
- *   - Authorization: Bearer <ADMIN_TOKEN> (Cloudflare Pages env var — the
- *     owner already configures it for the contact-form admin; ZERO new setup)
+ *   - Authorization: Bearer <admin key> (Cloudflare Pages env var)
  *   - Constant-time comparison (timing-attack safe)
+ * Key resolution (first set wins):
+ *   1. SITE_CRASH_MONITOR — dedicated crash-monitor key (recommended; fully
+ *      separated from the contact-form admin). The literal spaced spelling
+ *      "SITE CRASH MONITOR" is tolerated as an alias.
+ *   2. ADMIN_TOKEN — the shared legacy key (contact-form admin); still
+ *      accepted so nothing regresses for existing setups.
  * Read endpoints reject cross-origin requests (defense-in-depth; the
  * _middleware.js ACAO override already forces same-origin CORS).
  * ═══════════════════════════════════════════════════════════════════════════
@@ -14,6 +19,10 @@ export interface CrashEnv {
   DB?: D1Database;
   CRASH_BUCKET?: R2Bucket;
   ADMIN_TOKEN?: string;
+  /** Dedicated crash-monitor key — takes priority over ADMIN_TOKEN when set. */
+  SITE_CRASH_MONITOR?: string;
+  /** Tolerated alias with literal spaces (dashboard name typos stay usable). */
+  ['SITE CRASH MONITOR']?: string;
 }
 
 /** Constant-time string comparison (timing-attack safe) — contact.ts pattern. */
@@ -29,11 +38,12 @@ export function constantTimeEqual(a: string, b: string): boolean {
   return result === 0;
 }
 
-/** Verify ADMIN_TOKEN from the Authorization header. */
+/** Verify the crash-monitor admin key from the Authorization header.
+ *  Resolution: SITE_CRASH_MONITOR → ADMIN_TOKEN (first set wins). */
 export function requireAdmin(request: Request, env: CrashEnv): boolean {
   const authHeader = request.headers.get('Authorization') || '';
   const token = authHeader.replace(/^Bearer\s+/i, '');
-  const adminToken = env.ADMIN_TOKEN;
+  const adminToken = env.SITE_CRASH_MONITOR || env['SITE CRASH MONITOR'] || env.ADMIN_TOKEN;
   return !!adminToken && constantTimeEqual(token, adminToken);
 }
 

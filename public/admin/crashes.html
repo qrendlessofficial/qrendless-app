@@ -6,8 +6,10 @@
   appears in sitemap.xml, robots.txt, or the static export route list, so it
   cannot affect the site's SEO or URL structure in any way.
 
-  Auth: Authorization: Bearer <ADMIN_TOKEN> (the same admin token the contact
-  form API already uses in production; sandbox default: qrendless-admin-dev).
+  Auth: Authorization: Bearer <crash monitor key>. Key resolution lives in
+  functions/api/crash/_lib/admin.ts: the dedicated SITE_CRASH_MONITOR variable
+  wins, the shared ADMIN_TOKEN is the fallback (sandbox default:
+  qrendless-admin-dev).
   The key is kept in sessionStorage only and never leaves the browser except
   in the Authorization header to this same origin.
 
