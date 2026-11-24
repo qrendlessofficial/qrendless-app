@@ -33,6 +33,7 @@ import {
   RotateCw,
   CheckCircle2,
   ArrowLeft,
+  Loader2,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -91,6 +92,18 @@ interface ResultImage {
   blob: Blob;
 }
 
+// ─── Visual page picker (same pattern as PDF Splitter) ──────────────────────
+// Thumbnails render ONCE per upload with pdf.js (scale 0.4, JPEG blob URLs).
+// Selection is pure UI state afterwards — instant taps, and the export can
+// never drift out of sync with the glowing cards.
+// Cap how many thumbnails we render (more is slow on very big PDFs).
+const MAX_THUMBS = 30;
+
+interface Thumb {
+  url: string;
+  pageNum: number;
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfToJpgClient() {
   // ─── Bulk file state (mirrors PdfCompressorClient exactly) ───
@@ -110,10 +123,14 @@ export default function PdfToJpgClient() {
   const [quality, setQuality] = useState<number>(90); // 50-100
   const [scale, setScale] = useState<number>(2); // 1, 2, or 3
   // Added for PDFCraft parity (doc_export_images): a DPI override (0 = follow
-  // the render scale slider) and a page range ("1-3, 5") limiting which pages
-  // are exported. Defaults keep the exact old behavior.
+  // the render scale slider). Page selection is done visually on the
+  // splitter-grade page picker in the preview pane.
   const [dpiOverride, setDpiOverride] = useState<number>(0); // 0 = match render scale
-  const [pageRange, setPageRange] = useState<string>('');
+  // Visual page picker (splitter pattern) — selected 0-based page indices.
+  // Empty selection = export every page.
+  const [thumbs, setThumbs] = useState<Thumb[]>([]);
+  const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
+  const [selectedPages, setSelectedPages] = useState<Set<number>>(new Set());
   const [resultImages, setResultImages] = useState<ResultImage[]>([]);
   const [zipBlobUrl, setZipBlobUrl] = useState<string | null>(null);
   const [zipSize, setZipSize] = useState<number>(0);
@@ -206,22 +223,28 @@ export default function PdfToJpgClient() {
           try {
             const buf = await f.arrayBuffer();
             const doc = await pdfjs.getDocument({ data: buf }).promise;
-            if (cancelled) return;
-            if (i === 0) setPageCount(doc.numPages);
-            const page = await doc.getPage(1);
-            const ctx = canvas.getContext('2d');
-            if (!ctx || cancelled) continue;
-            const targetWidth = 120;
-            const viewportBase = page.getViewport({ scale: 1 });
-            const renderScale = targetWidth / viewportBase.width;
-            const viewport = page.getViewport({ scale: renderScale });
-            canvas.width = viewport.width;
-            canvas.height = viewport.height;
-            canvas.style.maxWidth = '100%';
-            canvas.style.maxHeight = '100%';
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            await page.render({ canvasContext: ctx, viewport }).promise;
+            try {
+              if (cancelled) return;
+              if (i === 0) setPageCount(doc.numPages);
+              const page = await doc.getPage(1);
+              const ctx = canvas.getContext('2d');
+              if (!ctx || cancelled) continue;
+              const targetWidth = 120;
+              const viewportBase = page.getViewport({ scale: 1 });
+              const renderScale = targetWidth / viewportBase.width;
+              const viewport = page.getViewport({ scale: renderScale });
+              canvas.width = viewport.width;
+              canvas.height = viewport.height;
+              canvas.style.maxWidth = '100%';
+              canvas.style.maxHeight = '100%';
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              await page.render({ canvasContext: ctx, viewport }).promise;
+            } finally {
+              // Free the pdf.js document right after its card preview is painted
+              // (bulk lists hold one doc per file — never leak the worker memory).
+              try { doc.destroy(); } catch { /* ignore */ }
+            }
           } catch {
             // skip files that fail to render
           }
@@ -290,6 +313,152 @@ export default function PdfToJpgClient() {
     };
   }, []);
 
+  // ─── Splitter-grade thumbnail pipeline (same pattern as PDF Splitter) ────
+  // Incremental thumbnails: keep one pdf.js document alive so "Load more" can
+  // render the next batch without re-parsing the file (500/1000-page PDFs).
+  const thumbUrlsRef = useRef<string[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const thumbDocRef = useRef<any>(null);
+  const thumbNextRef = useRef<number>(1);
+
+  const destroyThumbDoc = useCallback(() => {
+    const doc = thumbDocRef.current;
+    thumbDocRef.current = null;
+    thumbNextRef.current = 1;
+    if (doc) { try { doc.destroy(); } catch { /* ignore */ } }
+  }, []);
+
+  // Revoke every thumbnail blob URL (memory) — used on file change, reset, unmount.
+  const revokeThumbs = useCallback(() => {
+    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    thumbUrlsRef.current = [];
+  }, []);
+  useEffect(() => () => { destroyThumbDoc(); revokeThumbs(); }, [destroyThumbDoc, revokeThumbs]);
+
+  // Render one page of a pdf.js document to a JPEG blob URL (Splitter pattern).
+  const renderThumbFromDoc = useCallback(async (
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    doc: any,
+    pageNum: number,
+  ): Promise<Thumb | null> => {
+    const page = await doc.getPage(pageNum);
+    const viewport = page.getViewport({ scale: 0.4 });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.floor(viewport.width));
+    canvas.height = Math.max(1, Math.floor(viewport.height));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+    const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
+    try { await page.cleanup(); } catch { /* ignore */ }
+    if (!blob) return null;
+    return { url: URL.createObjectURL(blob), pageNum };
+  }, []);
+
+  // ─── Generate page thumbnails for the visual picker (splitter pattern) ──
+  // pdf.js renders each page to a canvas, canvas → JPEG blob → object URL.
+  // Pages appear one-by-one as they render, so even big PDFs show progress.
+  // The pdf.js document STAYS OPEN so "Load more pages" can render the next
+  // batch on demand — a 1000-page PDF never renders all thumbnails up front.
+  useEffect(() => {
+    if (!originalFile) {
+      destroyThumbDoc();
+      revokeThumbs();
+      setThumbs([]);
+      setSelectedPages(new Set());
+      return;
+    }
+    let cancelled = false;
+    // Clean any previous thumbnails before regenerating
+    revokeThumbs();
+    setThumbs([]);
+    setSelectedPages(new Set());
+    setIsGeneratingThumbs(true);
+    (async () => {
+      try {
+        const pdfjsLib = await import('pdfjs-dist');
+        if (pdfjsLib.GlobalWorkerOptions) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        }
+        const buf = await originalFile.arrayBuffer();
+        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
+        const pdf = await loadingTask.promise;
+        if (cancelled) {
+          try { await loadingTask.destroy(); } catch { /* ignore */ }
+          return;
+        }
+        thumbDocRef.current = pdf;
+        thumbNextRef.current = 1;
+        setPageCount(pdf.numPages);
+        const total = Math.min(pdf.numPages, MAX_THUMBS);
+        const newThumbs: Thumb[] = [];
+        for (let i = 1; i <= total; i++) {
+          if (cancelled) return;
+          const thumb = await renderThumbFromDoc(pdf, i);
+          if (thumb && !cancelled) {
+            newThumbs.push(thumb);
+            setThumbs([...newThumbs]);
+          }
+        }
+        thumbNextRef.current = total + 1;
+      } catch {
+        // Thumbnail generation is best-effort — conversion still works without it.
+        if (!cancelled) setThumbs([]);
+      } finally {
+        if (!cancelled) setIsGeneratingThumbs(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [originalFile, renderThumbFromDoc, revokeThumbs, destroyThumbDoc]);
+
+  // ─── Load more thumbnails on demand (big PDFs: 500/1000 pages) ───
+  // Renders the next MAX_THUMBS pages from the still-open pdf.js document.
+  const loadMoreThumbs = useCallback(() => {
+    const doc = thumbDocRef.current;
+    if (!doc || isGeneratingThumbs || pageCount == null) return;
+    const from = thumbNextRef.current;
+    const to = Math.min(from + MAX_THUMBS - 1, pageCount);
+    if (from > pageCount || to < from) return;
+    thumbNextRef.current = to + 1;
+    void (async () => {
+      setIsGeneratingThumbs(true);
+      const batch: Thumb[] = [];
+      for (let i = from; i <= to; i += 1) {
+        try {
+          const thumb = await renderThumbFromDoc(doc, i);
+          if (thumb) batch.push(thumb);
+        } catch {
+          break;
+        }
+      }
+      if (batch.length > 0) {
+        thumbUrlsRef.current = [...thumbUrlsRef.current, ...batch.map((t) => t.url)];
+        setThumbs((prev) => [...prev, ...batch]);
+      }
+      setIsGeneratingThumbs(false);
+    })();
+  }, [isGeneratingThumbs, pageCount, renderThumbFromDoc]);
+
+  // ─── Toggle one page for export (click a thumbnail card) ───
+  // selectedPages stores 0-based page indices; empty set = all pages export.
+  const togglePage = useCallback((pageNum: number) => {
+    const idx = pageNum - 1;
+    setSelectedPages((prev) => {
+      const next = new Set(prev);
+      if (next.has(idx)) next.delete(idx); else next.add(idx);
+      return next;
+    });
+  }, []);
+
+  const selectAllPages = useCallback(() => {
+    if (pageCount == null) return;
+    setSelectedPages(new Set(Array.from({ length: pageCount }, (_, i) => i)));
+  }, [pageCount]);
+
+  const clearSelection = useCallback(() => setSelectedPages(new Set()), []);
+
   // ─── Convert: render every page of every PDF to an image, then zip ───
   const handleConvert = useCallback(async () => {
     if (files.length === 0) return;
@@ -318,23 +487,13 @@ export default function PdfToJpgClient() {
       const ext = format === 'jpg' ? 'jpg' : 'png';
       const q = format === 'jpg' ? quality / 100 : undefined;
 
-      // Page range (PDFCraft page_list rules): "1-3, 5" — backwards ranges and
-      // out-of-range pages are refused with a clear error, never clamped.
+      // Visual page picker selection (splitter pattern): 0-based indices glow on
+      // the cards, converted to 1-based page numbers here. Empty selection =
+      // export every page. The selection applies to every PDF in the bulk list
+      // (same semantics as the old text range input, minus the typo risk).
       let allowedPages: Set<number> | null = null;
-      const trimmedRange = pageRange.trim();
-      if (trimmedRange) {
-        const parsed = new Set<number>();
-        for (const part of trimmedRange.split(',')) {
-          const chunk = part.trim();
-          if (!chunk) continue;
-          const m = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(chunk);
-          if (!m) throw new Error(`"${chunk}" is not a valid page range. Use numbers and ranges like 1-3, 5.`);
-          const start = Number(m[1]);
-          const end = m[2] ? Number(m[2]) : start;
-          if (end < start) throw new Error(`Range "${chunk}" ends before it starts.`);
-          for (let p = start; p <= end; p += 1) parsed.add(p);
-        }
-        if (parsed.size > 0) allowedPages = parsed;
+      if (selectedPages.size > 0) {
+        allowedPages = new Set(Array.from(selectedPages, (idx) => idx + 1));
       }
       // DPI override (PDFCraft doc_export_images dpi option): 150 DPI is the
       // PDFCraft default; 0 keeps the render scale slider in charge.
@@ -413,7 +572,7 @@ export default function PdfToJpgClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [files, format, quality, scale, dpiOverride, pageRange, rotations]);
+  }, [files, format, quality, scale, dpiOverride, selectedPages, rotations]);
 
   // ─── Download the ZIP ───
   const handleDownloadZip = useCallback(() => {
@@ -446,12 +605,97 @@ export default function PdfToJpgClient() {
     setIsProcessing(false);
     setPageCount(null);
     setRotations({});
-  }, []);
+    setThumbs([]);
+    setSelectedPages(new Set());
+    destroyThumbDoc();
+    revokeThumbs();
+  }, [destroyThumbDoc, revokeThumbs]);
 
   // ─── Remove a single file from the bulk list ───
   const removeFile = useCallback((idx: number) => {
     setFiles((prev) => prev.filter((_, i) => i !== idx));
   }, []);
+
+  // ─── Splitter-grade visual page picker (same pattern as PDF Splitter) ───
+  // Rendered once per upload as JPEG thumbnails; selection is pure UI state so
+  // taps are instant. Shared by the single-file and bulk views.
+  const fileRot = ((rotations[0] ?? 0) % 360 + 360) % 360;
+  const pagePicker = pageCount == null ? null : (
+    <>
+      {pageCount > MAX_THUMBS && (
+        <span className="block mb-2 text-[10px] sm:text-xs text-muted-foreground text-center shrink-0">
+          Showing first {MAX_THUMBS} of {pageCount} pages — tap "Load more pages" below for the next batch
+        </span>
+      )}
+      {thumbs.length === 0 ? (
+        <div className="flex items-center justify-center py-6 text-muted-foreground">
+          {isGeneratingThumbs ? (
+            <div className="flex items-center gap-2 text-xs">
+              <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
+            </div>
+          ) : (
+            <span className="text-xs">No thumbnails.</span>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 content-start">
+          {thumbs.map((t) => {
+            const selected = selectedPages.has(t.pageNum - 1);
+            return (
+              <div
+                key={t.pageNum}
+                role="button"
+                tabIndex={0}
+                onClick={() => togglePage(t.pageNum)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePage(t.pageNum); } }}
+                aria-pressed={selected}
+                aria-label={`Page ${t.pageNum}${selected ? ' (selected for export)' : ''}. Click to ${selected ? 'remove this page from' : 'add this page to'} the export selection.`}
+                className={`rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-md overflow-hidden border flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors cursor-pointer ${selected ? 'border-primary bg-primary/5 dark:bg-primary/10' : 'border-border dark:border-slate-700 hover:border-primary/50'}`}
+              >
+                <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                  {/* Thumbnail is a JPEG rendered once at upload (splitter pattern):
+                      selection is pure CSS + state, so taps are instant. */}
+                  <img
+                    src={t.url}
+                    alt={`Page ${t.pageNum}`}
+                    className="max-w-full max-h-full object-contain pointer-events-none bg-white border border-slate-200 dark:border-slate-600 shadow-sm"
+                    draggable={false}
+                    style={{ transform: `rotate(${fileRot}deg)`, transition: 'transform 0.3s ease' }}
+                  />
+                  {selected ? (
+                    <span className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-5 w-5 rounded-full bg-primary text-primary-foreground shadow-sm">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                    </span>
+                  ) : null}
+                </div>
+                <div className="px-2 pt-1 pb-1.5 text-center">
+                  <p className={`text-[11px] font-medium ${selected ? 'text-primary font-bold' : 'text-slate-700 dark:text-slate-200'}`}>Page {t.pageNum}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {thumbs.length > 0 && pageCount != null && thumbs.length < pageCount && (
+        <div className="mt-3 flex justify-center shrink-0">
+          <button
+            type="button"
+            onClick={loadMoreThumbs}
+            disabled={isGeneratingThumbs}
+            className="inline-flex h-9 items-center gap-2 px-4 text-[11px] font-bold uppercase tracking-wide border border-border bg-card text-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-95 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+          >
+            {isGeneratingThumbs ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Rendering pages…
+              </>
+            ) : (
+              <>Load more pages ({thumbs.length} of {pageCount} shown)</>
+            )}
+          </button>
+        </div>
+      )}
+    </>
+  );
 
   return (
     <ContentPageShell>
@@ -643,46 +887,31 @@ export default function PdfToJpgClient() {
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {files.length === 1 ? (
-                          /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
-                          <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
-                            <div className="group/card relative rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-border dark:border-slate-700 transition-shadow hover:shadow-[5px_5px_0_0_rgba(25,28,35,0.3)]">
-                              <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
-                                <canvas
-                                  ref={previewCanvasRef}
-                                  data-file-idx={0}
-                                  className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[0] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
-                                />
-                                {pageCount != null && pageCount > 0 ? (
-                                  <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
-                                    {pageCount}
-                                  </span>
-                                ) : null}
-                                <button
-                                  type="button"
-                                  onClick={() => removeFile(0)}
-                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
-                                  aria-label={`Remove ${originalFile.name}`}
-                                >
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                                </button>
-                              </div>
-                              <div className="px-4 py-2.5 text-center">
-                                <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
-                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                          /* ── SINGLE FILE: splitter-grade page picker (same-to-same with PDF Splitter) ── */
+                          <div className="flex-1 flex flex-col items-center justify-start gap-2 py-1 min-h-0">
+                            <div className="flex items-center justify-center gap-2 flex-wrap shrink-0">
+                              <div className="rounded-md border border-border/40 bg-background/60 px-3 py-2 text-center max-w-full">
+                                <p className="text-sm font-medium text-foreground truncate max-w-[260px]" title={originalFile.name}>{originalFile.name}</p>
+                                <p className="text-[11px] text-muted-foreground mt-0.5">
                                   {formatBytes(originalSize)}
                                   {pageCount != null ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}
                                 </p>
                               </div>
-                            </div>
-                            <div className="flex items-center gap-2">
                               <button
                                 type="button"
                                 onClick={() => setRotations((prev) => ({ ...prev, [0]: ((prev[0] ?? 0) + 90) % 360 }))}
                                 className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
-                                aria-label="Rotate preview"
+                                aria-label="Rotate all pages of this PDF"
                               >
                                 <RotateCw className="h-3.5 w-3.5" /> Rotate
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => removeFile(0)}
+                                className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
+                                aria-label={`Remove ${originalFile.name}`}
+                              >
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg> Remove
                               </button>
                               <button
                                 type="button"
@@ -692,6 +921,12 @@ export default function PdfToJpgClient() {
                                 <UploadCloud className="h-3.5 w-3.5" /> Add more PDFs
                               </button>
                             </div>
+                            <div className="w-full flex flex-col min-h-0">
+                              {pagePicker}
+                            </div>
+                            <p className="text-center text-[10px] text-muted-foreground/80 shrink-0">
+                              Tap page cards to pick which pages export — selected pages glow. Empty selection exports every page.
+                            </p>
                           </div>
                         ) : (
                           /* ── BULK: grid of equal cards — each card has its OWN canvas + per-card rotate ── */
@@ -755,6 +990,11 @@ export default function PdfToJpgClient() {
                                   <p className="text-[10px] text-transparent select-none">.</p>
                                 </div>
                               </button>
+                            </div>
+                            {/* ── Pages to export: visual picker below the bulk cards ── */}
+                            <div className="mt-3 shrink-0">
+                              <p className="text-xs font-bold uppercase tracking-wide text-foreground mb-1.5">Pages to export — tap cards below</p>
+                              {pagePicker}
                             </div>
                           </div>
                         )}
@@ -859,18 +1099,30 @@ export default function PdfToJpgClient() {
                           </div>
                           <p className="mt-1.5 text-[10px] text-muted-foreground">{dpiOverride > 0 ? `Fixed ${dpiOverride} DPI (150 DPI is the desktop default)` : 'Follows the render scale slider'}</p>
                         </div>
-                        {/* Pages to export (PDFCraft parity — page range with strict rules) */}
+                        {/* Pages to export — the visual picker lives in the preview pane; this block summarizes + quick-actions */}
                         <div className="mt-4 pt-4 border-t border-border/40">
-                          <label htmlFor="pdf-to-jpg-pages" className="text-xs font-bold uppercase tracking-wide text-foreground block mb-2">Pages to export</label>
-                          <input
-                            id="pdf-to-jpg-pages"
-                            type="text"
-                            value={pageRange}
-                            onChange={(e) => setPageRange(e.target.value)}
-                            placeholder="All pages — or 1-3, 5"
-                            className="w-full h-9 text-sm border border-border bg-background px-3 focus:outline-none focus:ring-1 focus:ring-primary"
-                          />
-                          <p className="mt-1.5 text-[10px] text-muted-foreground">Leave empty for every page.</p>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-xs font-bold uppercase tracking-wide text-foreground">Pages to export</span>
+                            <span className="text-xs font-bold text-primary">{selectedPages.size === 0 ? 'All pages' : `${selectedPages.size} selected`}</span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Page selection actions">
+                            <button
+                              type="button"
+                              onClick={selectAllPages}
+                              className="h-8 text-xs font-semibold border border-border text-muted-foreground hover:bg-muted/60 transition-colors"
+                            >
+                              Select all
+                            </button>
+                            <button
+                              type="button"
+                              onClick={clearSelection}
+                              disabled={selectedPages.size === 0}
+                              className="h-8 text-xs font-semibold border border-border text-muted-foreground hover:bg-muted/60 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                            >
+                              Clear selection
+                            </button>
+                          </div>
+                          <p className="mt-1.5 text-[10px] text-muted-foreground">Click page cards in the preview to pick pages — applies to every PDF in the list.</p>
                         </div>
                       </div>
                     }

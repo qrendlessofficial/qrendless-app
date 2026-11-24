@@ -20,7 +20,6 @@ import {
   FileImage,
   UploadCloud,
   Download,
-  Loader2,
   Settings2,
   Zap,
   Shield,
@@ -108,6 +107,47 @@ const MARGIN_PTS: Record<'none' | 'small' | 'big', number> = {
   big: 36,   // ~0.5 inch
 };
 
+// Mirror of the Create-PDF page math (handleCreatePdf below) — used by the live
+// output preview so what you see is EXACTLY the page pdf-lib will build.
+function computePageLayout(
+  imgW: number,
+  imgH: number,
+  pageSize: 'a4' | 'letter' | 'fit',
+  orientation: 'auto' | 'portrait' | 'landscape',
+  margin: 'none' | 'small' | 'big',
+  fitDpi: number,
+): { pageW: number; pageH: number; x: number; y: number; drawW: number; drawH: number } {
+  const marginPt = MARGIN_PTS[margin];
+  let pageW: number;
+  let pageH: number;
+  if (pageSize === 'fit') {
+    // Same DPI override as the engine: 72 DPI draws one point per pixel.
+    const pxToPt = 72 / Math.min(1200, Math.max(36, fitDpi || 72));
+    pageW = imgW * pxToPt + marginPt * 2;
+    pageH = imgH * pxToPt + marginPt * 2;
+  } else {
+    const base = PAGE_SIZES[pageSize];
+    let usePortrait: boolean;
+    if (orientation === 'portrait') {
+      usePortrait = true;
+    } else if (orientation === 'landscape') {
+      usePortrait = false;
+    } else {
+      usePortrait = imgW <= imgH;
+    }
+    pageW = usePortrait ? base.w : base.h;
+    pageH = usePortrait ? base.h : base.w;
+  }
+  const availW = Math.max(1, pageW - marginPt * 2);
+  const availH = Math.max(1, pageH - marginPt * 2);
+  const scale = Math.min(availW / imgW, availH / imgH, 1);
+  const drawW = imgW * scale;
+  const drawH = imgH * scale;
+  const x = (pageW - drawW) / 2;
+  const y = (pageH - drawH) / 2;
+  return { pageW, pageH, x, y, drawW, drawH };
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function JpgToPdfClient() {
   const [imageItems, setImageItems] = useState<ImageItem[]>([]);
@@ -127,6 +167,10 @@ export default function JpgToPdfClient() {
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
   const [rotations, setRotations] = useState<Record<string, number>>({}); // card rotate buttons — bake into the output PDF (same-to-same with Merge PDF)
+  // Live output preview: which image's page layout is shown (defaults to the
+  // first image; ‹ › flips through the rest). Every setting change re-renders
+  // it instantly because the preview is pure derived state.
+  const [previewIdx, setPreviewIdx] = useState<number>(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pdfBlobUrlRef = useRef<string | null>(null);
   const itemUrlsRef = useRef<string[]>([]);
@@ -418,7 +462,17 @@ export default function JpgToPdfClient() {
     setHasResult(false);
     setIsProcessing(false);
     setRotations({});
+    setPreviewIdx(0);
   }, []);
+
+  // ─── Live output preview derived state (updates on EVERY setting change) ──
+  const pvIdx = imageItems.length > 0 ? Math.min(previewIdx, imageItems.length - 1) : 0;
+  const pvItem = imageItems[pvIdx] ?? null;
+  const pvRot = pvItem ? ((rotations[pvItem.id] ?? 0) % 360 + 360) % 360 : 0;
+  const pvLayout = pvItem ? computePageLayout(pvItem.width, pvItem.height, pageSize, orientation, margin, fitDpi) : null;
+  // A rotated page (90°/270°) is shown with the swapped visible aspect — the
+  // same way PDF viewers render a page with a /Rotate flag.
+  const pvSwap = pvRot === 90 || pvRot === 270;
 
   return (
     <ContentPageShell>
@@ -721,41 +775,118 @@ export default function JpgToPdfClient() {
                             </Reorder.Group>
                           </div>
                         )}
+                        {/* ── Live output preview — mirrors the page pdf-lib will build, updates instantly with every setting ── */}
+                        {pvItem && pvLayout && (
+                          <div className="mt-3 shrink-0 rounded-md border border-border/40 bg-background/60 p-3">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Output preview — page {pvIdx + 1}</span>
+                              {imageItems.length > 1 && (
+                                <span className="inline-flex items-center gap-1" role="group" aria-label="Preview another image">
+                                  <button
+                                    type="button"
+                                    onClick={() => setPreviewIdx((i) => Math.max(0, i - 1))}
+                                    disabled={pvIdx <= 0}
+                                    aria-label="Previous image"
+                                    className="inline-flex h-7 w-7 items-center justify-center border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                  >
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+                                  </button>
+                                  <span className="text-[11px] font-bold tabular-nums">{pvIdx + 1} / {imageItems.length}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setPreviewIdx((i) => Math.min(imageItems.length - 1, i + 1))}
+                                    disabled={pvIdx >= imageItems.length - 1}
+                                    aria-label="Next image"
+                                    className="inline-flex h-7 w-7 items-center justify-center border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                  >
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+                                  </button>
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex justify-center py-2">
+                              <div
+                                className="relative rounded-sm border border-slate-300 dark:border-slate-600 bg-white shadow-sm overflow-hidden"
+                                style={{
+                                  width: 'min(100%, 320px)',
+                                  aspectRatio: pvSwap ? `${pvLayout.pageH} / ${pvLayout.pageW}` : `${pvLayout.pageW} / ${pvLayout.pageH}`,
+                                }}
+                              >
+                                {/* Content box — carries the page rotation exactly like a
+                                    viewer applies /Rotate; the image inside is placed with
+                                    the SAME centered-fit math the PDF engine uses. */}
+                                <div
+                                  className="absolute"
+                                  style={{
+                                    left: '50%',
+                                    top: '50%',
+                                    width: pvSwap ? `${(pvLayout.pageW / pvLayout.pageH) * 100}%` : '100%',
+                                    height: pvSwap ? `${(pvLayout.pageH / pvLayout.pageW) * 100}%` : '100%',
+                                    transform: `translate(-50%, -50%)${pvRot !== 0 ? ` rotate(${pvRot}deg)` : ''}`,
+                                  }}
+                                >
+                                  <img
+                                    src={pvItem.url}
+                                    alt={`Output preview of ${pvItem.file.name}`}
+                                    draggable={false}
+                                    className="absolute bg-white"
+                                    style={{
+                                      left: `${(pvLayout.x / pvLayout.pageW) * 100}%`,
+                                      top: `${(pvLayout.y / pvLayout.pageH) * 100}%`,
+                                      width: `${(pvLayout.drawW / pvLayout.pageW) * 100}%`,
+                                      height: `${(pvLayout.drawH / pvLayout.pageH) * 100}%`,
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                            <p className="mt-2 text-center text-[10px] text-muted-foreground leading-snug">
+                              {pageSize === 'fit'
+                                ? `Fit to image · ${Math.round(pvLayout.pageW)} × ${Math.round(pvLayout.pageH)} pt`
+                                : `${pageSize === 'a4' ? 'A4' : 'Letter'} · ${orientation === 'auto' ? 'Auto orientation' : orientation === 'portrait' ? 'Portrait' : 'Landscape'}`}
+                              {' · '}{margin === 'none' ? 'No margin' : margin === 'small' ? 'Small margin' : 'Big margin'}{pvRot !== 0 ? ` · rotated ${pvRot}°` : ''}
+                            </p>
+                          </div>
+                        )}
                       </div>
                     }
                     rightPane={
                       <div className="w-full">
-                        {/* Page size — button-row pattern (matches compressor) */}
-                        {([
-                          { value: 'a4' as const, title: 'A4', subtitle: '210 × 297 mm · standard worldwide' },
-                          { value: 'letter' as const, title: 'Letter', subtitle: '8.5 × 11 in · standard in US/Canada' },
-                          { value: 'fit' as const, title: 'Fit to image', subtitle: 'Each page = image size + margin' },
-                        ]).map((opt) => {
-                          const active = pageSize === opt.value;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => setPageSize(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
-                              aria-pressed={active}
-                            >
-                              <div className="min-w-0 flex-1">
-                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{opt.title}</p>
-                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{opt.subtitle}</p>
-                              </div>
-                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
-                                {active ? (
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                                ) : null}
-                              </div>
-                            </button>
-                          );
-                        })}
-                        {/* Fit-mode resolution (PDFCraft parity — doc_create dpi override, default 72) */}
+                        {/* Page size — compact segmented control */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Page size</span>
+                          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Page size">
+                            {([
+                              { value: 'a4' as const, label: 'A4' },
+                              { value: 'letter' as const, label: 'Letter' },
+                              { value: 'fit' as const, label: 'Fit' },
+                            ]).map((opt) => {
+                              const active = pageSize === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  onClick={() => setPageSize(opt.value)}
+                                  aria-pressed={active}
+                                  className={`h-9 text-xs font-bold border transition-colors ${active ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:bg-muted/60'}`}
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="mt-1.5 text-[10px] text-muted-foreground">
+                            {pageSize === 'a4'
+                              ? 'A4 · 210 × 297 mm · standard worldwide'
+                              : pageSize === 'letter'
+                                ? 'Letter · 8.5 × 11 in · standard in US/Canada'
+                                : 'Each page = image size + margin'}
+                          </p>
+                        </div>
+                        {/* Fit-mode resolution (only shown when "Fit" is selected) */}
                         {pageSize === 'fit' && (
-                          <div className="mt-4 pt-4 border-t border-border/40">
-                            <label htmlFor="jpg-to-pdf-fit-dpi" className="text-xs font-bold uppercase tracking-wide text-foreground block mb-2">Image resolution</label>
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <label htmlFor="jpg-to-pdf-fit-dpi" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Image resolution</label>
                             <input
                               id="jpg-to-pdf-fit-dpi"
                               type="number"
@@ -768,62 +899,76 @@ export default function JpgToPdfClient() {
                             <p className="mt-1.5 text-[10px] text-muted-foreground">72 DPI = one point per pixel. Higher DPI makes a smaller page (36-1200).</p>
                           </div>
                         )}
-                        {/* Orientation — button-row pattern */}
-                        <div className="pt-2" />
-                        {([
-                          { value: 'auto' as const, title: 'Auto', subtitle: 'Match the image aspect ratio' },
-                          { value: 'portrait' as const, title: 'Portrait', subtitle: 'Tall page · width < height' },
-                          { value: 'landscape' as const, title: 'Landscape', subtitle: 'Wide page · width > height' },
-                        ]).map((opt) => {
-                          const active = orientation === opt.value;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => setOrientation(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
-                              aria-pressed={active}
-                            >
-                              <div className="min-w-0 flex-1">
-                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{opt.title}</p>
-                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{opt.subtitle}</p>
-                              </div>
-                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
-                                {active ? (
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                                ) : null}
-                              </div>
-                            </button>
-                          );
-                        })}
-                        {/* Margin — button-row pattern */}
-                        <div className="pt-2" />
-                        {([
-                          { value: 'none' as const, title: 'None', subtitle: 'Image fills the whole page' },
-                          { value: 'small' as const, title: 'Small', subtitle: '0.25 inch (18 pt) border' },
-                          { value: 'big' as const, title: 'Big', subtitle: '0.5 inch (36 pt) border' },
-                        ]).map((opt) => {
-                          const active = margin === opt.value;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => setMargin(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
-                              aria-pressed={active}
-                            >
-                              <div className="min-w-0 flex-1">
-                                <p className={`text-sm font-bold uppercase tracking-wide ${active ? 'text-primary' : 'text-foreground'}`}>{opt.title}</p>
-                                <p className="mt-0.5 text-xs text-muted-foreground leading-snug">{opt.subtitle}</p>
-                              </div>
-                              <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all ${active ? 'bg-primary border-primary text-primary-foreground scale-100' : 'border-border opacity-0 group-hover:opacity-40 scale-90'}`}>
-                                {active ? (
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                                ) : null}
-                              </div>
-                            </button>
-                          );
-                        })}
+                        {/* Orientation — compact segmented control (page size "Fit" decides its own shape) */}
+                        {pageSize !== 'fit' && (
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Orientation</span>
+                            <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Orientation">
+                              {([
+                                { value: 'auto' as const, label: 'Auto' },
+                                { value: 'portrait' as const, label: 'Portrait' },
+                                { value: 'landscape' as const, label: 'Landscape' },
+                              ]).map((opt) => {
+                                const active = orientation === opt.value;
+                                return (
+                                  <button
+                                    key={opt.value}
+                                    type="button"
+                                    onClick={() => setOrientation(opt.value)}
+                                    aria-pressed={active}
+                                    className={`h-9 text-xs font-bold border transition-colors ${active ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:bg-muted/60'}`}
+                                  >
+                                    {opt.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <p className="mt-1.5 text-[10px] text-muted-foreground">
+                              {orientation === 'auto'
+                                ? 'Match the image aspect ratio'
+                                : orientation === 'portrait'
+                                  ? 'Tall page · width < height'
+                                  : 'Wide page · width > height'}
+                            </p>
+                          </div>
+                        )}
+                        {/* Margin — compact segmented control */}
+                        <div className="py-4 px-3 -mx-1">
+                          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Margin</span>
+                          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Margin">
+                            {([
+                              { value: 'none' as const, label: 'None' },
+                              { value: 'small' as const, label: 'Small' },
+                              { value: 'big' as const, label: 'Big' },
+                            ]).map((opt) => {
+                              const active = margin === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  onClick={() => setMargin(opt.value)}
+                                  aria-pressed={active}
+                                  className={`h-9 text-xs font-bold border transition-colors ${active ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:bg-muted/60'}`}
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="mt-1.5 text-[10px] text-muted-foreground">
+                            {margin === 'none'
+                              ? 'Image fills the whole page'
+                              : margin === 'small'
+                                ? '0.25 inch (18 pt) border'
+                                : '0.5 inch (36 pt) border'}
+                          </p>
+                        </div>
+                        {/* Error display (when not processing) */}
+                        {error && !isProcessing && (
+                          <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                            {error}
+                          </div>
+                        )}
                       </div>
                     }
                     actionLabel={`Create PDF${imageItems.length > 0 ? ` (${imageItems.length} page${imageItems.length === 1 ? '' : 's'})` : ''}`}
