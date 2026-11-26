@@ -39,3 +39,19 @@
 - Income Tax + Take-Home-Paycheck (covered by `/income-calculator/` — no duplicate URL created).
 
 No changes: URLs/routes of existing pages, SEO metadata of existing pages, robots.txt, `_headers`, security, backend functions, any QR/barcode/image/PDF tool.
+
+---
+
+## Addendum (2026-11-26, later same day) — Owner-ordered removal of 3 tools + full-suite responsive audit
+
+**Removals (owner instruction):** Bra Size Calculator, Love Calculator, Marriage Tax Calculator — removed completely for brand-safety reasons. Deleted the 3 page directories and every registration entry (`route-config.ts`, `calculator-catalog.ts`, `SiteNav.tsx`, `PremiumFooter.tsx`, `RelatedCalculatorTools.tsx`); removed the marriage-tax-exclusive tax exports (`TAX_BRACKETS_2025`, `STANDARD_DEDUCTION_2025`, `federalTax2025`) from `finance-math.ts`; cleaned orphaned icon imports. Zero orphan references verified by repo-wide sweep. Sitemap auto-shrank 1,824 → 1,821 (exact −3, verified live); the 3 URLs return 404; no other route touched.
+
+**Responsive deep audit of all 133 remaining new-tool pages (134 − 3):**
+- Mobile sweep at 390×844 (iPhone-class): 0 pages with horizontal overflow; zero non-scrollable offender elements.
+- Desktop spot checks at 1366×900 (7 heaviest pages): 0 overflow.
+- Page errors on sampled pages: 0.
+- Extreme-number interaction tests: 120-digit BigInt product renders with `word-break: break-all`, no overflow; $119,026,608.47 currency values fit; 77-char binary input fine; 12-value long-decimal statistics input fine with 0 clipped elements; amortization schedule tables correctly wrapped in `overflow-x-auto` scroll containers.
+- Nav dropdown expansion: 281 calculator links rendered, 0 references to removed tools; footer + related-tools grids clean.
+- Footer: `h-dvh` flex shell with `mt-auto` footer wrapper — sticks to bottom on short content, pushes down naturally on long content.
+- Visual screenshots archived in `audit-shots/` (mobile tip calculator + tire size with to-scale SVG).
+- Lint: 0 errors in all touched files (109 repo errors are the pre-existing baseline, none in task files).
