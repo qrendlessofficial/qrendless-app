@@ -14,38 +14,8 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
-import {
-  Brush,
-  PenTool,
-  StickyNote,
-  Square,
-  Circle,
-  Minus,
-  ArrowRight,
-  Undo2,
-  Trash2,
-  Download,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
+import { Brush, PenTool, StickyNote, Square, Circle, Minus, ArrowRight, Undo2, Trash2, Download, ChevronLeft, ChevronRight, Loader2, Shield, Layers, MousePointerClick, Settings2, FileDown, FileText, Globe, Move, CheckCircle2, RotateCw, ArrowLeft, Check, X, Spline, Type, LucideIcon } from '@/components/shared/sprite-icons';
 
-  Shield,
-  Layers,
-  MousePointerClick,
-  Settings2,
-  FileDown,
-  FileText,
-  Globe,
-  Move,
-  CheckCircle2,
-  RotateCw,
-  ArrowLeft,
-  Check,
-  X,
-  Spline,
-  Type,
-} from '@/components/shared/sprite-icons';
-import type { LucideIcon } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 

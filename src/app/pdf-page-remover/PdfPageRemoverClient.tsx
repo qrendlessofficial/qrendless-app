@@ -15,7 +15,8 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
-import { ArrowLeft, ArrowRight, Boxes, Check, CheckCircle2, Download, Eye, FileDown, FileType, Loader2, Minus, MousePointerClick, Plus, RotateCcw, RotateCw, Settings2, Shield, Smartphone, Trash2, X, Zap } from '@/components/shared/sprite-icons';
+import { Trash2, Download, Loader2, Settings2, Zap, Shield, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Eye, Smartphone, Boxes, FileType, Check, X, Plus, Minus, RotateCcw, RotateCw, CheckCircle2 } from '@/components/shared/sprite-icons';
+
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 

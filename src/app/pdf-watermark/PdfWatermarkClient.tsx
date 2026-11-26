@@ -14,7 +14,8 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
-import { ArrowLeft, ArrowRight, Bold, Boxes, CheckCircle2, ChevronLeft, ChevronRight, Download, FileDown, FileText, FileType, Image as ImageIcon, ImagePlus, Italic, Loader2, MousePointerClick, RotateCw, Settings2, Shield, Smartphone, Sparkles, Square, Stamp, Type, Underline, X, Zap } from '@/components/shared/sprite-icons';
+import { Stamp, Download, Settings2, Zap, Shield, ArrowRight, MousePointerClick, FileDown, FileText, Smartphone, Boxes, FileType, RotateCw, CheckCircle2, ArrowLeft, Sparkles, Bold, Italic, Underline, Square, Type, Image as ImageIcon, ImagePlus, X, Loader2, ChevronLeft, ChevronRight } from '@/components/shared/sprite-icons';
+
 import {
   getFontsByCategory,
   getFontById,

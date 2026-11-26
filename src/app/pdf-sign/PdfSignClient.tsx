@@ -15,32 +15,8 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
-import {
-  PenTool,
-  Calendar,
-  Check,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  Trash2,
-  Upload,
-  Image,
-  Type,
+import { PenTool, Calendar, Check, X, ChevronLeft, ChevronRight, Loader2, Trash2, Upload, Image, Type, Shield, MousePointerClick, Settings2, FileDown, FileText, Globe, CheckCircle2, Download, RotateCw, ArrowLeft, ArrowRight, LucideIcon } from '@/components/shared/sprite-icons';
 
-  Shield,
-  MousePointerClick,
-  Settings2,
-  FileDown,
-  FileText,
-  Globe,
-  CheckCircle2,
-  Download,
-  RotateCw,
-  ArrowLeft,
-  ArrowRight,
-} from '@/components/shared/sprite-icons';
-import type { LucideIcon } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 

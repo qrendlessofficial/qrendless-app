@@ -1845,7 +1845,26 @@ export default function PdfToWordClient() {
                             </div>
                           </div>
                         </div>
-                      ) : null
+                      ) : (
+                        <div className="flex items-center justify-center h-full p-4">
+                          <div className="w-full max-w-3xl">
+                            <PdfUploadDropzone
+                              fileInputRef={fileInputRef}
+                              onDrop={onDrop}
+                              onDragOver={onDragOver}
+                              onDragLeave={onDragLeave}
+                              onFileInput={onFileInput}
+                              onPasteFile={(f) => void loadFile(f)}
+                              dragOver={dragOver}
+                              isProcessing={false}
+                              error={error}
+                              buttonLabel="Select PDF"
+                              trustLineClassName="text-white/80"
+                              subtitle="Your PDF never leaves your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac)."
+                            />
+                          </div>
+                        </div>
+                      )
                     }
                     rightPane={
                       <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-4">

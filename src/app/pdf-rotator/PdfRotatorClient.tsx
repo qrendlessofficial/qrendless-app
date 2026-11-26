@@ -13,7 +13,8 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
-import { ArrowLeft, ArrowRight, Boxes, CheckCircle2, Download, Eye, FileDown, FileText, Loader2, MousePointerClick, RotateCcw, RotateCw, Settings2, Shield, Smartphone, Zap } from '@/components/shared/sprite-icons';
+import { RotateCw, RotateCcw, Download, Loader2, Settings2, Zap, Shield, ArrowRight, MousePointerClick, FileDown, FileText, Eye, Smartphone, Boxes, CheckCircle2, ArrowLeft } from '@/components/shared/sprite-icons';
+
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 

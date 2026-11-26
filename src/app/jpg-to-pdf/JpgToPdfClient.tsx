@@ -15,7 +15,8 @@ import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
-import { ArrowLeft, ArrowRight, Boxes, CheckCircle2, Download, Eye, FileDown, FileImage, FileText, FileType, Globe, Images, Loader2, MousePointerClick, RotateCw, Settings2, Shield, Smartphone, UploadCloud, Zap } from '@/components/shared/sprite-icons';
+import { FileImage, UploadCloud, Download, Settings2, Zap, Shield, Globe, ArrowRight, MousePointerClick, FileDown, FileType, Images, Eye, Smartphone, Boxes, RotateCw, FileText, CheckCircle2, ArrowLeft, Loader2 } from '@/components/shared/sprite-icons';
+
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 

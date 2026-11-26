@@ -14,7 +14,9 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
-import { AlertTriangle, ArrowLeft, ArrowRight, BookOpen, Briefcase, Check, CheckCircle2, ChevronLeft, ChevronRight, Copy, Download, Eye, EyeOff, FileDown, FileText, Globe, Key, Layers, Lock, MousePointerClick, Pencil, Printer, RotateCw, Settings2, Shield, SlidersHorizontal, Smartphone, Zap } from '@/components/shared/sprite-icons';
+import { FileText, Download, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Check, Lock, Key, Eye, EyeOff, AlertTriangle, Briefcase, Smartphone, CheckCircle2, RotateCw, ChevronLeft, ChevronRight, BookOpen, Copy, Layers, Pencil, Printer, Settings2, SlidersHorizontal } from '@/components/shared/sprite-icons';
+import type { PDFDocumentProxy, PDFDocumentLoadingTask } from 'pdfjs-dist';
+
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
