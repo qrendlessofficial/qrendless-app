@@ -849,8 +849,11 @@ export default function BarcodeGeneratorClient({
                 inner overflow-y-auto container scrolls naturally (download reachable).
                 Desktop (lg): h-full pins the column to the viewport so the dashboard
                 NEVER scrolls — only the left/right panels scroll their own content. */}
-            <div className="min-h-full lg:h-full flex flex-col px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-5 sm:py-7">
-              <div className="w-full shrink-0">
+            {/* FULL SCREEN (user request): zero outer padding — panels touch the
+                viewport edges on all four sides (left/right flush, no dead area
+                above/below). Panels stay separated by the grid's own gap. */}
+            <div className="min-h-full lg:h-full flex flex-col">
+              <div className="w-full shrink-0 px-2 sm:px-3">
 
               {/* Dashboard-only tool view — chrome-free by design (user request):
                   the visible header (logo box, "Create Your Barcode" title, "Enter
@@ -868,8 +871,9 @@ export default function BarcodeGeneratorClient({
 
               {/* ── 3-SPLIT STUDIO — 1: select barcode · 2: preview · 3: data + customize
                   Desktop: fills the remaining dashboard height (no dashboard scroll);
-                  left/right panels scroll their own content. ── */}
-              <div className="grid gap-4 lg:grid-cols-3 lg:items-stretch shrink-0 lg:shrink lg:flex-1 lg:min-h-0">
+                  left/right panels scroll their own content.
+                  gap reduced 4→2 so the edge-flush columns read as one full-screen bench. ── */}
+              <div className="grid gap-2 lg:grid-cols-3 lg:items-stretch shrink-0 lg:shrink lg:flex-1 lg:min-h-0">
                 {/* ── SPLIT 1 — select barcode type ── */}
                 <div className="order-1 flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6 lg:min-h-0">
                   <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">

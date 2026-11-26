@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
@@ -234,6 +235,7 @@ export default function SSCCGeneratorClient() {
 
   // ── bwip-js preview state ──
   const [bwipReady, setBwipReady] = useState(false);
+  const [bwipError, setBwipError] = useState<string | null>(null);
   const bwipjsRef = useRef<unknown>(null);
   const previewRefs = useRef<Array<HTMLCanvasElement | null>>([]);
 
@@ -243,7 +245,9 @@ export default function SSCCGeneratorClient() {
         bwipjsRef.current = mod.default || mod;
         setBwipReady(true);
       })
-      .catch(() => {});
+      .catch(() => {
+        setBwipError('Barcode preview unavailable — please refresh the page.');
+      });
   }, []);
 
   // ── Derived: cleaned inputs ──
@@ -263,7 +267,7 @@ export default function SSCCGeneratorClient() {
 
   // ── Validation ──
   const prefixValid = cleanPrefix.length === PREFIX_LENGTH;
-  const serialValid = paddedSerial.length === SERIAL_LENGTH;
+  const serialValid = cleanSerialRaw.length > 0;
   const startSerialNum = useMemo(() => parseInt(paddedSerial, 10), [paddedSerial]);
   const willWrap = startSerialNum + cleanCount - 1 > MAX_SERIAL;
   const canGenerate = prefixValid && serialValid;
@@ -338,6 +342,8 @@ export default function SSCCGeneratorClient() {
     if (ok) {
       setCopiedRow(row.index);
       setTimeout(() => setCopiedRow(null), 1500);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, []);
 
@@ -349,6 +355,8 @@ export default function SSCCGeneratorClient() {
     if (ok) {
       setCopiedAll(true);
       setTimeout(() => setCopiedAll(false), 1500);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [results]);
 
@@ -366,6 +374,8 @@ export default function SSCCGeneratorClient() {
     if (ok) {
       setCopiedCsv(true);
       setTimeout(() => setCopiedCsv(false), 1500);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [results, buildCsv]);
 
@@ -413,7 +423,8 @@ export default function SSCCGeneratorClient() {
             paddingheight: 2,
           });
         } catch {
-          // If a particular code fails to render, skip silently.
+          // Surface the preview failure instead of skipping silently.
+          setBwipError('Barcode preview unavailable — please refresh the page.');
         }
       });
     }, 150);
@@ -663,9 +674,14 @@ export default function SSCCGeneratorClient() {
                         </div>
                       ))}
                     </div>
-                    {!bwipReady && (
+                    {!bwipReady && !bwipError && (
                       <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground">
                         <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> Loading barcode engine…
+                      </div>
+                    )}
+                    {bwipError && (
+                      <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-red-600 dark:text-red-400" role="alert">
+                        <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" /> {bwipError}
                       </div>
                     )}
                     </div>

@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
@@ -421,6 +422,18 @@ export default function BarcodeValidatorClient() {
     }
 
     const matches = userCheck === computedCheck;
+    let verdict = matches
+      ? `Valid — your check digit "${userCheck}" matches the computed "${computedCheck}". This ${format.shortName} barcode is mathematically valid.`
+      : `Invalid — your check digit "${userCheck}" does not match the computed "${computedCheck}". This ${format.shortName} barcode will fail GS1 / ISBN scanners.`;
+    // Ambiguity hint: an 8- or 10-digit numeric string that fails the
+    // auto-detected check may simply be the wrong format for its length.
+    if (!matches && selectedFormatId === 'auto' && /^\d+$/.test(normalized)) {
+      if (normalized.length === 8) {
+        verdict += ' Tip: an 8-digit number that fails the GTIN-8 (mod-10) check may actually be an ISSN-8, which uses a different mod-11 algorithm — try picking the format manually.';
+      } else if (normalized.length === 10) {
+        verdict += ' Tip: a 10-digit number is ambiguous — if this is not an ISBN-10 (or the check keeps failing), try picking the format manually.';
+      }
+    }
     return {
       state: matches ? 'valid' : 'invalid-checkdigit',
       format,
@@ -429,11 +442,9 @@ export default function BarcodeValidatorClient() {
       computedCheckDigit: computedCheck,
       gs1Prefix,
       aiPrefix,
-      verdict: matches
-        ? `Valid — your check digit "${userCheck}" matches the computed "${computedCheck}". This ${format.shortName} barcode is mathematically valid.`
-        : `Invalid — your check digit "${userCheck}" does not match the computed "${computedCheck}". This ${format.shortName} barcode will fail GS1 / ISBN scanners.`,
+      verdict,
     };
-  }, [resolved, cleaned]);
+  }, [resolved, cleaned, selectedFormatId]);
 
   // ── Derived display ──
   const hasResult = outcome.state !== 'idle';
@@ -480,6 +491,8 @@ export default function BarcodeValidatorClient() {
     if (ok) {
       setCopiedBarcode(true);
       setTimeout(() => setCopiedBarcode(false), 1500);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [outcome, cleaned]);
 

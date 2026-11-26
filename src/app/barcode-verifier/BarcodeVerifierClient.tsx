@@ -611,11 +611,17 @@ export default function BarcodeVerifierClient() {
       // Load into Image element (used later for ZXing + canvas drawing)
       const img = new Image();
       img.decoding = 'async';
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error('Image load failed'));
-        img.src = url;
-      });
+      try {
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = () => reject(new Error('Image load failed'));
+          img.src = url;
+        });
+      } catch (err) {
+        // Image failed to load — revoke the object URL so it doesn't leak.
+        URL.revokeObjectURL(url);
+        throw err;
+      }
       hiddenImgRef.current = img;
 
       // Thumbnail (separate small data URL just for the upload zone preview)

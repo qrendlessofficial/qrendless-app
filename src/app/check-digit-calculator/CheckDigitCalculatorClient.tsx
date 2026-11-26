@@ -2,6 +2,8 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import { useSearchParams } from 'next/navigation';
+import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
 import { FeatureList, HowItWorksSteps, ToolFaq } from '@/components/shared/ToolLanding';
@@ -145,7 +147,7 @@ const FEATURE_CARDS = [
   },
   {
     icon: Database,
-    title: '8 Barcode Formats',
+    title: '7 Barcode Formats',
     desc: 'GTIN-8, GTIN-12 (UPC-A), GTIN-13 (EAN-13, ISBN-13), GTIN-14 (ITF-14), SSCC-18, ISBN-10, ISSN-8. Auto-detect picks the right algorithm based on length.',
   },
   {
@@ -180,7 +182,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'What barcode formats does it support?',
-    a: 'Eight formats: GTIN-8 / EAN-8 (7 payload digits), GTIN-12 / UPC-A (11 payload digits), GTIN-13 / EAN-13 / ISBN-13 / ISSN-13 (12 payload digits), GTIN-14 / ITF-14 (13 payload digits), SSCC-18 (17 payload digits), ISBN-10 (9 payload digits), and ISSN-8 (7 payload digits). The auto-detect mode picks the right format based on the length of your payload.',
+    a: 'Seven formats: GTIN-8 / EAN-8 (7 payload digits), GTIN-12 / UPC-A (11 payload digits), GTIN-13 / EAN-13 / ISBN-13 / ISSN-13 (12 payload digits), GTIN-14 / ITF-14 (13 payload digits), SSCC-18 (17 payload digits), ISBN-10 (9 payload digits), and ISSN-8 (7 payload digits). The auto-detect mode picks the right format based on the length of your payload.',
   },
   {
     q: 'What is the mod-10 algorithm?',
@@ -252,7 +254,13 @@ async function copyText(text: string): Promise<boolean> {
 // ─── Component ────────────────────────────────────────────────────────────
 export default function CheckDigitCalculatorClient() {
   // ── Tool state ──
-  const [rawInput, setRawInput] = useState('');
+  const searchParams = useSearchParams();
+  // Deep-link support: /check-digit-calculator/?payload=XXX pre-fills the
+  // payload input on mount exactly once (lazy state initializer), stripping
+  // non-digits the same way manual entry does.
+  const [rawInput, setRawInput] = useState(
+    () => (searchParams.get('payload') ?? '').replace(/\D/g, ''),
+  );
   const [selectedFormatId, setSelectedFormatId] = useState<string>('auto');
   const [copiedCheck, setCopiedCheck] = useState(false);
   const [copiedFull, setCopiedFull] = useState(false);
@@ -320,6 +328,8 @@ export default function CheckDigitCalculatorClient() {
     if (ok) {
       setCopiedCheck(true);
       setTimeout(() => setCopiedCheck(false), 1500);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [checkDigit]);
 
@@ -329,6 +339,8 @@ export default function CheckDigitCalculatorClient() {
     if (ok) {
       setCopiedFull(true);
       setTimeout(() => setCopiedFull(false), 1500);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [fullBarcode]);
 
@@ -667,7 +679,7 @@ export default function CheckDigitCalculatorClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <FeatureList title="The Best Check Digit Calculator" sub="Real GS1 mod-10 and mod-11 algorithms. 8 barcode formats supported. Pure JavaScript arithmetic." features={FEATURE_CARDS} band="light" />
+        <FeatureList title="The Best Check Digit Calculator" sub="Real GS1 mod-10 and mod-11 algorithms. 7 barcode formats supported. Pure JavaScript arithmetic." features={FEATURE_CARDS} band="light" />
 
 
 
@@ -696,7 +708,7 @@ export default function CheckDigitCalculatorClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to Compute a Check Digit?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Real GS1 mod-10 and mod-11 algorithms. 8 barcode formats supported. No watermark, no account needed.
+              Real GS1 mod-10 and mod-11 algorithms. 7 barcode formats supported. No watermark, no account needed.
             </p>
 
             <a

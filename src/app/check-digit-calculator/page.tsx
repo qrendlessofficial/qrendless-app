@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import CheckDigitCalculatorClient from './CheckDigitCalculatorClient';
 
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
@@ -203,7 +204,10 @@ export default function CheckDigitCalculatorPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
-      <CheckDigitCalculatorClient />
+      {/* Suspense boundary required: CheckDigitCalculatorClient reads ?payload= via useSearchParams */}
+      <Suspense fallback={null}>
+        <CheckDigitCalculatorClient />
+      </Suspense>
     </>
   );
 }

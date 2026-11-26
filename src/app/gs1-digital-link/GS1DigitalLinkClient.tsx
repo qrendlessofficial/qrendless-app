@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
@@ -573,6 +574,8 @@ export default function GS1DigitalLinkClient() {
     if (ok) {
       setCopiedUrl(true);
       setTimeout(() => setCopiedUrl(false), 1500);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [copyToClipboard, url]);
 
@@ -582,6 +585,8 @@ export default function GS1DigitalLinkClient() {
     if (ok) {
       setCopiedEmbed(true);
       setTimeout(() => setCopiedEmbed(false), 1500);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [copyToClipboard, htmlEmbed]);
 
@@ -1336,7 +1341,6 @@ export default function GS1DigitalLinkClient() {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function getPlaceholder(ai: AIInfo): string {
   switch (ai.format) {
-    case 'gtin':
     case 'numeric-mod10':
       if (ai.code === '01') return '3017620422003 (GTIN-13 or GTIN-14)';
       if (ai.code === '00') return '000123456789012343 (SSCC-18)';

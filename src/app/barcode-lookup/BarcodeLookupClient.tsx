@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
+import { useSearchParams } from 'next/navigation';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -464,6 +465,20 @@ export default function BarcodeLookupClient() {
     },
     [barcode, performLookup],
   );
+
+  // Deep-link support: /barcode-lookup/?barcode=XXX pre-fills the input and
+  // auto-runs the lookup exactly once (guarded so it never re-fires).
+  const searchParams = useSearchParams();
+  const deepLinkRanRef = useRef(false);
+  useEffect(() => {
+    if (deepLinkRanRef.current) return;
+    const deepLinkBarcode = searchParams.get('barcode');
+    if (!deepLinkBarcode) return;
+    deepLinkRanRef.current = true;
+    const cleanedDeepLink = cleanBarcode(deepLinkBarcode);
+    setBarcode(cleanedDeepLink);
+    void performLookup(cleanedDeepLink);
+  }, [searchParams, performLookup]);
 
   const handleCopy = useCallback(async () => {
     if (!result) return;

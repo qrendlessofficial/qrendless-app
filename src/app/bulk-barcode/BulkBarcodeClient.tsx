@@ -145,6 +145,9 @@ export default function BulkBarcodeClient() {
   const bwipjsRef = useRef<unknown>(null);
   const [bwipReady, setBwipReady] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Tracks whether the user has manually edited the data (typed / pasted /
+  // uploaded CSV) so the type-change effect never wipes their data.
+  const userEditedRef = useRef(false);
 
   // Load bwip-js
   useEffect(() => {
@@ -155,7 +158,9 @@ export default function BulkBarcodeClient() {
         bwipjsRef.current = mod.default || mod;
         setBwipReady(true);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setError('Barcode engine failed to load — please refresh the page.');
+      });
     return () => {
       cancelled = true;
     };
@@ -185,15 +190,22 @@ export default function BulkBarcodeClient() {
         return;
       }
       try {
-        const text = await file.text();
+        const text = (await file.text()).replace(/^\uFEFF/, '');
         // Parse CSV: take the first column of each row
-        const lines = text.split(/\r?\n/).map((line) => {
+        const rawLines = text.split(/\r?\n/);
+        // Skip an obvious header row (e.g. "barcode,qty,value") — but only when
+        // the file has more than one line so single-value files are untouched.
+        if (rawLines.length > 1 && /barcode|code|value|data|qty|quantity/i.test(rawLines[0])) {
+          rawLines.shift();
+        }
+        const lines = rawLines.map((line) => {
           // Naive CSV parse — first column only
           const firstComma = line.indexOf(',');
           if (firstComma === -1) return line.trim();
           return line.slice(0, firstComma).trim().replace(/^"|"$/g, '');
         });
         const cleaned = lines.filter((l) => l.length > 0).join('\n');
+        userEditedRef.current = true;
         setDataText(cleaned || '');
         setError(null);
       } catch {
@@ -252,10 +264,12 @@ export default function BulkBarcodeClient() {
     [selectedType, scale],
   );
 
-  // Auto-fill sample data when barcode type changes
+  // Auto-fill sample data when barcode type changes — but never wipe data the
+  // user typed/pasted/uploaded (userEditedRef) unless the editor is empty.
   useEffect(() => {
     const t = findBarcodeType(selectedType);
-    if (t) setDataText(t.sample);
+    if (t && (!userEditedRef.current || dataText.trim().length === 0)) setDataText(t.sample);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-run on type change
   }, [selectedType]);
 
   const handleGenerate = useCallback(async () => {
@@ -470,7 +484,10 @@ export default function BulkBarcodeClient() {
                               type="button"
                               variant="ghost"
                               size="sm"
-                              onClick={() => setDataText('')}
+                              onClick={() => {
+                                userEditedRef.current = false;
+                                setDataText('');
+                              }}
                               className="h-8 text-xs"
                             >
                               Clear
@@ -480,7 +497,10 @@ export default function BulkBarcodeClient() {
                         <Textarea
                           id="bulk-data"
                           value={dataText}
-                          onChange={(e) => setDataText(e.target.value)}
+                          onChange={(e) => {
+                            userEditedRef.current = true;
+                            setDataText(e.target.value);
+                          }}
                           placeholder={'Enter one barcode value per line\nABC-001\nABC-002\nABC-003\n...'}
                           className="text-xs font-mono h-44 sm:h-56 resize-y"
                           spellCheck={false}

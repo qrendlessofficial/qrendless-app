@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import { useSearchParams } from 'next/navigation';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -147,7 +148,14 @@ const EXAMPLE_BARCODES: ExampleChip[] = [
 
 // ─── Component ────────────────────────────────────────────────────────────
 export default function GS1PrefixLookupClient() {
-  const [rawInput, setRawInput] = useState<string>('');
+  const searchParams = useSearchParams();
+  // Deep-link support: /gs1-prefix-lookup/?barcode=XXX pre-fills the input on
+  // mount exactly once (lazy state initializer — runs only on first render).
+  // The prefix lookup is derived from the input value, so prefilling it
+  // auto-runs the existing lookup.
+  const [rawInput, setRawInput] = useState<string>(
+    () => (searchParams.get('barcode') ?? '').replace(/[^0-9]/g, ''),
+  );
   const [copied, setCopied] = useState<boolean>(false);
 
   // Clean input: digits only

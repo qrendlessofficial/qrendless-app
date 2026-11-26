@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect, useMemo, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
+import { toast } from 'sonner';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
@@ -206,6 +207,11 @@ function validateInputs(opts: {
   return issues;
 }
 
+// Escape ^FD special characters per ZPL II escape sequences — a raw \, ^, or ~
+// in ^FD field data would otherwise be parsed as an escape/control command.
+// \5C → \, \5E → ^, \7E → ~
+const escapeFd = (s: string) => s.replace(/\\/g, '\\5C').replace(/\^/g, '\\5E').replace(/~/g, '\\7E');
+
 // ─── ZPL II string builder ──────────────────────────────────────────────────
 function buildZpl(opts: {
   bcType: BcType;
@@ -268,20 +274,21 @@ function buildZpl(opts: {
       lines.push(`^${bcType.cmd}N,${barHeight},${plYn}`);
       break;
     case 'upca':
-      // ^B9 {orientation},{height},{printInterpretationLineAbove}
-      lines.push(`^B9N,${barHeight},${plAboveYn}`);
+      // ^B9 {orientation},{height},{printInterpretationLine},{printInterpretationLineAbove}
+      lines.push(`^B9N,${barHeight},${plYn},${plAboveYn}`);
       break;
     case 'code39':
-      // ^B3 {orientation},{height},{printInterpretationLineAbove}
-      lines.push(`^B3N,${barHeight},${plAboveYn}`);
+      // ^B3 {orientation},{height},{printInterpretationLine},{printInterpretationLineAbove}
+      lines.push(`^B3N,${barHeight},${plYn},${plAboveYn}`);
       break;
     case 'pdf417':
-      // ^B7 {orientation},{height},{printInterpretationLine}
-      lines.push(`^B7N,${barHeight},${plYn}`);
+      // ^B7 {orientation},{height},{columns} — no interpretation-line param
+      lines.push(`^B7N,${barHeight}`);
       break;
     case 'datamatrix':
-      // ^BX {orientation},{height},{columns} (height here is the row-dots, columns=auto)
-      lines.push(`^BXN,${barHeight},`);
+      // ^BX {orientation},{magnitude} (rows/cols/eclevel left at defaults);
+      // magnitude = the Magnification (1-10) control (clamped, default 4)
+      lines.push(`^BXN,${Math.max(1, Math.min(10, narrowBar || 4))}`);
       break;
     case 'qrcode':
       // ^BQ {orientation},{model},{magnification}
@@ -297,9 +304,9 @@ function buildZpl(opts: {
 
   // ^FD data — for QR Code, use the QA, prefix per ZPL II spec
   if (bcType.qrPrefix) {
-    lines.push(`^FDQA,${data}^FS`);
+    lines.push(`^FDQA,${escapeFd(data)}^FS`);
   } else {
-    lines.push(`^FD${data}^FS`);
+    lines.push(`^FD${escapeFd(data)}^FS`);
   }
 
   // Caption (human-readable text) below the barcode
@@ -307,7 +314,7 @@ function buildZpl(opts: {
     const captionY = posY + barHeight + captionYOffset;
     lines.push(`^FO${posX},${captionY}`);
     lines.push(`^A0N,${captionFontSize},${captionFontSize}`);
-    lines.push(`^FD${caption}^FS`);
+    lines.push(`^FD${escapeFd(caption)}^FS`);
   }
 
   lines.push('^XZ');
@@ -613,6 +620,8 @@ export default function ZPLGeneratorClient() {
     if (ok) {
       setCopiedZpl(true);
       setTimeout(() => setCopiedZpl(false), 1500);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [copyToClipboard, zpl]);
 
@@ -639,15 +648,24 @@ export default function ZPLGeneratorClient() {
   // reports as form/action(post). A plain HTML form could never send the raw
   // body the POST API needs anyway, so GET-in-path is the correct pattern.)
   const handleOpenLabelary = useCallback(() => {
-    const url = `https://api.labelary.com/v1/printers/8dpmm/labels/4x2/0/${encodeURIComponent(zpl)}`;
+    // Derive dpmm + label size (inches) from state: 203dpi→8dpmm, 300dpi→12dpmm,
+    // 600dpi→24dpmm; dots/dpi rounded to 2 decimals, minimum 0.5in.
+    const dpmm = Math.round(dpi / 25.4);
+    const wIn = Math.max(0.5, Math.round((printWidth / dpi) * 100) / 100);
+    const lIn = Math.max(0.5, Math.round((labelLength / dpi) * 100) / 100);
+    const url = `https://api.labelary.com/v1/printers/${dpmm}dpmm/labels/${wIn}x${lIn}/0/${encodeURIComponent(zpl)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
-  }, [zpl]);
+  }, [zpl, dpi, printWidth, labelLength]);
 
   // ── Derived display state ──
   const isRendering = renderStatus === 'loading';
   const hasResult = renderStatus === 'success';
   const showRenderError = renderStatus === 'error' && !!renderError;
   const showCaptionCard = bcType.usesBy || bcType.usesHeight || bcType.paramPattern === 'pdf417' || bcType.paramPattern === 'datamatrix' || bcType.paramPattern === 'qrcode';
+  // Only ^BC, ^B9, and ^B3 accept the print-interpretation-line-ABOVE param (g);
+  // for other symbologies the flag would be silently ignored, so the "Line above
+  // barcode" checkbox is conditionally rendered (state is kept).
+  const supportsPlAbove = bcType.paramPattern === 'code128' || bcType.paramPattern === 'upca' || bcType.paramPattern === 'code39';
 
   return (
     <ContentPageShell>
@@ -892,12 +910,12 @@ export default function ZPLGeneratorClient() {
                             </div>
                           </div>
                         )}
-                        {/* Bar height for 2D types that take a height param (PDF417, Data Matrix uses ^BY only) */}
-                        {!bcType.usesBy && (bcType.paramPattern === 'pdf417' || bcType.paramPattern === 'datamatrix') && (
+                        {/* Row height for PDF417 (^B7 height param) */}
+                        {!bcType.usesBy && bcType.paramPattern === 'pdf417' && (
                           <div className="grid grid-cols-2 gap-3">
                             <div>
                               <Label htmlFor="zpl-bh2d" className="text-[10px] font-semibold">
-                                {bcType.paramPattern === 'datamatrix' ? 'Cell size (dots)' : 'Row height (dots)'}
+                                Row height (dots)
                               </Label>
                               <Input
                                 id="zpl-bh2d"
@@ -911,24 +929,30 @@ export default function ZPLGeneratorClient() {
                                 className="mt-1 text-xs sm:text-sm h-9"
                               />
                             </div>
-                            {bcType.paramPattern === 'datamatrix' && (
-                              <div>
-                                <Label htmlFor="zpl-mag2d" className="text-[10px] font-semibold">
-                                  Magnification (1-10)
-                                </Label>
-                                <Input
-                                  id="zpl-mag2d"
-                                  type="number"
-                                  min={1}
-                                  max={10}
-                                  value={narrowBar}
-                                  onChange={(e) =>
-                                    setNarrowBar(Math.min(10, Math.max(1, parseInt(e.target.value || '1', 10) || 1)))
-                                  }
-                                  className="mt-1 text-xs sm:text-sm h-9"
-                                />
-                              </div>
-                            )}
+                          </div>
+                        )}
+                        {/* Data Matrix magnification — emitted as the ^BXN magnitude param */}
+                        {bcType.paramPattern === 'datamatrix' && (
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <Label htmlFor="zpl-mag2d" className="text-[10px] font-semibold">
+                                Magnification (1-10)
+                              </Label>
+                              <Input
+                                id="zpl-mag2d"
+                                type="number"
+                                min={1}
+                                max={10}
+                                value={narrowBar}
+                                onChange={(e) =>
+                                  setNarrowBar(Math.min(10, Math.max(1, parseInt(e.target.value || '1', 10) || 1)))
+                                }
+                                className="mt-1 text-xs sm:text-sm h-9"
+                              />
+                              <p className="mt-1 text-[9px] text-muted-foreground/70 leading-snug">
+                                Data Matrix uses ^BXN,{Math.max(1, Math.min(10, narrowBar || 4))} — 1 = smallest, 10 = largest.
+                              </p>
+                            </div>
                           </div>
                         )}
                         {/* QR code magnification */}
@@ -971,19 +995,21 @@ export default function ZPLGeneratorClient() {
                               />
                               Interpretation line
                             </label>
-                            <label
-                              htmlFor="zpl-pla"
-                              className="flex items-center gap-1.5 text-[10px] font-semibold cursor-pointer h-9 px-2 rounded-md border border-input bg-background"
-                            >
-                              <input
-                                id="zpl-pla"
-                                type="checkbox"
-                                checked={printLineAbove}
-                                onChange={(e) => setPrintLineAbove(e.target.checked)}
-                                className="h-3 w-3"
-                              />
-                              Line above barcode
-                            </label>
+                            {supportsPlAbove && (
+                              <label
+                                htmlFor="zpl-pla"
+                                className="flex items-center gap-1.5 text-[10px] font-semibold cursor-pointer h-9 px-2 rounded-md border border-input bg-background"
+                              >
+                                <input
+                                  id="zpl-pla"
+                                  type="checkbox"
+                                  checked={printLineAbove}
+                                  onChange={(e) => setPrintLineAbove(e.target.checked)}
+                                  className="h-3 w-3"
+                                />
+                                Line above barcode
+                              </label>
+                            )}
                           </div>
                         )}
                       </div>

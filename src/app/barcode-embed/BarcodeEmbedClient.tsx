@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
@@ -349,7 +350,7 @@ export default function BarcodeEmbedClient() {
     if (linkHref.trim()) {
       const targetAttr = linkTarget === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '';
       return `<!-- QREndless Barcode Embed Widget — Free, No Signup -->
-<a href="${linkHref.trim()}"${targetAttr}>
+<a href="${linkHref.trim().replace(/"/g, '&quot;')}"${targetAttr}>
 ${imgTag}
 </a>
 <!-- Powered by QREndless — https://qrendless.pro/barcode-embed/ -->`;
@@ -405,6 +406,8 @@ ${imgTag}
     if (ok) {
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 1500);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [copyToClipboard, embedCode]);
 
@@ -413,6 +416,8 @@ ${imgTag}
     if (ok) {
       setCopiedUrl(true);
       setTimeout(() => setCopiedUrl(false), 1500);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [copyToClipboard, directImageUrl]);
 
@@ -433,7 +438,10 @@ ${imgTag}
     // Open a blank tab, then write a minimal HTML doc containing the barcode image.
     // M2 SECURITY FIX: Use DOM API instead of document.write for XSS safety.
     const w = window.open('', '_blank');
-    if (!w) return;
+    if (!w) {
+      toast.error('Popup blocked — allow popups for this site, or use Download instead.');
+      return;
+    }
     const doc = w.document;
     doc.open();
     doc.write('<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">');
@@ -1009,9 +1017,15 @@ ${imgTag}
                           )}
                         </Button>
                       </div>
-                      <pre className="text-[9px] sm:text-[10px] leading-relaxed font-mono text-foreground p-3 bg-muted/30 border border-border/40 rounded-lg overflow-x-auto whitespace-pre-wrap break-all max-h-64 custom-scrollbar" role="region" aria-label="Embed code">
+                      {embedMode === 'data-uri' && !renderResult ? (
+                        <p className="text-[11px] text-muted-foreground p-3 bg-muted/30 border border-border/40 rounded-lg">
+                          Generate a barcode to get the embed code.
+                        </p>
+                      ) : (
+                        <pre className="text-[9px] sm:text-[10px] leading-relaxed font-mono text-foreground p-3 bg-muted/30 border border-border/40 rounded-lg overflow-x-auto whitespace-pre-wrap break-all max-h-64 custom-scrollbar" role="region" aria-label="Embed code">
 {embedCode}
-                      </pre>
+                        </pre>
+                      )}
                       <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed">
                         Paste this snippet into your website&apos;s HTML, a custom HTML widget in WordPress, a Shopify theme file, or any CMS that accepts raw HTML. No JavaScript needed — just an <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">&lt;img&gt;</code> tag.
                       </p>

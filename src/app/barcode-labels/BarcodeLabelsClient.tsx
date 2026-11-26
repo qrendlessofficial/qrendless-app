@@ -219,7 +219,9 @@ export default function BarcodeLabelsClient() {
         bwipjsRef.current = mod.default || mod;
         setBwipReady(true);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setError('Barcode engine failed to load — please refresh the page.');
+      });
     return () => {
       cancelled = true;
     };
@@ -242,7 +244,7 @@ export default function BarcodeLabelsClient() {
 
   // Render a single barcode value to a temp canvas, return PNG data URL + dims
   const renderBarcode = useCallback(
-    (text: string): { dataUrl: string; width: number; height: number; ok: boolean; error?: string } => {
+    (text: string, hasCaption: boolean): { dataUrl: string; width: number; height: number; ok: boolean; error?: string } => {
       const bwipjs = bwipjsRef.current as {
         toCanvas: (c: HTMLCanvasElement, opts: Record<string, unknown>) => void;
       } | null;
@@ -254,7 +256,7 @@ export default function BarcodeLabelsClient() {
           text,
           scale,
           height: 8,
-          includetext: true,
+          includetext: !hasCaption,
           barcolor: '000000',
           backgroundcolor: 'ffffff',
           paddingwidth: 2,
@@ -304,6 +306,7 @@ export default function BarcodeLabelsClient() {
 
       let renderedCount = 0;
       let firstPageDataUrl: string | null = null;
+      const failedValues: string[] = [];
 
       for (let r = 0; r < layout.rows; r++) {
         for (let c = 0; c < layout.cols; c++) {
@@ -312,11 +315,11 @@ export default function BarcodeLabelsClient() {
           const x = layout.marginLeft + c * (layout.labelW + layout.hGap);
           const y = layout.marginTop + r * (layout.labelH + layout.vGap);
 
-          const rendered = renderBarcode(value);
+          const hasCaption = layout.labelH >= 0.7;
+          const rendered = renderBarcode(value, hasCaption);
           if (rendered.ok && rendered.dataUrl) {
             // Compute scaled barcode size that fits inside label cell (preserve aspect)
             // Reserve ~0.18" at bottom for caption (only for labelH >= 0.7")
-            const hasCaption = layout.labelH >= 0.7;
             const captionH = hasCaption ? 0.15 : 0;
             const cellW = layout.labelW - 0.16; // ~0.08" margin on each side
             const cellH = layout.labelH - 0.16 - captionH;
@@ -348,6 +351,8 @@ export default function BarcodeLabelsClient() {
               x + layout.labelW - 0.1,
               y + layout.labelH - 0.1,
             );
+            // Collect the failed value for the post-generation summary
+            failedValues.push(value);
           }
           renderedCount++;
           setProgress({ current: renderedCount, total: totalLabels });
@@ -356,6 +361,14 @@ export default function BarcodeLabelsClient() {
             await new Promise<void>((resolve) => setTimeout(resolve, 0));
           }
         }
+      }
+
+      // Surface a summary if any values failed to render — set before saving so
+      // the user sees which values to fix (the sheet still downloads with red X marks)
+      if (failedValues.length > 0) {
+        setError(
+          `${failedValues.length} of ${totalLabels} value(s) failed to render: ${failedValues.slice(0, 5).join(', ')}${failedValues.length > 5 ? '…' : ''} — check each value matches the selected barcode type's format.`,
+        );
       }
 
       // Capture page 1 as PNG for preview
@@ -402,7 +415,7 @@ export default function BarcodeLabelsClient() {
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><StickyNote className="h-5 w-5" /></div>
                   <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Labels</h1>
                 </div>
-                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Create print-ready barcode labels on A4 sheets. Choose label size, spacing, and barcode type. Download as PDF and print.</p>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Create print-ready barcode labels on Letter (8.5″ × 11″) sheets. Choose label size, spacing, and barcode type. Download as PDF and print.</p>
               </div>
               <div className="mt-1 flex shrink-0 items-center gap-3">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
