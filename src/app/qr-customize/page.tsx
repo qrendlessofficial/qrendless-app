@@ -12,6 +12,7 @@
 import type { Metadata } from 'next';
 import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
+import QRToolLanding from '@/components/qr/QRToolLanding';
 
 export const metadata: Metadata = {
   title: 'QR Code Customizer with Logo — Free Online Designer',
@@ -107,6 +108,7 @@ export default function QRCustomizePage() {
           'Restaurant menus',
         ]}
       />
+      <QRToolLanding initialMode="customize" hiddenInitially />
     </>
   );
 }

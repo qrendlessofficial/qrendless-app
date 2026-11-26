@@ -5,8 +5,8 @@ import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
-import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
+import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { FeatureList, HowItWorksSteps, ToolFaq } from '@/components/shared/ToolLanding';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -495,7 +495,7 @@ ${imgTag}
               <div className="min-w-0">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Code2 className="h-5 w-5" /></div>
-                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Embed — Add Barcodes to Any Website</h1>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Embed</h1>
                 </div>
                 <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Generate an HTML or img embed tag for any barcode type. Copy and paste into your website, email, or document.</p>
               </div>
@@ -1084,12 +1084,6 @@ ${imgTag}
           </div>
         </section>
 
-        {/* More-in + Prev/Next — right after the tool (reference position) */}
-        <section className="qre-grid">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-embed/" family="Barcode Tools" />
-          </div>
-        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3.5: HERO IMAGE (Google Discover friendly)
@@ -1116,103 +1110,24 @@ ${imgTag}
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Why Choose Us
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free Barcode Embed Widget
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                A copy-ready HTML snippet for any website — fast, free. Rendered in your browser, embedded forever.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div
-                        className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}
-                      >
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+          <FeatureList title="The Best Free Barcode Embed Widget" sub="A copy-ready HTML snippet for any website — fast, free. Rendered in your browser, embedded forever." features={FEATURE_CARDS} band="light" />
+
+
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                How It Works
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Embed a Barcode in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+          <HowItWorksSteps title="Embed a Barcode in 3 Steps" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
+
+
+
+        <RelatedBarcodeTools currentHref="/barcode-embed/" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  FAQ
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Frequently Asked Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details
-                    key={i}
-                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-                  >
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>        {/* ═══════════════════════════════════════════════════════════════════
+          <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

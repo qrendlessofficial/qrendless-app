@@ -12,6 +12,7 @@
 import type { Metadata } from 'next';
 import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
+import QRToolLanding from '@/components/qr/QRToolLanding';
 
 export const metadata: Metadata = {
   title: 'QR Code Enhancer — Fix Blurry & Upscale to 4K Free Online',
@@ -105,6 +106,7 @@ export default function QREnhancerPage() {
           'Outdoor signage',
         ]}
       />
+      <QRToolLanding initialMode="converter" />
     </>
   );
 }

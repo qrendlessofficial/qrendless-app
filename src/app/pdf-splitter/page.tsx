@@ -151,6 +151,22 @@ const faqSchema = {
     },
     {
       '@type': 'Question',
+      name: 'Can I split a PDF by file size (KB or MB)?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Open the Size tab and type the maximum size per file — switch between KB and MB with the toggle, or tap − / + to step the value up and down. The tool measures the real size of every page in your browser, groups pages so each file stays under your limit, and shows a live preview of the exact files before you split. If the PDF is already smaller than your limit, the tool tells you instead of splitting.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What does the Smart split option do?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Smart finds natural split points for you — no numbers to type. It reads the text of every page in your browser and starts a new file wherever a new document or section begins: repeating first-line headers (invoice or receipt batches), chapter or section headings like "Chapter 2" or "1. Introduction", and blank separator pages. It shows you a preview of what it found before you download; if no structure is found, it tells you and suggests Custom ranges or Fixed chunks instead.',
+      },
+    },
+    {
+      '@type': 'Question',
       name: 'Does splitting reduce PDF quality?',
       acceptedAnswer: {
         '@type': 'Answer',

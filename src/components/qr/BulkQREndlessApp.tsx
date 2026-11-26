@@ -592,6 +592,12 @@ export function BulkQREndlessApp() {
     if (seoContent) {
       seoContent.style.display = isLanding ? '' : 'none';
     }
+    // Unified QR landing block (guide + more tools + FAQ) below the shell:
+    // shown only while the user is inside the tool, hidden on the landing.
+    const landing = document.getElementById('qr-tool-landing');
+    if (landing) {
+      landing.style.display = isLanding ? 'none' : '';
+    }
   }, [isLanding]);
 
   return (

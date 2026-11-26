@@ -4,8 +4,9 @@ import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -652,17 +653,22 @@ export default function ZPLGeneratorClient() {
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO (primary gradient)
+            SECTION 1.5: HEADER (Blueprint Bench — logo tile beside the title)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
-                ZPL Generator — Zebra + Honeywell + TSC Labels
-              </h1>
-              <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
-                Generate Zebra Programming Language (ZPL II) labels for Zebra, Honeywell, and TSC industrial label printers. Configure label size, barcode type, position, and caption. Copy the ZPL text or download the .zpl file.
-              </p>
+        <section className="qre-grid">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Code2 className="h-5 w-5" /></div>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">ZPL Generator</h1>
+                </div>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Generate Zebra Programming Language (ZPL II) labels for Zebra, Honeywell, and TSC industrial label printers. Configure label size, barcode type, position, and caption. Copy the ZPL text or download the .zpl file.</p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
@@ -671,9 +677,9 @@ export default function ZPLGeneratorClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" id="tool">
+        <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-6xl mx-auto">
+            <div className="w-full">
 
               {/* Quick Examples */}
               <div className="mb-4 sm:mb-6">
@@ -695,10 +701,10 @@ export default function ZPLGeneratorClient() {
                 </div>
               </div>
 
-              {/* Main grid: settings (left) | ZPL + PNG + actions (right) */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+              {/* Main grid: settings (left) | ZPL + PNG + actions (right) — equal-height columns */}
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
                 {/* ── LEFT: Label dimensions + Barcode config + Data + Caption ── */}
-                <div className="space-y-4">
+                <div className="flex flex-col gap-4">
                   {/* Label dimensions */}
                   <Card className="border-border/40 shadow-sm">
                     <CardContent className="p-4 sm:p-6">
@@ -944,7 +950,7 @@ export default function ZPLGeneratorClient() {
                                 className="mt-1 text-xs sm:text-sm h-9"
                               />
                               <p className="mt-1 text-[9px] text-muted-foreground/70 leading-snug">
-                                QR Code uses ^BQN,2,{mag} — 1 = smallest, 10 = largest.
+                                QR Code uses ^BQN,2,{Math.min(10, Math.max(1, narrowBar))} — 1 = smallest, 10 = largest.
                               </p>
                             </div>
                           </div>
@@ -1115,7 +1121,7 @@ export default function ZPLGeneratorClient() {
                 </div>
 
                 {/* ── RIGHT: ZPL preview + PNG preview + actions ── */}
-                <div className="space-y-4">
+                <div className="flex flex-col gap-4">
                   {/* PNG preview */}
                   <Card className="border-border/40 shadow-sm">
                     <CardContent className="p-4 sm:p-6">
@@ -1316,112 +1322,23 @@ export default function ZPLGeneratorClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Why Choose Us
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best ZPL Generator
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Real ZPL II text for Zebra, Honeywell, and TSC industrial label printers. No account needed.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div
-                        className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}
-                      >
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title="The Best ZPL Generator" sub="Real ZPL II text for Zebra, Honeywell, and TSC industrial label printers. No account needed." features={FEATURE_CARDS} band="light" />
+
+
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                How It Works
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Three Steps to a Print-Ready ZPL Label
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-4xl mx-auto">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 text-center">
-                      <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2">
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      <h4 className="text-xs font-bold text-foreground">{step.title}</h4>
-                      <p className="text-[10px] text-muted-foreground mt-1 leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title="Three Steps to a Print-Ready ZPL Label" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
+
+
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                ZPL Labels for Every Industry
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From warehouse pallets to hospital UDI codes — ZPL II is the de-facto label language for industrial printers.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title="ZPL Labels for Every Industry" sub="From warehouse pallets to hospital UDI codes — ZPL II is the de-facto label language for industrial printers." useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
+
+
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
@@ -1590,48 +1507,14 @@ export default function ZPLGeneratorClient() {
         </section>
 
 
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 7.5: RELATED BARCODE TOOLS
-            ═══════════════════════════════════════════════════════════════════ */}
-        <div className="bg-background">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/zpl-generator/" family="Generators" />
-          </div>
-        </div>
         <RelatedBarcodeTools currentHref="/zpl-generator/" />
 
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  FAQ
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details
-                    key={i}
-                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-                  >
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>        {/* ═══════════════════════════════════════════════════════════════════
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA (primary gradient)
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

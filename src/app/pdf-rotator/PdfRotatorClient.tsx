@@ -1,35 +1,19 @@
 'use client';
 
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
-import {
-  RotateCw,
-  Download,
-  Loader2,
-  Settings2,
-  Zap,
-  Shield,
-  ArrowRight,
-  MousePointerClick,
-  FileDown,
-  FileText,
-  Eye,
-  Smartphone,
-  Boxes,
-  CheckCircle2,
-  ArrowLeft,
-} from '@/components/shared/sprite-icons';
+import { ArrowLeft, ArrowRight, Boxes, CheckCircle2, Download, Eye, FileDown, FileText, Loader2, MousePointerClick, RotateCcw, RotateCw, Settings2, Shield, Smartphone, Zap } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -42,7 +26,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Rotation', desc: 'Pick an angle and click Rotate. The change is saved inside the PDF in seconds. No waiting, no page reload. Permanent fix.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib does all the work inside your browser. No uploads, no tracking, no copies.', color: 'from-primary to-primary' },
-  { icon: RotateCw, title: 'Three Angles', desc: 'Rotate 90° clockwise, 90° counterclockwise, or 180°. The tool adds the rotation to any existing rotation, so 90° + 90° = 180°.', color: 'from-amber-600 to-amber-500' },
+  { icon: RotateCw, title: 'Any Angle', desc: 'Rotate all pages 90° clockwise or anticlockwise. Every tap adds another 90°, so 90° + 90° = 180°. The opposite arrow undoes a turn.', color: 'from-amber-600 to-amber-500' },
   { icon: Eye, title: 'See Thumbnails First', desc: 'Page thumbnails show up after upload so you know exactly which page is upside down. Rotate pages one by one, or all at once.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -65,10 +49,10 @@ const FAQ_ITEMS = [
   { q: 'Is the PDF rotator free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Rotate one PDF or a hundred — same free price forever.' },
   { q: 'How does the PDF rotator work?', a: 'The tool loads your PDF inside your browser using pdf-lib. You rotate pages with the buttons — all pages at once, or one thumbnail at a time. The tool adds your rotation to the current page rotation and saves the result. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All rotation happens inside your browser using pdf-lib. There is no upload, no server copy, no tracking. 100% private.' },
-  { q: 'What rotations can I apply?', a: 'You can rotate by 90° clockwise (right), 90° counterclockwise (left), or 180° (upside down then back, which is the same as flipping). The tool adds your rotation to any existing rotation, so applying 90° twice gives you 180°.' },
+  { q: 'What rotations can I apply?', a: 'Two arrows cover every angle. Tap the clockwise arrow to turn every page 90° right, or the anticlockwise arrow for 90° left — as many times as you need. Rotations add up: 90° + 90° = 180°, three taps = 270°, four taps = back to straight.' },
   { q: 'Can I rotate only some pages?', a: 'Yes. Click the rotate button on any thumbnail to turn that page 90° clockwise — click again to turn it more. Only the pages you clicked get rotated; the rest stay as they were. Click "Rotate PDF" to save the result.' },
   { q: 'Is the rotation permanent?', a: 'Yes. The rotation is saved inside the PDF file itself. When you download the new PDF and open it in any PDF viewer, the pages will be rotated. The change is permanent — you do not need to re-rotate every time you open the file.' },
-  { q: 'What if I rotate a page the wrong way?', a: 'Just upload the original PDF again and pick the correct rotation. You can also apply the opposite rotation (e.g. apply 270° to undo a 90° rotation) to fix a mistake. The tool always works on the original file you upload, so you can start over any time.' },
+  { q: 'What if I rotate a page the wrong way?', a: 'Just upload the original PDF again and pick the correct rotation. You can also tap the opposite arrow to undo a turn — one anticlockwise tap cancels one clockwise tap. The tool always works on the original file you upload, so you can start over any time.' },
   { q: 'Will the rotation reduce the PDF quality?', a: 'No. Rotation in a PDF is a metadata change, not a re-render. The tool simply tells the PDF viewer which way to display each page. The text and images inside the PDF stay exactly as they were, with no quality loss.' },
 ];
 
@@ -83,62 +67,12 @@ function formatBytes(bytes: number): string {
 interface Thumb {
   url: string;
   pageNum: number;
-  rotation: number; // current rotation of this page in the source PDF
 }
 
 // Track per-page user-applied rotation deltas (0/90/180/270) keyed by 1-based page number.
 // These are accumulated in the UI without rebuilding the PDF; a single "Rotate PDF" click
 // applies them all to the source document in one pass.
 const MAX_THUMBS = 16;
-
-// PDFCraft page_rotate filters (subset: all/even/odd page numbers, orientation:
-// all/landscape/portrait as displayed). Helpers below mirror engine::page_filter.
-function parsePageFilter(input: string, total: number): number[] {
-  const out: number[] = [];
-  for (const part of input.split(',')) {
-    const trimmed = part.trim();
-    if (!trimmed) continue;
-    const dash = trimmed.indexOf('-');
-    if (dash >= 0) {
-      const a = parseInt(trimmed.slice(0, dash).trim(), 10);
-      const b = parseInt(trimmed.slice(dash + 1).trim(), 10);
-      if (Number.isNaN(a) || Number.isNaN(b) || a < 1 || b < 1 || b < a) continue;
-      for (let p = a; p <= Math.min(b, total); p += 1) out.push(p);
-    } else {
-      const n = parseInt(trimmed, 10);
-      if (!Number.isNaN(n) && n >= 1 && n <= total) out.push(n);
-    }
-  }
-  return out;
-}
-
-// The 1-based pages of `numPages` that pass the range, subset and orientation
-// filters. `landscape` holds one display-orientation flag per page (undefined
-// when unknown — unknown pages pass the orientation test).
-function matchFilterPages(
-  rangeText: string,
-  subset: 'all' | 'even' | 'odd',
-  orientation: 'all' | 'landscape' | 'portrait',
-  numPages: number,
-  landscape: (boolean | undefined)[],
-): number[] {
-  const listed = rangeText.trim()
-    ? parsePageFilter(rangeText, numPages)
-    : Array.from({ length: numPages }, (_, i) => i + 1);
-  return listed.filter((p) => {
-    if (subset === 'even' && p % 2 !== 0) return false;
-    if (subset === 'odd' && p % 2 !== 1) return false;
-    if (orientation !== 'all') {
-      const isLand = landscape[p - 1];
-      if (isLand !== undefined) {
-        if (orientation === 'landscape' && !isLand) return false;
-        if (orientation === 'portrait' && isLand) return false;
-      }
-    }
-    return true;
-  });
-}
-
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfRotatorClient() {
@@ -179,16 +113,6 @@ export default function PdfRotatorClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
   const thumbUrlsRef = useRef<string[]>([]);
-  // Cache the raw source bytes so per-thumbnail rotate can re-render without
-  // re-loading the file from disk on every click.
-  const srcBytesRef = useRef<Uint8Array | null>(null);
-  // Display orientation (landscape?) of every page, read once per file with
-  // pdf-lib — powers the PDFCraft page_rotate orientation filter.
-  const pageMetaRef = useRef<(boolean | undefined)[] | null>(null);
-  // PDFCraft page_rotate filter state: page range text, even/odd, landscape/portrait.
-  const [filterRange, setFilterRange] = useState<string>('');
-  const [filterSubset, setFilterSubset] = useState<'all' | 'even' | 'odd'>('all');
-  const [filterOrientation, setFilterOrientation] = useState<'all' | 'landscape' | 'portrait'>('all');
 
   // Auto-close the mobile settings drawer whenever the workspace leaves the file state
   useEffect(() => {
@@ -204,20 +128,19 @@ export default function PdfRotatorClient() {
     };
   }, []);
 
-  // ─── Render one thumbnail at a given rotation ───
-  // Kept as an inner helper so we can re-render a single page after the user
-  // clicks the per-thumbnail rotate button without re-loading the whole PDF.
+  // ─── Render one thumbnail exactly as the viewer displays the page ───
+  // Thumbnails are rendered ONCE per upload. Rotations applied afterwards are
+  // pure CSS transforms on the image (same as Merge PDF), so every click is
+  // instant and the preview can never drift out of sync with the saved file.
   const renderThumb = useCallback(async (
-    pdfBytes: Uint8Array,
     pageNum: number,
-    addedRotation: 0 | 90 | 180 | 270,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     pdfjsLib: any,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     pdfDoc: any,
   ): Promise<string | null> => {
     const page = await pdfDoc.getPage(pageNum);
-    const viewport = page.getViewport({ scale: 0.4, rotation: addedRotation });
+    const viewport = page.getViewport({ scale: 0.4 });
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.floor(viewport.width));
     canvas.height = Math.max(1, Math.floor(viewport.height));
@@ -234,6 +157,11 @@ export default function PdfRotatorClient() {
 
   // ─── Load PDF + render thumbnails ───
   const loadPdf = useCallback(async (file: File) => {
+    const sizeErr = pdfSizeRejection(file.size, file.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     if (!isPdf) {
       setError('Please pick a PDF file (.pdf).');
@@ -252,11 +180,8 @@ export default function PdfRotatorClient() {
     setProgress(0);
     setProgressLabel('');
     setPageRotations({});
-    srcBytesRef.current = null;
-    pageMetaRef.current = null;
-    setFilterRange('');
-    setFilterSubset('all');
-    setFilterOrientation('all');
+    setAllSpinCw(0);
+    setAllSpinCcw(0);
     setPdfFile(file);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
@@ -266,9 +191,7 @@ export default function PdfRotatorClient() {
       }
       const buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
-      srcBytesRef.current = bytes;
-      // Hand pdf.js its OWN copy: it may detach the buffer it receives, which
-      // would make later buf.slice() calls (thumbnail re-renders) throw silently.
+      // Hand pdf.js its OWN copy: it may detach the buffer it receives.
       const loadingTask = pdfjsLib.getDocument({ data: bytes.slice(), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
       setNumPages(pdf.numPages);
@@ -278,32 +201,20 @@ export default function PdfRotatorClient() {
       const total = Math.min(pdf.numPages, MAX_THUMBS);
       const newThumbs: Thumb[] = [];
       for (let i = 1; i <= total; i++) {
-        const url = await renderThumb(bytes, i, 0, pdfjsLib, pdf);
+        const url = await renderThumb(i, pdfjsLib, pdf);
         if (url) {
-          newThumbs.push({ url, pageNum: i, rotation: 0 });
+          newThumbs.push({ url, pageNum: i });
           setThumbs([...newThumbs]);
         }
       }
       try { await pdf.cleanup(); } catch { /* ignore */ }
-      // Read each page's display orientation with pdf-lib (width vs height after
-      // the page's own /Rotate) so the landscape/portrait filter can be applied.
-      try {
-        const { PDFDocument } = await import('pdf-lib');
-        const libDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-        pageMetaRef.current = libDoc.getPages().map((p) => {
-          const { width, height } = p.getSize();
-          const rot = ((p.getRotation().angle % 360) + 360) % 360;
-          return rot === 90 || rot === 270 ? height > width : width > height;
-        });
-      } catch {
-        pageMetaRef.current = null;
-      }
-    } catch {
-      setError('Could not read that PDF. It may be damaged or password-protected.');
+    } catch (err) {
+      // eslint-disable-next-line no-console -- intentional developer log: surfaces the real cause for unreadable files
+      console.error('loadPdf failed:', err);
+      setError(`Could not read that PDF. ${err instanceof Error ? err.message : ''}`);
       setPdfFile(null);
       setNumPages(null);
       setThumbs([]);
-      srcBytesRef.current = null;
     } finally {
       setIsReading(false);
       setIsGeneratingThumbs(false);
@@ -353,119 +264,56 @@ export default function PdfRotatorClient() {
     return () => window.removeEventListener('paste', handlePaste);
   }, [loadPdf]);
 
-  // ─── Rotate ONE page 90° clockwise (UI-only — no PDF rebuild) ───
-  // Increments the per-page rotation delta in state and re-renders the
-  // thumbnail with the new total rotation so the user sees the change.
-  const handleRotatePage = useCallback(async (pageNum: number) => {
-    if (!srcBytesRef.current) return;
-    const newRotation = ((pageRotations[pageNum] || 0) + 90) % 360 as 0 | 90 | 180 | 270;
-    setPageRotations((prev) => ({ ...prev, [pageNum]: newRotation }));
-    // Re-render just this thumbnail with the new rotation applied
-    try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
-      const buf = srcBytesRef.current;
-      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
-      const pdf = await loadingTask.promise;
-      const newUrl = await renderThumb(buf, pageNum, newRotation, pdfjsLib, pdf);
-      try { await pdf.cleanup(); } catch { /* ignore */ }
-      if (newUrl) {
-        setThumbs((prev) => prev.map((t) => {
-          if (t.pageNum !== pageNum) return t;
-          if (t.url.startsWith('blob:')) URL.revokeObjectURL(t.url);
-          return { ...t, url: newUrl, rotation: newRotation };
-        }));
-      }
-    } catch {
-      // ignore render errors — rotation state already updated
-    }
-  }, [pageRotations, renderThumb]);
+  // ─── Rotate ONE page 90° clockwise (CSS transform — no PDF rebuild) ───
+  // Functional update so every click reads the LATEST queue: rapid taps always
+  // accumulate correctly 90° → 180° → 270° → 0°. (This was the old 180° bug —
+  // a stale closure made the second tap re-apply 90° instead of 180°.)
+  // Stored as a SIGNED turn count in (−360, 360): +90 per clockwise tap.
+  const handleRotatePage = useCallback((pageNum: number) => {
+    setPageRotations((prev) => ({ ...prev, [pageNum]: ((prev[pageNum] || 0) + 90) % 360 }));
+  }, []);
 
-  // ─── Rotate ALL pages by a given delta (UI-only — no PDF rebuild) ───
-  const handleRotateAll = useCallback(async (delta: 90 | 180 | 270) => {
-    if (!srcBytesRef.current || !numPages) return;
-    const newRotations: Record<number, number> = {};
-    for (let i = 1; i <= numPages; i++) {
-      newRotations[i] = ((pageRotations[i] || 0) + delta) % 360;
-    }
-    setPageRotations(newRotations);
-    // Re-render all thumbnails with their new rotations
-    try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+  // ─── Rotate ALL pages by a signed delta (CSS transform — no PDF rebuild) ───
+  // Two tap-to-accumulate arrows: +90 (clockwise) and −90 (anticlockwise).
+  // Functional update for the same race-free guarantee as handleRotatePage:
+  // rapid taps always stack, and the opposite arrow runs the stack backwards —
+  // the pair is perfectly balanced.
+  //
+  // Stored value is a SIGNED turn count kept in (−360, 360) by plain % 360:
+  //   clockwise taps →  +90, +180, +270, 360→0
+  //   anticlockwise taps → −90, −180, −270, −360→0
+  // The UI always DISPLAYS the turn magnitude |value| % 360, so BOTH arrows
+  // read the same friendly sequence 90° → 180° → 270° → straight (an
+  // anticlockwise turn shows "90°", never "270°" — that confused users).
+  // The sign is only used for the CSS preview (rotate(−90deg) == rotate(270deg))
+  // and is normalised into a valid [0, 360) /Rotate when the PDF is saved.
+  const handleRotateAll = useCallback((delta: number) => {
+    if (!numPages) return;
+    setPageRotations((prev) => {
+      const next: Record<number, number> = {};
+      for (let i = 1; i <= numPages; i++) {
+        next[i] = ((prev[i] || 0) + delta) % 360;
       }
-      const buf = srcBytesRef.current;
-      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
-      const pdf = await loadingTask.promise;
-      const total = Math.min(numPages, MAX_THUMBS);
-      for (let i = 1; i <= total; i++) {
-        const r = newRotations[i] as 0 | 90 | 180 | 270;
-        const newUrl = await renderThumb(buf, i, r, pdfjsLib, pdf);
-        if (newUrl) {
-          setThumbs((prev) => prev.map((t) => {
-            if (t.pageNum !== i) return t;
-            if (t.url.startsWith('blob:')) URL.revokeObjectURL(t.url);
-            return { ...t, url: newUrl, rotation: r };
-          }));
-        }
-      }
-      try { await pdf.cleanup(); } catch { /* ignore */ }
-    } catch {
-      // ignore render errors
-    }
-  }, [pageRotations, numPages, renderThumb]);
+      return next;
+    });
+  }, [numPages]);
 
-  // ─── Rotate matching pages by a delta (PDFCraft page_rotate parity) ───
-  // Applies the quarter/half turn only to pages passing the range, even/odd and
-  // landscape/portrait filters, exactly like PDFCraft's Rotate Pages dialog.
-  const handleRotateFiltered = useCallback(async (delta: 90 | 180 | 270) => {
-    if (!srcBytesRef.current || !numPages) return;
-    const matches = matchFilterPages(filterRange, filterSubset, filterOrientation, numPages, pageMetaRef.current ?? []);
-    if (matches.length === 0) {
-      setError('No pages match the filters.');
-      return;
-    }
-    setError(null);
-    const targetSet = new Set<number>(matches);
-    const newRotations: Record<number, number> = {};
-    for (let i = 1; i <= numPages; i++) {
-      if (targetSet.has(i)) {
-        newRotations[i] = ((pageRotations[i] || 0) + delta) % 360;
-      } else if (pageRotations[i]) {
-        newRotations[i] = pageRotations[i];
-      }
-    }
-    setPageRotations(newRotations);
-    // Re-render the visible thumbnails that changed, same as handleRotateAll.
-    try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
-      const buf = srcBytesRef.current;
-      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
-      const pdf = await loadingTask.promise;
-      const total = Math.min(numPages, MAX_THUMBS);
-      for (let i = 1; i <= total; i++) {
-        if (!targetSet.has(i)) continue;
-        const r = (newRotations[i] ?? 0) as 0 | 90 | 180 | 270;
-        const newUrl = await renderThumb(buf, i, r, pdfjsLib, pdf);
-        if (newUrl) {
-          setThumbs((prev) => prev.map((t) => {
-            if (t.pageNum !== i) return t;
-            if (t.url.startsWith('blob:')) URL.revokeObjectURL(t.url);
-            return { ...t, url: newUrl, rotation: r };
-          }));
-        }
-      }
-      try { await pdf.cleanup(); } catch { /* ignore */ }
-    } catch {
-      // ignore render errors — rotation state already updated
-    }
-  }, [filterRange, filterSubset, filterOrientation, numPages, pageRotations, renderThumb]);
+  // Cumulative tap counts that drive the icon SPIN animation. Each tap spins
+  // its arrow icon a further 90° (clockwise arrow turns right, anticlockwise
+  // arrow turns left) — the button itself demonstrates the "tap again to keep
+  // turning" behaviour without any text needed.
+  const [allSpinCw, setAllSpinCw] = useState<number>(0);
+  const [allSpinCcw, setAllSpinCcw] = useState<number>(0);
+
+  const handleRotateAllCw = useCallback(() => {
+    handleRotateAll(90);
+    setAllSpinCw((s) => s + 90);
+  }, [handleRotateAll]);
+
+  const handleRotateAllCcw = useCallback(() => {
+    handleRotateAll(-90);
+    setAllSpinCcw((s) => s - 90);
+  }, [handleRotateAll]);
 
   // ─── Rotate the PDF (apply per-page rotations to source) ───
   const handleRotate = useCallback(async () => {
@@ -501,8 +349,11 @@ export default function PdfRotatorClient() {
         if (targetPages.has(pageNum)) {
           const page = pages[i];
           const current = page.getRotation().angle;
+          // Queued value is a signed turn count (−90 = one anticlockwise turn);
+          // normalise the sum into a valid [0, 360) /Rotate for the saved file.
           const delta = pageRotations[pageNum] || 0;
-          page.setRotation(degrees((current + delta) % 360));
+          const target = (((current + delta) % 360) + 360) % 360;
+          page.setRotation(degrees(target));
         }
       }
       setProgressLabel('Saving PDF...');
@@ -535,10 +386,6 @@ export default function PdfRotatorClient() {
   const handleReset = useCallback(() => {
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
-    pageMetaRef.current = null;
-    setFilterRange('');
-    setFilterSubset('all');
-    setFilterOrientation('all');
     setPdfFile(null);
     setNumPages(null);
     setThumbs([]);
@@ -548,16 +395,24 @@ export default function PdfRotatorClient() {
     setProgressLabel('');
     setError(null);
     setPageRotations({});
-    srcBytesRef.current = null;
+    setAllSpinCw(0);
+    setAllSpinCcw(0);
   }, []);
 
   // Count of pages with a queued rotation delta > 0
   const rotatedCount = Object.values(pageRotations).filter((r) => r !== 0).length;
 
-  // Pages matching the PDFCraft page_rotate filters (live, during render).
-  const filteredMatches = numPages
-    ? matchFilterPages(filterRange, filterSubset, filterOrientation, numPages, pageMetaRef.current ?? []).length
-    : 0;
+  // Uniform rotation shared by EVERY page (0 = none, −1 = mixed angles).
+  // Drives the live status line under the Rotate-all arrows so the user can
+  // see the accumulated result of repeated taps at a glance.
+  const uniformRotation = (() => {
+    if (!numPages || rotatedCount === 0) return 0;
+    const first = pageRotations[1] ?? 0;
+    for (let i = 2; i <= numPages; i++) {
+      if ((pageRotations[i] || 0) !== first) return -1;
+    }
+    return first;
+  })();
 
   return (
     <ContentPageShell>
@@ -569,7 +424,7 @@ export default function PdfRotatorClient() {
           <PdfToolHero
             icon={<RotateCw className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="PDF Rotator"
-            tagline="Rotate all pages or only the ones you pick by 90°, 180°, or 270°. See thumbnails first. 100% browser-based — your PDF never leaves your device."
+            tagline="Rotate all pages or only the ones you pick — 90° per tap, clockwise or anticlockwise. See thumbnails first. 100% browser-based — your PDF never leaves your device."
           />
         )}
 
@@ -583,7 +438,7 @@ export default function PdfRotatorClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={pdfFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!pdfFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="w-full">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -734,45 +589,45 @@ export default function PdfRotatorClient() {
                             )}
                           </div>
                         ) : (
-                          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3 flex-1 content-start">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 flex-1 content-start">
                             {thumbs.map((t) => {
                               const applied = pageRotations[t.pageNum] || 0;
                               return (
-                                <div key={t.pageNum} className="text-center">
-                                  <div
-                                    className={`relative aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border ${applied !== 0 ? 'border-primary/60 ring-1 ring-primary/20' : 'border-border/40'} flex items-center justify-center p-1`}
-                                  >
-                                    {/* The thumbnail URL is already re-rendered by pdf.js at
-                                        t.rotation degrees. Apply CSS rotation ONLY for the
-                                        remaining difference between the desired rotation and
-                                        the rendered rotation — otherwise the image is rotated
-                                        twice (pdf.js render + CSS transform), showing e.g.
-                                        180° when the user asked for 90°. */}
+                                <div key={t.pageNum} className="rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-md overflow-hidden border border-border dark:border-slate-700 flex flex-col">
+                                  <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                    {/* Rotation is a pure CSS transform on the thumbnail
+                                        (same as Merge PDF) — instant, and always in sync
+                                        with what "Rotate PDF" saves. Square box keeps every
+                                        angle (90/180/270) fully visible. */}
                                     <img
                                       src={t.url}
                                       alt={`Page ${t.pageNum}`}
-                                      className="max-w-full max-h-full object-contain pointer-events-none"
+                                      className="max-w-full max-h-full object-contain pointer-events-none bg-white border border-slate-200 dark:border-slate-600 shadow-sm"
                                       draggable={false}
-                                      style={{ transform: `rotate(${((((applied - t.rotation) % 360) + 360) % 360)}deg)` }}
+                                      style={{ transform: `rotate(${applied}deg)`, transition: 'transform 0.3s ease' }}
                                     />
                                     {/* Top-right: per-page rotate button (RotateCw) */}
                                     <button
                                       type="button"
                                       onClick={() => handleRotatePage(t.pageNum)}
-                                      className="absolute top-1 right-1 z-10 inline-flex items-center justify-center h-6 w-6 rounded-md bg-background/80 backdrop-blur-sm hover:bg-primary/15 hover:text-primary text-foreground transition-colors active:scale-90 shadow-sm border border-border/40"
+                                      className="absolute top-1 right-1 z-10 inline-flex items-center justify-center h-6 w-6 rounded-full bg-card/90 dark:bg-slate-800/90 text-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 transition-colors hover:bg-white hover:text-primary active:scale-90"
                                       aria-label={`Rotate page ${t.pageNum} 90 degrees clockwise`}
                                       title="Rotate 90° clockwise"
                                     >
-                                      <RotateCw className="h-3.5 w-3.5" />
+                                      <RotateCw className="h-3 w-3" />
                                     </button>
-                                    {/* Top-left: applied-rotation badge */}
+                                    {/* Top-left: applied-rotation badge.
+                                        Signed turns display as their magnitude:
+                                        one turn = 90°, two = 180°, three = 270°. */}
                                     {applied !== 0 && (
-                                      <span className="absolute top-1 left-1 z-10 inline-flex items-center gap-0.5 h-6 px-1.5 rounded-md bg-primary text-primary-foreground text-[9px] font-bold tabular-nums shadow-sm">
-                                        {applied}°
+                                      <span className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums shadow-sm">
+                                        {Math.abs(applied) % 360}°
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-[10px] mt-1 font-semibold text-foreground">Page {t.pageNum}</div>
+                                  <div className="px-2 pt-1 pb-1.5 text-center">
+                                    <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200">Page {t.pageNum}</p>
+                                  </div>
                                 </div>
                               );
                             })}
@@ -791,155 +646,71 @@ export default function PdfRotatorClient() {
                         >
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-bold uppercase tracking-wide text-primary">{rotatedCount > 0 ? `${rotatedCount} page${rotatedCount === 1 ? '' : 's'} queued` : 'No pages queued'}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug tabular-nums">{numPages ?? '—'} page{(numPages ?? 0) === 1 ? '' : 's'} in source · click thumbnails or use the actions below</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug tabular-nums">{numPages ?? '—'} page{(numPages ?? 0) === 1 ? '' : 's'} in this PDF · tap a thumbnail to turn it</p>
                           </div>
                           <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-primary border-primary text-primary-foreground scale-100">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
                           </div>
                         </button>
 
-                        {/* Rotate all 90° — action button row */}
-                        <button
-                          type="button"
-                          onClick={() => handleRotateAll(90)}
-                          disabled={isProcessing || !numPages}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 disabled:opacity-50 disabled:pointer-events-none"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-bold uppercase tracking-wide text-foreground">Rotate all 90°</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Clockwise quarter turn — every page turns right</p>
-                          </div>
-                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border opacity-0 group-hover:opacity-40 scale-90">
-                            <RotateCw className="h-3.5 w-3.5" />
-                          </div>
-                        </button>
-
-                        {/* Rotate all 180° — action button row */}
-                        <button
-                          type="button"
-                          onClick={() => handleRotateAll(180)}
-                          disabled={isProcessing || !numPages}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 disabled:opacity-50 disabled:pointer-events-none"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-bold uppercase tracking-wide text-foreground">Rotate all 180°</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Half-turn — every page is upside down</p>
-                          </div>
-                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border opacity-0 group-hover:opacity-40 scale-90">
-                            <RotateCw className="h-3.5 w-3.5" />
-                          </div>
-                        </button>
-
-                        {/* Rotate all 270° — action button row (last without border-b) */}
-                        <button
-                          type="button"
-                          onClick={() => handleRotateAll(270)}
-                          disabled={isProcessing || !numPages}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 disabled:opacity-50 disabled:pointer-events-none"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-bold uppercase tracking-wide text-foreground">Rotate all 270°</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Counter-clockwise quarter turn — every page turns left</p>
-                          </div>
-                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border opacity-0 group-hover:opacity-40 scale-90">
-                            <RotateCw className="h-3.5 w-3.5" />
-                          </div>
-                        </button>
-
-                        {/* Rotate a range or subset — PDFCraft page_rotate parity:
-                            pages list ("2-8, 11"), even/odd page numbers, landscape/portrait as displayed */}
-                        <div className="py-4 px-3 -mx-1 space-y-2">
-                          <p className="text-sm font-bold uppercase tracking-wide text-foreground">Rotate a range or subset</p>
-                          <div>
-                            <Label htmlFor="rot-filter-range" className="text-[10px] font-semibold">Pages (empty = all pages, e.g. 2-8, 11)</Label>
-                            <Input
-                              id="rot-filter-range"
-                              type="text"
-                              value={filterRange}
-                              onChange={(e) => setFilterRange(e.target.value)}
-                              placeholder={numPages ? `e.g. 2-${Math.min(8, numPages)}` : 'e.g. 2-8, 11'}
-                              className="mt-1 h-8 text-xs tabular-nums"
-                              autoComplete="off"
-                              spellCheck={false}
-                            />
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <Label htmlFor="rot-filter-subset" className="text-[10px] font-semibold">Page numbers</Label>
-                              <select
-                                id="rot-filter-subset"
-                                value={filterSubset}
-                                onChange={(e) => setFilterSubset(e.target.value === 'even' ? 'even' : e.target.value === 'odd' ? 'odd' : 'all')}
-                                className="mt-1 h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground"
-                              >
-                                <option value="all">All</option>
-                                <option value="even">Even</option>
-                                <option value="odd">Odd</option>
-                              </select>
+                        {/* Rotate all pages — two clean, balanced icon controls.
+                            1st arrow: every tap turns EVERY page 90° clockwise.
+                            2nd arrow: every tap turns EVERY page 90° anticlockwise.
+                            Repeated taps keep stacking (90 → 180 → 270 → 0), and the
+                            opposite arrow runs the stack backwards — perfect balance.
+                            Each tap spins its arrow icon 90° in the direction it turns,
+                            so the repeated-tap behaviour is visible at a glance. */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold uppercase tracking-wide text-foreground">Rotate all pages</p>
+                              <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Each tap turns every page 90° — tap again to keep turning</p>
                             </div>
-                            <div>
-                              <Label htmlFor="rot-filter-orient" className="text-[10px] font-semibold">Orientation</Label>
-                              <select
-                                id="rot-filter-orient"
-                                value={filterOrientation}
-                                onChange={(e) => setFilterOrientation(e.target.value === 'landscape' ? 'landscape' : e.target.value === 'portrait' ? 'portrait' : 'all')}
-                                className="mt-1 h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={handleRotateAllCw}
+                                disabled={isProcessing || !numPages}
+                                className="inline-flex h-11 w-11 items-center justify-center border border-border bg-card text-foreground shadow-[2px_2px_0_0_rgba(25,28,35,0.25)] transition-all hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90 disabled:opacity-50 disabled:pointer-events-none"
+                                aria-label="Rotate all pages 90 degrees clockwise. Tap again for another 90 degrees."
+                                title="Rotate all 90° clockwise — tap again to keep turning"
                               >
-                                <option value="all">All</option>
-                                <option value="landscape">Landscape</option>
-                                <option value="portrait">Portrait</option>
-                              </select>
+                                <RotateCw className="h-5 w-5" style={{ transform: `rotate(${allSpinCw}deg)`, transition: 'transform 0.3s ease' }} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleRotateAllCcw}
+                                disabled={isProcessing || !numPages}
+                                className="inline-flex h-11 w-11 items-center justify-center border border-border bg-card text-foreground shadow-[2px_2px_0_0_rgba(25,28,35,0.25)] transition-all hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90 disabled:opacity-50 disabled:pointer-events-none"
+                                aria-label="Rotate all pages 90 degrees anticlockwise. Tap again for another 90 degrees."
+                                title="Rotate all 90° anticlockwise — tap again to keep turning"
+                              >
+                                <RotateCcw className="h-5 w-5" style={{ transform: `rotate(${allSpinCcw}deg)`, transition: 'transform 0.3s ease' }} />
+                              </button>
                             </div>
                           </div>
-                          <p className="text-[10px] text-muted-foreground tabular-nums leading-snug">
-                            {numPages
-                              ? `${filteredMatches} of ${numPages} page${numPages === 1 ? '' : 's'} match the filters.`
-                              : 'Load a PDF to use the filters.'}
-                          </p>
-                          <div className="flex flex-wrap gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleRotateFiltered(90)}
-                              disabled={isProcessing || !numPages}
-                              className="h-8 rounded-full text-[11px]"
-                            >
-                              <RotateCw className="h-3 w-3" /> Match 90°
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleRotateFiltered(180)}
-                              disabled={isProcessing || !numPages}
-                              className="h-8 rounded-full text-[11px]"
-                            >
-                              <RotateCw className="h-3 w-3" /> Match 180°
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleRotateFiltered(270)}
-                              disabled={isProcessing || !numPages}
-                              className="h-8 rounded-full text-[11px]"
-                            >
-                              <RotateCw className="h-3 w-3" /> Match 270°
-                            </Button>
-                          </div>
-                          <p className="text-[10px] text-muted-foreground leading-snug">
-                            Turns only the matching pages. Each click adds to that page&apos;s queued rotation — click Rotate PDF to save.
+                          {/* Live status line — shows the accumulated result of the taps.
+                              Signed turns display as their magnitude, so BOTH arrows read
+                              the same friendly sequence 90° → 180° → 270° → straight. */}
+                          <p className="mt-2 text-xs tabular-nums" role="status" aria-live="polite">
+                            {uniformRotation === -1 ? (
+                              <span className="font-medium text-muted-foreground">{rotatedCount} page{rotatedCount === 1 ? '' : 's'} turned at mixed angles</span>
+                            ) : uniformRotation !== 0 ? (
+                              <span className="font-bold text-primary">Every page now at {Math.abs(uniformRotation) % 360}°</span>
+                            ) : (
+                              <span className="text-muted-foreground">No rotation yet — tap an arrow above</span>
+                            )}
                           </p>
                         </div>
+
                       </div>
                     }
-                    actionLabel={`Rotate PDF${rotatedCount > 0 ? ` (${rotatedCount})` : ''}`}
+                    actionLabel="Rotate PDF"
                     onAction={handleRotate}
                     isProcessing={isProcessing}
                     actionDisabled={!numPages || rotatedCount === 0}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'Use the buttons on the right to rotate every page, or click rotate on individual thumbnails on the left. Each click adds 90°.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'Tap a Rotate all arrow for every page, or the arrow on a thumbnail for one page. Then click Rotate PDF to save.'}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
@@ -998,102 +769,17 @@ export default function PdfRotatorClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free PDF Rotator
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Three angles, per-page control, live thumbnails. No signup, no watermark, no limits. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='The Best Free PDF Rotator' sub='Three angles, per-page control, live thumbnails. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Rotate a PDF in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Rotate a PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Rotate PDFs for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From scanned pages to phone photos to slide decks — fix wrong rotations fast.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Rotate PDFs for Every Job' sub='From scanned pages to phone photos to slide decks — fix wrong rotations fast.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: COMPLETE A-TO-Z GUIDE
@@ -1127,7 +813,7 @@ export default function PdfRotatorClient() {
                 <p>Here are five reasons people pick our tool:</p>
                 <ul>
                   <li>
-                    <strong>Three rotation options.</strong> Pick 90 degrees clockwise (right), 90 degrees counterclockwise (left), or 180 degrees (upside down then back, which is the same as flipping). The tool adds the rotation to any existing rotation, so applying 90 twice gives you 180.
+                    <strong>Two rotation arrows.</strong> Tap the clockwise arrow for 90° right or the anticlockwise arrow for 90° left. Every tap adds another 90°, so applying 90 twice gives you 180 — and the opposite arrow undoes a turn.
                   </li>
                   <li>
                     <strong>All pages or one at a time.</strong> Use the Rotate all buttons for a uniform spin across the whole document, or click the rotate button on individual thumbnails to turn only those pages. The rest of the pages keep their original orientation.
@@ -1161,7 +847,7 @@ export default function PdfRotatorClient() {
                     <strong>Add your PDF.</strong> Click the drop zone and pick a file, drag a PDF onto the zone, or paste from clipboard with Ctrl/Cmd + V. The file name, page count, and size appear in the panel below.
                   </li>
                   <li>
-                    <strong>Pick a rotation.</strong> Use the Rotate all buttons for 90° clockwise, 180°, or 270° (a quarter turn the other way) across the whole document, or the rotate button on a thumbnail to turn one page 90° clockwise per click. Rotations add up, so applying 90 twice gives you 180.
+                    <strong>Pick a rotation.</strong> Tap the Rotate all clockwise arrow for 90° right, or the anticlockwise arrow for 90° left, across the whole document — or the rotate button on a thumbnail to turn one page 90° clockwise per click. Rotations add up, so tapping the clockwise arrow twice gives you 180.
                   </li>
                   <li>
                     <strong>Choose the pages.</strong> Use the Rotate all buttons for a uniform spin across the whole document, or click the rotate button on individual thumbnails to queue just those pages. Only pages with a queued rotation are changed. The rest keep their original orientation.
@@ -1178,10 +864,10 @@ export default function PdfRotatorClient() {
                     <strong>Fix landscape pages in a portrait PDF.</strong> A student has a 100-page PDF where pages 30 through 45 are landscape charts that came out sideways. Drop the PDF in, click the rotate button on each sideways thumbnail (pages 30 through 45), then click Rotate &amp; Download. The charts now read correctly.
                   </li>
                   <li>
-                    <strong>Rotate scanned pages that came out sideways.</strong> A small business owner scanned a 20-page contract on a flatbed scanner and every page came out rotated 90 degrees counterclockwise. Drop it in, click Rotate all 90°, click Rotate &amp; Download. Every page is now upright.
+                    <strong>Rotate scanned pages that came out sideways.</strong> A small business owner scanned a 20-page contract on a flatbed scanner and every page came out rotated 90 degrees counterclockwise. Drop it in, tap the Rotate all clockwise arrow, click Rotate &amp; Download. Every page is now upright.
                   </li>
                   <li>
-                    <strong>Flip an upside-down fax.</strong> A law office received a 5-page fax that came in upside down. Drop it in, click Rotate all 180°, click Rotate &amp; Download. Every page is now right side up and ready to read or forward.
+                    <strong>Flip an upside-down fax.</strong> A law office received a 5-page fax that came in upside down. Drop it in, tap the Rotate all clockwise arrow twice (180°), click Rotate &amp; Download. Every page is now right side up and ready to read or forward.
                   </li>
                 </ul>
 
@@ -1238,7 +924,7 @@ export default function PdfRotatorClient() {
                 <p>Follow these five tips and your rotated PDFs will read cleanly:</p>
                 <ul>
                   <li>
-                    <strong>Apply 90 clockwise twice for a 180 flip.</strong> If you only need to flip a page upside down, clicking Rotate all 180° is the same as applying 90 twice. Use whichever is easier to remember.
+                    <strong>Apply 90 clockwise twice for a 180 flip.</strong> If you only need to flip a page upside down, tapping the clockwise arrow twice is the same as a 180° turn. Use whichever is easier to remember.
                   </li>
                   <li>
                     <strong>Rotate single pages for mixed documents.</strong> If only some pages are sideways (charts in a report, photos in a contract), click the rotate button on just those thumbnails. Leave the rest alone.
@@ -1300,29 +986,7 @@ export default function PdfRotatorClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -1333,7 +997,7 @@ export default function PdfRotatorClient() {
               Ready to Rotate Your PDF?
             </h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no watermark. Rotate all pages or only the ones you pick by 90°, 180°, or 270°. 100% browser-based.
+              Free, no signup, no watermark. Rotate all pages or only the ones you pick — 90° per tap, clockwise or anticlockwise. 100% browser-based.
             </p>
             <a
               href="#tool"

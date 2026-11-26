@@ -36,6 +36,7 @@ import {
   Linkedin,
   Link2,
   Check,
+  Search,
 } from '@/components/shared/sprite-icons';
 import { notFound } from 'next/navigation';
 import { useState } from 'react';
@@ -184,10 +185,31 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
     return [...sameCategory, ...otherCategory].slice(0, 3);
   }, [meta.category, meta.slug]);
 
+  // ─── Sidebar (owner request: fill the blank right side of article pages) ───
+  // Small client-side search over the meta-only list + every article as a
+  // compact box for direct access. Meta-only module — no article HTML shipped.
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  let sidebarPosts = BLOG_POSTS.filter((p) => p.slug !== meta.slug);
+  if (q) {
+    sidebarPosts = sidebarPosts.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q)
+    );
+  }
+
   return (
     <div className="min-h-dvh bg-background">
       <ContentPageHeader />
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 pb-[max(5rem,env(safe-area-inset-bottom)+5rem)]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 pb-[max(5rem,env(safe-area-inset-bottom)+5rem)]">
+        {/* Owner request: article left + sidebar right (small search + all-post
+            boxes) so the blank space on both sides of the article is used.
+            Mobile: sidebar stacks below the article. Same article content, same
+            route, same metadata — zero URL/SEO/security change. */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-8 lg:gap-10 items-start">
+        <div className="min-w-0 max-w-3xl">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-1.5 text-xs text-muted-foreground mb-6" aria-label="Breadcrumb">
           <Link href="/" className="hover:text-foreground transition-colors">
@@ -320,6 +342,72 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
             </div>
           </section>
         )}
+        </div>
+
+        {/* ─── Sidebar: small search + every article as a small box (direct access) ─── */}
+        <aside className="lg:sticky lg:top-24 space-y-3" aria-label="Blog search and all articles">
+          {/* Search — small, filters the list below instantly */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search articles…"
+              aria-label="Search blog articles"
+              className="w-full h-9 rounded-lg border border-border/50 bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition-colors"
+            />
+          </div>
+
+          {/* All posts — compact boxes with cover thumbnail + title */}
+          <nav aria-label="All blog articles">
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground">
+                All Articles
+              </h2>
+              <Link
+                href="/blog/"
+                className="text-[11px] font-medium text-primary hover:text-primary/80 transition-colors no-underline"
+              >
+                View all
+              </Link>
+            </div>
+            <div className="max-h-[420px] overflow-y-auto custom-scrollbar space-y-2 pr-1 -mr-1">
+              {sidebarPosts.map((p) => (
+                <Link
+                  key={p.slug}
+                  href={`/blog/${p.slug}/`}
+                  className="group flex items-center gap-2.5 rounded-lg border border-border/50 bg-card p-2 hover:border-primary/25 hover:bg-accent/5 transition-all no-underline"
+                >
+                  <span className="relative h-11 w-16 shrink-0 rounded-md overflow-hidden bg-muted/30">
+                    <Image
+                      src={p.coverImage}
+                      alt={p.coverImageAlt}
+                      fill
+                      sizes="64px"
+                      className="object-cover"
+                      loading="lazy"
+                    />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-semibold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2">
+                      {p.title}
+                    </span>
+                    <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                      {p.readTime}
+                    </span>
+                  </span>
+                </Link>
+              ))}
+              {sidebarPosts.length === 0 && (
+                <p className="text-xs text-muted-foreground py-4 text-center">
+                  No articles match your search.
+                </p>
+              )}
+            </div>
+          </nav>
+        </aside>
+        </div>
       </div>
       <PremiumFooter />
     </div>

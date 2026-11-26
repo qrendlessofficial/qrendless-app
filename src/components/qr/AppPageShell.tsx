@@ -1,115 +1,14 @@
 'use client';
 
-import { useTheme } from 'next-themes';
 import { useModeStore, type AppMode } from '@/lib/mode-store';
-import { Button } from '@/components/ui/button';
 import {
-  QrCode,
-  Palette,
-  Layers,
-  ScanLine,
-  Sparkles,
-  Code2,
-  ShieldCheck,
-  Sun,
-  Moon,
-  Monitor,
-  Check,
-  Home as HomeIcon,
-  Bookmark,
-  History as HistoryIcon,
-  ChevronDown,
-  LayoutGrid,
-  // ── Category header + barcode tools icons ──
-  Barcode,
-  Search,
-  FileDown,
-  Globe,
-  Package,
-  Link2,
-  Gauge,
-  // ── Calculator tools icons ──
-  Calculator,
-  Percent,
-  FunctionSquare,
-  Scale,
-  DollarSign,
-  Landmark,
-  TrendingUp,
-  Receipt,
-  Wallet,
-  BadgePercent,
-  Divide,
-  GraduationCap,
-  CalendarDays,
-  Ruler,
-  BarChart3,
-  PiggyBank,
-  Car,
-  Hammer,
-  Clock,
-  Fuel,
-  ShoppingCart,
-  // ── Image tools icons ──
-  Maximize,
-  Crop,
-  RotateCw,
-  Hash,
-  FlipHorizontal,
-  Images,
-  FileText,
-  Type,
-  Contrast,
-  Aperture,
-  Brush,
-  Grid3x3,
-  Pipette,
-  Camera,
-  Square,
-  // ── Generator tools icons ──
-  KeyRound,
-  Fingerprint,
-  AlignLeft,
-  Blend,
-  Binary,
-  Database,
-  Bot,
-  Tag,
-  Link,
-  // ── PDF tools icons (for PDF_TOOLS_NAV dropdown) ──
-  Merge,
-  Scissors,
-  Minimize2,
-  Droplets,
-  Trash2,
-  ArrowUpDown,
-  Lock,
-  Unlock,
-  FileImage,
-  FileCode,
-  Braces,
-  Info,
-  EyeOff,
-  GitCompareArrows,
-  FileInput,
-} from '@/components/shared/sprite-icons';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  Tooltip,
-  TooltipContent,
   TooltipProvider,
-  TooltipTrigger,
 } from '@/components/ui/tooltip';
 
-import { useState, useCallback, useEffect, memo, useRef, Fragment, startTransition } from 'react';
+import { useState, useCallback, useEffect, memo, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { ScrollRootProvider } from '@/lib/scroll-root-context';
-import { useScrollLock, ScrollContainerProvider, useScrollRestoration, saveScrollPosition, isNestedScrollBlocker as cachedIsNestedScrollBlocker, setupBlockerCacheInvalidation } from '@/lib/scroll';
+import { ScrollContainerProvider, useScrollRestoration, saveScrollPosition, isNestedScrollBlocker as cachedIsNestedScrollBlocker, setupBlockerCacheInvalidation } from '@/lib/scroll';
 
 // ─── Lazy-loaded tool components ────────────────────────────────────────────
 // Each tool is loaded on-demand when its mode is activated. This dramatically
@@ -137,554 +36,24 @@ import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
 import { loadCustomizeFonts } from '@/lib/lazy-fonts';
 import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
 import { GlobalPersistenceUI } from '@/components/shared/GlobalPersistenceUI';
-import { MobileDrawerHeader } from '@/components/shared/MobileDrawerHeader';
+// ONE global header + mobile drawer (single source of truth for the whole site)
+import { SiteHeader } from '@/components/shared/SiteNav';
 
 
 import type { AutoSaveStoreApi } from '@/lib/auto-save';
 
-// ─── Tool Meta ────────────────────────────────────────────────────────────────
-
-// ─── Tool metadata with SEO-rich labels and title attributes ───────────────
-// ilovepdf uses title attributes on every tool link for double keyword reinforcement
-const TOOL_META: Record<AppMode, { label: string; icon: React.ElementType; color: string; gradient: string; title: string }> = {
-  home: { label: 'Home', icon: HomeIcon, color: 'text-foreground', gradient: '', title: 'QREndless — Free QR Code Toolkit Home' },
-  single: { label: 'QR Generator', icon: QrCode, color: 'text-primary', gradient: '', title: 'Free QR Code Generator — 1,421+ Types' },
-  bulk: { label: 'Bulk QR', icon: Layers, color: 'text-primary', gradient: '', title: 'Free Bulk QR Code Generator — Print-Ready Grids' },
-  customize: { label: 'Customize', icon: Palette, color: 'text-primary', gradient: '', title: 'Free QR Code Customizer — Logo, Colors, Frames' },
-  scanner: { label: 'Scanner', icon: ScanLine, color: 'text-primary', gradient: '', title: 'Free QR Code & Barcode Scanner — 13+ Formats' },
-  converter: { label: 'Enhancer', icon: Sparkles, color: 'text-primary', gradient: '', title: 'Free QR Code Enhancer — Fix Blurry & Upscale to 4K' },
-  decoder: { label: 'Decoder', icon: Code2, color: 'text-primary', gradient: '', title: 'Free QR Code & Barcode Decoder — 9 Code Formats' },
-  expiry: { label: 'Expiry Checker', icon: ShieldCheck, color: 'text-primary', gradient: '', title: 'Free QR Code Expiry Checker — Static or Dynamic?' },
-  'print-sheet': { label: 'Print Sheet', icon: Layers, color: 'text-primary', gradient: '', title: 'Bulk QR Print Sheet' },
-};
-
-// ─── Category arrays for the header dropdowns ────────────────────────────────
-// Mirrors ContentPageShell.tsx. QR tools are NOT here — AppPageShell keeps its
-// own mode-switching (QUICK_TOOLS + TOOL_META + MODE_PATH) for the QR tools.
-
-interface ToolItem {
-  href: string;
-  label: string;
-  icon: React.ElementType;
-  title: string;
-}
-
-const BARCODE_TOOLS_NAV: ToolItem[] = [
-  { href: '/barcode-generator/', label: 'Barcode Generator', icon: Barcode, title: 'Free Barcode Generator' },
-  { href: '/barcode-scanner/', label: 'Barcode Scanner', icon: ScanLine, title: 'Free Barcode Scanner' },
-  { href: '/barcode-billing-scanner/', label: 'Billing Scanner', icon: ShoppingCart, title: 'Free Barcode Billing Scanner — POS Cart, UPI QR & Receipts' },
-  { href: '/barcode-embed/', label: 'Barcode Embed', icon: Code2, title: 'Free Barcode Embed Widget' },
-  { href: '/barcode-lookup/', label: 'Barcode Lookup', icon: Search, title: 'Free Barcode Lookup' },
-  { href: '/bulk-barcode/', label: 'Bulk Barcode', icon: Layers, title: 'Free Bulk Barcode Generator' },
-  { href: '/barcode-labels/', label: 'Barcode Labels', icon: FileDown, title: 'Free Barcode Label Generator' },
-  { href: '/check-digit-calculator/', label: 'Check Digit', icon: Calculator, title: 'Free Check Digit Calculator' },
-  { href: '/gs1-prefix-lookup/', label: 'GS1 Lookup', icon: Globe, title: 'Free GS1 Prefix Lookup' },
-  { href: '/barcode-validator/', label: 'Validator', icon: ShieldCheck, title: 'Free Barcode Validator' },
-  { href: '/sscc-generator/', label: 'SSCC-18', icon: Package, title: 'Free SSCC-18 Generator' },
-  { href: '/gs1-digital-link/', label: 'GS1 Digital Link', icon: Link2, title: 'Free GS1 Digital Link' },
-  { href: '/zpl-generator/', label: 'ZPL Generator', icon: Code2, title: 'Free ZPL Generator' },
-  { href: '/barcode-verifier/', label: 'Verifier', icon: Gauge, title: 'Free Barcode Verifier' },
-  { href: '/barcode-enhancer/', label: 'Barcode Enhancer', icon: Sparkles, title: 'Free Barcode Enhancer' },
-];
-
-const CALCULATOR_TOOLS_NAV: ToolItem[] = [
-  { href: '/basic-calculator/', label: 'Basic', icon: Calculator, title: 'Free Basic Calculator' },
-  { href: '/scientific-calculator/', label: 'Scientific', icon: FunctionSquare, title: 'Free Scientific Calculator' },
-  { href: '/percentage-calculator/', label: 'Percentage', icon: Percent, title: 'Free Percentage Calculator' },
-  { href: '/bmi-calculator/', label: 'BMI', icon: Scale, title: 'Free BMI Calculator' },
-  { href: '/mortgage-calculator/', label: 'Mortgage', icon: Landmark, title: 'Free Mortgage Calculator' },
-  { href: '/loan-calculator/', label: 'Loan', icon: DollarSign, title: 'Free Loan Calculator' },
-  { href: '/auto-loan-calculator/', label: 'Auto Loan', icon: Car, title: 'Free Auto Loan Calculator' },
-  { href: '/compound-interest-calculator/', label: 'Compound Interest', icon: TrendingUp, title: 'Free Compound Interest Calculator' },
-  { href: '/roi-calculator/', label: 'ROI', icon: TrendingUp, title: 'Free ROI Calculator' },
-  { href: '/income-calculator/', label: 'Income Tax', icon: Receipt, title: 'Free Income Tax Calculator' },
-  { href: '/salary-calculator/', label: 'Salary', icon: Wallet, title: 'Free Salary Calculator' },
-  { href: '/tip-calculator/', label: 'Tip', icon: Receipt, title: 'Free Tip Calculator' },
-  { href: '/discount-calculator/', label: 'Discount', icon: BadgePercent, title: 'Free Discount Calculator' },
-  { href: '/sales-tax-calculator/', label: 'Sales Tax', icon: BadgePercent, title: 'Free Sales Tax Calculator' },
-  { href: '/markup-calculator/', label: 'Markup', icon: Tag, title: 'Free Markup Calculator' },
-  { href: '/retirement-calculator/', label: 'Retirement', icon: PiggyBank, title: 'Free Retirement Calculator' },
-  { href: '/age-calculator/', label: 'Age', icon: CalendarDays, title: 'Free Age Calculator' },
-  { href: '/date-calculator/', label: 'Date', icon: CalendarDays, title: 'Free Date Calculator' },
-  { href: '/time-card-calculator/', label: 'Time Card', icon: Clock, title: 'Free Time Card Calculator' },
-  { href: '/gpa-calculator/', label: 'GPA', icon: GraduationCap, title: 'Free GPA Calculator' },
-  { href: '/fraction-calculator/', label: 'Fraction', icon: Divide, title: 'Free Fraction Calculator' },
-  { href: '/quadratic-equation-calculator/', label: 'Quadratic', icon: FunctionSquare, title: 'Free Quadratic Equation Calculator' },
-  { href: '/statistics-calculator/', label: 'Statistics', icon: BarChart3, title: 'Free Statistics Calculator' },
-  { href: '/fuel-cost-calculator/', label: 'Fuel Cost', icon: Fuel, title: 'Free Fuel Cost Calculator' },
-  { href: '/square-footage-calculator/', label: 'Square Footage', icon: Ruler, title: 'Free Square Footage Calculator' },
-  { href: '/concrete-calculator/', label: 'Concrete', icon: Hammer, title: 'Free Concrete Calculator' },
-  { href: '/unit-converter/', label: 'Unit Converter', icon: Ruler, title: 'Free Unit Converter' },
-];
-
-const IMAGE_TOOLS_NAV: ToolItem[] = [
-  { href: '/image-resizer/', label: 'Resizer', icon: Maximize, title: 'Free Image Resizer' },
-  { href: '/image-cropper/', label: 'Cropper', icon: Crop, title: 'Free Image Cropper' },
-  { href: '/image-rotator/', label: 'Rotator', icon: RotateCw, title: 'Free Image Rotator' },
-  { href: '/image-flipper/', label: 'Flipper', icon: FlipHorizontal, title: 'Free Image Flipper' },
-  { href: '/bulk-image-resizer/', label: 'Bulk Resizer', icon: Images, title: 'Free Bulk Image Resizer' },
-  { href: '/image-to-pixel/', label: 'Pixel Art', icon: Grid3x3, title: 'Free Image to Pixel Art' },
-  { href: '/image-to-bw/', label: 'B&W', icon: Contrast, title: 'Free B&W Converter' },
-  { href: '/image-to-blur/', label: 'Blur', icon: Aperture, title: 'Free Image Blur' },
-  { href: '/image-upscaler/', label: 'Upscaler', icon: Maximize, title: 'Free Image Upscaler' },
-  { href: '/image-to-oil-painting/', label: 'Oil Painting', icon: Brush, title: 'Free Oil Painting' },
-  { href: '/image-to-pdf/', label: 'Image→PDF', icon: FileText, title: 'Free Image to PDF' },
-  { href: '/image-watermark/', label: 'Watermark', icon: Type, title: 'Free Image Watermark' },
-  { href: '/image-border/', label: 'Border', icon: Square, title: 'Free Image Border' },
-  { href: '/image-color-picker/', label: 'Color Picker', icon: Pipette, title: 'Free Color Picker' },
-  { href: '/image-combiner/', label: 'Combiner', icon: Layers, title: 'Free Image Combiner' },
-  { href: '/image-collage/', label: 'Collage', icon: LayoutGrid, title: 'Free Image Collage' },
-  { href: '/image-splitter/', label: 'Splitter', icon: Grid3x3, title: 'Free Image Splitter' },
-  { href: '/image-exif-remover/', label: 'EXIF Remover', icon: ShieldCheck, title: 'Free EXIF Remover' },
-  { href: '/image-exif-viewer/', label: 'EXIF Viewer', icon: Camera, title: 'Free EXIF Viewer' },
-];
-
-const GENERATOR_TOOLS_NAV: ToolItem[] = [
-  { href: '/password-generator/', label: 'Password', icon: KeyRound, title: 'Free Password Generator' },
-  { href: '/passphrase-generator/', label: 'Passphrase', icon: ShieldCheck, title: 'Free Passphrase Generator' },
-  { href: '/uuid-generator/', label: 'UUID', icon: Fingerprint, title: 'Free UUID Generator' },
-  { href: '/hash-generator/', label: 'Hash', icon: Hash, title: 'Free Hash Generator' },
-  { href: '/color-palette-generator/', label: 'Color Palette', icon: Palette, title: 'Free Color Palette Generator' },
-  { href: '/css-gradient-generator/', label: 'CSS Gradient', icon: Blend, title: 'Free CSS Gradient Generator' },
-  { href: '/box-shadow-generator/', label: 'Box Shadow', icon: Square, title: 'Free Box Shadow Generator' },
-  { href: '/lorem-ipsum-generator/', label: 'Lorem Ipsum', icon: AlignLeft, title: 'Free Lorem Ipsum Generator' },
-  { href: '/base64-encoder-decoder/', label: 'Base64', icon: Binary, title: 'Free Base64 Encoder/Decoder' },
-  { href: '/url-encoder-decoder/', label: 'URL Encoder', icon: Link, title: 'Free URL Encoder/Decoder' },
-  { href: '/slug-generator/', label: 'Slug', icon: Link2, title: 'Free Slug Generator' },
-  { href: '/text-case-converter/', label: 'Text Case', icon: Type, title: 'Free Text Case Converter' },
-  { href: '/dummy-data-generator/', label: 'Dummy Data', icon: Database, title: 'Free Dummy Data Generator' },
-  { href: '/robots-txt-generator/', label: 'Robots.txt', icon: Bot, title: 'Free Robots.txt Generator' },
-  { href: '/meta-tag-generator/', label: 'Meta Tags', icon: Tag, title: 'Free Meta Tag Generator' },
-];
-
-const PDF_TOOLS_NAV: ToolItem[] = [
-  { href: '/pdf/', label: 'View All PDF Tools', icon: FileText, title: 'Free PDF Tools — 22 Browser-Based Tools' },
-  { href: '/pdf-merger/', label: 'Merger', icon: Merge, title: 'Free PDF Merger Online' },
-  { href: '/pdf-splitter/', label: 'Splitter', icon: Scissors, title: 'Free PDF Splitter Online' },
-  { href: '/pdf-compressor/', label: 'Compressor', icon: Minimize2, title: 'Free PDF Compressor Online' },
-  { href: '/pdf-rotator/', label: 'Rotator', icon: RotateCw, title: 'Free PDF Rotator Online' },
-  { href: '/pdf-crop/', label: 'Crop', icon: Crop, title: 'Free PDF Crop Online' },
-  { href: '/pdf-watermark/', label: 'Watermark', icon: Droplets, title: 'Free PDF Watermark Online' },
-  { href: '/pdf-page-numbers/', label: 'Page Numbers', icon: Hash, title: 'Free PDF Page Numbers Online' },
-  { href: '/pdf-page-remover/', label: 'Page Remover', icon: Trash2, title: 'Free PDF Page Remover Online' },
-  { href: '/pdf-page-reorder/', label: 'Page Reorder', icon: ArrowUpDown, title: 'Free PDF Page Reorder Online' },
-  { href: '/pdf-protect/', label: 'Protect', icon: Lock, title: 'Free PDF Password Protect Online' },
-  { href: '/pdf-unlock/', label: 'Unlock', icon: Unlock, title: 'Free PDF Unlock Online' },
-  { href: '/pdf-to-jpg/', label: 'PDF→JPG', icon: FileImage, title: 'Free PDF to JPG Converter' },
-  { href: '/jpg-to-pdf/', label: 'JPG→PDF', icon: FileText, title: 'Free JPG to PDF Converter' },
-  { href: '/pdf-to-html/', label: 'PDF→HTML', icon: Code2, title: 'Free PDF to HTML Converter' },
-  { href: '/html-to-pdf/', label: 'HTML→PDF', icon: FileCode, title: 'Free HTML to PDF Converter' },
-  { href: '/pdf-to-markdown/', label: 'PDF→Markdown', icon: Braces, title: 'Free PDF to Markdown Converter' },
-  { href: '/pdf-metadata/', label: 'Metadata', icon: Info, title: 'Free PDF Metadata Editor' },
-  { href: '/pdf-organizer/', label: 'Organizer', icon: LayoutGrid, title: 'Free PDF Organizer Online' },
-  { href: '/pdf-redact/', label: 'Redact', icon: EyeOff, title: 'Free PDF Redaction Online' },
-  { href: '/pdf-compare/', label: 'Compare', icon: GitCompareArrows, title: 'Free PDF Compare Online' },
-  { href: '/pdf-extract-pages/', label: 'Extract Pages', icon: FileInput, title: 'Free PDF Extract Pages Online' },
-  { href: '/pdf-add-text/', label: 'Add Text', icon: Type, title: 'Free Add Text to PDF Online' },
-];
-
-// ─── Reusable category dropdown for the header ───────────────────────────────
-// To add a new category: create a ToolItem[] array + add a <CategoryDropdown> in the nav
-function CategoryDropdown({ label, icon: Icon, items, currentPath }: { label: string; icon: React.ElementType; items: ToolItem[]; currentPath: string | null }) {
-  const isActive = items.some(t => t.href === currentPath);
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
-            isActive ? 'bg-primary text-primary-foreground shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_70%,transparent)]' : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-          }`}
-        >
-          <Icon className="h-3.5 w-3.5" />
-          <span className="whitespace-nowrap">{label}</span>
-          <ChevronDown className="h-3 w-3" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56 max-h-[60vh] overflow-y-auto">
-        {items.map((tool) => {
-          const ToolIcon = tool.icon;
-          const active = currentPath === tool.href;
-          return (
-            <DropdownMenuItem key={tool.href} asChild className="gap-2 cursor-pointer">
-              <a href={tool.href} title={tool.title}>
-                <ToolIcon className="h-4 w-4 shrink-0" />
-                <span className="flex-1">{tool.label}</span>
-                {active && <Check className="h-3.5 w-3.5 text-primary" />}
-              </a>
-            </DropdownMenuItem>
-          );
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-// ─── Theme Toggle ─────────────────────────────────────────────────────────────
-
-function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    requestAnimationFrame(() => setMounted(true));
-  }, []);
-
-  if (!mounted) {
-    return (
-      <Button variant="ghost" size="icon" className="h-11 w-11 sm:h-10 sm:w-10 rounded-lg">
-        <Sun className="h-4 w-4" />
-      </Button>
-    );
-  }
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-11 w-11 sm:h-10 sm:w-10 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent">
-          <Sun className="h-4 w-4 rotate-0 scale-100 transition-[transform,opacity] dark:-rotate-90 dark:scale-0" />
-          <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-[transform,opacity] dark:rotate-0 dark:scale-100" />
-          <span className="sr-only">Toggle theme</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-36">
-        <DropdownMenuItem onClick={() => setTheme('light')} className="gap-2">
-          <Sun className="h-4 w-4" /> Light {theme === 'light' && <Check className="ml-auto h-3 w-3" />}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme('dark')} className="gap-2">
-          <Moon className="h-4 w-4" /> Dark {theme === 'dark' && <Check className="ml-auto h-3 w-3" />}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme('system')} className="gap-2">
-          <Monitor className="h-4 w-4" /> System {theme === 'system' && <Check className="ml-auto h-3 w-3" />}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-// ─── Tool nav items (the 6 actual tools) ──────────────────────────────────────
-
-const TOOL_NAV_ITEMS: AppMode[] = ['single', 'bulk', 'customize', 'scanner', 'converter', 'decoder', 'expiry'];
-
-// 3 most-used QR tools shown directly in the header (mode-switched).
-// The other 4 QR tools live in the Mobile drawer; category dropdowns (Barcode,
-// Calculators, Image Tools, Generators) cover all other tool categories.
-const QUICK_TOOLS: AppMode[] = ['single', 'customize', 'bulk'];
-
-// ─── App Header (always visible) ──────────────────────────────────────────────
-
-// ─── Animated Hamburger (3-line → X) ────────────────────────────────────
-// Pure CSS/transform animation. GPU-composited, zero layout thrashing.
-// No debounce — instant response for buttery feel.
-
-function AnimatedHamburger({ isOpen, onClick }: { isOpen: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="lg:hidden h-11 w-11 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center active:scale-[0.93] transition-transform duration-75 touch-manipulation"
-      style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
-      aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
-      aria-expanded={isOpen}
-    >
-      <span className="relative h-[18px] w-5" style={{ willChange: 'transform' }}>
-        <span
-          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
-          style={{
-            top: '1px',
-            transform: isOpen ? 'translateY(8px) rotate(45deg)' : 'translateY(0) rotate(0deg)',
-            transition: 'transform 180ms cubic-bezier(0.4, 0, 0.2, 1)',
-            willChange: 'transform',
-            backfaceVisibility: 'hidden',
-          }}
-        />
-        <span
-          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
-          style={{
-            top: '8px',
-            transform: isOpen ? 'scaleX(0)' : 'scaleX(1)',
-            opacity: isOpen ? 0 : 1,
-            transition: 'transform 150ms cubic-bezier(0.4, 0, 0.2, 1), opacity 120ms cubic-bezier(0.4, 0, 0.2, 1)',
-            willChange: 'transform, opacity',
-            backfaceVisibility: 'hidden',
-          }}
-        />
-        <span
-          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
-          style={{
-            top: '15px',
-            transform: isOpen ? 'translateY(-8px) rotate(-45deg)' : 'translateY(0) rotate(0deg)',
-            transition: 'transform 180ms cubic-bezier(0.4, 0, 0.2, 1)',
-            willChange: 'transform',
-            backfaceVisibility: 'hidden',
-          }}
-        />
-      </span>
-    </button>
-  );
-}
-
-// ─── GPU-Accelerated Mobile Navigation Drawer ────────────────────────────
-// Custom replacement for Radix Sheet. Uses pure transform + opacity (GPU-composited)
-// for buttery 60fps animation on mobile. No focus trap, no scroll lock, no Portal —
-// those are what make Radix Dialog feel laggy/stuttery.
-
-function MobileNavDrawer({
-  isOpen,
-  onClose,
-  mode,
-  onNavClick,
-  currentPath,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  mode: AppMode;
-  onNavClick: (toolMode: AppMode) => void;
-  currentPath: string | null;
-}) {
-  // Track animation state to prevent premature DOM removal
-  const [isVisible, setIsVisible] = useState(false);
-  const [isAnimating, setIsAnimating] = useState(false);
-  const prevOpenRef = useRef(false);
-
-  // Lock scroll on the inner container while drawer is open
-  const { lock: lockScroll, unlock: unlockScroll } = useScrollLock();
-
-  useEffect(() => {
-    const wasOpen = prevOpenRef.current;
-    prevOpenRef.current = isOpen;
-
-    if (isOpen && !wasOpen) {
-      // Opening: lock scroll, mount immediately, then animate in on next frame
-      lockScroll();
-      startTransition(() => setIsVisible(true));
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => setIsAnimating(true));
-      });
-    } else if (!isOpen && wasOpen) {
-      // Closing: unlock scroll, animate out, then unmount after animation completes
-      unlockScroll();
-      startTransition(() => setIsAnimating(false));
-    }
-  }, [isOpen, lockScroll, unlockScroll]);
-
-  // Unmount after close animation finishes
-  const handleTransitionEnd = useCallback(() => {
-    if (!isAnimating && !isOpen) {
-      setIsVisible(false);
-    }
-  }, [isAnimating, isOpen]);
-
-  const handleNavClick = useCallback((toolMode: AppMode) => {
-    // Apply mode switch INSTANTLY — no waiting for drawer animation
-    onNavClick(toolMode);
-    // Just close — the useEffect will handle isAnimating=false
-    onClose();
-  }, [onNavClick, onClose]);
-
-  if (!isVisible) return null;
-
-  return (
-    <>
-      {/* Overlay — pure opacity transition (GPU-composited) */}
-      <div
-        onClick={handleNavClick.bind(null, mode)}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 40,
-          backgroundColor: 'rgba(0,0,0,0.4)',
-          opacity: isAnimating ? 1 : 0,
-          transition: 'opacity 160ms cubic-bezier(0.4, 0, 0.2, 1)',
-          willChange: 'opacity',
-          backfaceVisibility: 'hidden',
-        }}
-        aria-hidden="true"
-      />
-      {/* Drawer panel — pure translateX (GPU-composited) */}
-      <nav
-        onTransitionEnd={handleTransitionEnd}
-        className="fixed inset-y-0 right-0 z-50 h-full w-64 max-h-dvh bg-background border-l border-border/40 p-0 px-4 pb-4 pt-[max(0px,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
-        style={{
-          // Animation-only inline styles — kept for GPU-composited transform/opacity.
-          // All static visual properties (position, size, bg, border, padding,
-          // overflow) moved to Tailwind classes above to match ContentPageShell.
-          // Transform direction flipped to translateX(100%) since the drawer is
-          // now anchored right-0 (was left:0 with translateX(-100%)).
-          transform: isAnimating ? 'translateX(0)' : 'translateX(100%)',
-          transition: 'transform 200ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 200ms ease',
-          willChange: 'transform',
-          backfaceVisibility: 'hidden',
-          boxShadow: isAnimating ? '-4px 0 24px rgba(0,0,0,0.15)' : 'none',
-          // Layout — keeps the inner scrollable area stretched to full height.
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-        aria-label="Mobile navigation"
-      >
-        {/* Brand header + Home link — ONE shared component (MobileDrawerHeader)
-            used by both mobile drawers (AppPageShell + ContentPageShell) so the
-            logo/home position is permanently identical on every page. */}
-        <MobileDrawerHeader
-          homeActive={mode === 'home'}
-          onHomeClick={(e: React.MouseEvent<HTMLAnchorElement>) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); handleNavClick('home' as AppMode); }}
-        />
-
-        {/* Scrollable area: QR tools (mode-switched) + category sections */}
-        <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, overflowY: 'auto' }}>
-          {/* QR Tools — 2-column grid (matches ContentPageShell) */}
-          <div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">QR Tools</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {TOOL_NAV_ITEMS.map((toolMode) => {
-                const toolMeta = TOOL_META[toolMode];
-                const ToolIcon = toolMeta.icon;
-                const active = mode === toolMode;
-                return (
-                  <a
-                    key={toolMode}
-                    href={MODE_PATH[toolMode]}
-                    title={toolMeta.title}
-                    onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); handleNavClick(toolMode); }}
-                    className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}
-                  >
-                    <ToolIcon className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{toolMeta.label}</span>
-                  </a>
-                );
-              })}
-              {/* Additional QR tools (external pages) */}
-              <a href="/qr-scanner/" title="Free QR Scanner" className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline text-foreground hover:bg-accent">
-                <ScanLine className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">Scanner</span>
-              </a>
-              <a href="/qr-enhancer/" title="Free QR Enhancer" className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline text-foreground hover:bg-accent">
-                <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">Enhancer</span>
-              </a>
-              <a href="/qr-decoder/" title="Free QR Decoder" className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline text-foreground hover:bg-accent">
-                <Code2 className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">Decoder</span>
-              </a>
-              <a href="/qr-expiry-checker/" title="Free QR Expiry Checker" className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline text-foreground hover:bg-accent">
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">Expiry Checker</span>
-              </a>
-            </div>
-          </div>
-
-          {/* Barcode category */}
-          <div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Barcode</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {BARCODE_TOOLS_NAV.map((t) => {
-                const I = t.icon;
-                const active = currentPath === t.href;
-                return (
-                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
-                    <I className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{t.label}</span>
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Calculators category */}
-          <div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Calculators</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {CALCULATOR_TOOLS_NAV.map((t) => {
-                const I = t.icon;
-                const active = currentPath === t.href;
-                return (
-                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
-                    <I className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{t.label}</span>
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Image Tools category */}
-          <div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Image Tools</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {IMAGE_TOOLS_NAV.map((t) => {
-                const I = t.icon;
-                const active = currentPath === t.href;
-                return (
-                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
-                    <I className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{t.label}</span>
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Generators category */}
-          <div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">Generators</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {GENERATOR_TOOLS_NAV.map((t) => {
-                const I = t.icon;
-                const active = currentPath === t.href;
-                return (
-                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
-                    <I className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{t.label}</span>
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* PDF Tools category */}
-          <div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">PDF Tools</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {PDF_TOOLS_NAV.map((t) => {
-                const I = t.icon;
-                const active = currentPath === t.href;
-                return (
-                  <a key={t.href} href={t.href} title={t.title} className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}>
-                    <I className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{t.label}</span>
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-      </nav>
-    </>
-  );
-}
-
+// ─── App Header — thin wrapper around the ONE global SiteHeader ─────────────
+// Owns only the QR mode-store wiring (instant mode-switch navigation, no page
+// reload). All presentation — desktop header, dropdowns, mobile drawer, theme
+// toggle, hamburger — lives in SiteNav.tsx: ONE implementation shared by every
+// page on the site (fixes the 4-drifting-shells problem).
 function AppHeader() {
   const mode = useModeStore((s) => s.mode);
   const setMode = useModeStore((s) => s.setMode);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // ── Active path for category dropdown highlighting ──
-  // SSR-safe (null on first render, set via queueMicrotask on mount).
-  const [currentPath, setCurrentPath] = useState<string | null>(null);
-  useEffect(() => {
-    queueMicrotask(() => setCurrentPath(window.location.pathname));
-  }, []);
-
-  // ── Global persistence buttons (My Designs / History) ──
-  const handleOpenMyDesigns = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
-  }, []);
-  const handleOpenHistory = useCallback(() => {
-    window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
-  }, []);
-
-  // Desktop: immediate mode switch
-  const handleDesktopNavClick = useCallback((toolMode: AppMode) => {
+  // Instant mode switch — used by BOTH the desktop QR Tools dropdown and the
+  // mobile drawer (SiteHeader closes the drawer itself after the callback).
+  const handleToolNav = useCallback((toolMode: AppMode) => {
     const currentMode = useModeStore.getState().mode;
 
     // Same-mode click: just scroll to top
@@ -707,14 +76,8 @@ function AppHeader() {
     saveScrollPosition(prevModePath);
     setMode(toolMode);
 
-    // v17: Use window.history.pushState instead of router.push for INSTANT
-    // cross-tool navigation. router.push fetches a new RSC payload from the
-    // server, which causes a ~200ms re-mount of AppPageShell and a visible
-    // "blink" (home page content flashes before tool content settles).
-    // pushState just updates the URL bar — no RSC fetch, no re-mount. The
-    // existing AppPageShell reacts to the Zustand mode change and renders
-    // the new tool instantly. SEO is preserved because each URL is a real,
-    // crawlable route (Googlebot gets the full RSC payload on direct visit).
+    // v17: pushState for instant cross-tool navigation (no RSC fetch, no
+    // re-mount blink). SEO preserved — each URL is a real, crawlable route.
     const targetPath = MODE_PATH[toolMode];
     if (targetPath && window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
@@ -723,15 +86,18 @@ function AppHeader() {
     if (toolMode === 'customize') loadCustomizeFonts();
   }, [setMode]);
 
-  // Mobile: INSTANT mode switch + close drawer simultaneously.
-  const handleMobileNavClick = useCallback((toolMode: AppMode) => {
+  // Brand/home click: instant home navigation (scroll-to-top when already home)
+  const handleHomeNav = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
+    // Allow modifier-clicks (cmd/ctrl, middle-click) to open in new tab
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
     const currentMode = useModeStore.getState().mode;
-    if (toolMode === currentMode) {
+    if (currentMode === 'home') {
       const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
       if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
       return;
     }
-    // v14: Clear ALL tool states before switching
+    // v14: Clear ALL tool states before going home
     useQRStore.getState().setSelectedCategory(null);
     useQRStore.getState().setStep('choose-type');
     useQRStore.getState().setShowCategoryGrid(true);
@@ -739,196 +105,24 @@ function AppHeader() {
     useBulkStore.getState().setStep('choose-type');
     useCustomizeStore.getState().setSelectedCategory(null);
     useCustomizeStore.getState().setStep('choose-type');
-
-    const prevModePath = MODE_PATH[currentMode] || '/';
-    saveScrollPosition(prevModePath);
-    setMode(toolMode);
-    setMobileMenuOpen(false);
-
-    // v17: pushState for instant nav (no RSC fetch, no re-mount blink)
-    const targetPath = MODE_PATH[toolMode];
-    if (targetPath && window.location.pathname !== targetPath) {
-      window.history.pushState({}, '', targetPath);
+    saveScrollPosition(MODE_PATH[currentMode] || '/');
+    setMode('home');
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
     }
-    if (toolMode === 'customize') loadCustomizeFonts();
   }, [setMode]);
 
   return (
-    <Fragment>
-    <header className="shrink-0 w-full bg-background/95 backdrop-blur-sm border-b-2 border-foreground/70 z-50 pt-[max(0px,env(safe-area-inset-top))]" style={{ contain: 'style paint' }}>
-      <div className="flex h-14 sm:h-14 w-full items-center px-2 sm:px-4 lg:px-6 xl:px-8 gap-1 sm:gap-3">
-        {/* Brand / Home link — v16: instant nav (setMode + router.push) instead of
-            full-page reload. Same pattern as tool clicks: sync state first for
-            instant UI, then router.push for URL/SEO. Eliminates the visible
-            "flash" of a full page reload. */}
-        <a
-          href="/"
-          onClick={(e: React.MouseEvent<HTMLAnchorElement>) => {
-            // Allow modifier-clicks (cmd/ctrl, middle-click) to open in new tab
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-            e.preventDefault();
-            const currentMode = useModeStore.getState().mode;
-            if (currentMode === 'home') {
-              // Already home — just scroll to top
-              const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
-              if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-              return;
-            }
-            // v14: Clear ALL tool states before going home
-            useQRStore.getState().setSelectedCategory(null);
-            useQRStore.getState().setStep('choose-type');
-            useQRStore.getState().setShowCategoryGrid(true);
-            useBulkStore.getState().setSelectedCategory(null);
-            useBulkStore.getState().setStep('choose-type');
-            useCustomizeStore.getState().setSelectedCategory(null);
-            useCustomizeStore.getState().setStep('choose-type');
-            saveScrollPosition(MODE_PATH[currentMode] || '/');
-            setMode('home');
-            // v17: pushState for instant home nav (no RSC fetch, no blink)
-            if (window.location.pathname !== '/') {
-              window.history.pushState({}, '', '/');
-            }
-          }}
-          className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-[0.97] transition-transform duration-100 touch-manipulation min-h-[44px] sm:min-h-[36px] no-underline"
-        >
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]">
-            <QrCode className="h-4 w-4 text-primary-foreground" />
-          </div>
-          <span className="text-xs sm:text-sm font-bold tracking-[-0.03em] text-foreground leading-none">QREndless</span>
-        </a>
-
-        {/* ── Desktop navigation: QR quick tools + category dropdowns ── */}
-        <nav className="hidden lg:flex items-center gap-1 ml-4" role="navigation" aria-label="Tool navigation">
-          {/* QR Tools dropdown — all 7 QR tools */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
-                ['single','customize','bulk','scanner','converter','decoder','expiry'].includes(mode)
-                  ? 'bg-primary text-primary-foreground shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_70%,transparent)]'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
-              }`}>
-                <QrCode className="h-3.5 w-3.5" />
-                <span className="whitespace-nowrap">QR Tools</span>
-                <ChevronDown className="h-3 w-3" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-56 max-h-[60vh] overflow-y-auto">
-              {/* Mode-switched QR tools (Generator, Customize, Bulk QR) */}
-              {QUICK_TOOLS.map((toolMode) => {
-                const toolMeta = TOOL_META[toolMode];
-                const ToolIcon = toolMeta.icon;
-                const isActive = mode === toolMode;
-                return (
-                  <DropdownMenuItem key={toolMode} asChild className="gap-2 cursor-pointer">
-                    <a href={MODE_PATH[toolMode]} title={toolMeta.title}
-                      onClick={(e: React.MouseEvent<HTMLAnchorElement>) => { e.preventDefault(); handleDesktopNavClick(toolMode); }}>
-                      <ToolIcon className="h-4 w-4 shrink-0" />
-                      <span className="flex-1">{toolMeta.label}</span>
-                      {isActive && <Check className="h-3.5 w-3.5 text-primary" />}
-                    </a>
-                  </DropdownMenuItem>
-                );
-              })}
-              {/* Other QR tools (external pages) */}
-              <DropdownMenuItem asChild className="gap-2 cursor-pointer">
-                <a href="/qr-scanner/" title="Free QR Code Scanner">
-                  <ScanLine className="h-4 w-4 shrink-0" />
-                  <span className="flex-1">Scanner</span>
-                </a>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className="gap-2 cursor-pointer">
-                <a href="/qr-enhancer/" title="Free QR Code Enhancer">
-                  <Sparkles className="h-4 w-4 shrink-0" />
-                  <span className="flex-1">Enhancer</span>
-                </a>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className="gap-2 cursor-pointer">
-                <a href="/qr-decoder/" title="Free QR Code Decoder">
-                  <Code2 className="h-4 w-4 shrink-0" />
-                  <span className="flex-1">Decoder</span>
-                </a>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className="gap-2 cursor-pointer">
-                <a href="/qr-expiry-checker/" title="Free QR Code Expiry Checker">
-                  <ShieldCheck className="h-4 w-4 shrink-0" />
-                  <span className="flex-1">Expiry Checker</span>
-                </a>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          {/* Category dropdowns — same as ContentPageShell */}
-          <CategoryDropdown label="Barcode" icon={Barcode} items={BARCODE_TOOLS_NAV} currentPath={currentPath} />
-          <CategoryDropdown label="Calculators" icon={Calculator} items={CALCULATOR_TOOLS_NAV} currentPath={currentPath} />
-          <CategoryDropdown label="Image Tools" icon={Maximize} items={IMAGE_TOOLS_NAV} currentPath={currentPath} />
-          <CategoryDropdown label="Generators" icon={KeyRound} items={GENERATOR_TOOLS_NAV} currentPath={currentPath} />
-
-          {/* PDF Tools dropdown — consistent with other categories */}
-          <CategoryDropdown label="PDF Tools" icon={FileText} items={PDF_TOOLS_NAV} currentPath={currentPath} />
-
-        </nav>
-
-        <div className="flex-1" />
-
-        {/* Right side: Persistence buttons + Theme toggle + Mobile hamburger */}
-        <div className="flex items-center gap-1 sm:gap-1 shrink-0">
-          {/* My Designs / History / Share — globally accessible from header */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-11 w-11 sm:h-10 sm:w-10 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-[0.97] transition-transform duration-100"
-                onClick={handleOpenMyDesigns}
-                aria-label="My Designs"
-              >
-                <Bookmark className="h-4 w-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">My Designs</p></TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-11 w-11 sm:h-10 sm:w-10 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-[0.97] transition-transform duration-100"
-                onClick={handleOpenHistory}
-                aria-label="History"
-              >
-                <HistoryIcon className="h-4 w-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent><p className="text-xs">History</p></TooltipContent>
-          </Tooltip>
-
-          <div className="w-px h-5 bg-border/50 mx-0.5 hidden sm:block" />
-
-          <ThemeToggle />
-          <AnimatedHamburger
-            isOpen={mobileMenuOpen}
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-          />
-        </div>
-      </div>
-    </header>
-    {/* ── GPU-Accelerated Mobile Navigation Drawer ── */}
-    {/* Rendered OUTSIDE <header> because header has `contain: layout style paint` 
-        which clips position:fixed children to the header's bounds. */}
-    <MobileNavDrawer
-      isOpen={mobileMenuOpen}
-      onClose={() => setMobileMenuOpen(false)}
-      mode={mode}
-      onNavClick={handleMobileNavClick}
-      currentPath={currentPath}
+    <SiteHeader
+      qrMode={{ mode, onToolClick: handleToolNav, onHomeClick: handleHomeNav }}
     />
-    </Fragment>
   );
 }
 
-// Memoize AppHeader — mode and mobileMenuOpen are the only reactive deps,
-// and both are already read via Zustand/useState so re-renders are minimal.
+// Memoize AppHeader — the qrMode object is re-created per render of this tiny
+// wrapper only; SiteHeader is memo'd against its props.
 const AppHeaderMemo = memo(AppHeader);
+
 
 // ─── Persistent Tool Wrapper ─────────────────────────────────────────────────
 // Connects a tool's store to the 5 persistence UI features (draft age banner,

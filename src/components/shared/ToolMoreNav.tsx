@@ -29,7 +29,7 @@ export default function ToolMoreNav({ tools, currentHref, family }: ToolMoreNavP
   const others = tools.filter((t) => t.href !== currentHref);
 
   return (
-    <div className="mx-auto mt-6 max-w-5xl border-t-2 border-foreground/80 pt-5 sm:mt-8">
+    <div className="mx-auto mt-6 max-w-5xl border-t border-border/60 pt-5 sm:mt-8">
       {/* More in {family} — quick chips */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <span className="mr-1 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground sm:text-[11px]">

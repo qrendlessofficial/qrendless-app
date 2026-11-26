@@ -3,17 +3,21 @@
 /**
  * BookCoverDesignerClient — Book Cover & Label Designer with QR + Barcode.
  * ─────────────────────────────────────────────────────────────────────────────
- * 100% browser-based design studio: upload any design export (Figma, Canva,
- * Photoshop, or any image), then add text (30+ fonts), shapes, image layers,
- * QR codes (reused engine: src/lib/qr-generator.ts — import only) and every
- * barcode type (reused engine: browser bwip-js — import only). Drag / resize /
- * rotate on canvas, reorder layers, then export hi-res PNG / JPEG / WebP / PDF.
+ * 100% browser-based design studio in a three-pane editor layout:
+ * LEFT pane = insert & setup (templates, canvas presets, background / PDF,
+ * QR + barcode + text + shapes + icons + images), CENTER = live stage,
+ * RIGHT pane = edit selected layer + layers + export.
  *
- * Nothing ever leaves the device: all rendering is HTML5 Canvas + local
- * libraries. This file does NOT modify any other tool or engine.
+ * Everything runs on-device: HTML5 Canvas + local libraries only. Fonts load
+ * from Google Fonts in the browser (75+ premium families with bold / italic /
+ * underline / strikethrough / curve support). QR output reuses the exact
+ * `qrcode` engine that powers src/lib/qr-generator.ts (import-only) and every
+ * barcode type renders through bwip-js (import-only) — neither engine is
+ * modified by this file.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,7 +34,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Accordion,
   AccordionContent,
@@ -39,6 +42,8 @@ import {
 } from '@/components/ui/accordion';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList, RelatedToolGrid } from '@/components/shared/ToolLanding';
+import { DEFAULT_RELATED_TOOLS } from '@/components/shared/ImageToolShell';
 import UploadDropzone from '@/components/shared/UploadDropzone';
 // QR engine: the `qrcode` package is the exact engine that powers
 // src/lib/qr-generator.ts (QREndless's QR generator wraps it with the same
@@ -50,6 +55,10 @@ import {
   BARCODE_GROUPS,
   BARCODE_TYPE_COUNT,
   CANVAS_PRESETS,
+  ICON_CATEGORIES,
+  ICON_COUNT,
+  ICON_LIBRARY,
+  SHAPE_OPTIONS,
   TEMPLATES,
   barcodeSample,
   barcodeTypeHint,
@@ -57,24 +66,29 @@ import {
   createAssets,
   defaultDoc,
   drawScene,
+  drawShapePreview,
   effectiveHeight,
   friendlyBarcodeError,
   hitTest,
   isMatrixBcid,
   layerCorners,
   makeBarcodeLayer,
+  makeIconLayer,
   makeImageLayer,
   makeQrLayer,
   makeShapeLayer,
   makeTemplateDoc,
   makeTextLayer,
   measureTextLayout,
+  shapeKindOf,
   uid,
   type BarcodeLayer,
   type DesignDoc,
+  type IconLayer,
   type ImageLayer,
   type Layer,
   type QrLayer,
+  type ShapeKind,
   type ShapeLayer,
   type TextLayer,
 } from './designer-engine';
@@ -143,10 +157,12 @@ function fileToDataUrl(file: File): Promise<string> {
 
 const dist2 = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
 
-function collectFontSpecs(doc: DesignDoc): { font: string; weight: number }[] {
-  const out = new Map<string, { font: string; weight: number }>();
+function collectFontSpecs(doc: DesignDoc): { font: string; weight: number; italic?: boolean }[] {
+  const out = new Map<string, { font: string; weight: number; italic?: boolean }>();
   for (const l of doc.layers) {
-    if (l.type === 'text') out.set(`${l.font}|${l.weight}`, { font: l.font, weight: l.weight });
+    if (l.type === 'text') {
+      out.set(`${l.font}|${l.weight}|${l.italic ? 1 : 0}`, { font: l.font, weight: l.weight, italic: l.italic });
+    }
   }
   return Array.from(out.values());
 }
@@ -158,12 +174,88 @@ const TYPE_ICON: Record<Layer['type'], typeof Type> = {
   barcode: BarcodeIcon,
   rect: Square,
   ellipse: Circle,
+  shape: Sparkles,
+  icon: Layers,
 };
+
+const FONT_CATEGORIES = ['Serif', 'Sans', 'Display', 'Script', 'Mono'] as const;
+
+/** Browser canvas safety cap — exports beyond this are downscaled with a note. */
+const MAX_EXPORT_PX = 85_000_000;
+/** PDF page-picker thumbnail cap — keeps memory flat on huge books. */
+const MAX_PDF_THUMBS = 48;
 
 type Gesture =
   | { mode: 'move'; id: string; start: Layer; startPtr: { x: number; y: number } }
   | { mode: 'resize'; id: string; start: Layer; corner: number; startPtr: { x: number; y: number } }
   | { mode: 'rotate'; id: string; start: Layer; startOffset: number };
+
+// ─── Palette swatches (canvas / svg previews — WYSIWYG with the engine) ─────
+
+function ShapeSwatch({ kind }: { kind: ShapeKind }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const size = 28;
+    const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
+    c.width = Math.round(size * dpr);
+    c.height = Math.round(size * dpr);
+    c.style.width = `${size}px`;
+    c.style.height = `${size}px`;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawShapePreview(ctx, kind, size, '#8b8f94');
+  }, [kind]);
+  return <canvas ref={ref} aria-hidden="true" className="block" />;
+}
+
+function IconSwatch({ d, className }: { d: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className ?? 'h-5 w-5'} aria-hidden="true">
+      <path
+        d={d}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Canva-style B / I / U / S typography toggle button. */
+function StyleToggle({
+  active,
+  glyph,
+  css,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  glyph: string;
+  css: React.CSSProperties;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      size="sm"
+      variant={active ? 'default' : 'outline'}
+      onClick={onClick}
+      aria-pressed={active}
+      aria-label={label}
+      title={label}
+      className="h-9 w-9 p-0"
+    >
+      <span className={`text-[13px] leading-none ${active ? 'text-primary-foreground' : 'text-foreground'}`} style={css}>
+        {glyph}
+      </span>
+    </Button>
+  );
+}
 
 // ─── Static marketing content ────────────────────────────────────────────────
 
@@ -171,7 +263,7 @@ const FEATURES = [
   {
     icon: Palette,
     title: 'Design on top of any art',
-    desc: 'Upload a Figma, Canva, or Photoshop export as the canvas background, then customize it further — reposition, restyle, redesign anything without leaving the browser.',
+    desc: 'Upload a Figma, Canva, or Photoshop export as the canvas background — or drop in a full book PDF and pick any page. Then reposition, restyle and redesign anything without leaving the browser.',
   },
   {
     icon: QrCode,
@@ -186,12 +278,12 @@ const FEATURES = [
   {
     icon: Type,
     title: 'A-to-Z typography',
-    desc: '30+ fonts across serif, sans, display, script and mono. Size, weight, color, alignment, letter spacing and line height — plus word-wrap that respects your text box.',
+    desc: `${FONTS.length} premium fonts across serif, sans, display, script and mono. Bold, italic, underline, strikethrough, letter spacing, line height and word-wrap — plus a curve slider that arcs text around circles for badges, jars and stickers.`,
   },
   {
-    icon: Download,
-    title: 'Hi-res multi-format export',
-    desc: 'Download PNG (transparent-ready), JPEG, WebP, or print-ready PDF at 1x–4x scale. A 6×9" cover exports at true 300 DPI.',
+    icon: Sparkles,
+    title: 'Shapes, icons & presets',
+    desc: `22 shape styles (stars, hearts, arrows, polygons, rings, lines…), a built-in ${ICON_COUNT}-icon outline library with recolorable strokes, and 21 canvas presets — 1:1, 4:5, 2:3, 9:16, HD, 4K landscape and 4K portrait included.`,
   },
   {
     icon: ShieldCheck,
@@ -204,17 +296,17 @@ const HOW_IT_WORKS = [
   {
     icon: ImagePlus,
     title: '1. Upload your design',
-    desc: 'Drop in your book cover, label, or brand art — PNG, JPEG, WebP or a full PDF (pick any page as the background). Or start from a blank preset or a ready-made template: book covers, product labels, price tags, shipping labels.',
+    desc: 'Drop in your book cover, label, or brand art — PNG, JPEG, WebP or a full PDF (pick any page as the background). Or start from a blank preset or a ready-made template: book covers, product labels, price tags, social posts, stickers.',
   },
   {
     icon: Settings2,
     title: '2. Add QR + barcode + text',
-    desc: 'Insert QR codes, any barcode symbology, text layers, shapes and extra images. Drag to place, corners to resize, the top handle to rotate. Fine-tune everything in the Edit tab.',
+    desc: `Insert QR codes, any barcode symbology, text layers (${FONTS.length} fonts with bold / italic / underline / curve), 22 shape styles and ${ICON_COUNT} outline icons. Drag to place, corners to resize, the top handle to rotate — fine-tune in the right panel.`,
   },
   {
     icon: Download,
     title: '3. Download hi-res',
-    desc: 'Export as PNG, JPEG, WebP, or PDF at up to 4x scale. Save the project file too — reload it anytime to redesign or reuse for the next product run.',
+    desc: 'Export as PNG, JPEG, WebP, or print-ready PDF at up to 4x scale (auto-capped to your browser\u2019s canvas limit, so it never crashes). Save the project file too — reload it anytime to redesign or reuse for the next product run.',
   },
 ];
 
@@ -236,15 +328,15 @@ const USE_CASES = [
   },
   {
     icon: Layers,
-    name: 'Posters & flyers',
-    desc: 'Event posters, store flyers and table tents with scannable QR codes — export PNG for social and PDF for print.',
+    name: 'Posters & social',
+    desc: 'Event posters, store flyers, square posts and 9:16 stories with scannable QR codes — export PNG for social and PDF for print.',
   },
 ];
 
 const FAQS = [
   {
     q: 'Can I upload a design made in Figma or Canva?',
-    a: 'Yes. Export your design from Figma or Canva as PNG, JPEG, or WebP and upload it here as the canvas background. Full PDFs work too — upload a complete book PDF and pick any page as your background (or drop pages in as separate layers). You can then add QR codes, barcodes, text, shapes and extra images on top, reposition anything, and download the finished artwork.',
+    a: 'Yes. Export your design from Figma or Canva as PNG, JPEG, or WebP and upload it here as the canvas background. Full PDFs work too — upload a complete book PDF and pick any page as your background (or drop pages in as separate layers). You can then add QR codes, barcodes, text, shapes, icons and extra images on top, reposition anything, and download the finished artwork.',
   },
   {
     q: 'Are the QR codes and barcodes real and scannable?',
@@ -255,16 +347,20 @@ const FAQS = [
     a: 'The complete QREndless catalog — 100+ symbologies, the same one that powers the Barcode Generator: linear codes (Code 128/39/93/11/49/16K, MSI, Telepen, Codabar…), the Code 2 of 5 family, EAN/UPC (incl. ISBN, ISSN, SSCC-18, EAN add-ons), GS1-128 and GS1 DataBar, GS1 composites, HIBC healthcare codes, postal codes (USPS, Royal Mail, AusPost, Japan Post…), pharmacode, plus 2D codes (Data Matrix, PDF417, Aztec, Micro QR, MaxiCode, DotCode, Han Xin…). Every type ships with a ready sample value so a valid barcode renders on the first click.',
   },
   {
+    q: 'Can I curve text, add shapes or icons?',
+    a: `Yes. Every text layer supports bold, italic, underline, strikethrough, letter spacing and a full curve slider that arcs the whole line around a circle — perfect for round labels and stickers. On top of rectangles and ellipses you get 22 shape styles (stars, hearts, arrows, polygons, lines, rings…) and a built-in library of ${ICON_COUNT} outline icons you can recolor and resize like any other layer.`,
+  },
+  {
     q: 'Is my design uploaded to a server?',
     a: 'No. The tool is 100% browser-based. Your design, images and project files are processed locally with the HTML5 Canvas API and local JavaScript libraries. Nothing is transmitted, stored, or logged anywhere.',
   },
   {
     q: 'What formats can I download?',
-    a: 'PNG (lossless, transparency-safe), JPEG (smallest for photos), WebP (modern compression), and print-ready PDF sized exactly to your canvas. Scale multipliers 1x–4x let a 6×9" book cover export at 1800×2700 px — true 300 DPI.',
+    a: 'PNG (lossless, transparency-safe), JPEG (smallest for photos), WebP (modern compression), and print-ready PDF sized exactly to your canvas. Scale multipliers 1x–4x let a 6×9" book cover export at 2400×3600 px — true 300 DPI. Huge canvases (4K) are auto-capped to the browser\u2019s safe canvas limit so exports never crash.',
   },
   {
     q: 'Can I save my work and redesign later?',
-    a: 'Yes. Save the project as a .json file from the Export tab — it stores every layer, font choice, QR and barcode setting inside one portable file. Load it back anytime to tweak text, swap the barcode, or reuse the layout for your next product.',
+    a: 'Yes. Save the project as a .json file from the Export panel — it stores every layer, font choice, QR and barcode setting inside one portable file. Load it back anytime to tweak text, swap the barcode, or reuse the layout for your next product.',
   },
 ];
 
@@ -282,6 +378,7 @@ const RELATED = [
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function BookCoverDesignerClient() {
+  const pathname = usePathname();
   // Document model lives in a ref (fast per-frame updates during drags);
   // `tick` forces re-render/draw. History stores JSON snapshots.
   const docRef = useRef<DesignDoc>(defaultDoc());
@@ -289,7 +386,6 @@ export default function BookCoverDesignerClient() {
   const bump = useCallback(() => setTick((t) => t + 1), []);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState('canvas');
   const [disp, setDisp] = useState({ w: 400, h: 600, s: 400 / 600 });
   const [exporting, setExporting] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -309,7 +405,7 @@ export default function BookCoverDesignerClient() {
   const [pdfStart, setPdfStart] = useState(0);
   const PDF_WINDOW = 6;
 
-  // Add-tab form state
+  // Insert-form state
   const [qrData, setQrData] = useState('https://qrendless.pro');
   const [qrEcc, setQrEcc] = useState<'L' | 'M' | 'Q' | 'H'>('M');
   const [qrDark, setQrDark] = useState('#000000');
@@ -329,6 +425,7 @@ export default function BookCoverDesignerClient() {
   // Refs
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageWrapRef = useRef<HTMLDivElement>(null);
+  const rightPanelRef = useRef<HTMLDivElement>(null);
   const assetsRef = useRef(createAssets());
   const pendingRef = useRef({
     qr: new Map<string, Promise<void>>(),
@@ -402,6 +499,13 @@ export default function BookCoverDesignerClient() {
 
   // ── Layer operations ──────────────────────────────────────────────────────
 
+  /** Scroll the edit panel into view after inserting (mobile only). */
+  const focusEditPanel = useCallback(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      rightPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
   const updateLayer = useCallback(
     (id: string, patch: Partial<Layer>, withCommit = true) => {
       const d = docRef.current;
@@ -415,15 +519,15 @@ export default function BookCoverDesignerClient() {
   );
 
   const addLayer = useCallback(
-    (layer: Layer, opts: { select?: boolean; switchTab?: boolean } = {}) => {
+    (layer: Layer, opts: { select?: boolean; focus?: boolean } = {}) => {
       docRef.current.layers.push(layer);
       commit();
       bump();
       if (opts.select !== false) setSelectedId(layer.id);
-      if (opts.switchTab) setTab('edit');
+      if (opts.focus !== false) focusEditPanel();
       toast.success(`${layer.name} added`);
     },
-    [bump, commit],
+    [bump, commit, focusEditPanel],
   );
 
   const deleteLayer = useCallback(
@@ -676,6 +780,9 @@ export default function BookCoverDesignerClient() {
               ? cached.canvas.width / cached.canvas.height
               : start.w / start.h;
           patch = { x: nc.x, y: nc.y, w: newW, h: newW / ar };
+        } else if (start.type === 'icon') {
+          const side = Math.max(newW, newH);
+          patch = { x: nc.x, y: nc.y, w: side, h: side };
         } else {
           patch = { x: nc.x, y: nc.y, w: newW, h: newH };
         }
@@ -787,7 +894,7 @@ export default function BookCoverDesignerClient() {
           const label = barcodeTypeLabel(b.bcid);
           // bwip-js rejects malformed hex with a cryptic throw — fall back to
           // the library default (black) instead of killing the render.
-          const okHex = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v) ? v : undefined;
+          const okHex = (v: string) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : undefined);
           const p = (async () => {
             if (!bwipRef.current) throw new Error('Barcode engine is still loading — one moment');
             const c = document.createElement('canvas');
@@ -1018,30 +1125,35 @@ export default function BookCoverDesignerClient() {
     file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 
   /** Render a window of PDF pages to JPEG dataURLs — 100% client-side via
-   *  pdfjs-dist (same worker asset as the PDF tools, import-only). */
+   *  pdfjs-dist (same worker asset as the PDF tools, import-only). Broken
+   *  pages are skipped instead of aborting the whole window. */
   const renderPdfWindow = useCallback(
     async (buf: ArrayBuffer, from: number, count: number): Promise<{ pages: { src: string; w: number; h: number }[]; numPages: number }> => {
       const pdfjs = await import('pdfjs-dist');
       pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      const doc = await pdfjs.getDocument({ data: buf.slice(0) }).promise;
+      const pdf = await pdfjs.getDocument({ data: buf.slice(0) }).promise;
       const out: { src: string; w: number; h: number }[] = [];
-      const to = Math.min(from + count, doc.numPages);
+      const to = Math.min(from + count, pdf.numPages);
       for (let i = from + 1; i <= to; i += 1) {
-        const page = await doc.getPage(i);
-        const base = page.getViewport({ scale: 1 });
-        const s = Math.min(1100 / base.width, 2.5);
-        const viewport = page.getViewport({ scale: s });
-        const c = document.createElement('canvas');
-        c.width = Math.round(viewport.width);
-        c.height = Math.round(viewport.height);
-        const ctx = c.getContext('2d');
-        if (!ctx) continue;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, c.width, c.height);
-        await page.render({ canvas: c, canvasContext: ctx, viewport }).promise;
-        out.push({ src: c.toDataURL('image/jpeg', 0.92), w: c.width, h: c.height });
+        try {
+          const page = await pdf.getPage(i);
+          const base = page.getViewport({ scale: 1 });
+          const s = Math.min(1100 / base.width, 2.5);
+          const viewport = page.getViewport({ scale: s });
+          const c = document.createElement('canvas');
+          c.width = Math.round(viewport.width);
+          c.height = Math.round(viewport.height);
+          const ctx = c.getContext('2d');
+          if (!ctx) continue;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvas: c, canvasContext: ctx, viewport }).promise;
+          out.push({ src: c.toDataURL('image/jpeg', 0.92), w: c.width, h: c.height });
+        } catch {
+          // A single unreadable page must not abort the picker — skip it.
+        }
       }
-      return { pages: out, numPages: doc.numPages };
+      return { pages: out, numPages: pdf.numPages };
     },
     [],
   );
@@ -1069,12 +1181,16 @@ export default function BookCoverDesignerClient() {
   const loadMorePdfPages = useCallback(
     async (from: number) => {
       if (!pdfBufRef.current) return;
+      if (pdfPages.length >= MAX_PDF_THUMBS) {
+        toast.error(`Page picker shows at most ${MAX_PDF_THUMBS} thumbnails — press clear to load more.`);
+        return;
+      }
       setPdfBusy(true);
       try {
         const { pages } = await renderPdfWindow(pdfBufRef.current, from, PDF_WINDOW);
         setPdfPages((cur) => {
           const seen = new Set(cur.map((p) => p.src));
-          return [...cur, ...pages.filter((p) => !seen.has(p.src))];
+          return [...cur, ...pages.filter((p) => !seen.has(p.src))].slice(0, MAX_PDF_THUMBS);
         });
         setPdfStart(from);
       } catch {
@@ -1083,7 +1199,7 @@ export default function BookCoverDesignerClient() {
         setPdfBusy(false);
       }
     },
-    [PDF_WINDOW, renderPdfWindow],
+    [PDF_WINDOW, pdfPages.length, renderPdfWindow],
   );
 
   const onBackgroundFiles = useCallback(
@@ -1205,13 +1321,13 @@ export default function BookCoverDesignerClient() {
           commit();
           bump();
           toast.success(`${added} image layer${added > 1 ? 's' : ''} added`);
-          setTab('edit');
+          focusEditPanel();
         }
       } finally {
         setImagesBusy(false);
       }
     },
-    [bump, commit],
+    [bump, commit, focusEditPanel],
   );
 
   const saveProject = useCallback(() => {
@@ -1305,21 +1421,38 @@ export default function BookCoverDesignerClient() {
         size: Math.max(18, Math.round(d.width / 18)),
         text: 'New text',
       }),
-      { switchTab: true },
     );
   };
 
-  const addShape = (type: 'rect' | 'ellipse') => {
+  const addShape = (kind: ShapeKind) => {
     const d = docRef.current;
+    const outlined = kind === 'line' || kind === 'ring';
+    const w = Math.round(d.width * 0.35);
+    const h = kind === 'line' ? 10 : kind === 'ring' || kind === 'star5' || kind === 'star6' || kind === 'heart' ? Math.round(d.width * 0.3) : Math.round(d.height * 0.2);
     addLayer(
-      makeShapeLayer(type, {
+      makeShapeLayer(kind, {
         x: Math.round(d.width / 2),
         y: Math.round(d.height / 2),
-        w: Math.round(d.width * 0.35),
-        h: Math.round(d.height * 0.2),
-        fill: '#111111',
+        w,
+        h,
+        fill: outlined ? 'transparent' : '#111111',
+        stroke: outlined ? '#111111' : 'transparent',
+        strokeWidth: outlined ? 4 : 0,
       }),
-      { switchTab: true },
+    );
+  };
+
+  const addIcon = (iconId: string) => {
+    const d = docRef.current;
+    const side = clamp(Math.round(Math.min(d.width, d.height) * 0.24), 24, 480);
+    addLayer(
+      makeIconLayer({
+        icon: iconId,
+        x: Math.round(d.width / 2),
+        y: Math.round(d.height / 2),
+        w: side,
+        h: side,
+      }),
     );
   };
 
@@ -1337,7 +1470,6 @@ export default function BookCoverDesignerClient() {
         dark: qrDark,
         light: qrLight,
       }),
-      { switchTab: true },
     );
   };
 
@@ -1356,11 +1488,17 @@ export default function BookCoverDesignerClient() {
         textColor: bcTextColor,
         barHeight: clamp(bcBarHeight, 4, 30),
       }),
-      { switchTab: true },
     );
   };
 
   // ── Export ────────────────────────────────────────────────────────────────
+
+  /** Largest usable scale that keeps the export under the browser canvas cap. */
+  const safeExportScale = (() => {
+    let s = scale;
+    while (s > 1 && doc.width * doc.height * s * s > MAX_EXPORT_PX) s -= 1;
+    return s;
+  })();
 
   const flushForExport = useCallback(async () => {
     await ensureFontsNow(collectFontSpecs(docRef.current));
@@ -1379,15 +1517,15 @@ export default function BookCoverDesignerClient() {
     await flushForExport();
     const d = docRef.current;
     const c = document.createElement('canvas');
-    c.width = Math.round(d.width * scale);
-    c.height = Math.round(d.height * scale);
+    c.width = Math.round(d.width * safeExportScale);
+    c.height = Math.round(d.height * safeExportScale);
     const ctx = c.getContext('2d');
     if (!ctx) throw new Error('Canvas unavailable');
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    drawScene(ctx, d, assetsRef.current, scale);
+    drawScene(ctx, d, assetsRef.current, safeExportScale);
     return c;
-  }, [flushForExport, scale]);
+  }, [flushForExport, safeExportScale]);
 
   const doExport = useCallback(async () => {
     setExporting(true);
@@ -1410,12 +1548,15 @@ export default function BookCoverDesignerClient() {
         triggerDownload(c.toDataURL(mime, quality / 100), `${name}.${fmt === 'jpeg' ? 'jpg' : fmt}`);
       }
       toast.success(`Exported ${fmt.toUpperCase()} at ${c.width}×${c.height}`);
+      if (safeExportScale < scale) {
+        toast.info(`Scale capped at ${safeExportScale}× — that canvas is beyond the browser's safe export size.`);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Export failed');
     } finally {
       setExporting(false);
     }
-  }, [fmt, quality, renderExportCanvas]);
+  }, [fmt, quality, renderExportCanvas, safeExportScale, scale]);
 
   const doCopyPng = useCallback(async () => {
     setCopying(true);
@@ -1434,14 +1575,17 @@ export default function BookCoverDesignerClient() {
 
   // ── Derived UI values ─────────────────────────────────────────────────────
 
-  const outW = Math.round(doc.width * scale);
-  const outH = Math.round(doc.height * scale);
+  const outW = Math.round(doc.width * safeExportScale);
+  const outH = Math.round(doc.height * safeExportScale);
   const selectedError = selected ? errRef.current.get(selected.id) : undefined;
   const isTextSel = selected?.type === 'text';
   const isQrSel = selected?.type === 'qrcode';
   const isBarcodeSel = selected?.type === 'barcode';
-  const isShapeSel = selected?.type === 'rect' || selected?.type === 'ellipse';
+  const isIconSel = selected?.type === 'icon';
+  const isShapeSel = selected?.type === 'rect' || selected?.type === 'ellipse' || selected?.type === 'shape';
   const layersTopFirst = [...doc.layers].reverse();
+  const printPresets = CANVAS_PRESETS.filter((p) => p.group === 'Print');
+  const digitalPresets = CANVAS_PRESETS.filter((p) => p.group === 'Digital & Social');
 
   const updateSelText = (patch: Partial<TextLayer>) => {
     if (selected?.type === 'text') updateLayer(selected.id, patch);
@@ -1453,7 +1597,10 @@ export default function BookCoverDesignerClient() {
     if (selected?.type === 'barcode') updateLayer(selected.id, patch);
   };
   const updateSelShape = (patch: Partial<ShapeLayer>) => {
-    if (selected && (selected.type === 'rect' || selected.type === 'ellipse')) updateLayer(selected.id, patch);
+    if (selected && (selected.type === 'rect' || selected.type === 'ellipse' || selected.type === 'shape')) updateLayer(selected.id, patch);
+  };
+  const updateSelIcon = (patch: Partial<IconLayer>) => {
+    if (selected?.type === 'icon') updateLayer(selected.id, patch);
   };
   const updateSelCommon = (patch: Partial<Layer>) => {
     if (selected) updateLayer(selected.id, patch);
@@ -1488,8 +1635,9 @@ export default function BookCoverDesignerClient() {
                 </div>
                 <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
                   Upload any design — Figma or Canva export, artwork, even a full book PDF (pick any
-                  page) — then add QR codes, 100+ barcode types, text and images. Start from a
-                  template or blank canvas, customize everything, download hi-res. 100% in your browser.
+                  page) — then add QR codes, 100+ barcode types, {FONTS.length} premium fonts with
+                  bold / italic / underline / curve, 22 shapes, {ICON_COUNT} icons and images.
+                  Start from a template or blank canvas, download hi-res. 100% in your browser.
                 </p>
               </div>
               <div className="mt-1 flex shrink-0 items-center gap-3">
@@ -1506,13 +1654,440 @@ export default function BookCoverDesignerClient() {
           </div>
         </section>
 
-        {/* SECTION 2: STUDIO (equal-height two-column) */}
+        {/* SECTION 2: STUDIO — three-pane editor: left settings / stage / right settings */}
         <section className="qre-grid scroll-mt-14" id="studio">
           <div className="px-4 py-8 sm:px-6 sm:py-12 lg:px-8 xl:px-12 2xl:px-16">
             <div className="w-full">
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
-                {/* ── LEFT: stage ── */}
-                <div className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,320px)] xl:grid-cols-[minmax(0,330px)_minmax(0,1fr)_minmax(0,350px)] lg:items-stretch">
+                {/* ── LEFT PANE: insert & setup ── */}
+                <div className="order-2 flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 sm:p-5 lg:order-1 lg:max-h-[calc(100vh-190px)]">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                      Insert &amp; setup
+                    </div>
+                    <span className="font-mono text-[9px] text-muted-foreground">
+                      {TEMPLATES.length} templates · {CANVAS_PRESETS.length} presets
+                    </span>
+                  </div>
+                  <div className="flex-1 space-y-3 overflow-y-auto pr-1 lg:min-h-0">
+                    <Accordion type="multiple" defaultValue={['templates']} className="w-full">
+                      {/* TEMPLATES */}
+                      <AccordionItem value="templates" className="border-b-0">
+                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
+                          <span className="flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5" /> Start — templates</span>
+                        </AccordionTrigger>
+                        <AccordionContent className="pb-2">
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {TEMPLATES.map((t) => (
+                              <button
+                                key={t.id}
+                                type="button"
+                                onClick={() => applyTemplate(t.id)}
+                                title={t.blurb}
+                                className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-left transition-colors hover:bg-primary/10 hover:text-primary"
+                              >
+                                <span className="block text-[11px] font-semibold leading-tight">{t.label}</span>
+                                <span className="block truncate font-mono text-[9px] text-muted-foreground">{t.blurb}</span>
+                              </button>
+                            ))}
+                          </div>
+                          <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
+                            one click loads canvas + editable text, QR and barcode — undo anytime
+                          </p>
+                        </AccordionContent>
+                      </AccordionItem>
+
+                      {/* CANVAS SIZE */}
+                      <AccordionItem value="size" className="border-b-0">
+                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
+                          <span className="flex items-center gap-1.5"><Square className="h-3.5 w-3.5" /> Canvas size &amp; presets</span>
+                        </AccordionTrigger>
+                        <AccordionContent className="pb-2">
+                          <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Print</div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {printPresets.map((p) => {
+                              const active = doc.width === p.w && doc.height === p.h;
+                              return (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  onClick={() => applyPreset(p.w, p.h)}
+                                  className={`rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                                    active
+                                      ? 'bg-primary text-primary-foreground'
+                                      : 'bg-muted/40 text-foreground hover:bg-primary/10 hover:text-primary'
+                                  }`}
+                                >
+                                  {p.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <div className="mb-2 mt-3 text-[10px] font-bold uppercase tracking-wider text-foreground">
+                            Digital &amp; social — 1:1 · 4:5 · 2:3 · 9:16 · HD · 4K
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {digitalPresets.map((p) => {
+                              const active = doc.width === p.w && doc.height === p.h;
+                              return (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  onClick={() => applyPreset(p.w, p.h)}
+                                  className={`rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                                    active
+                                      ? 'bg-primary text-primary-foreground'
+                                      : 'bg-muted/40 text-foreground hover:bg-primary/10 hover:text-primary'
+                                  }`}
+                                >
+                                  {p.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <div className="mt-3 flex items-end gap-2">
+                            <div className="flex-1">
+                              <Label htmlFor="bcw" className="text-[10px] font-semibold">Width px</Label>
+                              <Input id="bcw" type="number" min={50} max={6000} value={customW} onChange={(e) => setCustomW(e.target.value)} />
+                            </div>
+                            <div className="flex-1">
+                              <Label htmlFor="bch" className="text-[10px] font-semibold">Height px</Label>
+                              <Input id="bch" type="number" min={50} max={6000} value={customH} onChange={(e) => setCustomH(e.target.value)} />
+                            </div>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => applyPreset(clamp(num(customW, 600), 50, 6000), clamp(num(customH, 900), 50, 6000))}
+                            >
+                              Apply
+                            </Button>
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+
+                      {/* BACKGROUND */}
+                      <AccordionItem value="background" className="border-b-0">
+                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
+                          <span className="flex items-center gap-1.5"><ImagePlus className="h-3.5 w-3.5" /> Background &amp; PDF</span>
+                        </AccordionTrigger>
+                        <AccordionContent className="pb-2">
+                          <div className="mb-3 flex items-center gap-3">
+                            <input
+                              type="color"
+                              aria-label="Background color"
+                              value={doc.bgColor}
+                              onChange={(e) => {
+                                docRef.current.bgColor = e.target.value;
+                                bump();
+                              }}
+                              onBlur={commit}
+                              className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-1"
+                            />
+                            <span className="font-mono text-[11px] text-muted-foreground">{doc.bgColor}</span>
+                            {doc.bgImageSrc && (
+                              <Button size="sm" variant="outline" onClick={() => { docRef.current.bgImageSrc = null; commit(); bump(); }}>
+                                <Trash2 className="mr-1 h-3.5 w-3.5" /> Remove image
+                              </Button>
+                            )}
+                          </div>
+                          <UploadDropzone
+                            accept="image/*,.pdf,application/pdf"
+                            onFiles={onBackgroundFiles}
+                            processing={bgBusy || pdfBusy}
+                            title="Upload your design as background"
+                            badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP', 'PDF']}
+                            ariaLabel="Upload background design or PDF"
+                          />
+                          <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
+                            Figma / Canva / Photoshop exports and full PDF books — cover-fitted, processed locally, never uploaded
+                          </p>
+
+                          {pdfPages.length > 0 && (
+                            <div className="mt-3 rounded-lg border border-border p-3">
+                              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">
+                                  PDF pages — {pdfName} ({pdfTotal})
+                                </span>
+                                <button
+                                  type="button"
+                                  className="font-mono text-[10px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                                  onClick={() => { setPdfPages([]); setPdfTotal(0); setPdfName(''); pdfBufRef.current = null; }}
+                                >
+                                  clear
+                                </button>
+                              </div>
+                              <div className="flex gap-2 overflow-x-auto pb-1">
+                                {pdfPages.map((p, i) => (
+                                  <div key={`${p.src.slice(-24)}-${i}`} className="w-20 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => applyPdfPageAsBackground(p)}
+                                      title="Set as canvas background"
+                                      className="block w-full overflow-hidden rounded-md border border-border transition-colors hover:border-primary"
+                                    >
+                                      <img src={p.src} alt={`PDF page ${i + 1} thumbnail`} className="block h-auto w-full bg-white" />
+                                    </button>
+                                    <div className="mt-1 flex items-center justify-between gap-1">
+                                      <span className="font-mono text-[9px] text-muted-foreground">{pdfStart + i + 1}</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => addPdfPageLayer(p)}
+                                        aria-label={`Add PDF page ${pdfStart + i + 1} as layer`}
+                                        className="rounded px-1 font-mono text-[9px] text-muted-foreground hover:text-primary"
+                                      >
+                                        + layer
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                              <div className="mt-2 flex items-center justify-between gap-2">
+                                <span className="font-mono text-[10px] text-muted-foreground">
+                                  showing {pdfStart + 1}–{Math.min(pdfStart + pdfPages.length, pdfTotal)} of {pdfTotal}
+                                </span>
+                                {pdfStart + PDF_WINDOW < pdfTotal && pdfPages.length < MAX_PDF_THUMBS && (
+                                  <Button size="sm" variant="outline" onClick={() => loadMorePdfPages(pdfStart + PDF_WINDOW)} disabled={pdfBusy}>
+                                    {pdfBusy ? <Loader2 className="mr-1.5 h-3 w-3 animate-spin" /> : null}
+                                    Next pages
+                                  </Button>
+                                )}
+                              </div>
+                              <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+                                click a page → background · “+ layer” → separate movable layer
+                              </p>
+                            </div>
+                          )}
+                        </AccordionContent>
+                      </AccordionItem>
+
+                      {/* ADD QR */}
+                      <AccordionItem value="qr" className="border-b-0">
+                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
+                          <span className="flex items-center gap-1.5"><QrCode className="h-3.5 w-3.5" /> Add QR code</span>
+                        </AccordionTrigger>
+                        <AccordionContent className="pb-2">
+                          <div className="space-y-2.5">
+                            <div>
+                              <Label htmlFor="qr-data" className="text-[10px] font-semibold">Data (URL, text, WiFi…)</Label>
+                              <Input id="qr-data" value={qrData} onChange={(e) => setQrData(e.target.value)} placeholder="https://…" />
+                            </div>
+                            <div className="grid grid-cols-3 items-end gap-2">
+                              <div>
+                                <Label className="text-[10px] font-semibold">ECC</Label>
+                                <Select value={qrEcc} onValueChange={(v) => setQrEcc(v as 'L' | 'M' | 'Q' | 'H')}>
+                                  <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
+                                  <SelectContent>{(['L', 'M', 'Q', 'H'] as const).map((e) => (
+                                    <SelectItem key={e} value={e}>{e}</SelectItem>
+                                  ))}</SelectContent>
+                                </Select>
+                              </div>
+                              <div>
+                                <Label className="text-[10px] font-semibold">Dark</Label>
+                                <input type="color" aria-label="QR dark color" value={qrDark} onChange={(e) => setQrDark(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                              </div>
+                              <div>
+                                <Label className="text-[10px] font-semibold">Light</Label>
+                                <input type="color" aria-label="QR light color" value={qrLight} onChange={(e) => setQrLight(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                              </div>
+                            </div>
+                            <Button size="sm" className="w-full" onClick={addQrFromForm}>
+                              <Plus className="mr-1.5 h-3.5 w-3.5" /> Add QR to design
+                            </Button>
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+
+                      {/* ADD BARCODE */}
+                      <AccordionItem value="barcode" className="border-b-0">
+                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
+                          <span className="flex items-center gap-1.5"><BarcodeIcon className="h-3.5 w-3.5" /> Add barcode</span>
+                        </AccordionTrigger>
+                        <AccordionContent className="pb-2">
+                          <div className="space-y-2.5">
+                            <div>
+                              <Label className="text-[10px] font-semibold">Type</Label>
+                              <Select
+                                value={bcType}
+                                onValueChange={(v) => {
+                                  setBcType(v);
+                                  // Auto-fill the catalog sample so a valid barcode
+                                  // renders on the first click — no cryptic errors.
+                                  setBcData(barcodeSample(v) || bcData);
+                                }}
+                              >
+                                <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
+                                <SelectContent className="max-h-72">
+                                  {BARCODE_GROUPS.map((g) => (
+                                    <SelectGroup key={g.label}>
+                                      <SelectLabel className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{g.label}</SelectLabel>
+                                      {g.types.map((t) => (
+                                        <SelectItem key={t.bcid} value={t.bcid}>{t.label}</SelectItem>
+                                      ))}
+                                    </SelectGroup>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <p className="mt-1 font-mono text-[10px] text-muted-foreground">{barcodeTypeHint(bcType) || 'Any text'}</p>
+                            </div>
+                            <div>
+                              <Label htmlFor="bc-data" className="text-[10px] font-semibold">Data to encode</Label>
+                              <Input id="bc-data" value={bcData} onChange={(e) => setBcData(e.target.value)} />
+                            </div>
+                            <div className="grid grid-cols-2 items-end gap-2">
+                              <div>
+                                <Label className="text-[10px] font-semibold">Bar color</Label>
+                                <input type="color" aria-label="Barcode bar color" value={bcBarColor} onChange={(e) => setBcBarColor(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                              </div>
+                              <div>
+                                <Label className="text-[10px] font-semibold">Text color</Label>
+                                <input type="color" aria-label="Barcode text color" value={bcTextColor} onChange={(e) => setBcTextColor(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                              </div>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <Label htmlFor="bc-showtext" className="text-[10px] font-semibold">Show text under bars</Label>
+                              <Switch id="bc-showtext" checked={bcShowText} onCheckedChange={setBcShowText} />
+                            </div>
+                            {!isMatrixBcid(bcType) && (
+                              <div>
+                                <div className="mb-1 flex justify-between">
+                                  <Label htmlFor="bc-h" className="text-[10px] font-semibold">Bar height (mm)</Label>
+                                  <span className="font-mono text-[10px] text-muted-foreground">{bcBarHeight} mm</span>
+                                </div>
+                                <Slider value={[bcBarHeight]} min={4} max={30} step={1} onValueChange={(v) => setBcBarHeight(v[0] ?? 12)} />
+                              </div>
+                            )}
+                            <Button size="sm" className="w-full" onClick={addBarcodeFromForm} disabled={bwipFailed}>
+                              <Plus className="mr-1.5 h-3.5 w-3.5" /> Add barcode to design
+                            </Button>
+                            {bwipFailed && (
+                              <p className="text-[11px] font-medium text-destructive">Barcode engine failed to load — check your connection and refresh.</p>
+                            )}
+                            <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
+                              {BARCODE_TYPE_COUNT} types · sample data auto-fills per type · invalid data shows a clear message
+                            </p>
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+
+                      {/* ADD TEXT & SHAPES */}
+                      <AccordionItem value="text-shapes" className="border-b-0">
+                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
+                          <span className="flex items-center gap-1.5"><Type className="h-3.5 w-3.5" /> Add text &amp; shapes</span>
+                        </AccordionTrigger>
+                        <AccordionContent className="pb-2">
+                          <Button size="sm" className="mb-3 w-full" onClick={addText}>
+                            <Plus className="mr-1.5 h-3.5 w-3.5" /> Add text
+                          </Button>
+                          <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-foreground">
+                            {SHAPE_OPTIONS.length} shape styles
+                          </div>
+                          <div className="grid grid-cols-4 gap-1.5">
+                            {SHAPE_OPTIONS.map((s) => (
+                              <button
+                                key={s.kind}
+                                type="button"
+                                title={`Add ${s.label.toLowerCase()}`}
+                                aria-label={`Add ${s.label.toLowerCase()}`}
+                                onClick={() => addShape(s.kind)}
+                                className="flex flex-col items-center gap-1 rounded-md border border-border bg-muted/30 px-1 py-1.5 transition-colors hover:bg-primary/10 hover:text-primary"
+                              >
+                                <ShapeSwatch kind={s.kind} />
+                                <span className="w-full truncate text-center font-mono text-[8px] leading-tight text-muted-foreground">{s.label}</span>
+                              </button>
+                            ))}
+                          </div>
+                          <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
+                            text supports bold / italic / underline / strike / curve in the right panel
+                          </p>
+                        </AccordionContent>
+                      </AccordionItem>
+
+                      {/* ADD ICONS */}
+                      <AccordionItem value="icons" className="border-b-0">
+                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
+                          <span className="flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5" /> Add icons — {ICON_COUNT}</span>
+                        </AccordionTrigger>
+                        <AccordionContent className="pb-2">
+                          {ICON_CATEGORIES.map((cat) => (
+                            <div key={cat} className="mb-2">
+                              <div className="mb-1 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
+                                {cat}
+                              </div>
+                              <div className="grid grid-cols-6 gap-1">
+                                {ICON_LIBRARY.filter((i) => i.cat === cat).map((ic) => (
+                                  <button
+                                    key={ic.id}
+                                    type="button"
+                                    title={`Add ${ic.label}`}
+                                    aria-label={`Add ${ic.label}`}
+                                    onClick={() => addIcon(ic.id)}
+                                    className="flex h-9 items-center justify-center rounded-md border border-border bg-muted/30 text-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                                  >
+                                    <IconSwatch d={ic.d} className="h-5 w-5" />
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                          <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+                            outline icons — recolor stroke or fill, resize like any layer
+                          </p>
+                        </AccordionContent>
+                      </AccordionItem>
+
+                      {/* ADD IMAGES */}
+                      <AccordionItem value="images" className="border-b-0">
+                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
+                          <span className="flex items-center gap-1.5"><ImagePlus className="h-3.5 w-3.5" /> Add images</span>
+                        </AccordionTrigger>
+                        <AccordionContent className="pb-2">
+                          <UploadDropzone
+                            accept="image/*"
+                            multiple
+                            onFiles={onLayerImageFiles}
+                            processing={imagesBusy}
+                            title="Add images as separate layers"
+                            badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP']}
+                            ariaLabel="Add image layers"
+                          />
+                          <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
+                            separated uploads — each file becomes its own movable layer
+                          </p>
+                        </AccordionContent>
+                      </AccordionItem>
+
+                      {/* PROJECT */}
+                      <AccordionItem value="project" className="border-b-0">
+                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
+                          <span className="flex items-center gap-1.5"><Save className="h-3.5 w-3.5" /> Project file</span>
+                        </AccordionTrigger>
+                        <AccordionContent className="pb-2">
+                          <div className="flex flex-wrap gap-2">
+                            <Button size="sm" variant="outline" onClick={saveProject}>
+                              <Save className="mr-1.5 h-3.5 w-3.5" /> Save project
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={resetDesign}>
+                              <RotateCw className="mr-1.5 h-3.5 w-3.5" /> Reset design
+                            </Button>
+                          </div>
+                          <div className="mt-3">
+                            <UploadDropzone
+                              accept=".json,application/json"
+                              onFiles={onProjectFiles}
+                              processing={projectBusy}
+                              title="Load a saved project file"
+                              badges={['JSON']}
+                              ariaLabel="Load project file"
+                            />
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                  </div>
+                </div>
+
+                {/* ── CENTER: stage ── */}
+                <div className="order-1 flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 sm:p-6 lg:order-2">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                       Stage
@@ -1551,348 +2126,39 @@ export default function BookCoverDesignerClient() {
                   </div>
                 </div>
 
-                {/* ── RIGHT: controls ── */}
-                <div className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
-                  <Tabs value={tab} onValueChange={(v) => setTab(v)} className="flex min-h-0 flex-1 flex-col gap-3">
-                    <TabsList className="grid w-full grid-cols-4">
-                      <TabsTrigger value="canvas" className="gap-1 text-[11px]"><Palette className="h-3.5 w-3.5" />Canvas</TabsTrigger>
-                      <TabsTrigger value="add" className="gap-1 text-[11px]"><Plus className="h-3.5 w-3.5" />Add</TabsTrigger>
-                      <TabsTrigger value="edit" className="gap-1 text-[11px]"><Settings2 className="h-3.5 w-3.5" />Edit</TabsTrigger>
-                      <TabsTrigger value="export" className="gap-1 text-[11px]"><Download className="h-3.5 w-3.5" />Export</TabsTrigger>
-                    </TabsList>
-
-                    {/* ── CANVAS TAB ── */}
-                    <TabsContent value="canvas" className="mt-0 max-h-[560px] space-y-5 overflow-y-auto pr-1">
-                      <div>
-                        <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">
-                          Quick-start templates
-                        </div>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          {TEMPLATES.map((t) => (
-                            <button
-                              key={t.id}
-                              type="button"
-                              onClick={() => applyTemplate(t.id)}
-                              title={t.blurb}
-                              className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-left transition-colors hover:bg-primary/10 hover:text-primary"
-                            >
-                              <span className="block text-[11px] font-semibold leading-tight">{t.label}</span>
-                              <span className="block truncate font-mono text-[9px] text-muted-foreground">{t.blurb}</span>
-                            </button>
-                          ))}
-                        </div>
-                        <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
-                          one click loads canvas + editable text, QR and barcode — undo anytime
-                        </p>
+                {/* ── RIGHT PANE: edit & export ── */}
+                <div ref={rightPanelRef} className="order-3 flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 sm:p-5 lg:max-h-[calc(100vh-190px)]">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                      Edit &amp; export
+                    </div>
+                    <span className="font-mono text-[9px] text-muted-foreground">
+                      {selected ? `selected: ${selected.type}` : 'nothing selected'}
+                    </span>
+                  </div>
+                  <div className="flex-1 space-y-3 overflow-y-auto pr-1 lg:min-h-0">
+                    {/* ── SELECTED LAYER ── */}
+                    <div className="rounded-lg border border-border p-3">
+                      <div className="mb-2.5 flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">Selected layer</span>
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {selected ? `${TYPE_ICON[selected.type].name}` : '—'}
+                        </span>
                       </div>
 
-                      <div>
-                        <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">
-                          Canvas presets
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {CANVAS_PRESETS.map((p) => {
-                            const active = doc.width === p.w && doc.height === p.h;
-                            return (
-                              <button
-                                key={p.id}
-                                type="button"
-                                onClick={() => applyPreset(p.w, p.h)}
-                                className={`rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors ${
-                                  active
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'bg-muted/40 text-foreground hover:bg-primary/10 hover:text-primary'
-                                }`}
-                              >
-                                {p.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <div className="mt-3 flex items-end gap-2">
-                          <div className="flex-1">
-                            <Label htmlFor="bcw" className="text-[10px] font-semibold">Width px</Label>
-                            <Input id="bcw" type="number" min={50} max={6000} value={customW} onChange={(e) => setCustomW(e.target.value)} />
-                          </div>
-                          <div className="flex-1">
-                            <Label htmlFor="bch" className="text-[10px] font-semibold">Height px</Label>
-                            <Input id="bch" type="number" min={50} max={6000} value={customH} onChange={(e) => setCustomH(e.target.value)} />
-                          </div>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => applyPreset(clamp(num(customW, 600), 50, 6000), clamp(num(customH, 900), 50, 6000))}
-                          >
-                            Apply
-                          </Button>
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">
-                          Background
-                        </div>
-                        <div className="mb-3 flex items-center gap-3">
-                          <input
-                            type="color"
-                            aria-label="Background color"
-                            value={doc.bgColor}
-                            onChange={(e) => {
-                              docRef.current.bgColor = e.target.value;
-                              bump();
-                            }}
-                            onBlur={commit}
-                            className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-1"
-                          />
-                          <span className="font-mono text-[11px] text-muted-foreground">{doc.bgColor}</span>
-                          {doc.bgImageSrc && (
-                            <Button size="sm" variant="outline" onClick={() => { docRef.current.bgImageSrc = null; commit(); bump(); }}>
-                              <Trash2 className="mr-1 h-3.5 w-3.5" /> Remove image
-                            </Button>
-                          )}
-                        </div>
-                        <UploadDropzone
-                          accept="image/*,.pdf,application/pdf"
-                          onFiles={onBackgroundFiles}
-                          processing={bgBusy || pdfBusy}
-                          title="Upload your design as background"
-                          badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP', 'PDF']}
-                          ariaLabel="Upload background design or PDF"
-                        />
-                        <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
-                          Figma / Canva / Photoshop exports and full PDF books — cover-fitted, processed locally, never uploaded
-                        </p>
-
-                        {pdfPages.length > 0 && (
-                          <div className="mt-3 rounded-lg border border-border p-3">
-                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">
-                                PDF pages — {pdfName} ({pdfTotal})
-                              </span>
-                              <button
-                                type="button"
-                                className="font-mono text-[10px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                                onClick={() => { setPdfPages([]); setPdfTotal(0); setPdfName(''); pdfBufRef.current = null; }}
-                              >
-                                clear
-                              </button>
-                            </div>
-                            <div className="flex gap-2 overflow-x-auto pb-1">
-                              {pdfPages.map((p, i) => (
-                                <div key={`${p.src.slice(-24)}-${i}`} className="w-20 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() => applyPdfPageAsBackground(p)}
-                                    title="Set as canvas background"
-                                    className="block w-full overflow-hidden rounded-md border border-border transition-colors hover:border-primary"
-                                  >
-                                    <img src={p.src} alt={`PDF page ${i + 1} thumbnail`} className="block h-auto w-full bg-white" />
-                                  </button>
-                                  <div className="mt-1 flex items-center justify-between gap-1">
-                                    <span className="font-mono text-[9px] text-muted-foreground">{pdfStart + i + 1}</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => addPdfPageLayer(p)}
-                                      aria-label={`Add PDF page ${pdfStart + i + 1} as layer`}
-                                      className="rounded px-1 font-mono text-[9px] text-muted-foreground hover:text-primary"
-                                    >
-                                      + layer
-                                    </button>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                            <div className="mt-2 flex items-center justify-between gap-2">
-                              <span className="font-mono text-[10px] text-muted-foreground">
-                                showing {pdfStart + 1}–{Math.min(pdfStart + pdfPages.length, pdfTotal)} of {pdfTotal}
-                              </span>
-                              {pdfStart + PDF_WINDOW < pdfTotal && (
-                                <Button size="sm" variant="outline" onClick={() => loadMorePdfPages(pdfStart + PDF_WINDOW)} disabled={pdfBusy}>
-                                  {pdfBusy ? <Loader2 className="mr-1.5 h-3 w-3 animate-spin" /> : null}
-                                  Next pages
-                                </Button>
-                              )}
-                            </div>
-                            <p className="mt-1 font-mono text-[10px] text-muted-foreground">
-                              click a page → background · “+ layer” → separate movable layer
-                            </p>
-                          </div>
-                        )}
-                      </div>
-
-                      <div>
-                        <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">
-                          Project file
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          <Button size="sm" variant="outline" onClick={saveProject}>
-                            <Save className="mr-1.5 h-3.5 w-3.5" /> Save project
-                          </Button>
-                          <Button size="sm" variant="outline" onClick={resetDesign}>
-                            <RotateCw className="mr-1.5 h-3.5 w-3.5" /> Reset design
-                          </Button>
-                        </div>
-                        <div className="mt-3">
-                          <UploadDropzone
-                            accept=".json,application/json"
-                            onFiles={onProjectFiles}
-                            processing={projectBusy}
-                            title="Load a saved project file"
-                            badges={['JSON']}
-                            ariaLabel="Load project file"
-                          />
-                        </div>
-                      </div>
-                    </TabsContent>
-
-                    {/* ── ADD TAB ── */}
-                    <TabsContent value="add" className="mt-0 max-h-[560px] space-y-5 overflow-y-auto pr-1">
-                      <div className="rounded-lg border border-border p-3">
-                        <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground">
-                          <QrCode className="h-3.5 w-3.5" /> Add QR code
-                        </div>
-                        <div className="space-y-2.5">
-                          <div>
-                            <Label htmlFor="qr-data" className="text-[10px] font-semibold">Data (URL, text, WiFi…)</Label>
-                            <Input id="qr-data" value={qrData} onChange={(e) => setQrData(e.target.value)} placeholder="https://…" />
-                          </div>
-                          <div className="grid grid-cols-3 items-end gap-2">
-                            <div>
-                              <Label className="text-[10px] font-semibold">ECC</Label>
-                              <Select value={qrEcc} onValueChange={(v) => setQrEcc(v as 'L' | 'M' | 'Q' | 'H')}>
-                                <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
-                                <SelectContent>{(['L', 'M', 'Q', 'H'] as const).map((e) => (
-                                  <SelectItem key={e} value={e}>{e}</SelectItem>
-                                ))}</SelectContent>
-                              </Select>
-                            </div>
-                            <div>
-                              <Label className="text-[10px] font-semibold">Dark</Label>
-                              <input type="color" aria-label="QR dark color" value={qrDark} onChange={(e) => setQrDark(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                            </div>
-                            <div>
-                              <Label className="text-[10px] font-semibold">Light</Label>
-                              <input type="color" aria-label="QR light color" value={qrLight} onChange={(e) => setQrLight(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                            </div>
-                          </div>
-                          <Button size="sm" className="w-full" onClick={addQrFromForm}>
-                            <Plus className="mr-1.5 h-3.5 w-3.5" /> Add QR to design
-                          </Button>
-                        </div>
-                      </div>
-
-                      <div className="rounded-lg border border-border p-3">
-                        <div className="mb-2 flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground">
-                            <BarcodeIcon className="h-3.5 w-3.5" /> Add barcode
-                          </div>
-                          <span className="font-mono text-[9px] font-bold text-muted-foreground">{BARCODE_GROUPS.length} groups · {BARCODE_TYPE_COUNT} types</span>
-                        </div>
-                        <div className="space-y-2.5">
-                          <div>
-                            <Label className="text-[10px] font-semibold">Type</Label>
-                            <Select
-                              value={bcType}
-                              onValueChange={(v) => {
-                                setBcType(v);
-                                // Auto-fill the catalog sample so a valid barcode
-                                // renders on the first click — no cryptic errors.
-                                setBcData(barcodeSample(v) || bcData);
-                              }}
-                            >
-                              <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
-                              <SelectContent className="max-h-72">
-                                {BARCODE_GROUPS.map((g) => (
-                                  <SelectGroup key={g.label}>
-                                    <SelectLabel className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{g.label}</SelectLabel>
-                                    {g.types.map((t) => (
-                                      <SelectItem key={t.bcid} value={t.bcid}>{t.label}</SelectItem>
-                                    ))}
-                                  </SelectGroup>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <p className="mt-1 font-mono text-[10px] text-muted-foreground">{barcodeTypeHint(bcType) || 'Any text'}</p>
-                          </div>
-                          <div>
-                            <Label htmlFor="bc-data" className="text-[10px] font-semibold">Data to encode</Label>
-                            <Input id="bc-data" value={bcData} onChange={(e) => setBcData(e.target.value)} />
-                          </div>
-                          <div className="grid grid-cols-2 items-end gap-2">
-                            <div>
-                              <Label className="text-[10px] font-semibold">Bar color</Label>
-                              <input type="color" aria-label="Barcode bar color" value={bcBarColor} onChange={(e) => setBcBarColor(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                            </div>
-                            <div>
-                              <Label className="text-[10px] font-semibold">Text color</Label>
-                              <input type="color" aria-label="Barcode text color" value={bcTextColor} onChange={(e) => setBcTextColor(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                            </div>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <Label htmlFor="bc-showtext" className="text-[10px] font-semibold">Show text under bars</Label>
-                            <Switch id="bc-showtext" checked={bcShowText} onCheckedChange={setBcShowText} />
-                          </div>
-                          {!isMatrixBcid(bcType) && (
-                            <div>
-                              <div className="mb-1 flex justify-between">
-                                <Label htmlFor="bc-h" className="text-[10px] font-semibold">Bar height (mm)</Label>
-                                <span className="font-mono text-[10px] text-muted-foreground">{bcBarHeight} mm</span>
-                              </div>
-                              <Slider value={[bcBarHeight]} min={4} max={30} step={1} onValueChange={(v) => setBcBarHeight(v[0] ?? 12)} />
-                            </div>
-                          )}
-                          <Button size="sm" className="w-full" onClick={addBarcodeFromForm} disabled={bwipFailed}>
-                            <Plus className="mr-1.5 h-3.5 w-3.5" /> Add barcode to design
-                          </Button>
-                          {bwipFailed && (
-                            <p className="text-[11px] font-medium text-destructive">Barcode engine failed to load — check your connection and refresh.</p>
-                          )}
-                          <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
-                            sample data auto-fills per type · invalid data shows a clear message instead of a broken barcode
-                          </p>
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Design images</div>
-                        <UploadDropzone
-                          accept="image/*"
-                          multiple
-                          onFiles={onLayerImageFiles}
-                          processing={imagesBusy}
-                          title="Add images as separate layers"
-                          badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP']}
-                          ariaLabel="Add image layers"
-                        />
-                        <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
-                          separated uploads — each file becomes its own movable layer
-                        </p>
-                      </div>
-
-                      <div>
-                        <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Text &amp; shapes</div>
-                        <div className="flex flex-wrap gap-2">
-                          <Button size="sm" variant="outline" onClick={addText}><Type className="mr-1.5 h-3.5 w-3.5" /> Add text</Button>
-                          <Button size="sm" variant="outline" onClick={() => addShape('rect')}><Square className="mr-1.5 h-3.5 w-3.5" /> Rectangle</Button>
-                          <Button size="sm" variant="outline" onClick={() => addShape('ellipse')}><Circle className="mr-1.5 h-3.5 w-3.5" /> Ellipse</Button>
-                        </div>
-                      </div>
-                    </TabsContent>
-
-                    {/* ── EDIT TAB ── */}
-                    <TabsContent value="edit" className="mt-0 max-h-[560px] space-y-5 overflow-y-auto pr-1">
                       {!selected && (
-                        <p className="rounded-lg border border-dashed border-border p-4 text-center text-[12px] text-muted-foreground">
+                        <p className="text-center text-[12px] text-muted-foreground">
                           Select a layer on the canvas (or below) to edit its properties.
                         </p>
                       )}
 
                       {selected && (
                         <div className="space-y-4">
-                          <div className="rounded-lg border border-border p-3">
-                            <div className="mb-2.5 flex items-center justify-between">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">Transform</span>
-                              <span className="font-mono text-[10px] text-muted-foreground">{TYPE_ICON[selected.type].name}</span>
+                          {/* Transform */}
+                          <div>
+                            <div className="mb-2 flex items-center justify-between">
+                              <span className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Transform</span>
+                              <span className="max-w-[120px] truncate font-mono text-[10px] text-muted-foreground">{selected.name}</span>
                             </div>
                             <div className="grid grid-cols-4 gap-2">
                               <div>
@@ -1934,6 +2200,7 @@ export default function BookCoverDesignerClient() {
                             </div>
                           </div>
 
+                          {/* TEXT */}
                           {isTextSel && selected.type === 'text' && (
                             <div className="rounded-lg border border-border p-3">
                               <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Text</div>
@@ -1941,12 +2208,17 @@ export default function BookCoverDesignerClient() {
                                 <Textarea rows={2} value={selected.text} onChange={(e) => updateSelText({ text: e.target.value, name: e.target.value.slice(0, 24) || 'Text' })} />
                                 <div className="grid grid-cols-2 gap-2">
                                   <div>
-                                    <Label className="text-[10px] font-semibold">Font</Label>
+                                    <Label className="text-[10px] font-semibold">Font ({FONTS.length})</Label>
                                     <Select value={selected.font} onValueChange={(v) => updateSelText({ font: v })}>
                                       <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
                                       <SelectContent className="max-h-72">
-                                        {FONTS.map((f) => (
-                                          <SelectItem key={f.name} value={f.name}>{f.category} · {f.name}</SelectItem>
+                                        {FONT_CATEGORIES.map((cat) => (
+                                          <SelectGroup key={cat}>
+                                            <SelectLabel className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{cat}</SelectLabel>
+                                            {FONTS.filter((f) => f.category === cat).map((f) => (
+                                              <SelectItem key={f.name} value={f.name}>{f.name}</SelectItem>
+                                            ))}
+                                          </SelectGroup>
                                         ))}
                                       </SelectContent>
                                     </Select>
@@ -1955,10 +2227,51 @@ export default function BookCoverDesignerClient() {
                                     <Label className="text-[10px] font-semibold">Weight</Label>
                                     <Select value={String(selected.weight)} onValueChange={(v) => updateSelText({ weight: Number(v) })}>
                                       <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
-                                      <SelectContent>{[400, 500, 600, 700, 800, 900].map((w) => (
+                                      <SelectContent>{[300, 400, 500, 600, 700, 800, 900].map((w) => (
                                         <SelectItem key={w} value={String(w)}>{w}</SelectItem>
                                       ))}</SelectContent>
                                     </Select>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <StyleToggle
+                                    active={selected.weight >= 600}
+                                    glyph="B"
+                                    label="Bold"
+                                    css={{ fontWeight: 800 }}
+                                    onClick={() => updateSelText({ weight: selected.weight >= 600 ? 400 : 700 })}
+                                  />
+                                  <StyleToggle
+                                    active={Boolean(selected.italic)}
+                                    glyph="I"
+                                    label="Italic"
+                                    css={{ fontStyle: 'italic' }}
+                                    onClick={() => updateSelText({ italic: !selected.italic })}
+                                  />
+                                  <StyleToggle
+                                    active={Boolean(selected.underline)}
+                                    glyph="U"
+                                    label="Underline"
+                                    css={{ textDecoration: 'underline' }}
+                                    onClick={() => updateSelText({ underline: !selected.underline })}
+                                  />
+                                  <StyleToggle
+                                    active={Boolean(selected.strike)}
+                                    glyph="S"
+                                    label="Strikethrough"
+                                    css={{ textDecoration: 'line-through' }}
+                                    onClick={() => updateSelText({ strike: !selected.strike })}
+                                  />
+                                  <div className="ml-auto flex gap-1">
+                                    {(['left', 'center', 'right'] as const).map((a) => {
+                                      const Icon = a === 'left' ? AlignLeft : a === 'center' ? AlignCenter : AlignRight;
+                                      return (
+                                        <Button key={a} size="sm" variant={selected.align === a ? 'default' : 'outline'} onClick={() => updateSelText({ align: a })} aria-label={`Align ${a}`} className="h-9 w-9 p-0">
+                                          <Icon className="h-3.5 w-3.5" />
+                                        </Button>
+                                      );
+                                    })}
+                                    <input type="color" aria-label="Text color" value={selected.color} onChange={(e) => updateSelText({ color: e.target.value })} className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-1" />
                                   </div>
                                 </div>
                                 <div className="grid grid-cols-3 gap-2">
@@ -1975,23 +2288,36 @@ export default function BookCoverDesignerClient() {
                                     <Input type="number" step="0.05" min={0.8} max={3} value={selected.lineHeight} onChange={(e) => updateSelText({ lineHeight: clamp(num(e.target.value, 1.25), 0.8, 3) })} />
                                   </div>
                                 </div>
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="flex gap-1">
-                                    {(['left', 'center', 'right'] as const).map((a) => {
-                                      const Icon = a === 'left' ? AlignLeft : a === 'center' ? AlignCenter : AlignRight;
-                                      return (
-                                        <Button key={a} size="sm" variant={selected.align === a ? 'default' : 'outline'} onClick={() => updateSelText({ align: a })} aria-label={`Align ${a}`}>
-                                          <Icon className="h-3.5 w-3.5" />
-                                        </Button>
-                                      );
-                                    })}
+                                <div>
+                                  <div className="mb-1 flex items-center justify-between">
+                                    <Label className="text-[10px] font-semibold">Curve text</Label>
+                                    <span className="font-mono text-[10px] text-muted-foreground">
+                                      {(selected.curve ?? 0) === 0 ? 'off' : `${selected.curve ?? 0}°`}
+                                    </span>
                                   </div>
-                                  <input type="color" aria-label="Text color" value={selected.color} onChange={(e) => updateSelText({ color: e.target.value })} className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                                  <Slider
+                                    value={[selected.curve ?? 0]}
+                                    min={-180}
+                                    max={180}
+                                    step={5}
+                                    onValueChange={(v) => updateSelText({ curve: v[0] ?? 0 })}
+                                  />
+                                  <div className="mt-1 flex items-center justify-between">
+                                    <span className="font-mono text-[9px] text-muted-foreground">-180 smile ∪ · 0 straight · +180 rainbow ∩</span>
+                                    <button
+                                      type="button"
+                                      className="font-mono text-[10px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                                      onClick={() => updateSelText({ curve: 0 })}
+                                    >
+                                      reset
+                                    </button>
+                                  </div>
                                 </div>
                               </div>
                             </div>
                           )}
 
+                          {/* QR */}
                           {isQrSel && selected.type === 'qrcode' && (
                             <div className="rounded-lg border border-border p-3">
                               <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">QR code</div>
@@ -2021,6 +2347,7 @@ export default function BookCoverDesignerClient() {
                             </div>
                           )}
 
+                          {/* BARCODE */}
                           {isBarcodeSel && selected.type === 'barcode' && (
                             <div className="rounded-lg border border-border p-3">
                               <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Barcode</div>
@@ -2078,24 +2405,28 @@ export default function BookCoverDesignerClient() {
                             </div>
                           )}
 
-                          {isShapeSel && (selected.type === 'rect' || selected.type === 'ellipse') && (
+                          {/* SHAPE */}
+                          {isShapeSel && (selected.type === 'rect' || selected.type === 'ellipse' || selected.type === 'shape') && (
                             <div className="rounded-lg border border-border p-3">
-                              <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Shape</div>
+                              <div className="mb-2.5 flex items-center justify-between">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">Shape</span>
+                                <span className="font-mono text-[10px] text-muted-foreground">{shapeKindOf(selected as ShapeLayer)}</span>
+                              </div>
                               <div className="grid grid-cols-3 gap-2">
                                 <div>
                                   <Label className="text-[10px] font-semibold">Fill</Label>
-                                  <input type="color" aria-label="Shape fill" value={selected.fill === 'transparent' ? '#ffffff' : selected.fill} onChange={(e) => updateSelShape({ fill: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                                  <input type="color" aria-label="Shape fill" value={selected.fill === 'transparent' || selected.fill === 'none' ? '#ffffff' : selected.fill} onChange={(e) => updateSelShape({ fill: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
                                 </div>
                                 <div>
                                   <Label className="text-[10px] font-semibold">Stroke</Label>
-                                  <input type="color" aria-label="Shape stroke" value={selected.stroke === 'transparent' ? '#111111' : selected.stroke} onChange={(e) => updateSelShape({ stroke: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                                  <input type="color" aria-label="Shape stroke" value={selected.stroke === 'transparent' || selected.stroke === 'none' ? '#111111' : selected.stroke} onChange={(e) => updateSelShape({ stroke: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
                                 </div>
                                 <div>
                                   <Label className="text-[10px] font-semibold">Width</Label>
                                   <Input type="number" min={0} max={40} value={selected.strokeWidth} onChange={(e) => updateSelShape({ strokeWidth: clamp(num(e.target.value, 0), 0, 40) })} />
                                 </div>
                               </div>
-                              {selected.type === 'rect' && (
+                              {shapeKindOf(selected as ShapeLayer) === 'rect' && (
                                 <div className="mt-2.5">
                                   <Label className="text-[10px] font-semibold">Corner radius</Label>
                                   <Input type="number" min={0} max={200} value={selected.radius} onChange={(e) => updateSelShape({ radius: clamp(num(e.target.value, 0), 0, 200) })} />
@@ -2104,6 +2435,58 @@ export default function BookCoverDesignerClient() {
                             </div>
                           )}
 
+                          {/* ICON */}
+                          {isIconSel && selected.type === 'icon' && (
+                            <div className="rounded-lg border border-border p-3">
+                              <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Icon</div>
+                              <div className="mb-2 text-[10px] font-semibold text-foreground">Swap icon</div>
+                              <div className="max-h-36 overflow-y-auto rounded-md border border-border p-1">
+                                <div className="grid grid-cols-8 gap-1">
+                                  {ICON_LIBRARY.map((ic) => (
+                                    <button
+                                      key={ic.id}
+                                      type="button"
+                                      title={ic.label}
+                                      aria-label={`Swap to ${ic.label}`}
+                                      onClick={() => updateSelIcon({ icon: ic.id, name: `${ic.label} icon` })}
+                                      className={`flex h-8 items-center justify-center rounded-md border transition-colors ${
+                                        selected.icon === ic.id
+                                          ? 'border-primary bg-primary/10 text-primary'
+                                          : 'border-border bg-muted/30 text-foreground hover:bg-primary/10 hover:text-primary'
+                                      }`}
+                                    >
+                                      <IconSwatch d={ic.d} className="h-4 w-4" />
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                              <div className="mt-2.5 grid grid-cols-3 gap-2">
+                                <div>
+                                  <Label className="text-[10px] font-semibold">Stroke</Label>
+                                  <input type="color" aria-label="Icon stroke color" value={selected.stroke} onChange={(e) => updateSelIcon({ stroke: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                                </div>
+                                <div>
+                                  <Label className="text-[10px] font-semibold">Fill</Label>
+                                  <input type="color" aria-label="Icon fill color" value={selected.fill === 'none' ? '#111111' : selected.fill} onChange={(e) => updateSelIcon({ fill: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                                </div>
+                                <div className="flex flex-col justify-between">
+                                  <Label htmlFor="icon-none" className="text-[10px] font-semibold">Outline</Label>
+                                  <div className="flex h-9 items-center">
+                                    <Switch id="icon-none" checked={selected.fill === 'none'} onCheckedChange={(v) => updateSelIcon({ fill: v ? 'none' : selected.stroke })} />
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="mt-2.5">
+                                <div className="mb-1 flex justify-between">
+                                  <Label className="text-[10px] font-semibold">Stroke width</Label>
+                                  <span className="font-mono text-[10px] text-muted-foreground">{selected.strokeWidth}</span>
+                                </div>
+                                <Slider value={[selected.strokeWidth]} min={0.5} max={6} step={0.25} onValueChange={(v) => updateSelIcon({ strokeWidth: v[0] ?? 2 })} />
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Actions */}
                           <div className="flex flex-wrap gap-2">
                             <Button size="sm" variant="outline" onClick={() => duplicateLayer(selected.id)}><Copy className="mr-1.5 h-3.5 w-3.5" />Duplicate</Button>
                             <Button size="sm" variant="outline" onClick={() => updateSelCommon({ locked: !selected.locked })}>
@@ -2116,59 +2499,61 @@ export default function BookCoverDesignerClient() {
                           </div>
                         </div>
                       )}
+                    </div>
 
-                      <div>
-                        <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground">
-                          <Layers className="h-3.5 w-3.5" /> Layers ({doc.layers.length}) — top first
-                        </div>
-                        <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
-                          {layersTopFirst.map((l) => {
-                            const Icon = TYPE_ICON[l.type];
-                            const active = l.id === selectedId;
-                            return (
-                              <div
-                                key={l.id}
-                                className={`flex items-center gap-1.5 rounded-md border px-2 py-1.5 transition-colors ${
-                                  active ? 'border-primary bg-primary/5' : 'border-border bg-muted/20 hover:bg-muted/50'
-                                }`}
-                              >
-                                <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setSelectedId(l.id)}>
-                                  <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                                  <span className={`truncate text-[12px] ${l.visible ? 'text-foreground' : 'text-muted-foreground line-through'}`}>{l.name}</span>
-                                  {errRef.current.has(l.id) && (
-                                    <span aria-label="Render error" title={errRef.current.get(l.id)} className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />
-                                  )}
-                                </button>
-                                <button type="button" aria-label={l.visible ? 'Hide layer' : 'Show layer'} className="p-1 text-muted-foreground hover:text-foreground" onClick={() => updateLayer(l.id, { visible: !l.visible })}>
-                                  {l.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                                </button>
-                                <button type="button" aria-label={l.locked ? 'Unlock layer' : 'Lock layer'} className="p-1 text-muted-foreground hover:text-foreground" onClick={() => updateLayer(l.id, { locked: !l.locked })}>
-                                  <Lock className={`h-3.5 w-3.5 ${l.locked ? 'text-foreground' : 'opacity-40'}`} />
-                                </button>
-                                <button type="button" aria-label="Move up" className="p-1 text-muted-foreground hover:text-foreground" onClick={() => reorderLayer(l.id, 1)}>
-                                  <ArrowUp className="h-3.5 w-3.5" />
-                                </button>
-                                <button type="button" aria-label="Move down" className="p-1 text-muted-foreground hover:text-foreground" onClick={() => reorderLayer(l.id, -1)}>
-                                  <ArrowDown className="h-3.5 w-3.5" />
-                                </button>
-                                <button type="button" aria-label="Duplicate layer" className="p-1 text-muted-foreground hover:text-foreground" onClick={() => duplicateLayer(l.id)}>
-                                  <Copy className="h-3.5 w-3.5" />
-                                </button>
-                                <button type="button" aria-label="Delete layer" className="p-1 text-muted-foreground hover:text-destructive" onClick={() => deleteLayer(l.id)}>
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                            );
-                          })}
-                          {doc.layers.length === 0 && (
-                            <p className="py-3 text-center text-[12px] text-muted-foreground">No layers yet — add one from the Add tab.</p>
-                          )}
-                        </div>
+                    {/* ── LAYERS ── */}
+                    <div>
+                      <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground">
+                        <Layers className="h-3.5 w-3.5" /> Layers ({doc.layers.length}) — top first
                       </div>
-                    </TabsContent>
+                      <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
+                        {layersTopFirst.map((l) => {
+                          const Icon = TYPE_ICON[l.type];
+                          const active = l.id === selectedId;
+                          return (
+                            <div
+                              key={l.id}
+                              className={`flex items-center gap-1.5 rounded-md border px-2 py-1.5 transition-colors ${
+                                active ? 'border-primary bg-primary/5' : 'border-border bg-muted/20 hover:bg-muted/50'
+                              }`}
+                            >
+                              <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setSelectedId(l.id)}>
+                                <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                                <span className={`truncate text-[12px] ${l.visible ? 'text-foreground' : 'text-muted-foreground line-through'}`}>{l.name}</span>
+                                {errRef.current.has(l.id) && (
+                                  <span aria-label="Render error" title={errRef.current.get(l.id)} className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />
+                                )}
+                              </button>
+                              <button type="button" aria-label={l.visible ? 'Hide layer' : 'Show layer'} className="p-1 text-muted-foreground hover:text-foreground" onClick={() => updateLayer(l.id, { visible: !l.visible })}>
+                                {l.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                              </button>
+                              <button type="button" aria-label={l.locked ? 'Unlock layer' : 'Lock layer'} className="p-1 text-muted-foreground hover:text-foreground" onClick={() => updateLayer(l.id, { locked: !l.locked })}>
+                                <Lock className={`h-3.5 w-3.5 ${l.locked ? 'text-foreground' : 'opacity-40'}`} />
+                              </button>
+                              <button type="button" aria-label="Move up" className="p-1 text-muted-foreground hover:text-foreground" onClick={() => reorderLayer(l.id, 1)}>
+                                <ArrowUp className="h-3.5 w-3.5" />
+                              </button>
+                              <button type="button" aria-label="Move down" className="p-1 text-muted-foreground hover:text-foreground" onClick={() => reorderLayer(l.id, -1)}>
+                                <ArrowDown className="h-3.5 w-3.5" />
+                              </button>
+                              <button type="button" aria-label="Duplicate layer" className="p-1 text-muted-foreground hover:text-foreground" onClick={() => duplicateLayer(l.id)}>
+                                <Copy className="h-3.5 w-3.5" />
+                              </button>
+                              <button type="button" aria-label="Delete layer" className="p-1 text-muted-foreground hover:text-destructive" onClick={() => deleteLayer(l.id)}>
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                        {doc.layers.length === 0 && (
+                          <p className="py-3 text-center text-[12px] text-muted-foreground">No layers yet — add one from the left panel.</p>
+                        )}
+                      </div>
+                    </div>
 
-                    {/* ── EXPORT TAB ── */}
-                    <TabsContent value="export" className="mt-0 max-h-[560px] space-y-5 overflow-y-auto pr-1">
+                    {/* ── EXPORT ── */}
+                    <div className="rounded-lg border border-border p-3">
+                      <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Export</div>
                       <div className="space-y-3">
                         <div className="grid grid-cols-2 gap-2">
                           <div>
@@ -2206,6 +2591,7 @@ export default function BookCoverDesignerClient() {
                         )}
                         <div className="rounded-lg border border-border bg-muted/20 p-3 font-mono text-[10px] leading-relaxed text-muted-foreground">
                           output: {outW} × {outH} px{fmt === 'pdf' ? ' · PDF page = exact canvas size' : ''} · rendered on-device
+                          {safeExportScale < scale ? ` · capped at ${safeExportScale}× (browser canvas limit)` : ''}
                         </div>
                         <Button className="w-full" onClick={doExport} disabled={exporting}>
                           {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
@@ -2218,90 +2604,53 @@ export default function BookCoverDesignerClient() {
                         <Button variant="outline" className="w-full" onClick={saveProject}>
                           <Save className="mr-2 h-4 w-4" /> Save project (.json)
                         </Button>
+                        <p className="text-center font-mono text-[10px] text-muted-foreground">
+                          4× on a 6×9&quot; cover = 2400×3600 px (300 DPI print class) · no watermark · no upload
+                        </p>
                       </div>
-                      <p className="text-center font-mono text-[10px] text-muted-foreground">
-                        4× on a 6×9&quot; cover = 2400×3600 px (300 DPI print class) · no watermark · no upload
-                      </p>
-                    </TabsContent>
-                  </Tabs>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* SECTION 3: FEATURES */}
-        <section className="qre-grid" id="features">
-          <div className="px-4 py-10 sm:px-6 sm:py-14 lg:px-8 xl:px-12 2xl:px-16">
-            <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Features</div>
-            <h2 className="mb-6 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              Everything you need to finish a design with QR + barcode
-            </h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map((f) => (
-                <div key={f.title} className="rounded-xl border border-border bg-card p-5">
-                  <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60">
-                    <f.icon className="h-4 w-4 text-foreground" />
-                  </div>
-                  <h3 className="mb-1 text-sm font-bold text-foreground">{f.title}</h3>
-                  <p className="text-[13px] leading-relaxed text-muted-foreground">{f.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        {/* SECTION 3: FEATURES — unified "Why Choose Us" rows (ToolLanding kit) */}
+        <FeatureList
+          title="Everything you need to finish a design with QR + barcode"
+          features={FEATURES.map((f) => ({ icon: f.icon, title: f.title, desc: f.desc }))}
+          band="light"
+        />
 
-        {/* SECTION 4: HOW IT WORKS */}
-        <section className="qre-grid" id="how-it-works">
-          <div className="px-4 py-10 sm:px-6 sm:py-14 lg:px-8 xl:px-12 2xl:px-16">
-            <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">How it works</div>
-            <h2 className="mb-6 text-xl font-bold tracking-tight text-foreground sm:text-2xl">From upload to print-ready in three steps</h2>
-            <div className="grid gap-3 md:grid-cols-3">
-              {HOW_IT_WORKS.map((s) => (
-                <div key={s.title} className="rounded-xl border border-border bg-card p-5">
-                  <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60">
-                    <s.icon className="h-4 w-4 text-foreground" />
-                  </div>
-                  <h3 className="mb-1 text-sm font-bold text-foreground">{s.title}</h3>
-                  <p className="text-[13px] leading-relaxed text-muted-foreground">{s.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        {/* SECTION 4: HOW IT WORKS — unified numbered user-guide steps (ToolLanding kit) */}
+        <HowItWorksSteps
+          title="From upload to print-ready in three steps"
+          steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))}
+          band="muted"
+        />
 
-        {/* SECTION 5: USE CASES */}
-        <section className="qre-grid" id="use-cases">
-          <div className="px-4 py-10 sm:px-6 sm:py-14 lg:px-8 xl:px-12 2xl:px-16">
-            <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Use cases</div>
-            <h2 className="mb-6 text-xl font-bold tracking-tight text-foreground sm:text-2xl">Built for repeated, real-world use</h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {USE_CASES.map((u) => (
-                <div key={u.name} className="rounded-xl border border-border bg-card p-5">
-                  <u.icon className="mb-3 h-5 w-5 text-foreground" />
-                  <h3 className="mb-1 text-sm font-bold text-foreground">{u.name}</h3>
-                  <p className="text-[13px] leading-relaxed text-muted-foreground">{u.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        {/* SECTION 5: USE CASES — unified rows (ToolLanding kit) */}
+        <UseCaseList
+          title="Built for repeated, real-world use"
+          useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))}
+          band="light"
+        />
 
-        {/* SECTION 6: FAQ */}
-        <section className="qre-grid" id="faq">
-          <div className="px-4 py-10 sm:px-6 sm:py-14 lg:px-8 xl:px-12 2xl:px-16">
-            <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">FAQ</div>
-            <h2 className="mb-6 text-xl font-bold tracking-tight text-foreground sm:text-2xl">Frequently asked questions</h2>
-            <Accordion type="single" collapsible className="w-full">
-              {FAQS.map((f, i) => (
-                <AccordionItem key={i} value={`faq-${i}`}>
-                  <AccordionTrigger className="text-left text-sm font-semibold">{f.q}</AccordionTrigger>
-                  <AccordionContent className="text-[13px] leading-relaxed text-muted-foreground">{f.a}</AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
-        </section>
+        {/* MORE TOOLS — unified family grid (ToolLanding kit) */}
+        <RelatedToolGrid
+          title="More Free Image Tools"
+          tools={DEFAULT_RELATED_TOOLS.map((t) => ({ href: t.href, label: t.name, icon: t.icon, subtitle: t.desc }))}
+          currentHref={pathname}
+          family="Image Tools"
+        />
+
+        {/* SECTION 6: FAQ — unified "Frequently Asked Questions" (ToolLanding kit) */}
+        <ToolFaq
+          title="Frequently Asked Questions"
+          faqs={FAQS}
+          band="light"
+        />
 
         {/* SECTION 7: RELATED TOOLS */}
         <section className="qre-grid" id="more-tools">

@@ -1,5 +1,6 @@
 'use client';
 
+import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import {
@@ -43,8 +44,8 @@ import { Textarea } from '@/components/ui/textarea';
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
-import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
+import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { FeatureList, HowItWorksSteps, ToolFaq } from '@/components/shared/ToolLanding';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MARKETING LANDING SECTIONS
@@ -245,51 +246,13 @@ function SectionHeader({
 
 function HowItWorksSection() {
   return (
-    <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-        <SectionHeader
-          badge="How It Works"
-          title="Decode Any Barcode in 3 Steps"
-          description="Upload an image, point your camera, paste a URL, or fire a USB scanner — instant in-browser decode, then copy or export the results. The fastest free barcode scanner online."
-        />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-          {MARKETING_HOW_IT_WORKS.map((step) => {
-            const Icon = step.icon;
-            return (
-              <Card key={step.num} className="border-border/40">
-                <CardContent className="p-4 sm:p-5">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm shrink-0">
-                      <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                    </div>
-                    <span className="text-xs sm:text-sm font-bold text-primary/60">
-                      {step.num}
-                    </span>
-                  </div>
-                  <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1.5">
-                    {step.title}
-                  </h3>
-                  <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mb-3">
-                    {step.desc}
-                  </p>
-                  <ul className="space-y-1">
-                    {step.details.map((d) => (
-                      <li
-                        key={d}
-                        className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-muted-foreground"
-                      >
-                        <CheckCircle2 className="h-3 w-3 text-primary shrink-0" />
-                        {d}
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+    <HowItWorksSteps
+      id="how-it-works"
+      title="Decode Any Barcode in 3 Steps"
+      sub="Upload an image, point your camera, paste a URL, or fire a USB scanner — instant in-browser decode, then copy or export the results. The fastest free barcode scanner online."
+      steps={MARKETING_HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))}
+      band="muted"
+    />
   );
 }
 
@@ -555,33 +518,12 @@ function SecuritySection() {
 
 function RetailFeaturesSection() {
   return (
-    <section className="bg-background scroll-mt-14">
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-        <SectionHeader
-          badge="Retail & Warehouse"
-          title="Built for POS, Inventory & Cycle Counts"
-          description="Retail-grade features that match a dedicated handheld scanner: toggleable sound beep, duplicate counting, continuous scanning, USB / Bluetooth HID support, and CSV export that drops straight into your WMS."
-        />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          {RETAIL_FEATURES.map((f) => {
-            const Icon = f.icon;
-            return (
-              <Card key={f.title} className="border-border/40 hover:border-border/80 transition-all">
-                <CardContent className="p-4 sm:p-5">
-                  <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 mb-2 sm:mb-3">
-                    <Icon className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-                  </div>
-                  <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{f.title}</h3>
-                  <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
-                    {f.desc}
-                  </p>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+    <FeatureList
+      title="Built for POS, Inventory & Cycle Counts"
+      sub="Retail-grade features that match a dedicated handheld scanner: toggleable sound beep, duplicate counting, continuous scanning, USB / Bluetooth HID support, and CSV export that drops straight into your WMS."
+      features={RETAIL_FEATURES}
+      band="light"
+    />
   );
 }
 
@@ -654,35 +596,12 @@ function FreeFeaturesSection() {
 
 function FAQSection() {
   return (
-    <section className="bg-muted/20 scroll-mt-14">
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-        <div className="max-w-3xl mx-auto">
-          <SectionHeader
-            badge="FAQ"
-            title="Frequently Asked Questions"
-            description="Quick answers to the most common questions about this free online barcode decoder."
-          />
-          <div className="space-y-2">
-            {FAQ_ITEMS.map((item, i) => (
-              <details
-                key={i}
-                className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-              >
-                <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                  <span className="text-sm sm:text-base font-semibold text-foreground flex-1">
-                    {item.q}
-                  </span>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                </summary>
-                <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">
-                  {item.a}
-                </p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
+    <ToolFaq
+      title="Frequently Asked Questions"
+      sub="Quick answers to the most common questions about this free online barcode decoder."
+      faqs={FAQ_ITEMS}
+      band="light"
+    />
   );
 }
 
@@ -946,11 +865,20 @@ export default function BarcodeScannerClient() {
     async (files: FileList | File[]) => {
       const fileArray = Array.from(files).filter((f) => f.type.startsWith('image/'));
       if (fileArray.length === 0) return;
+      const rejected = fileArray.filter((f) => f.size > IMAGE_MAX_FILE_BYTES);
+      for (const f of rejected) {
+        setResults((prev) => [
+          { filename: f.name, format: '—', text: 'Image too large (over 50 MB) — use a smaller image.', status: 'error', count: 1 },
+          ...prev,
+        ].slice(0, MAX_CAMERA_RESULTS));
+      }
+      const scannable = fileArray.filter((f) => f.size <= IMAGE_MAX_FILE_BYTES);
+      if (scannable.length === 0) return;
 
       setIsProcessing(true);
       // Process files one by one — add each result as it completes (no fragile index math)
-      for (let i = 0; i < fileArray.length; i++) {
-        const result = await decodeImage(fileArray[i]);
+      for (let i = 0; i < scannable.length; i++) {
+        const result = await decodeImage(scannable[i]);
         if (result.status === 'success' && result.text) {
           addScanResult({ filename: result.filename, format: result.format, text: result.text, status: 'success' });
         } else {
@@ -1711,12 +1639,6 @@ export default function BarcodeScannerClient() {
           </section>
         </div>
 
-        {/* More-in + Prev/Next — right after the tool (reference position) */}
-        <section className="qre-grid">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-scanner/" family="Barcode Tools" />
-          </div>
-        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             HERO IMAGE (Google Discover friendly)
@@ -1754,6 +1676,7 @@ export default function BarcodeScannerClient() {
         <SecuritySection />
         <RetailFeaturesSection />
         <FreeFeaturesSection />
+        <RelatedBarcodeTools currentHref="/barcode-scanner/" />
         <FAQSection />
         <CTASection />
 

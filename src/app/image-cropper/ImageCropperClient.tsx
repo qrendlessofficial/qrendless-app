@@ -27,7 +27,6 @@ import { useState, useCallback, useRef, useEffect, useDeferredValue, type Pointe
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
-import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
@@ -51,20 +50,14 @@ import {
   Settings2,
   Lock,
   FileImage,
-  RefreshCw,
-  // ── Icons for the 6 new sibling image tools ──
-  Grid3x3,
-  Contrast,
-  Aperture,
-  ZoomIn,
-  Brush,
+  // ── Icons for the sibling image tools ──
   Check,
-  ChevronDown,
-  FileText,
   Image as ImageIcon,
 } from '@/components/shared/sprite-icons';
 import { toast } from 'sonner';
 import { jsPDF } from 'jspdf';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList, RelatedToolGrid } from '@/components/shared/ToolLanding';
+import { DEFAULT_RELATED_TOOLS } from '@/components/shared/ImageToolShell';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -1029,13 +1022,13 @@ export default function ImageCropperClient() {
                   </div>
                 </div>
 
-                <div className="max-w-3xl mx-auto">
+                <div className="w-full">
                   <div
                     onDrop={handleDrop}
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition-colors duration-200 px-6 py-14 text-center sm:px-10 sm:py-16 ${isDragOver ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border bg-card hover:border-primary/60'}`}
+                    className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition-colors duration-200 px-6 py-14 text-center sm:px-10 sm:py-16 ${isDragOver ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border bg-white dark:bg-card shadow-[5px_5px_0_0_rgba(25,28,35,0.16)] hover:border-primary/60'}`}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
@@ -1086,103 +1079,29 @@ export default function ImageCropperClient() {
               eager={false}
             />
 
-            {/* SECTION 4: FEATURES */}
-            <section className="bg-background scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                    The Best Free Image Cropper
-                  </h2>
-                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                    Rectangle or circle. Any aspect ratio. Any output format. All in your browser — fast, free,
-                    and private.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                  {FEATURE_CARDS.map((card) => {
-                    const Icon = card.icon;
-                    return (
-                      <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                        <CardContent className="p-3 sm:p-5">
-                          <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                            <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                          </div>
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
+            {/* SECTION 4: FEATURES — unified "Why Choose Us" rows (ToolLanding kit) */}
+            <FeatureList
+              title="The Best Free Image Cropper"
+              sub="Rectangle or circle. Any aspect ratio. Any output format. All in your browser — fast, free, and private."
+              features={FEATURE_CARDS.map((f) => ({ icon: f.icon, title: f.title, desc: f.desc }))}
+              band="light"
+            />
 
-            {/* SECTION 5: HOW IT WORKS */}
-            <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                    Crop in 3 Easy Steps
-                  </h2>
-                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                    From upload to download in seconds. No accounts, no installs, no waiting.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                  {HOW_IT_WORKS.map((step) => {
-                    const Icon = step.icon;
-                    return (
-                      <Card key={step.title} className="border-border/40 hover:border-border/80 transition-all">
-                        <CardContent className="p-4 sm:p-5">
-                          <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary/10 text-primary mb-2 sm:mb-3">
-                            <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                          </div>
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
+            {/* SECTION 5: HOW IT WORKS — unified numbered user-guide steps (ToolLanding kit) */}
+            <HowItWorksSteps
+              title="Crop in 3 Easy Steps"
+              sub="From upload to download in seconds. No accounts, no installs, no waiting."
+              steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))}
+              band="muted"
+            />
 
-            {/* SECTION 6: USE CASES */}
-            <section className="bg-background scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                    Cropping for Every Project
-                  </h2>
-                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                    Social media, websites, profile pictures, product photos, and private pictures — one tool, every use.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                  {USE_CASES.map((uc) => {
-                    const Icon = uc.icon;
-                    return (
-                      <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                        <CardContent className="p-4">
-                          <div className="flex items-start gap-3">
-                            <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                              <Icon className="h-4 w-4 text-primary" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                              <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
+            {/* SECTION 6: USE CASES — unified rows (ToolLanding kit) */}
+            <UseCaseList
+              title="Cropping for Every Project"
+              sub="Social media, websites, profile pictures, product photos, and private pictures — one tool, every use."
+              useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))}
+              band="light"
+            />
 
             {/* ═══════════════════════════════════════════════════════════════════
                 SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
@@ -1504,141 +1423,26 @@ export default function ImageCropperClient() {
               </div>
             </section>
 
-            {/* SECTION 8.5: RELATED IMAGE TOOLS (before FAQ) */}
-            <section className="bg-muted/20 scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Related Image Tools</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                    More Free Image Tools
-                  </h2>
-                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                    All free, all browser-based. Pick the right tool for the job.
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto">
-                  <a href="/image-resizer/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Resizer</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Resize by pixels or %</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-rotator/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <RefreshCw className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Rotator</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Rotate 90°, 180°, 270°</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-flipper/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Square className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Flipper</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Flip horizontal or vertical</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/bulk-image-resizer/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Bulk Image Resizer</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Resize many at once</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-pixel/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Grid3x3 className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Pixel Art</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Retro pixelate effect</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-bw/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Contrast className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">B&amp;W Converter</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Grayscale or threshold</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-blur/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Aperture className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Blur</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Soft or heavy blur</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-upscaler/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <ZoomIn className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Upscaler</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Enlarge 2x / 3x / 4x</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-oil-painting/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Brush className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Oil Painting</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Artistic paint effect</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-pdf/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <FileText className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image to PDF</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Combine images into PDF</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                </div>
-              </div>
-            </section>
+            {/* SECTION 8.5: RELATED IMAGE TOOLS — unified grid + prev/next (ToolLanding kit) */}
+            <RelatedToolGrid
+              title="More Free Image Tools"
+              tools={DEFAULT_RELATED_TOOLS.map((t) => ({
+                icon: t.icon,
+                label: t.name,
+                subtitle: t.desc,
+                href: t.href,
+              }))}
+              currentHref="/image-cropper/"
+              family="Image tools"
+            />
 
-
-            {/* SECTION 7: FAQ */}
-            <section className="bg-background scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-3xl mx-auto">
-                  <div className="text-center mb-5 sm:mb-8">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                      Frequently Asked Questions
-                    </h2>
-                    <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                      Everything you need to know about the image cropper.
-                    </p>
-                  </div>
-                  <div className="space-y-2">
-                    {FAQ_ITEMS.map((item, i) => (
-                      <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                        <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                          <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                          <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
-                        </summary>
-                        <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                      </details>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION 7: FAQ — unified "Frequently Asked Questions" (ToolLanding kit) */}
+            <ToolFaq
+              title="Frequently Asked Questions"
+              sub="Everything you need to know about the image cropper."
+              faqs={FAQ_ITEMS}
+              band="light"
+            />
 
             {/* SECTION 8: FINAL CTA — LAST SECTION (before footer) */}
             <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

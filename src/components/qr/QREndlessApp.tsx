@@ -666,6 +666,13 @@ export function QREndlessApp() {
     if (seoContent) {
       seoContent.style.display = isChoosingType ? '' : 'none';
     }
+    // Unified QR landing block (guide + more tools + FAQ) below the shell:
+    // shown only while the user is inside the tool, hidden on the category
+    // grid (the in-shell landing covers that state).
+    const landing = document.getElementById('qr-tool-landing');
+    if (landing) {
+      landing.style.display = isChoosingType ? 'none' : '';
+    }
   }, [isChoosingType]);
 
   return (

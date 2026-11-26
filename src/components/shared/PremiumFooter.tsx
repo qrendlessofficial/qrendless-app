@@ -17,7 +17,7 @@
  * - Responsive design
  */
 
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, useState, Children, isValidElement, cloneElement } from 'react';
 import { isGDPRRegionSync } from '@/lib/geo-detect';
 import { CATEGORIES } from '@/lib/qr-categories';
 import {
@@ -167,6 +167,46 @@ const BLOG_POSTS = [
 
 
 
+// ─── ExpandableUl — capped link list with in-place "+N more tools" expander ──
+// Owner request: long categories must stay SIMPLE single-column lists that end
+// aligned with the other columns; a "+N more" control gives access to the rest.
+// ZERO-SEO-HARM: every <li>/<a> stays in the DOM at all times (collapsed items
+// are only visually hidden via the `hidden` class — the standard accordion
+// pattern big sites use; crawlers index the full link set exactly as before).
+function ExpandableUl({ groupKey, cap = 10, unit = 'tools', children }: {
+  groupKey: string;
+  cap?: number;
+  unit?: string;
+  children: React.ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const items = Children.toArray(children);
+  const over = items.length > cap;
+  return (
+    <>
+      <ul id={`footer-group-${groupKey}`} className="space-y-1.5 sm:space-y-2" role="list">
+        {items.map((child, i) =>
+          i >= cap && !expanded && isValidElement(child)
+            ? cloneElement(child as React.ReactElement<{ className?: string }>, { className: 'hidden' })
+            : child
+        )}
+      </ul>
+      {over && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          aria-controls={`footer-group-${groupKey}`}
+          className="group flex items-center gap-1 text-[11px] sm:text-xs font-medium text-primary hover:text-primary/80 transition-colors min-h-[28px] bg-transparent border-0 p-0 cursor-pointer"
+        >
+          <ChevronRight className={`h-2.5 w-2.5 transition-transform ${expanded ? 'rotate-90' : ''}`} />
+          {expanded ? 'Show less' : `+${items.length - cap} more ${unit}`}
+        </button>
+      )}
+    </>
+  );
+}
+
 // ─── Main PremiumFooter Component ──────────────────────────────────────────
 
 const emptySubscribe = () => () => {};
@@ -201,16 +241,22 @@ export default function PremiumFooter() {
 
   return (
     <>
-      <footer className="bg-card border-t-2 border-foreground/70 mt-auto" role="contentinfo">
+      <footer className="bg-card border-t border-border/70 mt-auto" role="contentinfo">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
 
           {/* ═══════════════════════════════════════════════════════════════════
-              TOP SECTION: Brand + 5 columns
+              TOP LINKS — 3 balanced bands (header/footer alignment fix)
               Mobile: 2-col grid
               Tablet+: 6-col grid (brand spans 2)
           ═══════════════════════════════════════════════════════════════════ */}
-          <div className="py-8 sm:py-10 lg:py-12 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-6 gap-6 sm:gap-8 lg:gap-6">
+          {/* ═══════════════════════════════════════════════════════════════════
+              BAND 1 — Brand + Tools + Categories + Blog + Services/Legal
+              Desktop: 6 cols (brand spans 2). Mobile: 2 cols (brand full row).
+              Column heights are balanced: 7 / 10 / 9 / ~11 rows.
+          ═══════════════════════════════════════════════════════════════════ */}
+          <div className="py-8 sm:py-10 lg:py-12 grid grid-cols-2 lg:grid-cols-6 gap-6 sm:gap-8 lg:gap-6">
 
+            {/* ── Column 1: Brand & About (spans 2) ── */}
             {/* ── Column 1: Brand & About (spans 2) ── */}
             <div className="col-span-2 sm:col-span-2 lg:col-span-2">
               <div className="flex items-center gap-2.5 mb-4">
@@ -241,6 +287,7 @@ export default function PremiumFooter() {
             </div>
 
             {/* ── Column 2: Tools ── */}
+            {/* ── Column 2: Tools ── */}
             <div>
               <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Tools
@@ -260,6 +307,7 @@ export default function PremiumFooter() {
               </ul>
             </div>
 
+            {/* ── Column 3: QR Categories ── */}
             {/* ── Column 3: QR Categories ── */}
             <div>
               <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
@@ -289,6 +337,7 @@ export default function PremiumFooter() {
               </ul>
             </div>
 
+            {/* ── Column 4: Blog & Resources ── */}
             {/* ── Column 4: Blog & Resources ── */}
             <div>
               <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
@@ -343,6 +392,9 @@ export default function PremiumFooter() {
               </ul>
             </div>
 
+            {/* ── Column 5: Services + About & Legal — merged into ONE cell
+                so Band 1 columns align (the old standalone 2-row Services column
+                floated in whitespace next to the tall PDF/Calculator columns) ── */}
             {/* ── Column 5: Services (NEW) ── */}
             <div>
               <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
@@ -368,14 +420,102 @@ export default function PremiumFooter() {
                   </a>
                 </li>
               </ul>
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3 mt-5">
+                About & Legal
+              </h3>
+              <ul className="space-y-1.5 sm:space-y-2" role="list">
+                <li>
+                  <a
+                    href={LEGAL_HREF.about}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <QrCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                    About Us
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={LEGAL_HREF.contact}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Contact Us
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={LEGAL_HREF.privacy}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                    Privacy Policy
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={LEGAL_HREF.terms}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                    Terms of Service
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={LEGAL_HREF.disclaimer}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <AlertCircle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                    Disclaimer
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={LEGAL_HREF.cookies}
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+                    Cookie Policy
+                  </a>
+                </li>
+                {/* Privacy Options: Google CMP revocation entrypoint (EU/EEA/UK/CH only).
+                    Reopens Google's certified consent message via googlefc.showRevocationMessage(). */}
+                {showPrivacyOptions && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={openPrivacyOptions}
+                      className="group flex w-full items-center gap-1.5 text-left text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] bg-transparent border-0 p-0 cursor-pointer"
+                      aria-label="Reopen the consent message to manage your privacy choices"
+                    >
+                      <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                      Privacy Options
+                    </button>
+                  </li>
+                )}
+              </ul>
+
             </div>
 
+          </div>
+
+          {/* ═══════════════════════════════════════════════════════════════════
+              CATEGORIES BAND — ALL five category columns (Barcode | Generators |
+              PDF | Calculators | Image) in ONE grid so every category section
+              aligns in the same section (owner request: PDF/Calculators/Image
+              must line up with the Barcode section). Each column is a SIMPLE
+              single-column list capped at 10 with an in-place "+N more"
+              expander (all links stay in the DOM — zero SEO harm) so every
+              column ends aligned. Mobile: stacked / 2-col.
+          ═══════════════════════════════════════════════════════════════════ */}
+          <div className="pb-8 sm:pb-10 lg:pb-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 sm:gap-8 lg:gap-6">
+            {/* ── Column: Barcode Tools ── */}
             {/* ── Column 5b: Barcode Tools (SEPARATE from QR Tools) ── */}
             <div>
               <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Barcode Tools
               </h3>
-              <ul className="space-y-1.5 sm:space-y-2" role="list">
+              <ExpandableUl groupKey="barcode" cap={10} unit="barcode tools">
                 <li>
                   <a
                     href="/barcode-generator/"
@@ -494,195 +634,16 @@ export default function PremiumFooter() {
                     Barcode Verifier
                   </a>
                 </li>
-              </ul>
+              </ExpandableUl>
             </div>
 
-            {/* ── Column 5b: Image Tools ── */}
-            <div>
-              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
-                Image Tools
-              </h3>
-              <ul className="space-y-1.5 sm:space-y-2" role="list">
-                <li>
-                  <a
-                    href="/image-resizer/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Maximize className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Image Resizer
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-cropper/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Crop className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Image Cropper
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-rotator/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <RotateCw className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Image Rotator
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-flipper/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <FlipHorizontal className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Image Flipper
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/bulk-image-resizer/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Images className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Bulk Image Resizer
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-to-pixel/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Grid3x3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Pixel Art Converter
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-to-bw/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Contrast className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    B&amp;W Converter
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-to-blur/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Aperture className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Image Blur
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-upscaler/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <ZoomIn className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Image Upscaler
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-to-oil-painting/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Brush className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Oil Painting
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-to-pdf/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Image to PDF
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-watermark/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Type className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Watermark
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-border/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Square className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Image Border
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-color-picker/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Pipette className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Color Picker
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-combiner/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Image Combiner
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-collage/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <LayoutGrid className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Image Collage
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-splitter/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Grid3x3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Image Splitter
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-exif-remover/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <ShieldCheck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    EXIF Remover
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="/image-exif-viewer/"
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Camera className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    EXIF Viewer
-                  </a>
-                </li>
-              </ul>
-            </div>
-
+            {/* ── Column: Generators ── */}
             {/* ── Column 5c: Generators ── */}
             <div>
               <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 Generators
               </h3>
-              <ul className="space-y-1.5 sm:space-y-2" role="list">
+              <ExpandableUl groupKey="generators" cap={10} unit="generators">
                 <li>
                   <a href="/password-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline">
                     <KeyRound className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
@@ -773,51 +734,15 @@ export default function PremiumFooter() {
                     Meta Tags
                   </a>
                 </li>
-              </ul>
+              </ExpandableUl>
             </div>
-
-            {/* ── Column 5d: Calculators ── */}
-            <div>
-              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
-                Calculators
-              </h3>
-              <ul className="space-y-1.5 sm:space-y-2" role="list">
-                <li><a href="/basic-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Calculator className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Basic Calculator</a></li>
-                <li><a href="/percentage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Percent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Percentage Calculator</a></li>
-                <li><a href="/scientific-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FunctionSquare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Scientific Calculator</a></li>
-                <li><a href="/bmi-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />BMI Calculator</a></li>
-                <li><a href="/age-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Age Calculator</a></li>
-                <li><a href="/loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><DollarSign className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Loan Calculator</a></li>
-                <li><a href="/mortgage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Landmark className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mortgage Calculator</a></li>
-                <li><a href="/compound-interest-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Compound Interest</a></li>
-                <li><a href="/tip-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Receipt className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Tip Calculator</a></li>
-                <li><a href="/discount-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Discount Calculator</a></li>
-                <li><a href="/fraction-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Divide className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Fraction Calculator</a></li>
-                <li><a href="/gpa-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><GraduationCap className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />GPA Calculator</a></li>
-                <li><a href="/date-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Date Calculator</a></li>
-                <li><a href="/unit-converter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Ruler className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Unit Converter</a></li>
-                <li><a href="/statistics-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><BarChart3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Statistics Calculator</a></li>
-                <li><a href="/retirement-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><PiggyBank className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Retirement Calculator</a></li>
-                <li><a href="/auto-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Car className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Auto Loan Calculator</a></li>
-                <li><a href="/salary-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Wallet className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Salary Calculator</a></li>
-                <li><a href="/roi-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />ROI Calculator</a></li>
-                <li><a href="/income-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Receipt className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Income Tax Calculator</a></li>
-                <li><a href="/sales-tax-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Sales Tax Calculator</a></li>
-                <li><a href="/markup-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Tag className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Markup Calculator</a></li>
-                <li><a href="/square-footage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Ruler className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Square Footage</a></li>
-                <li><a href="/concrete-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Hammer className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Concrete Calculator</a></li>
-                <li><a href="/quadratic-equation-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FunctionSquare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Quadratic Equation</a></li>
-                <li><a href="/time-card-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Clock className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Time Card Calculator</a></li>
-                <li><a href="/fuel-cost-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Fuel className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Fuel Cost Calculator</a></li>
-              </ul>
-            </div>
-
+            {/* ── Column: PDF Tools ── */}
             {/* ── Column 5c: PDF Tools ── */}
             <div>
               <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                 PDF Tools
               </h3>
-              <ul className="space-y-1.5 sm:space-y-2" role="list">
+              <ExpandableUl groupKey="pdf" cap={10} unit="PDF tools">
                 <li>
                   <a href="/pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground hover:text-primary transition-colors min-h-[28px] no-underline">
                     <FileText className="h-3 w-3 text-primary/60 group-hover:text-primary transition-colors shrink-0" />
@@ -1017,89 +942,229 @@ export default function PremiumFooter() {
                 <li><a href="/pdf-bates-numbering/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Hash className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Bates Numbering</a></li>
                 <li><a href="/pdf-background/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Droplets className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Background</a></li>
                 <li><a href="/pdf-sanitize/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Eraser className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Sanitizer</a></li>
-              </ul>
+              </ExpandableUl>
             </div>
 
-            {/* ── Column 6: About, Legal & Contact ── */}
+            {/* ── Column: Calculators ── */}
+            {/* ── Column 5d: Calculators ── */}
             <div>
               <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
-                About & Legal
+                Calculators
               </h3>
-              <ul className="space-y-1.5 sm:space-y-2" role="list">
-                <li>
-                  <a
-                    href={LEGAL_HREF.about}
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <QrCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
-                    About Us
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={LEGAL_HREF.contact}
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                    Contact Us
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={LEGAL_HREF.privacy}
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
-                    Privacy Policy
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={LEGAL_HREF.terms}
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
-                    Terms of Service
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={LEGAL_HREF.disclaimer}
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <AlertCircle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
-                    Disclaimer
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={LEGAL_HREF.cookies}
-                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
-                  >
-                    <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
-                    Cookie Policy
-                  </a>
-                </li>
-                {/* Privacy Options: Google CMP revocation entrypoint (EU/EEA/UK/CH only).
-                    Reopens Google's certified consent message via googlefc.showRevocationMessage(). */}
-                {showPrivacyOptions && (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={openPrivacyOptions}
-                      className="group flex w-full items-center gap-1.5 text-left text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] bg-transparent border-0 p-0 cursor-pointer"
-                      aria-label="Reopen the consent message to manage your privacy choices"
-                    >
-                      <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
-                      Privacy Options
-                    </button>
-                  </li>
-                )}
-              </ul>
-
-
+              <ExpandableUl groupKey="calculators" cap={10} unit="calculators">
+                <li><a href="/basic-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Calculator className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Basic Calculator</a></li>
+                <li><a href="/percentage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Percent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Percentage Calculator</a></li>
+                <li><a href="/scientific-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FunctionSquare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Scientific Calculator</a></li>
+                <li><a href="/bmi-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />BMI Calculator</a></li>
+                <li><a href="/age-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Age Calculator</a></li>
+                <li><a href="/loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><DollarSign className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Loan Calculator</a></li>
+                <li><a href="/mortgage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Landmark className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mortgage Calculator</a></li>
+                <li><a href="/compound-interest-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Compound Interest</a></li>
+                <li><a href="/tip-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Receipt className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Tip Calculator</a></li>
+                <li><a href="/discount-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Discount Calculator</a></li>
+                <li><a href="/fraction-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Divide className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Fraction Calculator</a></li>
+                <li><a href="/gpa-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><GraduationCap className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />GPA Calculator</a></li>
+                <li><a href="/date-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Date Calculator</a></li>
+                <li><a href="/unit-converter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Ruler className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Unit Converter</a></li>
+                <li><a href="/statistics-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><BarChart3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Statistics Calculator</a></li>
+                <li><a href="/retirement-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><PiggyBank className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Retirement Calculator</a></li>
+                <li><a href="/auto-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Car className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Auto Loan Calculator</a></li>
+                <li><a href="/salary-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Wallet className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Salary Calculator</a></li>
+                <li><a href="/roi-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />ROI Calculator</a></li>
+                <li><a href="/income-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Receipt className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Income Tax Calculator</a></li>
+                <li><a href="/sales-tax-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Sales Tax Calculator</a></li>
+                <li><a href="/markup-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Tag className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Markup Calculator</a></li>
+                <li><a href="/square-footage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Ruler className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Square Footage</a></li>
+                <li><a href="/concrete-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Hammer className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Concrete Calculator</a></li>
+                <li><a href="/quadratic-equation-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><FunctionSquare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Quadratic Equation</a></li>
+                <li><a href="/time-card-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Clock className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Time Card Calculator</a></li>
+                <li><a href="/fuel-cost-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"><Fuel className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Fuel Cost Calculator</a></li>
+              </ExpandableUl>
             </div>
+
+            {/* ── Column: Image Tools ── */}
+            {/* ── Column 5b: Image Tools ── */}
+            <div>
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+                Image Tools
+              </h3>
+              <ExpandableUl groupKey="image" cap={10} unit="image tools">
+                <li>
+                  <a
+                    href="/image-resizer/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Maximize className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Resizer
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-cropper/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Crop className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Cropper
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-rotator/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <RotateCw className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Rotator
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-flipper/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <FlipHorizontal className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Flipper
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/bulk-image-resizer/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Images className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Bulk Image Resizer
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-pixel/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Grid3x3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Pixel Art Converter
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-bw/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Contrast className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    B&amp;W Converter
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-blur/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Aperture className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Blur
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-upscaler/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <ZoomIn className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Upscaler
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-oil-painting/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Brush className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Oil Painting
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-to-pdf/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image to PDF
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-watermark/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Type className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Watermark
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-border/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Square className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Border
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-color-picker/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Pipette className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Color Picker
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-combiner/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Combiner
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-collage/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <LayoutGrid className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Collage
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-splitter/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Grid3x3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Splitter
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-exif-remover/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <ShieldCheck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    EXIF Remover
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/image-exif-viewer/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[28px] no-underline"
+                  >
+                    <Camera className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    EXIF Viewer
+                  </a>
+                </li>
+              </ExpandableUl>
+            </div>
+
           </div>
+
 
 
           {/* ═══════════════════════════════════════════════════════════════════

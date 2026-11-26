@@ -12,7 +12,9 @@ import { Slider } from '@/components/ui/slider';
 import { PdfToolWorkspace, PdfPillSelect } from '@/components/shared/PdfToolWorkspace';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
+import PdfPagePreview from '@/components/shared/PdfPagePreview';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import {
   Type,
   ClipboardPaste,
@@ -32,7 +34,6 @@ import {
   Globe,
   FileText,
   X,
-  AlertTriangle,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -204,12 +205,12 @@ export default function TextToPdfClient() {
     if (closeBtnRef.current) closeBtnRef.current.style.display = 'inline-flex';
     setSettingsOpen(true);
   };
-  const closeSettingsNow = () => {
+  const closeSettingsNow = useCallback(() => {
     if (drawerWsRef.current) drawerWsRef.current.classList.remove('drawer-open');
     if (backdropRef.current) backdropRef.current.style.display = 'none';
     if (closeBtnRef.current) closeBtnRef.current.style.display = 'none';
     setSettingsOpen(false);
-  };
+  }, []);
 
   // Auto-close the mobile settings drawer whenever the workspace leaves the input state
   useEffect(() => {
@@ -316,6 +317,114 @@ export default function TextToPdfClient() {
   }, [onTextChange]);
 
   // ─── Engine: wrap lines → build pages → draw bottom-up ─────────────────────
+  // Shared builder: used by "Create PDF" AND the debounced live preview.
+  const buildPdfBytes = useCallback(async (): Promise<{ bytes: Uint8Array; pages: number }> => {
+    const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+
+    const size = PAGE_SIZES[pageSize];
+    let pw = size.w;
+    let ph = size.h;
+    if (orientation === 'landscape') { const t = pw; pw = ph; ph = t; }
+    const margin = MARGIN_PT[marginKey];
+    const lineHeight = fontSize * 1.2 * SPACING[spacingKey];
+    const textWidth = pw - margin * 2;
+
+    const doc = await PDFDocument.create();
+    const meta = FONT_META[font];
+    const bodyFont = await doc.embedFont(StandardFonts[meta.regular]);
+    const boldFont = await doc.embedFont(StandardFonts[meta.bold]);
+
+    // Sanitize + wrap every paragraph; an empty paragraph = one blank line.
+    // Form feeds (\f) start a new page — the PDFCraft create-from-text
+    // convention. Each form-feed section is sanitized on its own and a page
+    // break is inserted between sections.
+    const sections = text.split('\f');
+    const lines: string[] = [];
+    const blanks: boolean[] = [];
+    const pageBreaks: boolean[] = [];
+    sections.forEach((section, sectionIdx) => {
+      if (sectionIdx > 0) {
+        lines.push('');
+        blanks.push(true);
+        pageBreaks.push(true);
+      }
+      const clean = sanitizeWinAnsi(section);
+      for (const para of clean.split('\n')) {
+        if (!para.trim()) {
+          lines.push('');
+          blanks.push(true);
+          pageBreaks.push(false);
+          continue;
+        }
+        for (const ln of wrapParagraph(para, bodyFont, fontSize, textWidth)) {
+          lines.push(ln);
+          blanks.push(false);
+          pageBreaks.push(false);
+        }
+      }
+    });
+    if (lines.length === 0) { lines.push(''); blanks.push(true); pageBreaks.push(false); }
+
+    // Optional title block on the first page (bold, centered, up to 3 lines).
+    let titleLines: string[] = [];
+    let titleSize = 0;
+    if (addTitle && title.trim()) {
+      titleSize = Math.min(32, fontSize + 6);
+      titleLines = wrapParagraph(sanitizeWinAnsi(title.trim()), boldFont, titleSize, textWidth).slice(0, 3);
+    }
+
+    let page = doc.addPage([pw, ph]);
+    let y = ph - margin - fontSize * 0.8; // first baseline
+    const minY = margin;
+
+    if (titleLines.length > 0) {
+      for (const tl of titleLines) {
+        const w = boldFont.widthOfTextAtSize(tl, titleSize);
+        page.drawText(tl, { x: (pw - w) / 2, y, size: titleSize, font: boldFont, color: rgb(0.09, 0.09, 0.11) });
+        y -= titleSize * 1.25;
+      }
+      y -= titleSize * 0.6; // gap under the title
+    }
+
+    // Draw lines bottom-up; start a new page when the margin is reached or
+    // when the text contains a form feed (PDFCraft create-from-text rule).
+    for (let i = 0; i < lines.length; i += 1) {
+      if (pageBreaks[i]) {
+        page = doc.addPage([pw, ph]);
+        y = ph - margin - fontSize * 0.8;
+        continue;
+      }
+      if (y < minY) {
+        page = doc.addPage([pw, ph]);
+        y = ph - margin - fontSize * 0.8;
+      }
+      if (!blanks[i]) {
+        page.drawText(lines[i], { x: margin, y, size: fontSize, font: bodyFont, color: rgb(0.09, 0.09, 0.11) });
+      }
+      y -= lineHeight;
+    }
+
+    // Optional page numbers, bottom center of every page.
+    if (addPageNumbers) {
+      const pages = doc.getPages();
+      const numSize = Math.max(8, Math.min(10, fontSize - 2));
+      pages.forEach((p, idx) => {
+        const label = String(idx + 1);
+        const w = bodyFont.widthOfTextAtSize(label, numSize);
+        p.drawText(label, {
+          x: (pw - w) / 2,
+          y: Math.max(12, margin / 2 - numSize / 2),
+          size: numSize,
+          font: bodyFont,
+          color: rgb(0.45, 0.45, 0.5),
+        });
+      });
+    }
+
+    const outBytes = await doc.save();
+    return { bytes: new Uint8Array(outBytes), pages: doc.getPageCount() };
+  }, [text, pageSize, orientation, font, fontSize, marginKey, spacingKey, addPageNumbers, addTitle, title]);
+
   const handleCreate = useCallback(async () => {
     if (!text.trim()) return;
     if (text.length > 400000) {
@@ -327,115 +436,12 @@ export default function TextToPdfClient() {
     setProgress(5);
     setHasResult(false);
     try {
-      const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
       setProgress(15);
-
-      const size = PAGE_SIZES[pageSize];
-      let pw = size.w;
-      let ph = size.h;
-      if (orientation === 'landscape') { const t = pw; pw = ph; ph = t; }
-      const margin = MARGIN_PT[marginKey];
-      const lineHeight = fontSize * 1.2 * SPACING[spacingKey];
-      const textWidth = pw - margin * 2;
-
-      const doc = await PDFDocument.create();
-      const meta = FONT_META[font];
-      const bodyFont = await doc.embedFont(StandardFonts[meta.regular]);
-      const boldFont = await doc.embedFont(StandardFonts[meta.bold]);
-
-      // Sanitize + wrap every paragraph; an empty paragraph = one blank line.
-      // Form feeds (\f) start a new page — the PDFCraft create-from-text
-      // convention. Each form-feed section is sanitized on its own and a page
-      // break is inserted between sections.
-      const sections = text.split('\f');
-      const lines: string[] = [];
-      const blanks: boolean[] = [];
-      const pageBreaks: boolean[] = [];
-      sections.forEach((section, sectionIdx) => {
-        if (sectionIdx > 0) {
-          lines.push('');
-          blanks.push(true);
-          pageBreaks.push(true);
-        }
-        const clean = sanitizeWinAnsi(section);
-        for (const para of clean.split('\n')) {
-          if (!para.trim()) {
-            lines.push('');
-            blanks.push(true);
-            pageBreaks.push(false);
-            continue;
-          }
-          for (const ln of wrapParagraph(para, bodyFont, fontSize, textWidth)) {
-            lines.push(ln);
-            blanks.push(false);
-            pageBreaks.push(false);
-          }
-        }
-      });
-      if (lines.length === 0) { lines.push(''); blanks.push(true); pageBreaks.push(false); }
-
-      // Optional title block on the first page (bold, centered, up to 3 lines).
-      let titleLines: string[] = [];
-      let titleSize = 0;
-      if (addTitle && title.trim()) {
-        titleSize = Math.min(32, fontSize + 6);
-        titleLines = wrapParagraph(sanitizeWinAnsi(title.trim()), boldFont, titleSize, textWidth).slice(0, 3);
-      }
-
-      let page = doc.addPage([pw, ph]);
-      let y = ph - margin - fontSize * 0.8; // first baseline
-      const minY = margin;
-
-      if (titleLines.length > 0) {
-        for (const tl of titleLines) {
-          const w = boldFont.widthOfTextAtSize(tl, titleSize);
-          page.drawText(tl, { x: (pw - w) / 2, y, size: titleSize, font: boldFont, color: rgb(0.09, 0.09, 0.11) });
-          y -= titleSize * 1.25;
-        }
-        y -= titleSize * 0.6; // gap under the title
-      }
-
-      // Draw lines bottom-up; start a new page when the margin is reached or
-      // when the text contains a form feed (PDFCraft create-from-text rule).
-      for (let i = 0; i < lines.length; i += 1) {
-        if (pageBreaks[i]) {
-          page = doc.addPage([pw, ph]);
-          y = ph - margin - fontSize * 0.8;
-          continue;
-        }
-        if (y < minY) {
-          page = doc.addPage([pw, ph]);
-          y = ph - margin - fontSize * 0.8;
-        }
-        if (!blanks[i]) {
-          page.drawText(lines[i], { x: margin, y, size: fontSize, font: bodyFont, color: rgb(0.09, 0.09, 0.11) });
-        }
-        y -= lineHeight;
-      }
-
-      // Optional page numbers, bottom center of every page.
-      if (addPageNumbers) {
-        const pages = doc.getPages();
-        const numSize = Math.max(8, Math.min(10, fontSize - 2));
-        pages.forEach((p, idx) => {
-          const label = String(idx + 1);
-          const w = bodyFont.widthOfTextAtSize(label, numSize);
-          p.drawText(label, {
-            x: (pw - w) / 2,
-            y: Math.max(12, margin / 2 - numSize / 2),
-            size: numSize,
-            font: bodyFont,
-            color: rgb(0.45, 0.45, 0.5),
-          });
-        });
-      }
-
-      setProgress(85);
-      const outBytes = await doc.save();
+      const { bytes, pages } = await buildPdfBytes();
       setProgress(98);
-      setResultBytes(new Uint8Array(outBytes));
-      setResultSize(outBytes.length);
-      setResultPages(doc.getPageCount());
+      setResultBytes(bytes);
+      setResultSize(bytes.length);
+      setResultPages(pages);
       setHasResult(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong while creating the PDF. Try again with a bit less text.');
@@ -444,7 +450,44 @@ export default function TextToPdfClient() {
       setProgress(0);
       closeSettingsNow();
     }
-  }, [text, pageSize, orientation, font, fontSize, marginKey, spacingKey, addPageNumbers, addTitle, title]);
+  }, [text, buildPdfBytes, closeSettingsNow]);
+
+  // ─── Debounced live preview: rebuild the PDF as text/settings change ───────
+  const [previewFile, setPreviewFile] = useState<File | null>(null);
+  const [isPreviewBuilding, setIsPreviewBuilding] = useState(false);
+  const previewUrlRef = useRef<string | null>(null);
+  const previewSeqRef = useRef(0);
+  useEffect(() => {
+    if (!hasInput || !text.trim() || text.length > 200000) {
+      setPreviewFile(null);
+      return;
+    }
+    const seq = ++previewSeqRef.current;
+    setIsPreviewBuilding(true);
+    const timer = setTimeout(async () => {
+      try {
+        const { bytes } = await buildPdfBytes();
+        if (seq !== previewSeqRef.current) return; // stale build — drop it
+        if (previewUrlRef.current) { URL.revokeObjectURL(previewUrlRef.current); previewUrlRef.current = null; }
+        const url = URL.createObjectURL(new Blob([bytes as unknown as BlobPart], { type: 'application/pdf' }));
+        previewUrlRef.current = url;
+        const f = new File([bytes as unknown as BlobPart], 'text-to-pdf-preview.pdf', { type: 'application/pdf' });
+        if (seq !== previewSeqRef.current) { URL.revokeObjectURL(url); return; }
+        setPreviewFile(f);
+      } catch {
+        if (seq === previewSeqRef.current) setPreviewFile(null);
+      } finally {
+        if (seq === previewSeqRef.current) setIsPreviewBuilding(false);
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [hasInput, text, buildPdfBytes]);
+  // Revoke the preview blob on unmount
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) { URL.revokeObjectURL(previewUrlRef.current); previewUrlRef.current = null; }
+    };
+  }, []);
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -727,49 +770,35 @@ export default function TextToPdfClient() {
                       ? `About ${stats.estPages} page${stats.estPages === 1 ? '' : 's'} at the current settings. Unsupported characters become "?".`
                       : 'Type or paste some text first.'}
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
-                        <div className="max-w-md mx-auto w-full space-y-3 py-4">
-                          {/* Before/after mock: plain text vs formatted PDF page */}
-                          <div className="rounded border border-border/60 bg-card p-4">
-                            <div className="text-xs font-bold text-foreground mb-3">What happens to your text</div>
-                            <div className="grid grid-cols-2 gap-3">
-                              <div className="rounded border border-border/50 p-3">
-                                <div className="space-y-1" aria-hidden="true">
-                                  <div className="h-1.5 w-full bg-muted-foreground/30 rounded" />
-                                  <div className="h-1.5 w-5/6 bg-muted-foreground/25 rounded" />
-                                  <div className="h-1.5 w-full bg-muted-foreground/25 rounded" />
-                                  <div className="h-1.5 w-2/3 bg-muted-foreground/20 rounded" />
-                                </div>
-                                <div className="text-[10px] font-semibold text-muted-foreground mt-2 text-center">Plain text</div>
-                              </div>
-                              <div className="rounded border border-primary/40 bg-primary/5 p-3">
-                                <div className="space-y-1" aria-hidden="true">
-                                  <div className="h-1.5 w-1/2 bg-primary/60 rounded" />
-                                  <div className="h-1.5 w-full bg-muted-foreground/25 rounded mt-2" />
-                                  <div className="h-1.5 w-full bg-muted-foreground/25 rounded" />
-                                  <div className="h-1.5 w-4/5 bg-muted-foreground/25 rounded" />
-                                </div>
-                                <div className="text-[10px] font-semibold text-primary mt-2 text-center">Formatted PDF page</div>
-                              </div>
-                            </div>
-                          </div>
-                          {statsGrid}
-                          <div className="rounded border border-border/60 bg-card p-4 space-y-2">
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
+                        {/* Live PDF preview — rebuilds as text or settings change */}
+                        <div className="flex-1 min-h-[280px]">
+                          <PdfPagePreview
+                            file={previewFile}
+                            hint={isPreviewBuilding
+                              ? 'Building preview…'
+                              : text.length > 200000
+                                ? 'Preview paused for very long text — Create PDF still works.'
+                                : 'Live preview — updates as you change text or settings.'}
+                            ariaLabel="Live preview of the generated PDF"
+                          />
+                        </div>
+                        {/* Live stats under the preview */}
+                        <div className="shrink-0 max-w-md mx-auto w-full px-1 pb-1">
+                          <div className="rounded border border-border/60 bg-card p-3">
                             <div className="flex items-center gap-2">
-                              <Type className="h-5 w-5 text-primary" />
-                              <div className="min-w-0">
+                              <Type className="h-5 w-5 text-primary shrink-0" />
+                              <div className="min-w-0 flex-1">
                                 <div className="text-sm font-bold text-foreground">Live text source</div>
-                                <div className="text-[11px] text-muted-foreground">
-                                  {txtName ? `Loaded from ${txtName}` : 'Typed or pasted here'} · {stats.characters.toLocaleString()} characters
+                                <div className="text-[11px] text-muted-foreground truncate">
+                                  {txtName ? `Loaded from ${txtName}` : 'Typed or pasted'} · {stats.words.toLocaleString()} words · about {stats.estPages} page{stats.estPages === 1 ? '' : 's'}
                                 </div>
                               </div>
+                              <div className="text-right shrink-0">
+                                <div className="text-[10px] text-muted-foreground">Characters</div>
+                                <div className="text-sm font-bold text-foreground tabular-nums">{stats.characters.toLocaleString()}</div>
+                              </div>
                             </div>
-                          </div>
-                          <div className="flex items-start gap-2 rounded border border-border/60 bg-card p-3">
-                            <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-                            <p className="text-[11px] text-muted-foreground leading-relaxed">
-                              Lines wrap to fit your chosen page. A URL or a single word longer than one line is split at the page edge so nothing is lost.
-                            </p>
                           </div>
                         </div>
                       </div>
@@ -807,7 +836,6 @@ export default function TextToPdfClient() {
                         {/* Page size */}
                         <div>
                           <div className="text-[11px] font-bold text-foreground uppercase tracking-wider">Page size</div>
-                          <p className="text-[11px] text-muted-foreground mb-1.5">Paper size for every page of the PDF.</p>
                           <PdfPillSelect<PageSize>
                             value={pageSize}
                             onChange={(v) => { setPageSize(v); resetResult(); }}
@@ -824,7 +852,6 @@ export default function TextToPdfClient() {
                         {/* Orientation */}
                         <div>
                           <div className="text-[11px] font-bold text-foreground uppercase tracking-wider">Orientation</div>
-                          <p className="text-[11px] text-muted-foreground mb-1.5">Tall page or wide page.</p>
                           <PdfPillSelect<Orientation>
                             value={orientation}
                             onChange={(v) => { setOrientation(v); resetResult(); }}
@@ -838,7 +865,6 @@ export default function TextToPdfClient() {
                         {/* Font */}
                         <div>
                           <div className="text-[11px] font-bold text-foreground uppercase tracking-wider">Font</div>
-                          <p className="text-[11px] text-muted-foreground mb-1.5">Built-in PDF fonts — no font files needed.</p>
                           <PdfPillSelect<FontKey>
                             value={font}
                             onChange={(v) => { setFont(v); resetResult(); }}
@@ -848,7 +874,6 @@ export default function TextToPdfClient() {
                               { value: 'courier', label: 'Courier' },
                             ]}
                           />
-                          <p className="text-[11px] text-muted-foreground mt-1">Times is the classic serif. Courier looks like a typewriter.</p>
                         </div>
 
                         {/* Font size */}
@@ -982,87 +1007,19 @@ export default function TextToPdfClient() {
 
         {!hasInput && (
           <>
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
-                  {FEATURE_CARDS.map((f, i) => (
-                    <Card key={i} className="border-border/40">
-                      <CardContent className="p-4 sm:p-5">
-                        <div className={`inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${f.color} text-white mb-3`}>
-                          <f.icon className="h-5 w-5" />
-                        </div>
-                        <h3 className="text-sm font-bold text-foreground mb-1">{f.title}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </section>
+            {/* SECTION: FEATURES — unified ToolLanding kit (grid had no h2; titled per the unified "The Best Free ..." convention) */}
+            <FeatureList title="The Best Free Text to PDF Converter" features={FEATURE_CARDS} band="light" />
 
-            <section className="bg-muted/20">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Three Steps From Text to PDF</h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {HOW_IT_WORKS.map((s, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4 sm:p-5">
-                        <s.icon className="h-6 w-6 text-primary mb-3" />
-                        <h3 className="text-sm font-bold text-foreground mb-1.5">{s.title}</h3>
-                        <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">{s.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION: HOW IT WORKS — unified ToolLanding kit */}
+            <HowItWorksSteps title="Three Steps From Text to PDF" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Who Turns Text Into PDFs?</h2>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {USE_CASES.map((u, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4">
-                        <u.icon className="h-5 w-5 text-primary mb-2" />
-                        <h3 className="text-sm font-bold text-foreground mb-1">{u.name}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{u.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION: USE CASES — unified ToolLanding kit */}
+            <UseCaseList title="Who Turns Text Into PDFs?" useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
           </>
         )}
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Common Questions</h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* SECTION: FAQ — unified ToolLanding kit */}
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         <section className="relative bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
