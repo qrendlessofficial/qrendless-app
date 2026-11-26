@@ -998,11 +998,9 @@ html {
   animation: qre-flash-ok 0.9s ease-out both;
 }
 
-/* Blueprint grid surface — opt-in for custom calculator pages */
+/* Former blueprint grid surface — grid background removed per user request.
+   The class is kept (many tool sections reference it) but now renders a plain
+   page background: zero JSX/structural changes, zero layout shift. */
 .qre-grid {
   background-color: var(--background);
-  background-image:
-    linear-gradient(color-mix(in oklab, var(--primary) 6%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in oklab, var(--primary) 6%, transparent) 1px, transparent 1px);
-  background-size: 28px 28px;
 }

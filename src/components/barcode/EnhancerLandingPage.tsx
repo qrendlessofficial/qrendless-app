@@ -8,12 +8,6 @@ import { useConverterStore } from '@/lib/barcode-converter-store';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-} from '@/components/ui/accordion';
-import {
   Upload,
   Zap,
   Eye,
@@ -50,8 +44,8 @@ import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
-import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { ToolFaq } from '@/components/shared/ToolLanding';
 
 // ─── Section Header ──────────────────────────────────────────────────────────
 
@@ -1305,7 +1299,6 @@ function FreeFeaturesSection() {
 // ─── Section 11: FAQ (UPGRADED — 22 items) ───────────────────────────────────
 
 function FAQSection() {
-  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const faqs = [
     { q: 'How to enhance barcode quality?', a: 'Upload any barcode image to the enhancer. It decodes the Barcode data, regenerates a crisp new barcode at your chosen resolution (up to 4K), applies contrast forcing to remove artifacts, and adds a quiet zone border. The process takes under 3 seconds.' },
     { q: 'How to fix blurry barcode?', a: 'Upload your blurry barcode. The enhancer decodes the data even from blurry images, then regenerates a brand new crisp barcode. Black and white contrast forcing strips all gray pixels, JPEG artifacts, and anti-aliasing, producing a sharp barcode that scans instantly.' },
@@ -1336,38 +1329,12 @@ function FAQSection() {
   ];
 
   return (
-    <SectionWrapper className="bg-muted/30" id="faq">
-      <SectionHeader
-        badge="FAQ"
-        title="Frequently Asked Questions"
-        description="Everything you need to know about this free barcode enhancer."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
-      />
-      <motion.div
-        initial="visible"
-        whileInView="visible"
-        viewport={vp}
-        variants={fadeUp}
-        className="max-w-3xl mx-auto"
-      >
-        <Accordion type="single" collapsible className="space-y-3">
-          {faqs.map((faq, idx) => (
-            <AccordionItem
-              key={idx}
-              value={`faq-${idx}`}
-              className="bg-card border-0 rounded-xl shadow-sm px-6 data-[state=open]:shadow-md transition-shadow"
-            >
-              <AccordionTrigger className="text-left text-sm sm:text-base font-medium text-foreground hover:no-underline py-4">
-                {faq.q}
-              </AccordionTrigger>
-              <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-4">
-                {faq.a}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </motion.div>
-    </SectionWrapper>
+    <ToolFaq
+      title="Frequently Asked Questions"
+      sub="Everything you need to know about this free barcode enhancer."
+      faqs={faqs}
+      band="light"
+    />
   );
 }
 
@@ -1469,8 +1436,8 @@ export default function EnhancerLandingPage() {
           <UseCasesSection />
           <ProblemsSolvedSection />
           <FreeFeaturesSection />
+          <RelatedBarcodeTools currentHref="/barcode-enhancer/" />
           <FAQSection />
-          <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-enhancer/" family="Barcode Tools" />
           <FinalCTASection />
         </div>
       )}

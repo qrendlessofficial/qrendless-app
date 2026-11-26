@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
-import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -31,10 +31,11 @@ import {
   RefreshCw,
   ArrowLeft,
   FileImage,
-  ChevronDown,
   Image as ImageIcon,
 } from '@/components/shared/sprite-icons';
 import { jsPDF } from 'jspdf';
+import { FeatureList, HowItWorksSteps, RelatedToolGrid, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { DEFAULT_RELATED_TOOLS } from '@/components/shared/ImageToolShell';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -259,6 +260,7 @@ function buildResultCanvas(
 
 // ─── Component ──────────────────────────────────────────────────────────────
 export default function ImageRotatorClient() {
+  const pathname = usePathname();
   // ── Image state ──
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string>('image');
@@ -651,7 +653,7 @@ export default function ImageRotatorClient() {
                 </div>
                 <div className="min-w-0">
                   <h1 className="text-left text-2xl font-bold tracking-[-0.025em] text-foreground leading-[1.15] sm:text-3xl">
-                    Rotate Your Image Now
+                    Image Rotator
                   </h1>
                   <p className="mt-1 text-[13px] text-muted-foreground leading-relaxed">
                     Drop your image, rotate it, download. 100% in your browser.
@@ -659,13 +661,13 @@ export default function ImageRotatorClient() {
                 </div>
               </div>
 
-              <div className="max-w-3xl mx-auto">
+              <div className="w-full">
                 <div
                   onDrop={handleDrop}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 px-6 py-14 text-center transition-colors duration-200 sm:px-10 sm:py-16 ${isDragging ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-dashed border-border bg-card hover:border-primary/60'}`}
+                  className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 px-6 py-14 text-center transition-colors duration-200 sm:px-10 sm:py-16 ${isDragging ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-dashed border-border bg-white dark:bg-card shadow-[5px_5px_0_0_rgba(25,28,35,0.16)] hover:border-primary/60'}`}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -1072,85 +1074,38 @@ export default function ImageRotatorClient() {
 
         {!hasImage && (<>
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 4: FEATURES
+            SECTION 4: FEATURES — unified "Why Choose Us" rows (ToolLanding kit)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Why Choose Us
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free Image Rotator Online
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                A fast, free, private image rotation tool — no signup, no watermark, no server uploads. Just open the page and rotate.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div
-                        className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}
-                      >
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList
+          title="The Best Free Image Rotator Online"
+          sub="A fast, free, private image rotation tool — no signup, no watermark, no server uploads. Just open the page and rotate."
+          features={FEATURE_CARDS.map((f) => ({ icon: f.icon, title: f.title, desc: f.desc }))}
+          band="light"
+        />
+
+        {/* SECTION 4.5: USER GUIDE — unified numbered steps (ToolLanding kit) */}
+        <HowItWorksSteps
+          title="How to Rotate an Image in 3 Steps"
+          sub="Upload, rotate, download. No software to install — works on any device, any browser."
+          steps={[
+            { title: 'Upload Your Image', desc: 'Drop, click, or paste a photo to start. Everything runs locally in your browser — no upload, no waiting in any queue.' },
+            { title: 'Rotate to the Right Angle', desc: 'Tap 90-degree turns for quick quarter spins or use the fine slider for 1-degree corrections. Straighten horizons or rotate fully.' },
+            { title: 'Download the Straightened Image', desc: 'Save the rotated photo at full resolution in PNG, JPG, or WebP. Free, instant, no watermark.' },
+          ]}
+          band="muted"
+        />
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 5: USE CASES
+            SECTION 5: USE CASES — unified rows (ToolLanding kit)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Image Rotation for Every Workflow
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From fixing a sideways photo to rotating a logo for a print layout — a free, private rotator for every image task.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList
+          title="Image Rotation for Every Workflow"
+          sub="From fixing a sideways photo to rotating a logo for a print layout — a free, private rotator for every image task."
+          useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))}
+          band="light"
+        />
 
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6: A-TO-Z GUIDE (long-form SEO content)
+        {/* SECTION 6: A-TO-Z GUIDE (long-form SEO content)
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to image rotation">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
@@ -1335,43 +1290,25 @@ export default function ImageRotatorClient() {
           </div>
         </section>
 
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 7: FAQ
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  FAQ
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Frequently Asked Questions
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about the image rotator.
-                </p>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details
-                    key={i}
-                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-                  >
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* SECTION 6.5: MORE TOOLS — unified family grid (ToolLanding kit) */}
+        <RelatedToolGrid
+          title="More Free Image Tools"
+          tools={DEFAULT_RELATED_TOOLS.map((t) => ({ href: t.href, label: t.name, icon: t.icon, subtitle: t.desc }))}
+          currentHref={pathname}
+          family="Image Tools"
+        />
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 8: FINAL CTA + RELATED TOOLS — LAST SECTION (before footer)
+            SECTION 7: FAQ — unified "Frequently Asked Questions" (ToolLanding kit)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <ToolFaq
+          title="Frequently Asked Questions"
+          sub="Everything you need to know about the image rotator."
+          faqs={FAQ_ITEMS}
+          band="light"
+        />
+
+        {/* SECTION 8: FINAL CTA + RELATED TOOLS — LAST SECTION (before footer)
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">

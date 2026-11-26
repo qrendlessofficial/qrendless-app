@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 /**
  * PDF to Word — convert a PDF into an editable .docx file.
  * PDFCraft parity: create.export-docx (Word export).
@@ -23,6 +24,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import {
   Shield,
   Settings2,
@@ -1418,6 +1420,11 @@ export default function PdfToWordClient() {
   const loadFile = useCallback(async (f: File) => {
     if (isProcessing) return;
     setError(null);
+    const sizeErr = pdfSizeRejection(f.size, f.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (!f.name.toLowerCase().endsWith('.pdf')) {
       setError('That file is not a PDF. Choose a file that ends with .pdf.');
       return;
@@ -1439,18 +1446,22 @@ export default function PdfToWordClient() {
     }
   }, [isProcessing]);
 
+  const [dragOver, setDragOver] = useState(false);
   const onDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    setDragOver(false);
     const f = e.dataTransfer?.files?.[0];
     if (f) void loadFile(f);
   }, [loadFile]);
 
   const onDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    setDragOver(true);
   }, []);
 
   const onDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    setDragOver(false);
   }, []);
 
   const onFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1686,7 +1697,7 @@ export default function PdfToWordClient() {
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
-        {!result && (
+        {!file && !result && (
           <PdfToolHero
             icon={<FileText className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="PDF to Word — Convert PDF to Editable DOCX"
@@ -1745,6 +1756,23 @@ export default function PdfToWordClient() {
                     </div>
                   </CardContent>
                 </Card>
+              </div>
+            ) : !file ? (
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
+                <div className="w-full">
+                  {/* ── UPLOAD DROPZONE (standard full-width pattern — same as all PDF tools) ── */}
+                  <PdfUploadDropzone
+                    fileInputRef={fileInputRef}
+                    onDrop={onDrop}
+                    onDragOver={onDragOver}
+                    onDragLeave={onDragLeave}
+                    onFileInput={onFileInput}
+                    onPasteFile={(f) => void loadFile(f)}
+                    dragOver={dragOver}
+                    isProcessing={isProcessing}
+                    error={error}
+                  />
+                </div>
               </div>
             ) : (
               <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
@@ -1819,17 +1847,19 @@ export default function PdfToWordClient() {
                         </div>
                       ) : (
                         <div className="flex items-center justify-center h-full p-4">
-                          <div className="w-full max-w-md">
+                          <div className="w-full max-w-3xl">
                             <PdfUploadDropzone
                               fileInputRef={fileInputRef}
                               onDrop={onDrop}
                               onDragOver={onDragOver}
                               onDragLeave={onDragLeave}
                               onFileInput={onFileInput}
-                              dragOver={false}
+                              onPasteFile={(f) => void loadFile(f)}
+                              dragOver={dragOver}
                               isProcessing={false}
                               error={error}
                               buttonLabel="Select PDF"
+                              trustLineClassName="text-white/80"
                               subtitle="Your PDF never leaves your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac)."
                             />
                           </div>
@@ -2057,91 +2087,19 @@ export default function PdfToWordClient() {
 
         {!result && (
           <>
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Features</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Why Use This PDF to Word Converter</h2>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
-                  {FEATURE_CARDS.map((f, i) => (
-                    <Card key={i} className="border-border/40">
-                      <CardContent className="p-4 sm:p-5">
-                        <div className={`inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${f.color} text-white mb-3`}>
-                          <f.icon className="h-5 w-5" />
-                        </div>
-                        <h3 className="text-sm font-bold text-foreground mb-1">{f.title}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </section>
+            {/* SECTION: FEATURES — unified ToolLanding kit */}
+            <FeatureList title="Why Use This PDF to Word Converter" features={FEATURE_CARDS} band="light" />
 
-            <section className="bg-muted/20">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Conversion in Three Steps</h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {HOW_IT_WORKS.map((s, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4 sm:p-5">
-                        <s.icon className="h-6 w-6 text-primary mb-3" />
-                        <h3 className="text-sm font-bold text-foreground mb-1.5">{s.title}</h3>
-                        <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">{s.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION: HOW IT WORKS — unified ToolLanding kit */}
+            <HowItWorksSteps title="Conversion in Three Steps" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Who Needs PDF to Word?</h2>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {USE_CASES.map((u, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4">
-                        <u.icon className="h-5 w-5 text-primary mb-2" />
-                        <h3 className="text-sm font-bold text-foreground mb-1">{u.name}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{u.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION: USE CASES — unified ToolLanding kit */}
+            <UseCaseList title="Who Needs PDF to Word?" useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
           </>
         )}
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Common Questions</h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* SECTION: FAQ — unified ToolLanding kit */}
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         <section className="relative bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">

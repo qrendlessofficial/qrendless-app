@@ -3,16 +3,18 @@
 /**
  * GeneratorToolShell — shared layout for all generator-type tools.
  *
- * CANONICAL SECTION ORDER (matching barcode-scanner template):
+ * CANONICAL SECTION ORDER — the ONE unified tool landing architecture
+ * (identical to every PDF tool page and all other families):
  *   1. H1 HERO (bg-background)
- *   2. TOOL SECTION (bg-muted/20)
+ *   2. TOOL SECTION
  *   2.5. DEMO IMAGE (optional ToolDemoImage — clean text-free illustration)
- *   3. FEATURES / "Why Choose Us" (bg-background)
- *   4. HOW IT WORKS (bg-muted/20) — optional
- *   5. USE CASES (bg-background) — optional
+ *   3. FEATURES / "Why Choose Us" — FeatureList rows (bg-background)
+ *   4. HOW IT WORKS — HowItWorksSteps numbered guide (bg-muted/20) — optional
+ *   5. USE CASES — UseCaseList rows (bg-background) — optional
  *   6. COMPLETE A-TO-Z GUIDE (bg-muted/20) — optional
- *   7. RELATED TOOLS — optional
- *   8. FAQ (bg-muted/20)
+ *   7. RELATED TOOLS (legacy slot) — optional
+ *   7.5. MORE TOOLS — RelatedToolGrid A-Z grid + prev/next (auto family)
+ *   8. FAQ — ToolFaq (bg-background)
  *   9. FINAL CTA (gradient)
  *   10. PremiumFooter (sticky to bottom)
  *
@@ -22,9 +24,19 @@
 
 import { type ReactNode, type ComponentType, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
-import { ArrowRight, ChevronDown, Star } from '@/components/shared/sprite-icons';
+import { usePathname } from 'next/navigation';
+import { ArrowRight, Star } from '@/components/shared/sprite-icons';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+  FeatureList,
+  HowItWorksSteps,
+  RelatedToolGrid,
+  ToolFaq,
+  UseCaseList,
+} from '@/components/shared/ToolLanding';
+import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
+import { ALL_GENERATOR_TOOLS } from '@/components/shared/RelatedGeneratorTools';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -96,7 +108,7 @@ type GeneratorToolShellProps = {
   icon?: ComponentType<{ className?: string }>;
   /** Optional nav (More-in + Prev/Next) rendered right after the tool — reference position. */
   inlineNav?: ReactNode;
-  /** Render the tool directly on a blueprint-grid background (reference look), no enclosing card. */
+  /** Render the tool directly without an enclosing card (no blueprint grid — removed per user request). */
   bareTool?: boolean;
   /** Optional live status shown top-right of the hero (e.g. "100% on-device"). */
   statusNote?: string;
@@ -143,20 +155,37 @@ export default function GeneratorToolShell({
   relatedTools,
   demoImage,
 }: GeneratorToolShellProps) {
-  const gridBg = bareTool
-    ? {
-        backgroundColor: 'var(--background)',
-        backgroundImage:
-          'linear-gradient(color-mix(in oklab, var(--primary) 6%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--primary) 6%, transparent) 1px, transparent 1px)',
-        backgroundSize: '28px 28px',
-      }
-    : undefined;
+  // Blueprint grid background removed per user request — all sections now use
+  // the plain page background (zero structural change).
+
+  // Unified MORE TOOLS section — family auto-detected from the current path so
+  // every calculator page shows the Calculators A-Z grid and every generator
+  // page shows the Generators grid (same component + layout as PDF pages).
+  // Falls back to the legacy inlineNav for any consumer outside both families.
+  const pathname = usePathname();
+  const calcTool = ALL_CALCULATOR_TOOLS.find((t) => t.href === pathname);
+  const genTool = ALL_GENERATOR_TOOLS.find((t) => t.href === pathname);
+  const familyMoreTools = calcTool ? (
+    <RelatedToolGrid
+      title="More Calculator Tools"
+      tools={ALL_CALCULATOR_TOOLS}
+      currentHref={calcTool.href}
+      family="Calculators"
+    />
+  ) : genTool ? (
+    <RelatedToolGrid
+      title="More Generator Tools"
+      tools={ALL_GENERATOR_TOOLS}
+      currentHref={genTool.href}
+      family="Generators"
+    />
+  ) : null;
 
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* 1. HERO TITLE — unified hero (big title + tagline, badge line removed) */}
-        <section className="bg-background" style={gridBg}>
+        <section className="bg-background">
           <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
               <div className="flex items-start gap-3.5">
@@ -191,7 +220,7 @@ export default function GeneratorToolShell({
         </section>
 
         {/* 2. TOOL SECTION — first thing users see */}
-        <section className="scroll-mt-14" id="tool" style={gridBg}>
+        <section className="scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-5 sm:py-7">
             <div className={bareTool ? "w-full" : "mx-auto max-w-5xl"}>
               {bareTool ? (
@@ -207,9 +236,11 @@ export default function GeneratorToolShell({
           </div>
         </section>
 
-        {/* 2.4. INLINE NAV — More-in + Prev/Next right after the tool (reference position) */}
-        {inlineNav ? (
-          <section className="bg-background" style={gridBg}>
+        {/* 2.4. INLINE NAV (legacy prop) — only rendered for consumers whose
+            path is not part of a known family grid below (auto-detection
+            covers every calculator and generator page). */}
+        {inlineNav && !familyMoreTools ? (
+          <section className="bg-background">
             <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">{inlineNav}</div>
           </section>
         ) : null}
@@ -217,129 +248,43 @@ export default function GeneratorToolShell({
         {/* 2.5. DEMO IMAGE — optional clean text-free illustration with SEO microdata */}
         {demoImage}
 
-        {/* 3. FEATURES — "Why Choose Us" with SEO heading */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best {title}
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto">
-              {features.map((f) => {
-                const Icon = f.icon;
-                return (
-                  <Card key={f.title} className="border-border/40 hover:border-border/80 transition-all h-full">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3"><Icon className="h-4 w-4 sm:h-5 sm:w-5" /></div>
-                      <h3 className="text-sm sm:text-base font-bold text-foreground mb-1.5">{f.title}</h3>
-                      <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        {/* 3. FEATURES — "Why Choose Us" with SEO heading (unified rows, no boxes) */}
+        <FeatureList title={`The Best ${title}`} features={features} band="light" />
 
-        {/* 4. HOW IT WORKS — optional, 3-card grid */}
+        {/* 4. HOW IT WORKS — optional, unified numbered user-guide steps */}
         {howItWorks && howItWorks.length > 0 && (
-          <section className="bg-muted/20 scroll-mt-14">
-            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-              <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  How to Use It in 3 Steps
-                </h2>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-4xl mx-auto">
-                {howItWorks.map((step, i) => {
-                  const Icon = step.icon;
-                  return (
-                    <Card key={i} className="border-border/40">
-                      <CardContent className="p-4 sm:p-5">
-                        <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground mb-2 sm:mb-3">
-                          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                        </div>
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                        <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
+          <HowItWorksSteps
+            title="How to Use It in 3 Steps"
+            steps={howItWorks.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))}
+            band="muted"
+          />
         )}
 
-        {/* 5. USE CASES — optional, card grid */}
+        {/* 5. USE CASES — optional, unified rows */}
         {useCases && useCases.length > 0 && (
-          <section className="bg-background scroll-mt-14">
-            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-              <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  {title} for Every Need
-                </h2>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 max-w-5xl mx-auto">
-                {useCases.map((uc, i) => {
-                  const Icon = uc.icon;
-                  return (
-                    <Card key={i} className="border-border/40 hover:border-border/80 transition-all">
-                      <CardContent className="p-4">
-                        <div className="flex items-start gap-3">
-                          <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                            <Icon className="h-4 w-4 text-primary" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h3 className="text-sm sm:text-base font-bold text-foreground">{uc.name}</h3>
-                            <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
+          <UseCaseList
+            title={`${title} for Every Need`}
+            useCases={useCases.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))}
+            band="light"
+          />
         )}
 
         {/* 6. COMPLETE A-TO-Z GUIDE — optional, long-form SEO article */}
         {guide}
 
-        {/* 7. RELATED TOOLS — optional, rendered before FAQ */}
+        {/* 7. RELATED TOOLS — legacy slot, rendered before the family grid */}
         {relatedTools}
 
-        {/* 8. FAQ — "Frequently Asked Questions" with heading + chevron */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Frequently Asked Questions
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Everything you need to know about {title.toLowerCase()}.
-              </p>
-            </div>
-            <div className="max-w-3xl mx-auto">
-              <div className="space-y-2">
-                {faqs.map((item, i) => (
-                  <details key={i} className="group rounded-md border border-border bg-card p-3 sm:p-4 hover:border-primary/50 hover:shadow-sm transition-all">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* 7.5. MORE TOOLS — unified family A-Z grid + prev/next (auto-detected) */}
+        {familyMoreTools}
+
+        {/* 8. FAQ — unified "Frequently Asked Questions" */}
+        <ToolFaq
+          title="Frequently Asked Questions"
+          sub={`Everything you need to know about ${title.toLowerCase()}.`}
+          faqs={faqs}
+          band="light"
+        />
 
         {/* 9. FINAL CTA */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

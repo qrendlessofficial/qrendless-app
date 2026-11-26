@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -11,6 +12,7 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import {
   Link2,
   Eraser,
@@ -278,6 +280,11 @@ export default function PdfLinksClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick a PDF file (.pdf).');
       return;
@@ -942,7 +949,7 @@ export default function PdfLinksClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
             {!originalFile ? (
-              <div className="max-w-2xl mx-auto">
+              <div className="w-full">
                 <PdfUploadDropzone
                   fileInputRef={fileInputRef}
                   onDrop={handleDrop}
@@ -1077,8 +1084,8 @@ export default function PdfLinksClient() {
                     actionDisabled={actionDisabled}
                     actionHint={scopeHint}
                     leftPane={
-                      <div ref={canvasWrapRef} className="flex flex-col h-full w-full min-h-0 items-center justify-center gap-3 overflow-y-auto p-3 sm:p-4">
-                        <div className="w-full max-w-3xl">
+                      <div ref={canvasWrapRef} className="flex flex-col h-full w-full min-h-0 items-center overflow-y-auto p-3 sm:p-4">
+                        <div className="w-full max-w-3xl my-auto">
                           {/* Page canvas + link overlays */}
                           <div className="relative mx-auto" style={{ width: 'fit-content', maxWidth: '100%' }}>
                             {rendering && !pageSize && (
@@ -1188,7 +1195,6 @@ export default function PdfLinksClient() {
                         {/* MODE */}
                         <div>
                           <div className="text-xs font-bold uppercase tracking-wide text-foreground">Mode</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-1.5">Add new links, or remove the ones already in the file.</p>
                           <div className="flex flex-wrap">
                             <PdfPillSelect<'add' | 'remove'>
                               value={mode}
@@ -1209,7 +1215,6 @@ export default function PdfLinksClient() {
                             {/* LINK TYPE */}
                             <div>
                               <div className="text-xs font-bold uppercase tracking-wide text-foreground">Link Type</div>
-                              <p className="text-[11px] text-muted-foreground mt-0.5 mb-1.5">What happens when someone clicks the link.</p>
                               <div className="flex flex-wrap">
                                 <PdfPillSelect<'url' | 'page'>
                                   value={linkKind}
@@ -1300,9 +1305,6 @@ export default function PdfLinksClient() {
                             {/* APPEARANCE — PDFCraft LinkStyle parity */}
                             <div>
                               <div className="text-xs font-bold uppercase tracking-wide text-foreground">Link Appearance</div>
-                              <p className="text-[11px] text-muted-foreground mt-0.5 mb-1.5">
-                                Acrobat draws a thin line around the box when it is visible. Choose how it looks and what happens on a click.
-                              </p>
                               <label className="flex items-center gap-2 mb-2 cursor-pointer">
                                 <input
                                   type="checkbox"
@@ -1645,87 +1647,19 @@ export default function PdfLinksClient() {
 
         {!originalFile && (
           <>
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
-                  {FEATURE_CARDS.map((f, i) => (
-                    <Card key={i} className="border-border/40">
-                      <CardContent className="p-4 sm:p-5">
-                        <div className={`inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${f.color} text-white mb-3`}>
-                          <f.icon className="h-5 w-5" />
-                        </div>
-                        <h3 className="text-sm font-bold text-foreground mb-1">{f.title}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </section>
+            {/* SECTION: FEATURES — unified ToolLanding kit */}
+            <FeatureList title="The Best Free PDF Link Editor" features={FEATURE_CARDS} band="light" />
 
-            <section className="bg-muted/20">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Three Steps to Clickable Pages</h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {HOW_IT_WORKS.map((s, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4 sm:p-5">
-                        <s.icon className="h-6 w-6 text-primary mb-3" />
-                        <h3 className="text-sm font-bold text-foreground mb-1.5">{s.title}</h3>
-                        <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">{s.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION: HOW IT WORKS — unified ToolLanding kit */}
+            <HowItWorksSteps title="Three Steps to Clickable Pages" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Who Edits Links in PDFs?</h2>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {USE_CASES.map((u, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4">
-                        <u.icon className="h-5 w-5 text-primary mb-2" />
-                        <h3 className="text-sm font-bold text-foreground mb-1">{u.name}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{u.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION: USE CASES — unified ToolLanding kit */}
+            <UseCaseList title="Who Edits Links in PDFs?" useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
           </>
         )}
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Common Questions</h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* SECTION: FAQ — unified ToolLanding kit */}
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">

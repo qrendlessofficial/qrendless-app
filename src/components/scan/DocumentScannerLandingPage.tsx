@@ -24,12 +24,6 @@ import dynamic from 'next/dynamic';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-} from '@/components/ui/accordion';
-import {
   Camera,
   CheckCircle2,
   Zap,
@@ -56,6 +50,7 @@ import { fadeUp } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import { useScanStore } from '@/lib/scan/scan-store';
 
 // Dynamic import — the tool itself (ssr:false because it uses camera/canvas).
@@ -423,43 +418,13 @@ const HOW_IT_WORKS = [
 ];
 
 function HowItWorksSection() {
-  const vp = useInViewViewport({ once: true, margin: '-60px' });
   return (
-    <SectionWrapper className="bg-background" id="how-it-works">
-      <SectionHeader
-        badge="How It Works"
-        title="Four Steps to a Perfect Scan"
-        description="From phone photo to print-ready PDF in under a minute. No account, no upload, no waiting."
-      />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {HOW_IT_WORKS.map((step, i) => {
-          const Icon = step.icon;
-          return (
-            <motion.div
-              key={step.step}
-              variants={fadeUp}
-              initial="visible"
-              whileInView="visible"
-              viewport={vp}
-              transition={{ delay: i * 0.08 }}
-            >
-              <Card className="h-full rounded-xl border bg-card shadow-sm">
-                <CardContent className="p-6 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="h-10 w-10 rounded-lg bg-primary/10 dark:bg-primary/20 flex items-center justify-center">
-                      <Icon className="h-5 w-5 text-primary dark:text-foreground" aria-hidden="true" />
-                    </div>
-                    <span className="text-3xl font-bold text-muted-foreground/20">{step.step}</span>
-                  </div>
-                  <h3 className="text-base font-semibold text-foreground">{step.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{step.description}</p>
-                </CardContent>
-              </Card>
-            </motion.div>
-          );
-        })}
-      </div>
-    </SectionWrapper>
+    <HowItWorksSteps
+      title="Four Steps to a Perfect Scan"
+      sub="From phone photo to print-ready PDF in under a minute. No account, no upload, no waiting."
+      steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.description }))}
+      band="muted"
+    />
   );
 }
 
@@ -477,40 +442,13 @@ const SCANNER_FEATURES = [
 ];
 
 function FeaturesSection() {
-  const vp = useInViewViewport({ once: true, margin: '-60px' });
   return (
-    <SectionWrapper className="bg-muted/30" id="scanner-features">
-      <SectionHeader
-        badge="Features"
-        title="Everything a Document Scanner Should Do"
-        description="A complete scan pipeline — capture, detect, straighten, enhance, assemble — running entirely in your browser."
-      />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {SCANNER_FEATURES.map((f, i) => {
-          const Icon = f.icon;
-          return (
-            <motion.div
-              key={f.title}
-              variants={fadeUp}
-              initial="visible"
-              whileInView="visible"
-              viewport={vp}
-              transition={{ delay: i * 0.06 }}
-            >
-              <Card className="h-full rounded-xl border bg-card shadow-sm">
-                <CardContent className="p-6 space-y-3">
-                  <div className="h-10 w-10 rounded-lg bg-primary/10 dark:bg-primary/20 flex items-center justify-center">
-                    <Icon className="h-5 w-5 text-primary dark:text-foreground" aria-hidden="true" />
-                  </div>
-                  <h3 className="text-base font-semibold text-foreground">{f.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{f.description}</p>
-                </CardContent>
-              </Card>
-            </motion.div>
-          );
-        })}
-      </div>
-    </SectionWrapper>
+    <FeatureList
+      title="Everything a Document Scanner Should Do"
+      sub="A complete scan pipeline — capture, detect, straighten, enhance, assemble — running entirely in your browser."
+      features={SCANNER_FEATURES.map((f) => ({ icon: f.icon, title: f.title, desc: f.description }))}
+      band="light"
+    />
   );
 }
 
@@ -618,40 +556,13 @@ const USE_CASES = [
 ];
 
 function UseCasesSection() {
-  const vp = useInViewViewport({ once: true, margin: '-60px' });
   return (
-    <SectionWrapper className="bg-background" id="use-cases">
-      <SectionHeader
-        badge="Use Cases"
-        title="One Scanner, Every Document"
-        description="From expense receipts to business contracts — if you can photograph it, you can scan it."
-      />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {USE_CASES.map((u, i) => {
-          const Icon = u.icon;
-          return (
-            <motion.div
-              key={u.title}
-              variants={fadeUp}
-              initial="visible"
-              whileInView="visible"
-              viewport={vp}
-              transition={{ delay: i * 0.06 }}
-            >
-              <Card className="h-full rounded-xl border bg-card shadow-sm">
-                <CardContent className="p-6 space-y-3">
-                  <div className="h-10 w-10 rounded-lg bg-primary/10 dark:bg-primary/20 flex items-center justify-center">
-                    <Icon className="h-5 w-5 text-primary dark:text-foreground" aria-hidden="true" />
-                  </div>
-                  <h3 className="text-base font-semibold text-foreground">{u.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{u.description}</p>
-                </CardContent>
-              </Card>
-            </motion.div>
-          );
-        })}
-      </div>
-    </SectionWrapper>
+    <UseCaseList
+      title="One Scanner, Every Document"
+      sub="From expense receipts to business contracts — if you can photograph it, you can scan it."
+      useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.title, desc: u.description }))}
+      band="light"
+    />
   );
 }
 
@@ -761,40 +672,13 @@ const FAQS = [
 ];
 
 function FAQSection() {
-  const vp = useInViewViewport({ once: true, margin: '-60px' });
   return (
-    <SectionWrapper className="bg-muted/30" id="faq">
-      <SectionHeader
-        badge="FAQ"
-        title="Frequently Asked Questions"
-        description="Everything you need to know about this free document scanner."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
-      />
-      <motion.div
-        initial="visible"
-        whileInView="visible"
-        viewport={vp}
-        variants={fadeUp}
-        className="max-w-3xl mx-auto"
-      >
-        <Accordion type="single" collapsible className="space-y-3">
-          {FAQS.map((faq, idx) => (
-            <AccordionItem
-              key={idx}
-              value={`faq-${idx}`}
-              className="bg-card border-0 rounded-xl shadow-sm px-6 data-[state=open]:shadow-md transition-shadow"
-            >
-              <AccordionTrigger className="text-left text-sm sm:text-base font-medium text-foreground hover:no-underline py-4">
-                {faq.q}
-              </AccordionTrigger>
-              <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-4">
-                {faq.a}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </motion.div>
-    </SectionWrapper>
+    <ToolFaq
+      title="Frequently Asked Questions"
+      sub="Everything you need to know about this free document scanner."
+      faqs={FAQS}
+      band="light"
+    />
   );
 }
 

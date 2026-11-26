@@ -43,6 +43,9 @@
     "@radix-ui/react-tooltip": "^1.2.7",
     "@tailwindcss/typography": "^0.5.20",
     "@tanstack/react-virtual": "^3.14.2",
+    "@tensorflow/tfjs": "^4.22.0",
+    "@upscalerjs/esrgan-slim": "^1.0.0",
+    "@upscalerjs/esrgan-thick": "^1.0.0",
     "@zxing/library": "^0.23.0",
     "bwip-js": "^4.11.4",
     "class-variance-authority": "^0.7.1",
@@ -71,6 +74,7 @@
     "sonner": "^2.0.6",
     "tailwind-merge": "^3.3.1",
     "tesseract.js": "6",
+    "upscaler": "^1.0.0",
     "zustand": "^5.0.6"
   },
   "devDependencies": {

@@ -68,6 +68,7 @@ const SECTIONS: CategorySection[] = [
       { name: 'Image Cropper', link: '/image-cropper/' },
       { name: 'Image to PDF', link: '/image-to-pdf/' },
       { name: 'Image Upscaler', link: '/image-upscaler/' },
+      { name: 'Label & Cover Designer', link: '/label-cover-designer/' },
     ],
   },
   {

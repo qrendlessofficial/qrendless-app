@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import BarcodeLookupClient from './BarcodeLookupClient';
 
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
@@ -181,7 +182,10 @@ export default function BarcodeLookupPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
-      <BarcodeLookupClient />
+      {/* Suspense boundary required: BarcodeLookupClient reads ?barcode= via useSearchParams */}
+      <Suspense fallback={null}>
+        <BarcodeLookupClient />
+      </Suspense>
     </>
   );
 }

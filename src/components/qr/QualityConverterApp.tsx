@@ -1,5 +1,7 @@
 'use client';
 
+import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
+
 /**
  * QREndless — QR Quality Converter / Enhancer (v10 — Original Preview Preserve)
  *
@@ -87,6 +89,7 @@ import {
   History as HistoryIcon, Ruler, ScanLine, FileOutput, AlertTriangle,
   Square, Info, ImageOff, Eraser,
 } from '@/components/shared/sprite-icons';
+import SplitEmptyVisual from '@/components/qr/SplitEmptyVisual';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
@@ -416,6 +419,11 @@ const UploadZone = memo(function UploadZone() {
       toast.warning('Please wait for current batch to finish');
       return;
     }
+    const oversize = files.find((f) => f.size > IMAGE_MAX_FILE_BYTES);
+    if (oversize) {
+      toast.error(`"${oversize.name}" is too large (over 50 MB). This limit keeps the browser tab safe from memory crashes — compress the image first.`);
+      return;
+    }
     processFilesForConversion(files);
   }, [isBulkProcessing]);
 
@@ -450,12 +458,12 @@ const UploadZone = memo(function UploadZone() {
         onClick={() => !isBulkProcessing && fileInputRef.current?.click()}
         className={`
           absolute inset-0 flex flex-col items-center justify-center gap-2
-          cursor-pointer transition-all duration-300 p-3 sm:p-5
-          rounded-2xl border-2 border-dashed
+          cursor-pointer transition-all duration-300 p-4
+          rounded-xl border-2 border-dashed
           ${isBulkProcessing ? 'pointer-events-none cursor-wait' : ''}
           ${dragActive
-            ? 'border-solid border-primary bg-primary/10 dark:bg-primary/15'
-            : 'border-border bg-card/50 hover:border-primary/60 hover:bg-primary/5 dark:bg-card/30 dark:hover:border-primary/40 dark:hover:bg-primary/5'
+            ? 'border-primary bg-primary/10 scale-[1.01]'
+            : 'border-primary/40 bg-primary/5 hover:border-primary hover:bg-primary/10'
           }
         `}
         role="button"
@@ -470,52 +478,27 @@ const UploadZone = memo(function UploadZone() {
       >
         {isBulkProcessing ? (
           <div className="flex flex-col items-center gap-3 relative z-10">
-            <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
-            <div className="text-center">
-              <p className="text-[11px] font-bold text-foreground">Enhancing...</p>
-              <p className="text-[8px] text-muted-foreground mt-0.5">Processing QR codes</p>
+            <div className="mx-auto mb-1 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10">
+              <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-full border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
             </div>
+            <p className="text-sm font-semibold text-foreground mb-1">Enhancing…</p>
+            <p className="text-[11px] text-muted-foreground max-w-xs">Processing QR codes</p>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-1.5 relative z-10">
-            <motion.div
-              animate={dragActive ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
-              transition={dragActive ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
-              className="relative"
+            <div
+              className={`mx-auto mb-3 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full transition-all duration-200 ${
+                dragActive ? 'bg-primary/20 scale-105' : 'bg-primary/10'
+              }`}
             >
-              <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
-                dragActive
-                  ? 'bg-primary shadow-lg shadow-primary/30'
-                  : 'bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30'
-              }`}>
-                <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
-                  <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={dragActive ? 'fill-primary' : 'fill-primary/60 dark:fill-primary/70'} />
-                  <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={dragActive ? 'fill-primary/80' : 'fill-primary/30 dark:fill-primary/50'} />
-                </svg>
-              </div>
-              <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
-                dragActive ? 'bg-primary shadow-primary/40' : 'bg-primary shadow-primary/20'
-              }`}>
-                <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-primary-foreground" />
-              </div>
-            </motion.div>
-
-            <div className="text-center">
-              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
-                {dragActive ? 'Drop QR image here' : 'Drop QR image here, or browse'}
-              </p>
-              <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
-                <span>or paste</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">Ctrl</kbd>
-                <span className="text-muted-foreground/60">/</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">\u2318</kbd>
-                <span className="text-muted-foreground/60">+</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
-              </div>
-              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
-                Screenshots, photos & QR images
-              </p>
+              <Upload className="h-6 w-6 sm:h-7 sm:w-7 text-primary" aria-hidden="true" />
             </div>
+            <p className="text-sm font-semibold text-foreground mb-1">
+              {dragActive ? 'Drop QR image here' : 'Drop QR image or click to upload'}
+            </p>
+            <p className="text-[11px] text-muted-foreground max-w-xs">
+              PNG · JPG · WebP · GIF · BMP · screenshots supported
+            </p>
           </div>
         )}
 
@@ -2011,59 +1994,72 @@ export function QualityConverterApp() {
         <AnimatePresence><BulkProgressOverlay /></AnimatePresence>
 
         {itemCount === 0 ? (
-          /* ── Empty State — Premium Landing ── */
-          <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
-            <div className="max-w-lg mx-auto">
+          /* ── Empty State — Blueprint Bench 2-split (matches Barcode Scanner) ── */
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-4 sm:pt-6 pb-4">
+            {/* Blueprint Bench header — logo box left of the title, tagline below,
+                on-device badge right (same position as the barcode tools). */}
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 mb-4 sm:mb-5">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Sparkles className="h-5 w-5" /></div>
+                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15]">QR Code Enhancer</h2>
+                </div>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Transform blurry, low-res, or damaged QR codes into flawless, high-resolution prints.</p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <UploadJsonButton store={useConverterStore} label="Enhancer" size="sm" className="text-[11px] sm:text-xs" />
+              </div>
+            </div>
 
-              {/* Header — Trust & Clarity */}
-              <div className="text-center mb-4">
-                <div className="inline-flex items-center gap-1.5 mb-2">
-                  <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-md shadow-primary/20"><Sparkles className="h-3.5 w-3.5 text-white" /></div>
-                  <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight">QR Code Enhancer</h2>
+            {/* ── 2-SPLIT: Input card | Output card (Blueprint Bench) ── */}
+            <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+              {/* LEFT: input card */}
+              <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/5 dark:bg-primary/10 text-[10px] font-medium text-primary dark:text-foreground border border-primary/20 dark:border-primary/30">
+                    <Shield className="h-2.5 w-2.5" /> Zero Uploads
+                  </span>
                 </div>
-                <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">Transform blurry, low-res, or damaged QR codes into flawless, high-resolution prints.</p>
-                <div className="flex items-center justify-center gap-2 mt-2.5">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/5 dark:bg-primary/10 text-[10px] font-medium text-primary dark:text-foreground border border-primary/20 dark:border-primary/30"><Shield className="h-2.5 w-2.5" />100% Secure</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/5 dark:bg-primary/10 text-[10px] font-medium text-primary dark:text-foreground border border-primary/20 dark:border-primary/30"><Zap className="h-2.5 w-2.5" />Instant</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/50"><QrCode className="h-2.5 w-2.5" />Up to 4K</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/30 text-[10px] font-medium text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-900/50"><Layers className="h-2.5 w-2.5" />500 Batch</span>
-                </div>
-                <div className="flex justify-center mt-2">
-                  <UploadJsonButton store={useConverterStore} label="Enhancer" size="sm" className="text-[11px] sm:text-xs" />
+                <div className="h-[24rem] rounded-xl overflow-hidden relative">
+                  <UploadZone />
                 </div>
               </div>
-
-              {/* Upload Zone */}
-              <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
-                <UploadZone />
-              </div>
-
-              {/* Before & After Social Proof */}
-              <div className="grid grid-cols-2 gap-2 mt-3">
-                <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-muted/40 border border-muted-foreground/10">
-                  <div className="h-10 w-10 rounded-lg bg-muted-foreground/10 flex items-center justify-center">
-                    <ImageOff className="h-5 w-5 text-muted-foreground/40" />
-                  </div>
-                  <span className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">Before</span>
-                  <span className="text-[9px] text-muted-foreground/50 text-center leading-tight">Low Resolution</span>
-                </div>
-                <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary/30 dark:border-primary/20">
-                  <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-sm shadow-primary/20">
-                    <Sparkles className="h-5 w-5 text-white" />
-                  </div>
-                  <span className="text-[10px] font-bold text-primary dark:text-foreground uppercase tracking-wider">After</span>
-                  <span className="text-[9px] text-primary/70 dark:text-foreground/60 text-center leading-tight">4K Enhanced</span>
+              {/* RIGHT: output card — unique graph empty-state covers the blank side */}
+              <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Output</div>
+                <div className="flex-1 min-h-0">
+                  <SplitEmptyVisual variant="enhancer" />
                 </div>
               </div>
+            </div>
 
-              {/* Expectation Box — Shown after Before/After for context */}
-              <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
-                <div className="flex items-start gap-2">
-                  <Info className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400 shrink-0 mt-0.5" />
-                  <p className="text-[10px] sm:text-[11px] text-blue-700 dark:text-blue-300 leading-relaxed">
-                    How it works: We extract the hidden data from your QR and regenerate it perfectly. <strong>Logos, colors, and frames are automatically removed</strong> to guarantee 100% instant scanning on all devices.
-                  </p>
+            {/* Before & After Social Proof */}
+            <div className="grid grid-cols-2 gap-2 mt-3">
+              <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-muted/40 border border-muted-foreground/10">
+                <div className="h-10 w-10 rounded-lg bg-muted-foreground/10 flex items-center justify-center">
+                  <ImageOff className="h-5 w-5 text-muted-foreground/40" />
                 </div>
+                <span className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">Before</span>
+                <span className="text-[9px] text-muted-foreground/50 text-center leading-tight">Low Resolution</span>
+              </div>
+              <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-primary/10 dark:bg-primary/15 border border-primary/30 dark:border-primary/20">
+                <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to flex items-center justify-center shadow-sm shadow-primary/20">
+                  <Sparkles className="h-5 w-5 text-white" />
+                </div>
+                <span className="text-[10px] font-bold text-primary dark:text-foreground uppercase tracking-wider">After</span>
+                <span className="text-[9px] text-primary/70 dark:text-foreground/60 text-center leading-tight">4K Enhanced</span>
+              </div>
+            </div>
+
+            {/* Expectation Box — Shown after Before/After for context */}
+            <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+              <div className="flex items-start gap-2">
+                <Info className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400 shrink-0 mt-0.5" />
+                <p className="text-[10px] sm:text-[11px] text-blue-700 dark:text-blue-300 leading-relaxed">
+                  How it works: We extract the hidden data from your QR and regenerate it perfectly. <strong>Logos, colors, and frames are automatically removed</strong> to guarantee 100% instant scanning on all devices.
+                </p>
               </div>
             </div>
           </div>

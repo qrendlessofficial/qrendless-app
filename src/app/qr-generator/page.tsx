@@ -12,6 +12,7 @@
 import type { Metadata } from 'next';
 import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
+import QRToolLanding from '@/components/qr/QRToolLanding';
 
 export const metadata: Metadata = {
   title: 'Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types',
@@ -114,6 +115,7 @@ export default function QRGeneratorPage() {
           'Marketing campaigns',
         ]}
       />
+      <QRToolLanding initialMode="single" hiddenInitially />
     </>
   );
 }

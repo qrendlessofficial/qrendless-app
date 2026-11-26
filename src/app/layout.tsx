@@ -15,6 +15,8 @@ import { SWCustomRegister } from "@/components/shared/SWCustomRegister";
 import { StoragePersistenceInit } from "@/components/shared/StoragePersistenceProvider";
 import { PWAAnalyticsInit } from "@/components/shared/PWAAnalyticsInit";
 import { GoogleAnalytics } from "@/components/shared/GoogleAnalytics";
+import { CrashMonitor } from "@/components/crash/CrashMonitor";
+import { CrashBoundary } from "@/components/crash/CrashBoundary";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -546,7 +548,15 @@ export default async function RootLayout({
           <SWCustomRegister />
           <PWAAnalyticsInit />
           <GoogleAnalytics />
-          {children}
+          {/* ─── Crash Monitor (self-hosted, zero-UI, zero-SEO, additive-only) ──
+              CrashMonitor installs the global error capture agent (client-only).
+              CrashBoundary reports React render crashes + auto-retries once,
+              then shows a minimal fallback. Both are try/caught internally and
+              cannot affect page rendering, URLs, SEO or security headers. */}
+          <CrashMonitor />
+          <CrashBoundary>
+            {children}
+          </CrashBoundary>
           <Script src="/update-guard.js" strategy="afterInteractive" />
           {/* Clean dead "#main-content" URL fragments — owner request. The skip-link
               pattern was fully removed site-wide, but old links/bookmarks ending in

@@ -62,13 +62,15 @@ import BulkScanner from '@/components/qr/BulkScanner';
 import {
   Camera, Upload, X, Copy, ExternalLink, Check, SwitchCamera,
   Wifi, Mail, Phone, MapPin, User, MessageSquare, Link2, FileText,
-  Trash2, History, ChevronDown, Shield, Scan, ImageIcon,
+  Trash2, History, ChevronDown, Shield, Scan, ImageIcon, ScanLine,
   Share2, AlertTriangle, RotateCcw, QrCode, XCircle,
   Layers, Flashlight, FlashlightOff, ZoomIn, ZoomOut,
   FileSpreadsheet, Braces, ArrowLeft,
 } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import SplitEmptyVisual from '@/components/qr/SplitEmptyVisual';
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
@@ -1017,14 +1019,14 @@ function CameraScanner() {
 
   return (
     <div className="relative w-full h-full overflow-hidden">
-      {/* Camera idle state — same design as Upload (dashed border, icon, keyboard shortcuts) */}
+      {/* Camera idle state — same design as Upload (Blueprint Bench dashed
+          primary/40 zone with circular icon, matching the Barcode Scanner) */}
       {!isCameraLive && !cameraError && (
         <div
           className="absolute inset-0 flex flex-col items-center justify-center gap-2
-            cursor-pointer transition-all duration-300 p-3 sm:p-5
-            rounded-2xl border-2 border-dashed
-            border-muted-foreground/25 bg-muted/20 hover:border-primary/60 hover:bg-primary/5
-            dark:bg-muted/10 dark:hover:border-primary/40 dark:hover:bg-primary/5"
+            cursor-pointer transition-all duration-300 p-4
+            rounded-xl border-2 border-dashed
+            border-primary/40 bg-primary/5 hover:border-primary hover:bg-primary/10"
           onClick={startCamera}
           role="button"
           tabIndex={0}
@@ -1037,34 +1039,21 @@ function CameraScanner() {
           }}
         >
           <div className="flex flex-col items-center gap-1.5 relative z-10">
-            {/* Camera + Scan Icon */}
-            <motion.div
-              className="relative"
-            >
-              {/* Camera body */}
-              <div className="h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200
-                bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30">
-                <Camera className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-primary" />
-              </div>
-              {/* Green scan overlay */}
-              <div className="absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm
-                bg-primary shadow-primary/20">
-                <Scan className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-primary-foreground" />
-              </div>
-            </motion.div>
-
+            <div className="mx-auto mb-3 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10">
+              <Camera className="h-6 w-6 sm:h-7 sm:w-7 text-primary" aria-hidden="true" />
+            </div>
             <div className="text-center">
               {/* Main headline */}
-              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+              <p className="text-sm font-semibold text-foreground mb-1">
                 Open camera to scan
               </p>
               {/* Hint line */}
-              <div className="flex items-center justify-center gap-1.5 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
+              <div className="flex items-center justify-center gap-1.5 mt-1 text-[11px] text-muted-foreground">
                 <span>Point at any QR code or barcode</span>
               </div>
               {/* Supporting text */}
-              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
-                Multi-scan · Auto-detect · Torch & zoom
+              <p className="text-[11px] text-muted-foreground/80 mt-1">
+                Multi-scan · Auto-detect · Torch &amp; zoom
               </p>
             </div>
           </div>
@@ -1217,22 +1206,15 @@ function CameraScanner() {
       {cameraError && (
         <div
           className="absolute inset-0 flex flex-col items-center justify-center
-            p-3 sm:p-5 rounded-2xl border-2 border-dashed
+            p-4 rounded-xl border-2 border-dashed
             border-red-300/50 bg-red-50/80 dark:bg-red-950/20 text-center z-30"
           role="alert"
           aria-live="assertive"
         >
           <div className="flex flex-col items-center gap-1.5 relative z-10">
             {/* Error icon */}
-            <div className="relative">
-              <div className="h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center
-                bg-red-100 dark:bg-red-900/40 border border-red-200 dark:border-red-800/50">
-                <AlertTriangle className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-red-500 dark:text-red-400" />
-              </div>
-              <div className="absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm
-                bg-red-500 shadow-red-500/20">
-                <X className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-white" />
-              </div>
+            <div className="mx-auto mb-3 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/40">
+              <AlertTriangle className="h-6 w-6 sm:h-7 sm:w-7 text-red-500 dark:text-red-400" />
             </div>
 
             <div className="text-center">
@@ -1581,20 +1563,22 @@ function UploadScanner() {
 
   return (
     <div className="w-full h-full flex flex-col items-center justify-center relative">
-      {/* Upload drop zone — fills the entire aspect-[4/3] container */}
+      {/* Upload drop zone — same-to-same as the Barcode Scanner upload box
+          (Blueprint Bench style): dashed primary/40 zone, circular icon,
+          bold headline, formats line. */}
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         onClick={() => !processing && fileInputRef.current?.click()}
         className={`
-          absolute inset-0 flex flex-col items-center justify-center gap-2
-          cursor-pointer transition-all duration-300 p-3 sm:p-5
-          rounded-2xl border-2 border-dashed
+          absolute inset-0 flex flex-col items-center justify-center text-center gap-2
+          cursor-pointer transition-all duration-300 p-4
+          rounded-xl border-2 border-dashed
           ${processing ? 'pointer-events-none cursor-wait' : ''}
           ${dragActive
-            ? 'border-solid border-primary bg-primary/10 dark:bg-primary/15'
-            : 'border-border bg-card/50 hover:border-primary/60 hover:bg-primary/5 dark:bg-card/30 dark:hover:border-primary/40 dark:hover:bg-primary/5'
+            ? 'border-primary bg-primary/10 scale-[1.01]'
+            : 'border-primary/40 bg-primary/5 hover:border-primary hover:bg-primary/10'
           }
         `}
         role="button"
@@ -1609,67 +1593,27 @@ function UploadScanner() {
       >
         {processing ? (
           <div className="flex flex-col items-center gap-3 relative z-10">
-            <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
-            <div className="text-center">
-              <p className="text-[11px] font-bold text-foreground">Scanning...</p>
-              <p className="text-[8px] text-muted-foreground mt-0.5">Analyzing for codes</p>
+            <div className="mx-auto mb-1 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10">
+              <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-full border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
             </div>
+            <p className="text-sm font-semibold text-foreground mb-1">Processing image…</p>
+            <p className="text-[11px] text-muted-foreground max-w-xs">Analyzing for codes</p>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-1.5 relative z-10">
-            {/* Folder + Upload Arrow Icon */}
-            <motion.div
-              animate={dragActive ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
-              transition={dragActive ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
-              className="relative"
+            <div
+              className={`mx-auto mb-3 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full transition-all duration-200 ${
+                dragActive ? 'bg-primary/20 scale-105' : 'bg-primary/10'
+              }`}
             >
-              {/* Folder body */}
-              <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
-                dragActive
-                  ? 'bg-primary shadow-lg shadow-primary/30'
-                  : 'bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30'
-              }`}>
-                <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
-                  {/* Folder shape */}
-                  <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={dragActive ? 'fill-primary' : 'fill-primary/60 dark:fill-primary/70'} />
-                  <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={dragActive ? 'fill-primary/80' : 'fill-primary/30 dark:fill-primary/50'} />
-                </svg>
-              </div>
-              {/* Primary upload arrow overlay */}
-              <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
-                dragActive
-                  ? 'bg-primary shadow-primary/40'
-                  : 'bg-primary shadow-primary/20'
-              }`}>
-                <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-primary-foreground" />
-              </div>
-            </motion.div>
-
-            <div className="text-center">
-              {/* Main headline */}
-              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
-                {dragActive ? 'Drop QR image here' : 'Drop QR image here, or browse'}
-              </p>
-              {/* Paste shortcut line */}
-              <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
-                <span>or paste</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
-                  Ctrl
-                </kbd>
-                <span className="text-muted-foreground/60">/</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
-                  ⌘
-                </kbd>
-                <span className="text-muted-foreground/60">+</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">
-                  V
-                </kbd>
-              </div>
-              {/* Supporting text */}
-              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
-                Screenshots, photos & QR images
-              </p>
+              <Upload className="h-6 w-6 sm:h-7 sm:w-7 text-primary" aria-hidden="true" />
             </div>
+            <p className="text-sm font-semibold text-foreground mb-1">
+              {dragActive ? 'Drop QR image here' : 'Drop QR image or click to upload'}
+            </p>
+            <p className="text-[11px] text-muted-foreground max-w-xs">
+              PNG · JPG · WebP · GIF · BMP · screenshots supported
+            </p>
           </div>
         )}
 
@@ -2054,23 +1998,26 @@ export function ScannerApp() {
       {/* full-layout instance. The unmount cleanup revoked ALL blob URLs, leaving */}
       {/* the store's bulkJobs[].previewUrl dangling → broken preview images. */}
       {/* Now: ONE branch, adaptive CSS. BulkScanner stays at the same tree position. */}
-      <div className={isBulkExpanded ? "flex-1 min-h-0 overflow-hidden" : "px-4 sm:px-6 pt-3 sm:pt-5 pb-3"}>
-        <div className={isBulkExpanded ? "h-full" : "max-w-lg mx-auto"}>
-          {/* Scanner Title — hidden when bulk is expanded */}
+      <div className={isBulkExpanded ? "flex-1 min-h-0 overflow-hidden" : "px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-4 sm:pt-5 pb-3"}>
+        <div className={isBulkExpanded ? "h-full flex flex-col" : "w-full"}>
+          {/* Blueprint Bench header — same title position & logo style as the
+              barcode tools: square primary logo box left of the title, tagline
+              below, on-device badge right. */}
           {!isBulkExpanded && (
-            <div className="text-center mb-3">
-              <div className="inline-flex items-center gap-1.5 mb-1.5">
-                <div className="h-6 w-6 rounded-md bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm shadow-primary/20">
-                  <Scan className="h-3 w-3 text-primary-foreground" />
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 mb-4 sm:mb-5">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><ScanLine className="h-5 w-5" /></div>
+                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15]">
+                    QR &amp; Barcode Scanner
+                  </h2>
                 </div>
-                <h2 className="text-sm sm:text-base font-bold text-foreground tracking-tight">
-                  QR & Barcode Scanner
-                </h2>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
+                  Scan any QR code or barcode — upload, camera, or batch-process. 13+ formats decoded locally.
+                </p>
               </div>
-              <p className="text-[10px] sm:text-[11px] text-muted-foreground max-w-sm mx-auto">
-                Scan any QR code or barcode — upload, camera, or batch-process.
-              </p>
-              <div className="flex justify-center mt-2.5">
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
                 <UploadJsonButton
                   store={useScannerStore}
                   label="Scanner"
@@ -2081,121 +2028,130 @@ export function ScannerApp() {
             </div>
           )}
 
-          {/* Scan result overlay — appears over scanner area */}
-          <AnimatePresence>
-            {currentResult && (
-              <motion.div
-                key="result"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.2 }}
-                className="mb-4"
-              >
-                <div className="flex items-start justify-center">
-                  <ScanResultPanel result={currentResult} onScanAgain={handleScanAgain} />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Scanner Container — adaptive: full-height when bulk expanded, aspect-[7/4] otherwise */}
-          {!currentResult && (
-            <div className={`overflow-hidden relative ${
+          {/* ── 2-SPLIT TOOL VIEW (Blueprint Bench — same splitter layout as the
+              Barcode Scanner): LEFT input card (mode tabs + drop zone / camera /
+              bulk) · RIGHT results card (unique graph empty-state → decoded
+              result). BulkScanner keeps ONE tree-stable mount point (v84). ── */}
+          <div className={
+            isBulkExpanded
+              ? 'flex-1 min-h-0 flex flex-col'
+              : 'grid gap-4 lg:grid-cols-2 lg:items-stretch'
+          }>
+            {/* ── LEFT: scanner input card ── */}
+            <div className={
               isBulkExpanded
-                ? 'h-full'
-                : 'rounded-2xl shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0 aspect-[7/4]'
-            }`}>
-              <AnimatePresence mode="wait">
-                {method === 'upload' && (
-                  <motion.div
-                    key="upload"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.15 }}
-                    className="absolute inset-0"
-                  >
-                    <UploadScanner />
-                  </motion.div>
+                ? 'flex-1 min-h-0 flex flex-col'
+                : 'flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6'
+            }>
+              {!isBulkExpanded && (
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/5 dark:bg-primary/10 text-[10px] font-medium text-primary dark:text-foreground border border-primary/20 dark:border-primary/30">
+                    <Shield className="h-2.5 w-2.5" /> Zero Uploads
+                  </span>
+                </div>
+              )}
+              <Tabs
+                value={method}
+                onValueChange={(v) => handleMethodChange(v as ScanMethod)}
+                className={isBulkExpanded ? 'flex flex-col flex-1 min-h-0' : 'flex flex-col gap-2 h-[24rem]'}
+              >
+                {!isBulkExpanded && (
+                  <TabsList className="grid grid-cols-3 h-auto w-full p-1 shrink-0">
+                    <TabsTrigger
+                      value="upload"
+                      className="flex flex-col sm:flex-row items-center gap-1 py-2 text-[10px] sm:text-xs"
+                    >
+                      <Upload className="h-4 w-4" aria-hidden="true" />
+                      <span>Upload</span>
+                    </TabsTrigger>
+                    <TabsTrigger
+                      value="camera"
+                      className="flex flex-col sm:flex-row items-center gap-1 py-2 text-[10px] sm:text-xs"
+                    >
+                      <Camera className="h-4 w-4" aria-hidden="true" />
+                      <span>Camera</span>
+                    </TabsTrigger>
+                    <TabsTrigger
+                      value="bulk"
+                      className="flex flex-col sm:flex-row items-center gap-1 py-2 text-[10px] sm:text-xs"
+                    >
+                      <Layers className="h-4 w-4" aria-hidden="true" />
+                      <span>Bulk</span>
+                    </TabsTrigger>
+                  </TabsList>
                 )}
-                {method === 'camera' && (
-                  <motion.div
-                    key="camera"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.15 }}
-                    className="absolute inset-0"
-                  >
-                    <CameraScanner />
-                  </motion.div>
-                )}
-                {method === 'bulk' && (
-                  <motion.div
-                    key="bulk"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.15 }}
-                    // v84: When bulk expanded, fill container (relative h-full).
-                    // When empty (drop zone only), fill small box (absolute inset-0).
-                    className={isBulkExpanded ? 'relative w-full h-full' : 'absolute inset-0'}
-                  >
-                    <BulkScanner />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          )}
 
-          {/* Mode Switching Buttons — hidden when bulk is expanded */}
-          {!isBulkExpanded && !currentResult && (
-            <div className="flex items-center justify-center gap-1.5 mt-2">
-              <Button
-                variant={method === 'upload' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleMethodChange('upload')}
-                className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
-                  method === 'upload'
-                    ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
-                    : 'hover:bg-muted'
-                }`}
-                aria-label="Upload QR image"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Upload QR</span><span className="sm:hidden">Upload</span>
-              </Button>
-              <Button
-                variant={method === 'camera' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleMethodChange('camera')}
-                className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
-                  method === 'camera'
-                    ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
-                    : 'hover:bg-muted'
-                }`}
-                aria-label="Camera scan"
-              >
-                <Camera className="h-3.5 w-3.5" />
-                <span>Camera</span>
-              </Button>
-              <Button
-                variant={method === 'bulk' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleMethodChange('bulk')}
-                className={`gap-1.5 rounded-full px-3 min-h-[44px] sm:h-8 text-xs ${
-                  method === 'bulk'
-                    ? 'bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm shadow-primary/30'
-                    : 'hover:bg-muted'
-                }`}
-                aria-label="Bulk scan"
-              >
-                <Layers className="h-3.5 w-3.5" />
-                <span>Bulk Scan</span>
-              </Button>
+                {/* Scanner surface — v84 adaptive tree-stable container:
+                    full-height when bulk expanded, in-card box otherwise. */}
+                <div className="flex-1 min-h-0 relative">
+                  <AnimatePresence mode="wait">
+                    {method === 'upload' && (
+                      <motion.div
+                        key="upload"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.15 }}
+                        className="absolute inset-0"
+                      >
+                        <UploadScanner />
+                      </motion.div>
+                    )}
+                    {method === 'camera' && (
+                      <motion.div
+                        key="camera"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.15 }}
+                        className="absolute inset-0"
+                      >
+                        <CameraScanner />
+                      </motion.div>
+                    )}
+                    {method === 'bulk' && (
+                      <motion.div
+                        key="bulk"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.15 }}
+                        // v84: When bulk expanded, fill container (relative h-full).
+                        // When empty (drop zone only), fill small box (absolute inset-0).
+                        className={isBulkExpanded ? 'relative w-full h-full' : 'absolute inset-0'}
+                      >
+                        <BulkScanner />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </Tabs>
             </div>
-          )}
+
+            {/* ── RIGHT: results card — hidden while the bulk sheet is expanded ── */}
+            {!isBulkExpanded && (
+              <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Results</div>
+                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar max-h-[24rem]" style={{ scrollbarWidth: 'thin' }}>
+                  <AnimatePresence>
+                    {currentResult && (
+                      <motion.div
+                        key="result"
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -12 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        <ScanResultPanel result={currentResult} onScanAgain={handleScanAgain} />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                  {!currentResult && <SplitEmptyVisual variant="scanner" />}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Scan History Panel — hidden when bulk is expanded */}
           {!isBulkExpanded && <ScanHistoryPanel />}

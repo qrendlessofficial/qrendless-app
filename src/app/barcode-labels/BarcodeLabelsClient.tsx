@@ -4,9 +4,8 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
-import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
-import { Card, CardContent } from '@/components/ui/card';
+import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { FeatureList, HowItWorksSteps, ToolFaq } from '@/components/shared/ToolLanding';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -220,7 +219,9 @@ export default function BarcodeLabelsClient() {
         bwipjsRef.current = mod.default || mod;
         setBwipReady(true);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setError('Barcode engine failed to load — please refresh the page.');
+      });
     return () => {
       cancelled = true;
     };
@@ -243,7 +244,7 @@ export default function BarcodeLabelsClient() {
 
   // Render a single barcode value to a temp canvas, return PNG data URL + dims
   const renderBarcode = useCallback(
-    (text: string): { dataUrl: string; width: number; height: number; ok: boolean; error?: string } => {
+    (text: string, hasCaption: boolean): { dataUrl: string; width: number; height: number; ok: boolean; error?: string } => {
       const bwipjs = bwipjsRef.current as {
         toCanvas: (c: HTMLCanvasElement, opts: Record<string, unknown>) => void;
       } | null;
@@ -255,7 +256,7 @@ export default function BarcodeLabelsClient() {
           text,
           scale,
           height: 8,
-          includetext: true,
+          includetext: !hasCaption,
           barcolor: '000000',
           backgroundcolor: 'ffffff',
           paddingwidth: 2,
@@ -305,6 +306,7 @@ export default function BarcodeLabelsClient() {
 
       let renderedCount = 0;
       let firstPageDataUrl: string | null = null;
+      const failedValues: string[] = [];
 
       for (let r = 0; r < layout.rows; r++) {
         for (let c = 0; c < layout.cols; c++) {
@@ -313,11 +315,11 @@ export default function BarcodeLabelsClient() {
           const x = layout.marginLeft + c * (layout.labelW + layout.hGap);
           const y = layout.marginTop + r * (layout.labelH + layout.vGap);
 
-          const rendered = renderBarcode(value);
+          const hasCaption = layout.labelH >= 0.7;
+          const rendered = renderBarcode(value, hasCaption);
           if (rendered.ok && rendered.dataUrl) {
             // Compute scaled barcode size that fits inside label cell (preserve aspect)
             // Reserve ~0.18" at bottom for caption (only for labelH >= 0.7")
-            const hasCaption = layout.labelH >= 0.7;
             const captionH = hasCaption ? 0.15 : 0;
             const cellW = layout.labelW - 0.16; // ~0.08" margin on each side
             const cellH = layout.labelH - 0.16 - captionH;
@@ -349,6 +351,8 @@ export default function BarcodeLabelsClient() {
               x + layout.labelW - 0.1,
               y + layout.labelH - 0.1,
             );
+            // Collect the failed value for the post-generation summary
+            failedValues.push(value);
           }
           renderedCount++;
           setProgress({ current: renderedCount, total: totalLabels });
@@ -357,6 +361,14 @@ export default function BarcodeLabelsClient() {
             await new Promise<void>((resolve) => setTimeout(resolve, 0));
           }
         }
+      }
+
+      // Surface a summary if any values failed to render — set before saving so
+      // the user sees which values to fix (the sheet still downloads with red X marks)
+      if (failedValues.length > 0) {
+        setError(
+          `${failedValues.length} of ${totalLabels} value(s) failed to render: ${failedValues.slice(0, 5).join(', ')}${failedValues.length > 5 ? '…' : ''} — check each value matches the selected barcode type's format.`,
+        );
       }
 
       // Capture page 1 as PNG for preview
@@ -401,9 +413,9 @@ export default function BarcodeLabelsClient() {
               <div className="min-w-0">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><StickyNote className="h-5 w-5" /></div>
-                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Labels — Design &amp; Print Custom Labels</h1>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Labels</h1>
                 </div>
-                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Create print-ready barcode labels on A4 sheets. Choose label size, spacing, and barcode type. Download as PDF and print.</p>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Create print-ready barcode labels on Letter (8.5″ × 11″) sheets. Choose label size, spacing, and barcode type. Download as PDF and print.</p>
               </div>
               <div className="mt-1 flex shrink-0 items-center gap-3">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
@@ -674,12 +686,6 @@ export default function BarcodeLabelsClient() {
           </div>
         </section>
 
-        {/* More-in + Prev/Next — right after the tool (reference position) */}
-        <section className="qre-grid">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-labels/" family="Barcode Tools" />
-          </div>
-        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3.5: HERO IMAGE (Google Discover friendly)
@@ -706,103 +712,24 @@ export default function BarcodeLabelsClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Why Choose Us
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free Barcode Label Generator
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Five Avery templates, position-perfect grids, print-ready PDF.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div
-                        className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}
-                      >
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title="The Best Free Barcode Label Generator" sub="Five Avery templates, position-perfect grids, print-ready PDF." features={FEATURE_CARDS} band="light" />
+
+
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                How It Works
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Print Barcode Labels in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title="Print Barcode Labels in 3 Steps" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
+
+
+
+        <RelatedBarcodeTools currentHref="/barcode-labels/" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  FAQ
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Frequently Asked Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details
-                    key={i}
-                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-                  >
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>        {/* ═══════════════════════════════════════════════════════════════════
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

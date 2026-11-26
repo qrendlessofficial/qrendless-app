@@ -666,6 +666,16 @@ export function QREndlessApp() {
     if (seoContent) {
       seoContent.style.display = isChoosingType ? '' : 'none';
     }
+    // Unified QR landing block (guide + more tools + FAQ) below the shell:
+    // now PERMANENTLY hidden — the enter-data/download steps are full-screen
+    // dashboards (matching the barcode generator dashboard) and must never
+    // scroll the main page to reveal extra content below. The category grid
+    // state is covered by the in-shell landing; the server-rendered SEO
+    // content keeps its own toggle above.
+    const landing = document.getElementById('qr-tool-landing');
+    if (landing) {
+      landing.style.display = 'none';
+    }
   }, [isChoosingType]);
 
   return (

@@ -2,11 +2,11 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
-import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
-import { Card, CardContent } from '@/components/ui/card';
+import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { FeatureList, HowItWorksSteps, ToolFaq } from '@/components/shared/ToolLanding';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -422,6 +422,18 @@ export default function BarcodeValidatorClient() {
     }
 
     const matches = userCheck === computedCheck;
+    let verdict = matches
+      ? `Valid — your check digit "${userCheck}" matches the computed "${computedCheck}". This ${format.shortName} barcode is mathematically valid.`
+      : `Invalid — your check digit "${userCheck}" does not match the computed "${computedCheck}". This ${format.shortName} barcode will fail GS1 / ISBN scanners.`;
+    // Ambiguity hint: an 8- or 10-digit numeric string that fails the
+    // auto-detected check may simply be the wrong format for its length.
+    if (!matches && selectedFormatId === 'auto' && /^\d+$/.test(normalized)) {
+      if (normalized.length === 8) {
+        verdict += ' Tip: an 8-digit number that fails the GTIN-8 (mod-10) check may actually be an ISSN-8, which uses a different mod-11 algorithm — try picking the format manually.';
+      } else if (normalized.length === 10) {
+        verdict += ' Tip: a 10-digit number is ambiguous — if this is not an ISBN-10 (or the check keeps failing), try picking the format manually.';
+      }
+    }
     return {
       state: matches ? 'valid' : 'invalid-checkdigit',
       format,
@@ -430,11 +442,9 @@ export default function BarcodeValidatorClient() {
       computedCheckDigit: computedCheck,
       gs1Prefix,
       aiPrefix,
-      verdict: matches
-        ? `Valid — your check digit "${userCheck}" matches the computed "${computedCheck}". This ${format.shortName} barcode is mathematically valid.`
-        : `Invalid — your check digit "${userCheck}" does not match the computed "${computedCheck}". This ${format.shortName} barcode will fail GS1 / ISBN scanners.`,
+      verdict,
     };
-  }, [resolved, cleaned]);
+  }, [resolved, cleaned, selectedFormatId]);
 
   // ── Derived display ──
   const hasResult = outcome.state !== 'idle';
@@ -481,6 +491,8 @@ export default function BarcodeValidatorClient() {
     if (ok) {
       setCopiedBarcode(true);
       setTimeout(() => setCopiedBarcode(false), 1500);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [outcome, cleaned]);
 
@@ -507,7 +519,7 @@ export default function BarcodeValidatorClient() {
               <div className="min-w-0">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><ShieldCheck className="h-5 w-5" /></div>
-                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Validator — Check Digit &amp; Format Validation</h1>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Validator</h1>
                 </div>
                 <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Validate any barcode number. Check the check digit, verify the format (EAN-13, UPC-A, Code 128, etc.).</p>
               </div>
@@ -833,12 +845,6 @@ export default function BarcodeValidatorClient() {
           </div>
         </section>
 
-        {/* More-in + Prev/Next — right after the tool */}
-        <section className="qre-grid">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-validator/" family="Barcode Tools" />
-          </div>
-        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3.5: HERO IMAGE (Google Discover friendly)
@@ -865,108 +871,24 @@ export default function BarcodeValidatorClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Why Choose Us
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free Barcode Validator
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Instant, private, multi-format. Real mod-10 + mod-11 math — the verdict is computed on your device, not in the cloud.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div
-                        className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}
-                      >
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title="The Best Free Barcode Validator" sub="Instant, private, multi-format. Real mod-10 + mod-11 math — the verdict is computed on your device, not in the cloud." features={FEATURE_CARDS} band="light" />
+
+
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                How It Works
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Three Steps to a Valid Barcode
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From raw barcode to verdict in seconds. No install — just type and see.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4 text-center">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                        {step.desc}
-                      </p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title="Three Steps to a Valid Barcode" sub="From raw barcode to verdict in seconds. No install — just type and see." steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
+
+
+
+        <RelatedBarcodeTools currentHref="/barcode-validator/" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  FAQ
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Frequently Asked Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details
-                    key={i}
-                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-                  >
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>        {/* ═══════════════════════════════════════════════════════════════════
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA (primary gradient)
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">

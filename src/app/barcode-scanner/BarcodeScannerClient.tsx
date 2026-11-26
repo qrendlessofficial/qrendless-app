@@ -1,5 +1,7 @@
 'use client';
 
+import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
+import { safeCopyToClipboard } from '@/lib/clipboard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import {
@@ -43,8 +45,32 @@ import { Textarea } from '@/components/ui/textarea';
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
-import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
+import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { FeatureList, HowItWorksSteps, ToolFaq } from '@/components/shared/ToolLanding';
+
+// F1.2: ZXing's BarcodeFormat is a numeric enum — String(enumValue) rendered
+// "10" instead of a format name, and AZTEC (0) hit the falsy `||` → 'Unknown'.
+// Values verified against node_modules/@zxing/library/esm/core/BarcodeFormat.js.
+const ZX_FORMAT_NAMES: Record<number, string> = {
+  0: 'Aztec',
+  1: 'Codabar',
+  2: 'Code 39',
+  3: 'Code 93',
+  4: 'Code 128',
+  5: 'Data Matrix',
+  6: 'EAN-8',
+  7: 'EAN-13',
+  8: 'ITF',
+  9: 'MaxiCode',
+  10: 'PDF417',
+  11: 'QR Code',
+  12: 'RSS 14',
+  13: 'RSS Expanded',
+  14: 'UPC-A',
+  15: 'UPC-E',
+  16: 'UPC/EAN Extension',
+  17: 'Micro QR Code',
+};
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MARKETING LANDING SECTIONS
@@ -245,51 +271,13 @@ function SectionHeader({
 
 function HowItWorksSection() {
   return (
-    <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-        <SectionHeader
-          badge="How It Works"
-          title="Decode Any Barcode in 3 Steps"
-          description="Upload an image, point your camera, paste a URL, or fire a USB scanner — instant in-browser decode, then copy or export the results. The fastest free barcode scanner online."
-        />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-          {MARKETING_HOW_IT_WORKS.map((step) => {
-            const Icon = step.icon;
-            return (
-              <Card key={step.num} className="border-border/40">
-                <CardContent className="p-4 sm:p-5">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm shrink-0">
-                      <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                    </div>
-                    <span className="text-xs sm:text-sm font-bold text-primary/60">
-                      {step.num}
-                    </span>
-                  </div>
-                  <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1.5">
-                    {step.title}
-                  </h3>
-                  <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mb-3">
-                    {step.desc}
-                  </p>
-                  <ul className="space-y-1">
-                    {step.details.map((d) => (
-                      <li
-                        key={d}
-                        className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-muted-foreground"
-                      >
-                        <CheckCircle2 className="h-3 w-3 text-primary shrink-0" />
-                        {d}
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+    <HowItWorksSteps
+      id="how-it-works"
+      title="Decode Any Barcode in 3 Steps"
+      sub="Upload an image, point your camera, paste a URL, or fire a USB scanner — instant in-browser decode, then copy or export the results. The fastest free barcode scanner online."
+      steps={MARKETING_HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))}
+      band="muted"
+    />
   );
 }
 
@@ -555,33 +543,12 @@ function SecuritySection() {
 
 function RetailFeaturesSection() {
   return (
-    <section className="bg-background scroll-mt-14">
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-        <SectionHeader
-          badge="Retail & Warehouse"
-          title="Built for POS, Inventory & Cycle Counts"
-          description="Retail-grade features that match a dedicated handheld scanner: toggleable sound beep, duplicate counting, continuous scanning, USB / Bluetooth HID support, and CSV export that drops straight into your WMS."
-        />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          {RETAIL_FEATURES.map((f) => {
-            const Icon = f.icon;
-            return (
-              <Card key={f.title} className="border-border/40 hover:border-border/80 transition-all">
-                <CardContent className="p-4 sm:p-5">
-                  <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 mb-2 sm:mb-3">
-                    <Icon className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-                  </div>
-                  <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{f.title}</h3>
-                  <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
-                    {f.desc}
-                  </p>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+    <FeatureList
+      title="Built for POS, Inventory & Cycle Counts"
+      sub="Retail-grade features that match a dedicated handheld scanner: toggleable sound beep, duplicate counting, continuous scanning, USB / Bluetooth HID support, and CSV export that drops straight into your WMS."
+      features={RETAIL_FEATURES}
+      band="light"
+    />
   );
 }
 
@@ -654,35 +621,12 @@ function FreeFeaturesSection() {
 
 function FAQSection() {
   return (
-    <section className="bg-muted/20 scroll-mt-14">
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-        <div className="max-w-3xl mx-auto">
-          <SectionHeader
-            badge="FAQ"
-            title="Frequently Asked Questions"
-            description="Quick answers to the most common questions about this free online barcode decoder."
-          />
-          <div className="space-y-2">
-            {FAQ_ITEMS.map((item, i) => (
-              <details
-                key={i}
-                className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-              >
-                <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                  <span className="text-sm sm:text-base font-semibold text-foreground flex-1">
-                    {item.q}
-                  </span>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                </summary>
-                <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">
-                  {item.a}
-                </p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
+    <ToolFaq
+      title="Frequently Asked Questions"
+      sub="Quick answers to the most common questions about this free online barcode decoder."
+      faqs={FAQ_ITEMS}
+      band="light"
+    />
   );
 }
 
@@ -798,6 +742,12 @@ export default function BarcodeScannerClient() {
   const [keyboardListening, setKeyboardListening] = useState(false);
   const [keyboardBuffer, setKeyboardBuffer] = useState('');
 
+  // F1.1: track the active tab — leaving the Camera tab must stop the stream
+  const [activeTab, setActiveTab] = useState('upload');
+
+  // F1.8: per-row copy feedback, keyed by row text ('Copied' / failure note)
+  const [copyFeedback, setCopyFeedback] = useState<{ text: string; ok: boolean } | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const readerRef = useRef<{ reset: () => void } | null>(null);
@@ -809,6 +759,7 @@ export default function BarcodeScannerClient() {
   const keyboardBufferRef = useRef<string>('');
   const keyboardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const keyboardScanCountRef = useRef(0);
+  const copyFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -841,6 +792,7 @@ export default function BarcodeScannerClient() {
       }
       audioContextRef.current = null;
       if (keyboardTimerRef.current) clearTimeout(keyboardTimerRef.current);
+      if (copyFeedbackTimerRef.current) clearTimeout(copyFeedbackTimerRef.current);
     };
   }, []);
 
@@ -921,17 +873,32 @@ export default function BarcodeScannerClient() {
         const url = URL.createObjectURL(file);
         img.src = url;
 
-        await new Promise<void>((resolve, reject) => {
-          img.onload = () => resolve();
-          img.onerror = () => reject(new Error('Image load failed'));
-        });
+        try {
+          await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error('Image could not be loaded'));
+          });
 
-        const decoded = await reader.decodeFromImageElement(img);
-        URL.revokeObjectURL(url);
+          const decoded = await reader.decodeFromImageElement(img);
 
-        result.format = String(decoded.getBarcodeFormat?.() || 'Unknown');
-        result.text = decoded.getText();
-        result.status = 'success';
+          // F1.2: map the numeric ZXing enum to a readable label (?? not || —
+          // AZTEC is enum value 0 and must not collapse to 'Unknown').
+          const fmtRaw: unknown = decoded.getBarcodeFormat?.();
+          result.format =
+            (typeof fmtRaw === 'number' ? ZX_FORMAT_NAMES[fmtRaw] : undefined) ?? 'Unknown';
+          result.text = decoded.getText();
+          result.status = 'success';
+        } catch (e) {
+          // F1.3: differentiate image-load failure from decode not-found
+          result.status = 'error';
+          result.text =
+            e instanceof Error && e.message === 'Image could not be loaded'
+              ? 'Image could not be loaded'
+              : 'No barcode found in this image';
+        } finally {
+          // F1.4: release the blob URL on every path — failed decodes leaked it
+          URL.revokeObjectURL(url);
+        }
       } catch {
         result.status = 'error';
         result.text = null;
@@ -944,13 +911,31 @@ export default function BarcodeScannerClient() {
 
   const handleFiles = useCallback(
     async (files: FileList | File[]) => {
-      const fileArray = Array.from(files).filter((f) => f.type.startsWith('image/'));
+      const allFiles = Array.from(files);
+      const fileArray = allFiles.filter((f) => f.type.startsWith('image/'));
+      // F1.6: surface skipped non-image files instead of dropping them silently
+      const skipped = allFiles.filter((f) => !f.type.startsWith('image/'));
+      for (const f of skipped) {
+        setResults((prev) => [
+          { filename: f.name, format: '—', text: `Skipped — not an image${f.type ? ` (${f.type})` : ''}`, status: 'error' as const, count: 1 },
+          ...prev,
+        ].slice(0, MAX_CAMERA_RESULTS));
+      }
       if (fileArray.length === 0) return;
+      const rejected = fileArray.filter((f) => f.size > IMAGE_MAX_FILE_BYTES);
+      for (const f of rejected) {
+        setResults((prev) => [
+          { filename: f.name, format: '—', text: 'Image too large (over 50 MB) — use a smaller image.', status: 'error' as const, count: 1 },
+          ...prev,
+        ].slice(0, MAX_CAMERA_RESULTS));
+      }
+      const scannable = fileArray.filter((f) => f.size <= IMAGE_MAX_FILE_BYTES);
+      if (scannable.length === 0) return;
 
       setIsProcessing(true);
       // Process files one by one — add each result as it completes (no fragile index math)
-      for (let i = 0; i < fileArray.length; i++) {
-        const result = await decodeImage(fileArray[i]);
+      for (let i = 0; i < scannable.length; i++) {
+        const result = await decodeImage(scannable[i]);
         if (result.status === 'success' && result.text) {
           addScanResult({ filename: result.filename, format: result.format, text: result.text, status: 'success' });
         } else {
@@ -983,20 +968,31 @@ export default function BarcodeScannerClient() {
       };
 
       try {
-        const res = await fetch(url, { mode: 'cors' });
-        if (!res.ok) throw new Error('Fetch failed');
+        let res: Response;
+        try {
+          res = await fetch(url, { mode: 'cors' });
+        } catch {
+          // Network + CORS failures both surface as a generic TypeError here
+          throw new Error('Fetch failed — the host is unreachable or blocks cross-origin (CORS) requests');
+        }
+        if (!res.ok) throw new Error(`Fetch failed (HTTP ${res.status})`);
         const blob = await res.blob();
-        if (!blob.type.startsWith('image/')) {
-          throw new Error('Not an image');
+        // F1.7: some CDNs serve images without an image/* MIME type (empty
+        // string or application/octet-stream). Only reject clearly non-image
+        // content types — the decoder fails gracefully per-row otherwise.
+        const mime = blob.type.split(';')[0].trim().toLowerCase();
+        if (/^(text\/|video\/|application\/(json|xml|xhtml\+xml|javascript|ecmascript|pdf|zip|gzip))/.test(mime)) {
+          throw new Error(`Not an image — server returned Content-Type "${blob.type}"`);
         }
         const file = new File([blob], 'url-image', { type: blob.type });
         const decoded = await decodeImage(file, label);
         result.format = decoded.format;
         result.text = decoded.text;
         result.status = decoded.status;
-      } catch {
+      } catch (e) {
+        // F1.5: keep the actual failure reason in the row instead of a generic one
         result.status = 'error';
-        result.text = null;
+        result.text = e instanceof Error && e.message ? e.message : 'URL fetch failed';
       }
 
       if (result.status === 'success' && result.text) {
@@ -1042,7 +1038,10 @@ export default function BarcodeScannerClient() {
               getBarcodeFormat?: () => unknown;
             };
             const text = r.getText?.() ?? null;
-            const fmt = String(r.getBarcodeFormat?.() ?? 'Unknown');
+            // F1.2: map the numeric ZXing enum to a readable label
+            const fmtRaw: unknown = r.getBarcodeFormat?.();
+            const fmt =
+              typeof fmtRaw === 'number' ? (ZX_FORMAT_NAMES[fmtRaw] ?? 'Unknown') : 'Unknown';
             if (!text) return;
 
             const now = Date.now();
@@ -1097,6 +1096,17 @@ export default function BarcodeScannerClient() {
       video.srcObject = null;
     }
   }, []);
+
+  // F1.1: Radix Tabs unmount the inactive panel — switching away from the
+  // Camera tab detached the <video> while the MediaStream and ZXing decode
+  // loop kept running. Stop the camera whenever the active tab is not
+  // 'camera'. (reader.reset() → stopStreams() stops the tracks even though
+  // videoRef.current is already null after the panel unmounts.)
+  useEffect(() => {
+    if (activeTab !== 'camera' && cameraActive) {
+      stopCamera();
+    }
+  }, [activeTab, cameraActive, stopCamera]);
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
@@ -1198,6 +1208,16 @@ export default function BarcodeScannerClient() {
     setLastScan(null);
   }, []);
 
+  // F1.8: one-click copy of the decoded value. safeCopyToClipboard never
+  // throws and reports real success (see src/lib/clipboard.ts).
+  const handleCopyResult = useCallback(async (text: string | null) => {
+    if (!text) return;
+    const ok = await safeCopyToClipboard(text);
+    setCopyFeedback({ text, ok });
+    if (copyFeedbackTimerRef.current) clearTimeout(copyFeedbackTimerRef.current);
+    copyFeedbackTimerRef.current = setTimeout(() => setCopyFeedback(null), ok ? 1600 : 3200);
+  }, []);
+
   const successCount = results.filter((r) => r.status === 'success').length;
   const errorCount = results.filter((r) => r.status === 'error').length;
   const totalCount = results.reduce((sum, r) => sum + (r.count || 1), 0);
@@ -1268,7 +1288,10 @@ export default function BarcodeScannerClient() {
                     </div>
                     <Tabs
                       defaultValue="upload"
-                      onValueChange={(v) => setKeyboardListening(v === 'keyboard')}
+                      onValueChange={(v) => {
+                        setActiveTab(v);
+                        setKeyboardListening(v === 'keyboard');
+                      }}
                       className="flex flex-col gap-2 h-[24rem]"
                     >
                 <TabsList className="grid grid-cols-4 h-auto w-full p-1 shrink-0">
@@ -1688,17 +1711,37 @@ export default function BarcodeScannerClient() {
                               </Badge>
                             )}
                           </div>
-                          {r.text && (
+                          {r.status === 'success' && r.text && (
                             <p className="mt-0.5 text-[10px] sm:text-[11px] font-mono text-foreground/85 break-all line-clamp-2">
                               {r.text}
                             </p>
                           )}
                           {r.status === 'error' && (
                             <p className="mt-0.5 text-[10px] text-muted-foreground/70">
-                              No barcode found or image unreadable
+                              {r.text || 'No barcode found or image unreadable'}
+                            </p>
+                          )}
+                          {copyFeedback?.text === r.text && !copyFeedback.ok && (
+                            <p className="mt-0.5 text-[10px] text-rose-600 dark:text-rose-400">
+                              Copy failed — select the text manually.
                             </p>
                           )}
                         </div>
+                        {r.text && (
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyResult(r.text)}
+                            className="shrink-0 mt-0.5 flex items-center justify-center rounded-md border border-border/60 bg-muted/40 px-1.5 py-1 hover:bg-muted transition-colors"
+                            aria-label="Copy decoded value to clipboard"
+                            title="Copy decoded value"
+                          >
+                            {copyFeedback?.text === r.text && copyFeedback.ok ? (
+                              <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                            ) : (
+                              <Copy className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+                            )}
+                          </button>
+                        )}
                       </CardContent>
                     </Card>
                   ))
@@ -1711,12 +1754,6 @@ export default function BarcodeScannerClient() {
           </section>
         </div>
 
-        {/* More-in + Prev/Next — right after the tool (reference position) */}
-        <section className="qre-grid">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-scanner/" family="Barcode Tools" />
-          </div>
-        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             HERO IMAGE (Google Discover friendly)
@@ -1754,6 +1791,7 @@ export default function BarcodeScannerClient() {
         <SecuritySection />
         <RetailFeaturesSection />
         <FreeFeaturesSection />
+        <RelatedBarcodeTools currentHref="/barcode-scanner/" />
         <FAQSection />
         <CTASection />
 

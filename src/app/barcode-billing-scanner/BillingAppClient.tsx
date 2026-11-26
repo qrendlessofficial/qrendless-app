@@ -175,11 +175,16 @@ function loadJSON<T>(key: string, fallback: T): T {
   }
 }
 
-function saveJSON(key: string, value: unknown) {
+/** F2.6 — warning shown at call sites when a localStorage write fails. */
+const STORAGE_WARN_MSG = 'Storage full or blocked — data will not persist after reload.';
+
+function saveJSON(key: string, value: unknown): boolean {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
     /* storage full/blocked — app keeps working in-memory like Hive would */
+    return false;
   }
 }
 
@@ -626,6 +631,24 @@ interface ZxingControls {
   switchTorch?: (on: boolean) => void;
 }
 
+/** F2.3 — specific, actionable message for camera start (getUserMedia) failures. */
+function cameraStartErrorMessage(e: unknown): string {
+  const err = e as { name?: string; message?: string } | null;
+  switch (err?.name) {
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return 'Camera permission denied — allow camera access in your browser and retry.';
+    case 'NotFoundError':
+    case 'DevicesNotFoundError':
+      return 'No camera found on this device.';
+    case 'NotReadableError':
+    case 'TrackStartError':
+      return 'Camera is already in use by another app.';
+    default:
+      return `Camera error: ${err?.message || 'unknown error'}`;
+  }
+}
+
 function useBarcodeCamera(
   videoRef: RefObject<HTMLVideoElement | null>,
   active: boolean,
@@ -637,13 +660,23 @@ function useBarcodeCamera(
   const [status, setStatus] = useState<CamStatus>('off');
   const [torchOn, setTorchOn] = useState(false);
   const [torchSupported, setTorchSupported] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const onResultRef = useRef(onResult);
   onResultRef.current = onResult;
   const continuousRef = useRef(continuous);
   continuousRef.current = continuous;
   const decodeRef = useRef<((src: HTMLCanvasElement) => unknown) | null>(null);
+  /* F2.1/F2.2 guards: startEpochRef holds the generation token of the in-flight
+   * start() (set synchronously before the first await); stop() bumps genRef to
+   * invalidate it. activeRef mirrors `active` so stale starts bail promptly. */
+  const genRef = useRef(0);
+  const startEpochRef = useRef<number | null>(null);
+  const activeRef = useRef(active);
+  activeRef.current = active;
 
   const stop = useCallback(() => {
+    genRef.current += 1; // invalidate any in-flight start()
+    startEpochRef.current = null;
     try {
       controlsRef.current?.stop();
     } catch {
@@ -655,13 +688,20 @@ function useBarcodeCamera(
     decodeRef.current = null;
     setStatus('off');
     setTorchOn(false);
+    setErrorMessage(null);
   }, []);
 
   const start = useCallback(async () => {
-    if (controlsRef.current || !videoRef.current) return;
+    // F2.1: guard set synchronously BEFORE the first await — a re-entrant call
+    // (button start() + active-effect start()) returns immediately.
+    if (startEpochRef.current !== null || controlsRef.current || !videoRef.current) return;
+    const gen = genRef.current;
+    startEpochRef.current = gen;
     setStatus('starting');
     try {
       const { BrowserMultiFormatReader } = await import('@zxing/library');
+      // F2.2: bail (nothing created yet) if the camera was deactivated mid-start.
+      if (genRef.current !== gen || !activeRef.current || !videoRef.current) return;
       const reader = new BrowserMultiFormatReader();
 
       // Request the stream ourselves so we can also try torch support
@@ -669,6 +709,10 @@ function useBarcodeCamera(
         video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
+      if (genRef.current !== gen || !activeRef.current || !videoRef.current) {
+        stream.getTracks().forEach((t) => t.stop()); // F2.2: release orphaned stream
+        return;
+      }
       streamRef.current = stream;
       const video = videoRef.current;
       video.srcObject = stream;
@@ -677,6 +721,10 @@ function useBarcodeCamera(
         await video.play();
       } catch {
         /* autoplay may settle after user gesture */
+      }
+      if (genRef.current !== gen || !activeRef.current || !videoRef.current) {
+        stream.getTracks().forEach((t) => t.stop()); // F2.2: deactivated mid-start
+        return;
       }
 
       // Decode loop: grab frames to canvas and feed ZXing (same engine as mobile_scanner)
@@ -732,7 +780,8 @@ function useBarcodeCamera(
           try {
             void track
               .applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] })
-              .then(() => setTorchOn(on));
+              .then(() => setTorchOn(on))
+              .catch(() => setTorchOn(false));
           } catch {
             /* torch unsupported on this device */
           }
@@ -745,9 +794,13 @@ function useBarcodeCamera(
       setTorchSupported(Boolean(caps?.torch));
 
       setStatus('running');
-    } catch {
+    } catch (e) {
       stop();
       setStatus('error');
+      setErrorMessage(cameraStartErrorMessage(e)); // F2.3: real reason, not just "off"
+    } finally {
+      // Release the re-entrancy guard only if this run still owns it (F2.1).
+      if (startEpochRef.current === gen) startEpochRef.current = null;
     }
   }, [stop, videoRef]);
 
@@ -758,7 +811,8 @@ function useBarcodeCamera(
     } catch {
       /* unsupported */
     }
-    setTorchOn(next);
+    // F2.7: no optimistic update — torchOn flips only in switchTorch's
+    // applyConstraints .then (success) / .catch (failure).
   }, [torchOn]);
 
   useEffect(() => {
@@ -769,7 +823,7 @@ function useBarcodeCamera(
     };
   }, [active, start, stop]);
 
-  return { status, start, stop, torchOn, torchSupported, toggleTorch };
+  return { status, start, stop, torchOn, torchSupported, toggleTorch, errorMessage };
 }
 
 /* ─────────────────────────── Main app ─────────────────────────── */
@@ -811,6 +865,7 @@ export default function BillingAppClient() {
   const homeVideoRef = useRef<HTMLVideoElement | null>(null);
   const modalVideoRef = useRef<HTMLVideoElement | null>(null);
   const lastScanTimes = useRef<Map<string, number>>(new Map());
+  const lastCooldownSnackAt = useRef(0);
   const [cameraOn, setCameraOn] = useState(true);
 
   /* ── Desktop detection — on ≥sm viewports the Settings gear opens INSIDE the
@@ -895,7 +950,15 @@ export default function BillingAppClient() {
     (rawValue: string) => {
       const now = Date.now();
       const last = lastScanTimes.current.get(rawValue);
-      if (last && now - last < 2000) return; // 2s cooldown per identical barcode
+      if (last && now - last < 2000) {
+        // 2s cooldown per identical barcode — but give feedback (F2.8), throttled
+        // to once per window so a continuous decode can't spam the snack.
+        if (now - lastCooldownSnackAt.current > 2000) {
+          lastCooldownSnackAt.current = now;
+          showSnack('Already scanned — wait a moment to add again.', COLORS.error, true);
+        }
+        return;
+      }
       lastScanTimes.current.set(rawValue, now);
 
       playScanSound();
@@ -999,8 +1062,9 @@ export default function BillingAppClient() {
     };
     const next = [...products, product];
     setProducts(next);
-    saveJSON(LS_PRODUCTS, next);
+    const saved = saveJSON(LS_PRODUCTS, next);
     showSnack('Product added successfully', COLORS.green);
+    if (!saved) showSnack(STORAGE_WARN_MSG, '#EF6C00');
     setBarcodeField('');
     setNameField('');
     setPriceField('');
@@ -1024,8 +1088,9 @@ export default function BillingAppClient() {
     };
     const next = products.map((p) => (p.id === updated.id ? updated : p));
     setProducts(next);
-    saveJSON(LS_PRODUCTS, next);
+    const saved = saveJSON(LS_PRODUCTS, next);
     showSnack('Product updated successfully', COLORS.green);
+    if (!saved) showSnack(STORAGE_WARN_MSG, '#EF6C00');
     setEditingProduct(null);
     setFormErrors({});
     setView('products');
@@ -1035,9 +1100,10 @@ export default function BillingAppClient() {
     if (!deleteTarget) return;
     const next = products.filter((p) => p.id !== deleteTarget.id);
     setProducts(next);
-    saveJSON(LS_PRODUCTS, next);
+    const saved = saveJSON(LS_PRODUCTS, next);
     setDeleteTarget(null);
     showSnack('Product deleted successfully', COLORS.green);
+    if (!saved) showSnack(STORAGE_WARN_MSG, '#EF6C00');
   }, [deleteTarget, products, showSnack]);
 
   /* ── ShopBloc: UpdateShopEvent ── */
@@ -1051,8 +1117,9 @@ export default function BillingAppClient() {
     if (errors.name || errors.address1 || errors.phone) return;
 
     setShop(shopForm);
-    saveJSON(LS_SHOP, shopForm);
+    const saved = saveJSON(LS_SHOP, shopForm);
     showSnack('Shop details saved!', COLORS.green);
+    if (!saved) showSnack(STORAGE_WARN_MSG, '#EF6C00');
     setView('settings');
   }, [shopForm, showSnack]);
 
@@ -1060,8 +1127,9 @@ export default function BillingAppClient() {
   const refreshPrinter = useCallback(() => {
     setPrinterMac('browser-print');
     const settings = loadJSON<Record<string, unknown>>(LS_SETTINGS, {});
-    saveJSON(LS_SETTINGS, { ...settings, printer_mac: 'browser-print' });
+    const saved = saveJSON(LS_SETTINGS, { ...settings, printer_mac: 'browser-print' });
     showSnack('Connected to printer', COLORS.green);
+    if (!saved) showSnack(STORAGE_WARN_MSG, '#EF6C00');
   }, [showSnack]);
 
   /* ── Navigation helpers (go_router equivalents) ── */
@@ -1069,12 +1137,15 @@ export default function BillingAppClient() {
     setView('checkout');
     // UPI QR (PrettyQrView.data equivalent) — generated on entry, cart is frozen in checkout
     if (shop.upiId) {
-      const upi = `upi://pay?pa=${shop.upiId}&pn=${shop.name}&am=${totalAmount.toFixed(2)}&cu=INR`;
+      // F2.5: encode free-text params — '&' or '=' in names/upi would corrupt the query
+      const upi = `upi://pay?pa=${encodeURIComponent(shop.upiId)}&pn=${encodeURIComponent(shop.name)}&am=${totalAmount.toFixed(2)}&cu=INR`;
       void QRCode.toDataURL(upi, {
         width: 512,
         margin: 1,
         color: { dark: '#000000ff', light: '#ffffffff' },
-      }).then(setQrDataUrl);
+      })
+        .then(setQrDataUrl)
+        .catch(() => setQrDataUrl('')); // F2.4: never leave checkout silently QR-less
     } else {
       setQrDataUrl('');
     }
@@ -1185,9 +1256,13 @@ export default function BillingAppClient() {
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#334155]">
               <VideoOff size={32} className="text-white" />
             </div>
-            <p className="mt-4 text-base font-bold text-white">Camera is turned off</p>
+            <p className="mt-4 text-base font-bold text-white">
+              {homeCam.status === 'error' ? 'Camera error' : 'Camera is turned off'}
+            </p>
             <p className="mt-2 text-xs leading-5 text-white/70">
-              Turn on your camera to start scanning barcodes and items automatically.
+              {homeCam.status === 'error' && homeCam.errorMessage
+                ? homeCam.errorMessage
+                : 'Turn on your camera to start scanning barcodes and items automatically.'}
             </p>
             <button
               type="button"
@@ -1372,6 +1447,11 @@ export default function BillingAppClient() {
                   height={180}
                   className="mx-auto my-3 h-[180px] w-[180px]"
                 />
+              )}
+              {!qrDataUrl && (
+                <p className="mt-2 pb-2 text-xs text-[#9E9E9E]">
+                  QR unavailable — pay to UPI ID: {shop.upiId}
+                </p>
               )}
             </div>
           )}
@@ -2017,9 +2097,13 @@ export default function BillingAppClient() {
                   <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#334155]">
                     <VideoOff size={32} className="text-white" />
                   </div>
-                  <p className="mt-4 text-base font-bold text-white">Camera is turned off</p>
+                  <p className="mt-4 text-base font-bold text-white">
+                    {modalCam.status === 'error' ? 'Camera error' : 'Camera is turned off'}
+                  </p>
                   <p className="mt-2 text-xs leading-5 text-white/70">
-                    Turn on your camera to start scanning barcodes and items automatically.
+                    {modalCam.status === 'error' && modalCam.errorMessage
+                      ? modalCam.errorMessage
+                      : 'Turn on your camera to start scanning barcodes and items automatically.'}
                   </p>
                   <button
                     type="button"
