@@ -108,7 +108,7 @@ type GeneratorToolShellProps = {
   icon?: ComponentType<{ className?: string }>;
   /** Optional nav (More-in + Prev/Next) rendered right after the tool — reference position. */
   inlineNav?: ReactNode;
-  /** Render the tool directly on a blueprint-grid background (reference look), no enclosing card. */
+  /** Render the tool directly without an enclosing card (no blueprint grid — removed per user request). */
   bareTool?: boolean;
   /** Optional live status shown top-right of the hero (e.g. "100% on-device"). */
   statusNote?: string;
@@ -155,14 +155,8 @@ export default function GeneratorToolShell({
   relatedTools,
   demoImage,
 }: GeneratorToolShellProps) {
-  const gridBg = bareTool
-    ? {
-        backgroundColor: 'var(--background)',
-        backgroundImage:
-          'linear-gradient(color-mix(in oklab, var(--primary) 6%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--primary) 6%, transparent) 1px, transparent 1px)',
-        backgroundSize: '28px 28px',
-      }
-    : undefined;
+  // Blueprint grid background removed per user request — all sections now use
+  // the plain page background (zero structural change).
 
   // Unified MORE TOOLS section — family auto-detected from the current path so
   // every calculator page shows the Calculators A-Z grid and every generator
@@ -191,7 +185,7 @@ export default function GeneratorToolShell({
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* 1. HERO TITLE — unified hero (big title + tagline, badge line removed) */}
-        <section className="bg-background" style={gridBg}>
+        <section className="bg-background">
           <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
               <div className="flex items-start gap-3.5">
@@ -226,7 +220,7 @@ export default function GeneratorToolShell({
         </section>
 
         {/* 2. TOOL SECTION — first thing users see */}
-        <section className="scroll-mt-14" id="tool" style={gridBg}>
+        <section className="scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-5 sm:py-7">
             <div className={bareTool ? "w-full" : "mx-auto max-w-5xl"}>
               {bareTool ? (
@@ -246,7 +240,7 @@ export default function GeneratorToolShell({
             path is not part of a known family grid below (auto-detection
             covers every calculator and generator page). */}
         {inlineNav && !familyMoreTools ? (
-          <section className="bg-background" style={gridBg}>
+          <section className="bg-background">
             <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">{inlineNav}</div>
           </section>
         ) : null}

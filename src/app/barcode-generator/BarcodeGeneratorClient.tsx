@@ -4,11 +4,12 @@ import { useState, useCallback, useRef, useEffect, useDeferredValue, useMemo } f
 import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
 import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import BarcodeToolNavRail from '@/components/shared/BarcodeToolNavRail';
 import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { FeatureList, HowItWorksSteps, ToolFaq } from '@/components/shared/ToolLanding';
 import { Card, CardContent } from '@/components/ui/card';
@@ -257,6 +258,11 @@ export default function BarcodeGeneratorClient({
   const mobileCanvasRef = useRef<HTMLCanvasElement>(null);
   const bwipjsRef = useRef<unknown>(null);
   const router = useRouter();
+  const pathname = usePathname();
+  // Full-screen dashboard nav rail: highlight the family tool whose href the
+  // current path belongs to (the [type] routes map to "Barcode Generator").
+  const railActiveHref =
+    ALL_BARCODE_TOOLS.find((t) => pathname.startsWith(t.href))?.href || '/barcode-generator/';
 
   // Navigate to a barcode type's clean tool URL (instant URL change, matching QR tools).
   // Clicking a type in the list navigates to /barcode-generator/<slug>/ — the URL
@@ -841,9 +847,15 @@ export default function BarcodeGeneratorClient({
         </>
       ) : (
         <>
-        <section className="qre-grid scroll-mt-14" id="tool">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="w-full">
+        {/* Full-screen dashboard — split-view with left barcode-tools nav rail
+            (same dashboard pattern as the PDF tools). The 3-split studio below
+            is unchanged; only the page frame around it became a dashboard. */}
+        <section id="tool" className="bg-background" style={{ height: 'calc(100dvh - 57px)' }}>
+          <div className="flex w-full h-full">
+            <BarcodeToolNavRail activeHref={railActiveHref} />
+            <div className="flex-1 min-w-0 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-5 sm:py-7">
+                <div className="w-full">
 
               {/* Canonical Blueprint Bench header on the dedicated tool view */}
               <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 mb-4 sm:mb-5">
@@ -1190,11 +1202,13 @@ export default function BarcodeGeneratorClient({
               </div>
 
             </div>
+              </div>
+            </div>
           </div>
         </section>
 
         {/* More-in + Prev/Next on the dedicated tool view */}
-        <section className="qre-grid">
+        <section className="bg-background">
           <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
             <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-generator/" family="Barcode Tools" />
           </div>
