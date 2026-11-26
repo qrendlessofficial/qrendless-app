@@ -1998,7 +1998,7 @@ export function ScannerApp() {
       {/* full-layout instance. The unmount cleanup revoked ALL blob URLs, leaving */}
       {/* the store's bulkJobs[].previewUrl dangling → broken preview images. */}
       {/* Now: ONE branch, adaptive CSS. BulkScanner stays at the same tree position. */}
-      <div className={isBulkExpanded ? "flex-1 min-h-0 overflow-hidden" : "px-4 sm:px-6 pt-4 sm:pt-5 pb-3"}>
+      <div className={isBulkExpanded ? "flex-1 min-h-0 overflow-hidden" : "px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-4 sm:pt-5 pb-3"}>
         <div className={isBulkExpanded ? "h-full flex flex-col" : "w-full"}>
           {/* Blueprint Bench header — same title position & logo style as the
               barcode tools: square primary logo box left of the title, tagline

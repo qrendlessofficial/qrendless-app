@@ -7,9 +7,7 @@ import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
-import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
 import { FeatureList, HowItWorksSteps, ToolFaq } from '@/components/shared/ToolLanding';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -847,26 +845,24 @@ export default function BarcodeGeneratorClient({
             Mobile: panels stack and the dashboard area scrolls naturally. */}
         <section id="tool" className="bg-background" style={{ height: 'calc(100dvh - 57px)' }}>
           <div className="w-full h-full overflow-y-auto lg:overflow-hidden" style={{ scrollbarWidth: 'thin' }}>
-            <div className="h-full flex flex-col px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-5 sm:py-7">
+            {/* Mobile: min-h-full lets the column grow with the stacked panels so the
+                inner overflow-y-auto container scrolls naturally (download reachable).
+                Desktop (lg): h-full pins the column to the viewport so the dashboard
+                NEVER scrolls — only the left/right panels scroll their own content. */}
+            <div className="min-h-full lg:h-full flex flex-col px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-5 sm:py-7">
               <div className="w-full shrink-0">
 
-              {/* Canonical Blueprint Bench header on the dedicated tool view */}
-              <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 mb-4 sm:mb-5">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Barcode className="h-5 w-5" /></div>
-                    {view === 'tool' ? (
-                      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Create Your Barcode</h1>
-                    ) : (
-                      <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Create Your Barcode</h2>
-                    )}
-                  </div>
-                  <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Enter data, then download.</p>
-                </div>
-                <div className="mt-1 flex shrink-0 items-center gap-3">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
-                  <StarButton />
-                </div>
+              {/* Dashboard-only tool view — chrome-free by design (user request):
+                  the visible header (logo box, "Create Your Barcode" title, "Enter
+                  data, then download." tagline) is removed so the 3-split studio
+                  fills the full viewport with zero dashboard scroll.
+                  SEO-safe: the H1 stays in the document outline as sr-only text
+                  (identical wording, heading structure unchanged for crawlers),
+                  and the on-device badge + star control live on in a slim row. */}
+              <h1 className="sr-only">Create Your Barcode</h1>
+              <div className="flex items-center justify-end gap-3 mb-2 sm:mb-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
               </div>
               </div>
 
@@ -1204,12 +1200,10 @@ export default function BarcodeGeneratorClient({
           </div>
         </section>
 
-        {/* More-in + Prev/Next on the dedicated tool view */}
-        <section className="bg-background">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-generator/" family="Barcode Tools" />
-          </div>
-        </section>
+        {/* More-in + Prev/Next nav removed from under the dashboard (user request) —
+            the dedicated tool view is dashboard-only with zero page scroll.
+            Sibling-tool links remain on the marketing overview and inside
+            BarcodeTypeGuide on /barcode-generator/[type]/ pages (SEO intact). */}
         </>
       )}
 

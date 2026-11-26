@@ -2397,7 +2397,7 @@ export function QualityConverterApp() {
 
         {itemCount === 0 ? (
           /* ── Empty State — Premium Landing ── */
-          <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-4 sm:pt-6 pb-4">
             <div className="max-w-3xl mx-auto">
 
               {/* Title bar — Blueprint Bench parity: brand icon tile beside the H2.

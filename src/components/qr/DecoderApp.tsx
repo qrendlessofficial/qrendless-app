@@ -1024,7 +1024,7 @@ export function DecoderApp() {
     <div className={`${content ? 'h-full' : ''} flex flex-col min-h-0 relative`}>
       {!content ? (
         /* ── Empty State — Blueprint Bench 2-split (matches Barcode Scanner) ── */
-        <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-4 sm:pt-6 pb-4">
           {/* Blueprint Bench header — logo box left of the title, tagline below,
               on-device badge right (same position as the barcode tools). */}
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 mb-4 sm:mb-5">
