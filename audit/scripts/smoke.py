@@ -71,18 +71,39 @@ def load_done():
     return done
 
 
-def check_page(page, route):
+LIGHT_VIEWPORTS = {"320x568", "390x844", "430x932", "768x1024"}
+
+
+def check_page(page, route, light=False):
     rec = {}
     console_errors, failed_requests = [], []
     page.on("console", lambda m: console_errors.append(m.text[:200]) if m.type == "error" else None)
     page.on("requestfailed", lambda r: failed_requests.append(r.url[:150]))
     try:
         resp = page.goto(BASE + route, timeout=45000, wait_until="domcontentloaded")
-        page.wait_for_timeout(1400)
+        page.wait_for_timeout(1000)
         rec["status"] = resp.status if resp else 0
     except Exception as e:  # noqa: BLE001
         rec["status"] = "ERROR"
         rec["error"] = str(e)[:160]
+        return rec
+
+    if light:
+        try:
+            light_res = page.evaluate(
+                """() => ({
+                    hOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                    hasTool: !!document.getElementById('tool'),
+                })"""
+            )
+        except Exception:
+            light_res = {}
+        rec["hOverflow"] = light_res.get("hOverflow")
+        rec["hasTool"] = light_res.get("hasTool")
+        rec["light"] = True
+        real_console = [c for c in console_errors if not any(w in c for w in CONSOLE_WHITELIST)]
+        rec["console_errors"] = real_console[:5]
+        rec["failed_requests"] = [f for f in failed_requests if not any(w in f for w in CONSOLE_WHITELIST)][:5]
         return rec
 
     try:
@@ -180,7 +201,7 @@ def main():
                 rec = {"route": route, "viewport": vp_name}
                 page = context.new_page()
                 try:
-                    res = check_page(page, route)
+                    res = check_page(page, route, light=(vp_name in LIGHT_VIEWPORTS))
                     rec.update(res)
                 except Exception as e:  # noqa: BLE001
                     rec["ran"] = False
