@@ -1,0 +1,116 @@
+[
+ {
+  "badge": "Barcode Tools",
+  "title": "100+ Barcode Types \u2014 Retail, Shipping, 2D & More",
+  "tools": [
+   {
+    "name": "Barcode Generator",
+    "link": "/barcode-generator/"
+   },
+   {
+    "name": "Barcode Scanner",
+    "link": "/barcode-scanner/"
+   },
+   {
+    "name": "Bulk Barcode",
+    "link": "/bulk-barcode/"
+   },
+   {
+    "name": "Barcode Labels",
+    "link": "/barcode-labels/"
+   }
+  ]
+ },
+ {
+  "badge": "Calculators",
+  "title": "28 Free Online Calculators",
+  "tools": [
+   {
+    "name": "Basic Calculator",
+    "link": "/basic-calculator/"
+   },
+   {
+    "name": "Scientific Calculator",
+    "link": "/scientific-calculator/"
+   },
+   {
+    "name": "Mortgage Calculator",
+    "link": "/mortgage-calculator/"
+   },
+   {
+    "name": "BMI Calculator",
+    "link": "/bmi-calculator/"
+   }
+  ]
+ },
+ {
+  "badge": "Image Tools",
+  "title": "18 Image Tools \u2014 Resize, Crop, Convert & More",
+  "tools": [
+   {
+    "name": "Image Resizer",
+    "link": "/image-resizer/"
+   },
+   {
+    "name": "Image Cropper",
+    "link": "/image-cropper/"
+   },
+   {
+    "name": "Image to PDF",
+    "link": "/image-to-pdf/"
+   },
+   {
+    "name": "Image Upscaler",
+    "link": "/image-upscaler/"
+   },
+   {
+    "name": "Label & Cover Designer",
+    "link": "/label-cover-designer/"
+   }
+  ]
+ },
+ {
+  "badge": "PDF Tools",
+  "title": "45 PDF Tools \u2014 Merge, Split, Compress & More",
+  "tools": [
+   {
+    "name": "PDF Merger",
+    "link": "/pdf-merger/"
+   },
+   {
+    "name": "PDF Compressor",
+    "link": "/pdf-compressor/"
+   },
+   {
+    "name": "PDF Splitter",
+    "link": "/pdf-splitter/"
+   },
+   {
+    "name": "PDF Watermark",
+    "link": "/pdf-watermark/"
+   }
+  ]
+ },
+ {
+  "badge": "Generators",
+  "title": "15+ Free Online Generators",
+  "tools": [
+   {
+    "name": "Password Generator",
+    "link": "/password-generator/"
+   },
+   {
+    "name": "UUID Generator",
+    "link": "/uuid-generator/"
+   },
+   {
+    "name": "Color Palette Generator",
+    "link": "/color-palette-generator/"
+   },
+   {
+    "name": "Hash Generator",
+    "link": "/hash-generator/"
+   }
+  ]
+ }
+]

@@ -1,0 +1,22 @@
+{
+  "valid": {
+    "url": "https://qrendless.pro/qr-generator/",
+    "upc_a": "036000291452",
+    "ean13": "5901234123457",
+    "code128": "ABC-123456",
+    "ean8": "96385074",
+    "code39": "QRENDLESS-2026",
+    "isbn13": "9780306406157",
+    "wifi": "WIFI:T:WPA;S:FixtureNet;P:fixturepass123;;",
+    "vcard": "BEGIN:VCARD\nVERSION:3.0\nN:Fixture;Test\nTEL:+15551234567\nEND:VCARD",
+    "upi": "upi://pay?pa=fixture@upi&pn=Test%20Fixture&am=100.00&cu=INR",
+    "geo": "geo:37.7749,-122.4194"
+  },
+  "invalid": {
+    "upc_a_bad_len": "03600029145",
+    "ean13_bad_check": "5901234123458",
+    "empty_string": "",
+    "url_no_tld": "https://qrendless",
+    "not_a_barcode": "hello world how are you"
+  }
+}
