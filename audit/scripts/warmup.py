@@ -10,8 +10,8 @@ import time
 import urllib.request
 
 BASE = "http://localhost:3000"
-ROUTES_FILE = "/tmp/routes.txt"
-STATE = "/home/z/my-project/audit/results/warmup-state.json"
+ROUTES_FILE = "/home/z/audit-work/routes.txt"
+STATE = "/home/z/audit-work/results/warmup-state.json"
 BATCH = 12
 
 

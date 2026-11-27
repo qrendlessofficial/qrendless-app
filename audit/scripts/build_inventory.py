@@ -1,4 +1,4 @@
-"""Build /audit/INVENTORY.csv from /tmp/routes.txt + route-pattern classification.
+"""Build /audit/INVENTORY.csv from /home/z/audit-work/routes.txt + route-pattern classification.
 Categories follow the site's own structure. Archetypes per spec:
 A file-in/file-out, B text-in/text-out, C generators, D camera/scanner,
 E visual editors, F calculators/converters, G wizards, H content/category pages.
@@ -6,7 +6,7 @@ E visual editors, F calculators/converters, G wizards, H content/category pages.
 import csv
 from collections import Counter
 
-routes = [r.strip() for r in open("/tmp/routes.txt") if r.strip()]
+routes = [r.strip() for r in open("/home/z/audit-work/routes.txt") if r.strip()]
 routes = [""] + [r for r in routes if r != "/"]  # "" = home
 
 

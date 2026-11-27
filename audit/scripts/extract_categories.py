@@ -20,7 +20,7 @@ for i in range(1, len(chunks), 2):
         "tools": [{"name": n, "link": l} for n, l in tools],
     })
 
-out = "/home/z/my-project/audit/results/category-map.json"
+out = "/home/z/audit-work/results/category-map.json"
 json.dump(cats, open(out, "w"), indent=1)
 for c in cats:
     print(f"{c['title']} [{len(c['tools'])}]")

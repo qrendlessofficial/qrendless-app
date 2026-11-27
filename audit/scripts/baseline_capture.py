@@ -16,7 +16,7 @@ import urllib.request
 
 BASE = "http://localhost:3000"
 AUDIT = "/home/z/my-project/audit"
-ROUTES_FILE = "/tmp/routes.txt"
+ROUTES_FILE = "/home/z/audit-work/routes.txt"
 JSONL = os.path.join(AUDIT, "results", "baseline-results.jsonl")
 PROACTIVE_EVERY = 20
 

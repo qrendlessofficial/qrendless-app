@@ -9,7 +9,7 @@ from PIL import Image
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
-FIX = "/home/z/my-project/audit/fixtures"
+FIX = "/home/z/audit-work/fixtures"
 os.makedirs(FIX, exist_ok=True)
 
 
