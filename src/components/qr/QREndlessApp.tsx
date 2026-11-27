@@ -115,7 +115,7 @@ function HeroHeader() {
           QR Code Generator
         </h2>
         <p className="text-[13px] sm:text-sm text-muted-foreground max-w-md mx-auto">
-          Choose from 1,421+ QR types across 38 categories. Generate, customize, and download.
+          Choose from 1,420+ QR types across 38 categories. Generate, customize, and download.
         </p>
         <div className="flex justify-center mt-2.5 sm:mt-3">
           <UploadJsonButton
@@ -150,7 +150,7 @@ function StepContent() {
           <div className="mb-2 sm:mb-4 flex justify-center">
             <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-primary/30 dark:border-primary/20 bg-primary/10 dark:bg-primary/15 px-3 sm:px-4 py-1.5 sm:py-1.5 text-[10px] sm:text-xs text-primary dark:text-foreground">
               <Shield className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-primary dark:text-foreground" />
-              <span>1,421+ Types · 38 Categories · All Free</span>
+              <span>1,420+ Types · 38 Categories · All Free</span>
             </div>
           </div>
           <SingleCategoryGrid />

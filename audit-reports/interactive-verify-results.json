@@ -1,0 +1,118 @@
+{
+  "testedAt": "2026-11-27T08:27:44.423Z",
+  "results": [
+    {
+      "route": "/mortgage-calculator/",
+      "name": "Mortgage",
+      "status": "OK",
+      "details": [
+        {
+          "label": "monthly payment ≈ 1438.92",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "route": "/tip-calculator/",
+      "name": "Tip",
+      "status": "OK",
+      "details": [
+        {
+          "label": "total 118 (default 18%)",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "route": "/percentage-calculator/",
+      "name": "Percentage",
+      "status": "OK",
+      "details": [
+        {
+          "label": "15% of 200 = 30",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "route": "/compound-interest-calculator/",
+      "name": "Compound Interest",
+      "status": "OK",
+      "details": [
+        {
+          "label": "future value ≈ 1,647.01 (monthly)",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "route": "/bmi-calculator/",
+      "name": "BMI",
+      "status": "OK",
+      "details": [
+        {
+          "label": "BMI ≈ 22.49",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "route": "/age-calculator/",
+      "name": "Age",
+      "status": "ERROR",
+      "details": [],
+      "error": "Error: nav failed after retries"
+    },
+    {
+      "route": "/sales-tax-calculator/",
+      "name": "Sales Tax",
+      "status": "OK",
+      "details": [
+        {
+          "label": "total 107.25",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "route": "/loan-calculator/",
+      "name": "Loan",
+      "status": "OK",
+      "details": [
+        {
+          "label": "monthly ≈ 188.71",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "route": "/discount-calculator/",
+      "name": "Discount",
+      "status": "OK",
+      "details": [
+        {
+          "label": "sale price 180",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "route": "/simple-interest-calculator/",
+      "name": "Simple Interest",
+      "status": "OK",
+      "details": [
+        {
+          "label": "interest 100",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "route": "/auto-loan-calculator/",
+      "name": "Auto Loan",
+      "status": "ERROR",
+      "details": [],
+      "error": "Error: nav failed after retries"
+    }
+  ]
+}

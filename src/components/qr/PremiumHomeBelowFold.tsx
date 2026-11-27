@@ -655,7 +655,7 @@ export default function PremiumHomeBelowFold({
                     {[
                       'URL, WiFi, vCard, UPI, Email, SMS, Phone, Geo, Plain text',
                       'PNG, SVG, PDF, EPS, JPEG, WebP, Base64 — 7 export formats',
-                      '1,421+ QR code types across 38 categories',
+                      '1,420+ QR code types across 38 categories',
                       'Error correction L, M, Q, H — Level H for logo overlay',
                       'Custom dot styles, finder patterns, frame templates',
                       'Bulk generate 5,000+ QR codes with Grid PDFs & labels',
@@ -673,7 +673,7 @@ export default function PremiumHomeBelowFold({
 
               <div className="pt-3 space-y-3">
                 <p>
-                  QREndless lets you create all of these QR code types and 1,421+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
+                  QREndless lets you create all of these QR code types and 1,420+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
                 </p>
                 <h3 className="text-sm sm:text-lg font-bold text-foreground pt-1">Why Choose QREndless</h3>
                 {/* Two-column compact grid — replaces long repetitive bullet list */}

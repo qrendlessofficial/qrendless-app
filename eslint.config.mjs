@@ -110,6 +110,10 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "persistence/**",
     "mini-services/**",
     "public/**",
+    "scripts/ssr-audit.sh",
+    "scripts/warmup-routes.sh",
+    "scripts/tool-smoke-test.js",
+    "scripts/interactive-verify.js",
   ]
 }];
 

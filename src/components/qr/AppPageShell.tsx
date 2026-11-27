@@ -461,12 +461,12 @@ const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: 
     // show only "qrendless" (bare brand) in search results instead of the full tag.
     // When Google sees conflicting titles, it falls back to the brand-only suffix.
     title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndless',
-    description: 'Generate, scan, decode, enhance & bulk-create QR codes free. 1,421+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.',
+    description: 'Generate, scan, decode, enhance & bulk-create QR codes free. 1,420+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.',
     keywords: 'free QR code generator, QR code scanner, QR code decoder, bulk QR code generator, QR code maker, QR code customizer, QR code enhancer, barcode scanner online, create QR code free, QREndless, QR code toolkit, QR code no watermark, QR code no sign up, QR code browser-based, QR code offline',
   },
   single: {
-    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types',
-    description: 'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,421+ types. 7 export formats. No sign-up, no watermarks, 100% browser-based.',
+    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,420+ Types',
+    description: 'Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,420+ types. 7 export formats. No sign-up, no watermarks, 100% browser-based.',
     keywords: 'QR code generator, free QR code maker, URL QR code, WiFi QR code, vCard QR code, UPI QR code, email QR code, SMS QR code, phone QR code, geo QR code, QR code creator, make QR code, create QR code free, QR code no watermark, QR code PNG, QR code SVG, QR code PDF, QR code for business card, QR code for restaurant menu, QR code for real estate, QR code for marketing, QR code for event ticket, QR code for payment, 1459 QR types',
   },
   bulk: {

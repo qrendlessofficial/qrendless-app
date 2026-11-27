@@ -52,7 +52,7 @@ type QrLandingContent = {
 /* ─────────────── 7 QR tools — hrefs are the existing live routes ───────────── */
 
 const QR_FAMILY_TOOLS = [
-  { mode: 'single' as AppMode, href: '/qr-generator/', label: 'QR Generator', icon: QrCode, subtitle: 'URL, WiFi, vCard & 1,421+ types' },
+  { mode: 'single' as AppMode, href: '/qr-generator/', label: 'QR Generator', icon: QrCode, subtitle: 'URL, WiFi, vCard & 1,420+ types' },
   { mode: 'bulk' as AppMode, href: '/bulk-qr/', label: 'Bulk QR Generator', icon: Layers, subtitle: 'Generate many QR codes at once' },
   { mode: 'customize' as AppMode, href: '/qr-customize/', label: 'QR Customizer', icon: Palette, subtitle: 'Colors, logos and frames' },
   { mode: 'scanner' as AppMode, href: '/qr-scanner/', label: 'QR Scanner', icon: ScanLine, subtitle: 'Scan with your camera' },
@@ -66,7 +66,7 @@ const QR_LANDING_TUPLES: [AppMode, QrLandingContent][] = [
     name: 'QR Code Generator',
     guideTitle: 'Create a QR Code in 3 Steps',
     steps: [
-      { title: 'Pick a QR type', desc: 'Choose URL, WiFi, vCard, UPI, email, SMS, geo, or any of the 1,421+ supported types from the category grid.' },
+      { title: 'Pick a QR type', desc: 'Choose URL, WiFi, vCard, UPI, email, SMS, geo, or any of the 1,420+ supported types from the category grid.' },
       { title: 'Enter your data', desc: 'Fill in the fields for the type you picked — the QR preview updates live as you type.' },
       { title: 'Download your code', desc: 'Export as PNG, SVG, PDF, JPEG, EPS, TXT, or Base64. No signup, no watermark, no expiry.' },
     ],
@@ -97,7 +97,7 @@ const QR_LANDING_TUPLES: [AppMode, QrLandingContent][] = [
     name: 'QR Code Customizer',
     guideTitle: 'Design a Custom QR Code in 3 Steps',
     steps: [
-      { title: 'Pick a QR type', desc: 'Choose the type of code you want to style — URL, WiFi, vCard, UPI, and 1,421+ more.' },
+      { title: 'Pick a QR type', desc: 'Choose the type of code you want to style — URL, WiFi, vCard, UPI, and 1,420+ more.' },
       { title: 'Style your code', desc: 'Set colors, add your logo, pick a frame and label. The live preview shows your design instantly.' },
       { title: 'Download the design', desc: 'Export your branded QR as PNG, SVG, PDF, JPEG, EPS, or Base64 — scan-ready and watermark-free.' },
     ],

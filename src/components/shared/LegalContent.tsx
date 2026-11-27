@@ -213,7 +213,7 @@ export function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">2. What We Offer</h3>
-        <p>QREndless is a free QR code toolkit that works in your browser. You can create, customize, scan, decode, enhance, and check the expiry of QR codes — all without signing up or paying anything. We support 1,421+ QR types across 38 categories, 7 tools, and 7 download formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG).</p>
+        <p>QREndless is a free QR code toolkit that works in your browser. You can create, customize, scan, decode, enhance, and check the expiry of QR codes — all without signing up or paying anything. We support 1,420+ QR types across 38 categories, 7 tools, and 7 download formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG).</p>
       </section>
 
       <section>
@@ -315,7 +315,7 @@ export function AboutUsContent() {
       {/* ─── Stats Row ─── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         {[
-          { value: '1,421+', label: 'QR Code Types' },
+          { value: '1,420+', label: 'QR Code Types' },
           { value: '6', label: 'Free Tools' },
           { value: '7', label: 'Export Formats' },
           { value: '100%', label: 'Free Forever' },
@@ -341,7 +341,7 @@ export function AboutUsContent() {
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-xs font-bold">2</span>
             Our Mission
           </h3>
-          <p>We believe powerful tools should be free and accessible to everyone. Our mission is to provide the most comprehensive, privacy-first QR code platform on the web — 1,421+ QR types, 7 free tools, 7 export formats — without compromises, without data collection, without server processing.</p>
+          <p>We believe powerful tools should be free and accessible to everyone. Our mission is to provide the most comprehensive, privacy-first QR code platform on the web — 1,420+ QR types, 7 free tools, 7 export formats — without compromises, without data collection, without server processing.</p>
         </div>
       </div>
 
@@ -356,7 +356,7 @@ export function AboutUsContent() {
           generation, full design customization, scanning, decoding, enhancement, and an expiry checker.
         </p>
         <p className="mt-3">
-          Everything on this site is tested before it ships. Every one of the 1,421+ QR types is
+          Everything on this site is tested before it ships. Every one of the 1,420+ QR types is
           self-verified to encode and scan, every barcode in the generator is rendered through the same
           self-test pipeline, and the Chrome extension works fully offline. When something breaks, fixing it
           and re-testing is the first job on my list. That is the standard I hold this platform to — free,
@@ -369,7 +369,7 @@ export function AboutUsContent() {
         <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">What Makes Us Different</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           {[
-            { title: '1,421+ QR Types', desc: 'The largest QR code type library available, covering everything from URLs and WiFi to UPI payments, vCards, geo location, and 38 specialized categories.' },
+            { title: '1,420+ QR Types', desc: 'The largest QR code type library available, covering everything from URLs and WiFi to UPI payments, vCards, geo location, and 38 specialized categories.' },
             { title: '7 Free Tools', desc: 'Generator, Bulk QR (up to 5,000 codes), Customize, Scanner, Decoder (9 code formats), Enhancer (4K upscale), and Expiry Checker (static vs dynamic) — all in one platform.' },
             { title: 'Premium Customization', desc: '61 dot styles, 46 finder/eye patterns, 25 frame templates, gradient colors (linear, radial, conic), logo overlay with Smart ECC H, and Scannability Score (0–100%).' },
             { title: '7 Export Formats', desc: 'PNG, SVG, PDF, JPG, WebP, EPS, and Transparent PNG. Download all formats as ZIP in one click.' },
@@ -392,7 +392,7 @@ export function AboutUsContent() {
         <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">Our 7 Free Tools</h3>
         <div className="grid grid-cols-2 gap-3">
           {[
-            { name: 'QR Generator', desc: 'Create any of 1,421+ QR code types across 38 categories with real-time preview and smart forms' },
+            { name: 'QR Generator', desc: 'Create any of 1,420+ QR code types across 38 categories with real-time preview and smart forms' },
             { name: 'Bulk QR', desc: 'Generate up to 5,000 QR codes at once from CSV import, Power Paste, and UTM Sequencer' },
             { name: 'Customize', desc: 'Design with 61 dot styles, 46 finder patterns, 25 frames, gradient colors, and logo overlay' },
             { name: 'Scanner', desc: 'Scan QR codes & barcodes from camera or images with triple-engine decoding (13+ formats)' },
