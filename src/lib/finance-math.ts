@@ -321,45 +321,6 @@ export function simpleInterestTotal(principal: number, annualRatePct: number, ye
 }
 
 /**
- * 2025 IRS federal income brackets (Rev. Proc. 2024-40) — published figures.
- * Used by marriage-tax-calculator. [upperBound, ratePct]
- */
-export const TAX_BRACKETS_2025: Record<'single' | 'mfj' | 'hoh', Array<[number, number]>> = {
-  single: [
-    [11925, 10], [48475, 12], [103350, 22], [197300, 24],
-    [250525, 32], [626350, 35], [Infinity, 37],
-  ],
-  mfj: [
-    [23850, 10], [96950, 12], [206700, 22], [394600, 24],
-    [501050, 32], [751600, 35], [Infinity, 37],
-  ],
-  hoh: [
-    [17000, 10], [64850, 12], [103350, 22], [197300, 24],
-    [250500, 32], [626350, 35], [Infinity, 37],
-  ],
-};
-
-export const STANDARD_DEDUCTION_2025: Record<'single' | 'mfj' | 'hoh', number> = {
-  single: 15000,
-  mfj: 30000,
-  hoh: 22500,
-};
-
-/** Federal tax on taxable income using the published brackets. */
-export function federalTax2025(taxableIncome: number, status: 'single' | 'mfj' | 'hoh'): number {
-  const brackets = TAX_BRACKETS_2025[status];
-  let tax = 0;
-  let lower = 0;
-  for (const [upper, rate] of brackets) {
-    if (taxableIncome > lower) {
-      tax += (Math.min(taxableIncome, upper) - lower) * (rate / 100);
-      lower = upper;
-    } else break;
-  }
-  return tax;
-}
-
-/**
  * IRS Uniform Lifetime Table (Pub 590-B, effective 2022) — RMD divisors.
  */
 export const RMD_UNIFORM_LIFETIME_TABLE: Record<number, number> = {

@@ -21,15 +21,15 @@ import {
   Table2, TrendingDown, Home, Building2, Scale, House, RefreshCw, Warehouse, BadgePercent,
   Landmark, Shield, Wallet, PiggyBank, ArrowLeftRight, Car, Coins, TrendingUp, Calculator,
   Percent, Banknote, DollarSign, Archive, ScrollText, Boxes, BarChart3, LineChart, Hourglass,
-  ArrowUp, Briefcase, Award, Users, Repeat, CalendarDays, ShieldCheck, Heart, FileText, Receipt,
+  ArrowUp, Briefcase, Award, Users, Repeat, CalendarDays, ShieldCheck, FileText, Receipt,
   Activity, CreditCard, CalendarRange, Merge, RefreshCcw, GraduationCap, BookOpen, Stamp,
   Factory, Building, ClipboardList, Shuffle, PercentCircle, FunctionSquare, Sigma,
   SplitSquareHorizontal, Spline, Combine, GitCompare, Grid3X3, CircleDot, Type, Hash,
   ListOrdered, Atom, Binary, Code2, Sparkles, Columns2, Gauge, SlidersHorizontal, Scan,
   Shapes, Ruler, Square, Circle, Package, Layers, Crop, Route, MapPin, Clock, Globe,
   Thermometer, MoveVertical, HardHat, LayoutGrid, Leaf, Truck, Maximize2, Beaker, Weight,
-  Zap, FlaskConical, Pipette, Languages, Network, Wifi, Lightbulb, Tag, ShoppingBag,
-  Moon, Sun, Droplets, Fuel, Settings, Wrench, Gamepad2, HeartPulse, Sliders,
+  Zap, FlaskConical, Pipette, Languages, Network, Wifi, Lightbulb, ShoppingBag,
+  Moon, Sun, Droplets, Fuel, Settings, Wrench, Gamepad2, Sliders,
 } from '@/components/shared/sprite-icons';
 
 export interface CatalogEntry {
@@ -104,7 +104,6 @@ export const NEW_CALCULATORS: CatalogEntry[] = [
   { slug: 'rmd-calculator', name: 'RMD Calculator', category: 'financial', icon: Table2, priority: 0.7, blurb: 'Required minimum distribution using the IRS Uniform Lifetime Table.' },
 
   // ── FINANCIAL — tax & business ──
-  { slug: 'marriage-tax-calculator', name: 'Marriage Tax Calculator', category: 'financial', icon: Heart, priority: 0.7, blurb: '2025 married-filing-jointly vs two singles — bonus or penalty, in dollars.' },
   { slug: 'estate-tax-calculator', name: 'Estate Tax Calculator', category: 'financial', icon: FileText, priority: 0.7, blurb: 'Gross estate minus debts and exemption — federal estate tax estimate.' },
   { slug: 'vat-calculator', name: 'VAT Calculator', category: 'financial', icon: Stamp, priority: 0.8, blurb: 'Add or remove VAT at any rate — gross, net, and the VAT portion.' },
   { slug: 'depreciation-calculator', name: 'Depreciation Calculator', category: 'financial', icon: Factory, priority: 0.7, blurb: 'Straight-line, declining balance, or sum-of-years-digits year by year.' },
@@ -184,8 +183,6 @@ export const NEW_CALCULATORS: CatalogEntry[] = [
   // ── OTHER — converters & fun ──
   { slug: 'roman-numeral-converter', name: 'Roman Numeral Converter', category: 'other', icon: Languages, priority: 0.6, blurb: 'Roman numerals to numbers and back, both directions instantly.' },
   { slug: 'dice-roller', name: 'Dice Roller', category: 'other', icon: Gamepad2, priority: 0.6, blurb: 'Roll any number of dice with any sides — d4, d6, d8, d10, d12, d20, d100.' },
-  { slug: 'love-calculator', name: 'Love Calculator', category: 'other', icon: HeartPulse, priority: 0.5, blurb: 'Fun name-based compatibility score — a party trick, not science.' },
-  { slug: 'bra-size-calculator', name: 'Bra Size Calculator', category: 'other', icon: Tag, priority: 0.6, blurb: 'Band and cup size from underbust and bust measurements, US/UK/EU bands.' },
   { slug: 'shoe-size-conversion', name: 'Shoe Size Conversion', category: 'other', icon: ShoppingBag, priority: 0.6, blurb: 'Convert shoe sizes across US, UK, EU and centimeter measurements.' },
   { slug: 'golf-handicap-calculator', name: 'Golf Handicap Calculator', category: 'other', icon: CircleDot, priority: 0.6, blurb: 'Handicap index from recent rounds using the WHS course-rating formula.' },
   { slug: 'sleep-calculator', name: 'Sleep Calculator', category: 'other', icon: Moon, priority: 0.7, blurb: 'Bedtimes or wake times around 90-minute sleep cycles.' },
