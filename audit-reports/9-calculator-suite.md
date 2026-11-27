@@ -55,3 +55,26 @@ No changes: URLs/routes of existing pages, SEO metadata of existing pages, robot
 - Footer: `h-dvh` flex shell with `mt-auto` footer wrapper — sticks to bottom on short content, pushes down naturally on long content.
 - Visual screenshots archived in `audit-shots/` (mobile tip calculator + tire size with to-scale SVG).
 - Lint: 0 errors in all touched files (109 repo errors are the pre-existing baseline, none in task files).
+
+---
+
+## Addendum 2 (2026-11-27) — 1-by-1 sitemap.html audit vs calculator.net, 4 gap tools, calculators hub
+
+**Root-cause fix for "still shows":** the earlier removal commit (3c8a41ed) staged the page-dir deletions but NOT the six registration edits (a parallel `git reset` had cleared the staging area), so the live build 404'd the pages while nav/footer/sitemap still referenced them. Commit 228b9f95 completed the removal; live re-verified (3 URLs 404, sitemap 1,821, homepage HTML clean after redeploy).
+
+**1-by-1 audit vs calculator.net/sitemap.html (Financial 75 + Math 44 + Other 54 = 173 tools; Fitness & Health 31 excluded by owner; "Calculators for Your Site" 12 widgets excluded per owner — already covered):**
+- 161/173 covered (incl. aliased: average→mean-median-mode, percent-off→discount, prime-factorization→factor, common-factor→gcf, mortgage-amortization→amortization, conversion→unit-converter, tax & take-home→income-calculator, base64/url-encode→existing Generators).
+- 3 targets were owner-removed (bra-size, love, marriage-tax) — intentionally absent.
+- standard-deviation covered inside /statistics-calculator/ (population + sample SD, variance) — no duplicate URL created.
+- **4 real gaps built (Task IDs 4-a…4-d, parallel agents):** `/long-division-calculator/` (digit-by-digit column-division tableau, remainder + decimal modes with repeating-cycle detection), `/p-value-calculator/` (exact t via Lentz continued-fraction incomplete beta, chi-square via regularized incomplete gamma, A-S erf normal; shaded distribution SVG), `/mortgage-calculator-uk/` (repayment vs interest-only, £, LTV, balance chart + capital/interest donut; verified £250k/4.5%/25y → £1,250.62/mo), `/canadian-mortgage-calculator/` (semi-annual compounding i=(1+r/2)^(1/6)−1, accelerated bi-weekly savings, min-down bands; verified C$400k/5.14%/25y → C$2,358.40/mo, EAR 5.21%).
+- All registered in route-config (sitemap auto), calculator-catalog, SiteNav, PremiumFooter, RelatedCalculatorTools.
+
+**New `/calculators/` hub (same-to-same category landing):** Financial 73 + Math 40 + Other & Daily Life 49 = 162 tools, every calculator listed exactly once (systematic de-dupe vs catalog; initial React duplicate-key issue found in browser and fixed), CollectionPage + ItemList JSON-LD, canonical, mobile-first, mt-auto footer. Registered in sitemap (1,826 URLs total, exact math verified).
+
+**Latent bug fixed:** calculator-catalog.ts referenced `ArrowRightLeft` and `Cloud` without importing them (dead-code crash on first real import — surfaced when the hub imported the catalog).
+
+**Charts ("graph used") audit:** 154/157 calculators already render charts via the shared ToolCharts kit; the 3 without (basic, scientific, check-digit) have no meaningful graph on calculator.net either. All 4 new tools include charts/visualizations.
+
+**Legal safety:** repo-wide scan of all calculator clients + new files for calculator.net attribution text and distinctive phrases — zero copied content; sole "calculator.net" mentions are code-comment provenance notes and audit reports.
+
+**Browser verification (mobile 390×844 + desktop 1366×900):** all 4 new tools render exact hand-verified numbers with live recompute; hub sections render 162 cards with 0 overflow; duplicate-key console errors eliminated (re-checked clean); lastmod manifest regenerated (tools section → truthful git date); lint 0 errors in all touched files.

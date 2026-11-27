@@ -41,6 +41,7 @@ export const TOOL_ROUTES: ToolRoute[] = [
  * Utility pages — rarely change, lower priority
  */
 export const UTILITY_ROUTES: ToolRoute[] = [
+  { mode: 'calculators', path: '/calculators/', priority: 0.8 },
   { mode: 'barcode-generator', path: '/barcode-generator/', priority: 0.9 },
   { mode: 'barcode-scanner', path: '/barcode-scanner/', priority: 0.8 },
   // Barcode Billing Scanner (renamed from /billing-app/ — old URL fully removed, never indexed).
@@ -133,6 +134,8 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   // ── Financial ──
   { mode: 'amortization-calculator', path: '/amortization-calculator/', priority: 0.9 },
   { mode: 'mortgage-payoff-calculator', path: '/mortgage-payoff-calculator/', priority: 0.9 },
+  { mode: 'mortgage-calculator-uk', path: '/mortgage-calculator-uk/', priority: 0.7 },
+  { mode: 'canadian-mortgage-calculator', path: '/canadian-mortgage-calculator/', priority: 0.7 },
   { mode: 'house-affordability-calculator', path: '/house-affordability-calculator/', priority: 0.9 },
   { mode: 'rent-calculator', path: '/rent-calculator/', priority: 0.8 },
   { mode: 'debt-ratio-calculator', path: '/debt-ratio-calculator/', priority: 0.8 },
@@ -210,6 +213,8 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'probability-calculator', path: '/probability-calculator/', priority: 0.7 },
   { mode: 'mean-median-mode-calculator', path: '/mean-median-mode-calculator/', priority: 0.7 },
   { mode: 'permutation-combination-calculator', path: '/permutation-combination-calculator/', priority: 0.7 },
+  { mode: 'long-division-calculator', path: '/long-division-calculator/', priority: 0.6 },
+  { mode: 'p-value-calculator', path: '/p-value-calculator/', priority: 0.6 },
   { mode: 'z-score-calculator', path: '/z-score-calculator/', priority: 0.7 },
   { mode: 'confidence-interval-calculator', path: '/confidence-interval-calculator/', priority: 0.7 },
   { mode: 'sample-size-calculator', path: '/sample-size-calculator/', priority: 0.7 },
