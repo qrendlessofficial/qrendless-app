@@ -3054,7 +3054,7 @@ export default function PremiumHomePage() {
         <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           {/* Header — left-aligned editorial style, matches Section 3 pattern */}
           <div className="max-w-2xl mb-5 sm:mb-8">
-            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary mb-1.5">
               <Sparkles className="h-3 w-3" aria-hidden="true" />
               What&apos;s New
             </div>
@@ -3082,7 +3082,7 @@ export default function PremiumHomePage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5 sm:mb-1 flex-wrap">
                         <h3 className="text-[12px] sm:text-sm font-bold text-foreground leading-tight">{card.title}</h3>
-                        <span className="inline-flex items-center text-[8px] sm:text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/40">
+                        <span className="inline-flex items-center text-[8px] sm:text-[9px] font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/40">
                           {card.badge}
                         </span>
                       </div>
@@ -3157,7 +3157,7 @@ export default function PremiumHomePage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5 sm:mb-1 flex-wrap">
                     <h3 className="text-[12px] sm:text-sm font-bold text-foreground leading-tight">Popular Tools</h3>
-                    <span className="inline-flex items-center text-[8px] sm:text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/40">Quick Access</span>
+                    <span className="inline-flex items-center text-[8px] sm:text-[9px] font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/40">Quick Access</span>
                   </div>
                   <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">The tools users reach for most.</p>
                 </div>
@@ -3213,7 +3213,7 @@ export default function PremiumHomePage() {
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           {/* Editorial left-aligned header — varies from centered pattern on other sections */}
           <div className="max-w-2xl mb-5 sm:mb-8">
-            <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">7 Free Tools</div>
+            <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">7 Free Tools</div>
             <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
               Everything You Need to Create QR Codes
             </h2>
@@ -3466,7 +3466,7 @@ export default function PremiumHomePage() {
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           {/* Editorial left-aligned header — breaks the repetitive centered badge pattern */}
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-2">
+            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary mb-2">
               <Lock className="h-3.5 w-3.5" />
               Privacy First
             </div>
@@ -3528,7 +3528,7 @@ export default function PremiumHomePage() {
           <div className="max-w-3xl mx-auto">
             {/* Editorial header — magazine-style, not templated badge */}
             <div className="mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Learn</div>
+              <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">Learn</div>
               <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
                 What Is a QR Code?
               </h2>
@@ -3775,7 +3775,7 @@ export default function PremiumHomePage() {
           {/* Editorial header — magazine-style, same pattern as the Learn section */}
           <div className="mb-5 sm:mb-8 flex items-end justify-between gap-4">
             <div>
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Guides &amp; Tutorials</div>
+              <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">Guides &amp; Tutorials</div>
               <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
                 From the Blog
               </h2>
