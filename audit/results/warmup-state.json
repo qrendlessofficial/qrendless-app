@@ -82,7 +82,19 @@
 "/markup-calculator/",
 "/square-footage-calculator/",
 "/concrete-calculator/",
-"/quadratic-equation-calculator/"
+"/quadratic-equation-calculator/",
+"/time-card-calculator/",
+"/fuel-cost-calculator/",
+"/amortization-calculator/",
+"/mortgage-payoff-calculator/",
+"/mortgage-calculator-uk/",
+"/canadian-mortgage-calculator/",
+"/house-affordability-calculator/",
+"/rent-calculator/",
+"/debt-ratio-calculator/",
+"/real-estate-calculator/",
+"/refinance-calculator/",
+"/rental-property-calculator/"
 ],
 "fail": [
 "/image-upscaler/"
