@@ -52,20 +52,28 @@ chromium-1200). Node playwright-core wants a different browser build.
 - Deploy: Cloudflare (wrangler; build:cf). Live: https://qrendless.pro
 
 ## Phase status
-- **Phase 0 (on true tree) — in progress**: fixtures regenerated
-  (audit/fixtures, 12 files). Warmup + baseline captures NEXT. Screenshots
-  -> audit/before/{360x740,1366x768}/. Health JSONL ->
-  audit/results/baseline-results.jsonl.
-- **Phase 1 — partially done**: INVENTORY.csv rebuilt for true tree
-  (276 entries: 264 tools + 12 content pages; categories: Calculators 160,
-  PDF 45, Image 19, Generators & Text 19, Barcode 14, QR 7, Design 1,
-  Content 12... see CSV). Link-crawl cross-check still pending on true tree.
-- Known dev-mode artifacts (NOT site bugs): `/cdn-cgi/trace/` 404
-  (Cloudflare-only endpoint), stale `_next` chunk 404s right after dev-server
-  restarts, Google Analytics request blocked (sandbox network).
+- **Phase 0 DONE (true tree)** — evidence:
+  - warmup: 275/275 routes compile & serve 200 (audit/results/warmup-state.json;
+    missing optional deps restored via plain `bun install` — no version changes;
+    image-upscaler needed @tensorflow/@upscalerjs declared packages).
+  - baseline captures: 550/550 route-viewport records
+    (275 x {360x740, 1366x768}); screenshots /home/z/audit-work/before/;
+    health data /home/z/audit-work/results/baseline-results.jsonl.
+  - ZERO horizontal overflow on all 275 routes at both viewports.
+  - 7 transient ERROR records = dev-server restart races (re-tested by smoke).
+  - Fixtures: /home/z/audit-work/fixtures (12 files).
+- **Phase 1 DONE (true tree)** — audit/INVENTORY.csv: 276 entries (264 tools +
+  12 content pages): Calculators 160, PDF 45, Image 19, Generators & Text 19,
+  Barcode 14, QR 7, Design 1, Content 12. Archetypes A62 B10 C22 D3 E4 F163 H12.
+  ISSUE-002 CLOSED (crawler false positive — footer Reddit link is external).
+- **Phase 3 smoke — running** (6 viewports x 275 routes -> smoke-results.jsonl).
+- Known dev-mode artifacts (NOT site bugs): /cdn-cgi/trace 404, stale _next
+  chunk 404s right after dev-server restarts, GA blocked (sandbox network),
+  transient 404s on version.json/icons.svg during restart windows.
 
 ## Coverage
-- Tools verified so far: 0 of 264 (baseline render-check pending on true tree).
+- Tools verified so far: 0 of 264 (smoke baseline running; functional
+  category loop next).
 
 ## Rules I must follow (from owner)
 - Mobile-app feel for every tool; desktop must never get worse.

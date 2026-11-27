@@ -4,5 +4,5 @@ Format: ID | tool | device | steps | expected | actual | screenshot | severity |
 
 | ID | Tool | Device | Steps | Expected | Actual | Screenshot | Severity | Status |
 |----|------|--------|-------|----------|--------|------------|----------|--------|
-| ISSUE-001 | Site nav | all | Search main nav starts (/, /pdf/, /barcode/, blog) for /barcode-billing-scanner/, /barcode-enhancer/, /document-scanner/ | Discoverable | In sitemap but not linked from main nav starts (crawl evidence on old fork; re-verify on true tree in Phase 1) | n/a | Medium | OPEN (owner decision — internal linking) |
-| ISSUE-002 | Footer | all | Click profile link to /user/qrendless/ | 200 | 404 (found on old fork; re-verify on true tree) | n/a | Medium | OPEN |
+| ISSUE-001 | Site nav | all | From home / pdf hub / barcode hub / blog, search for /barcode-billing-scanner/, /barcode-enhancer/, /document-scanner/ | Discoverable via navigation | Was not linked from crawl starts on old fork; RE-VERIFY on true tree (link crawl pending) | n/a | Medium | OPEN (pending true-tree re-verification) |
+| ISSUE-002 | Footer | all | Investigated 404 on /user/qrendless/ | n/a | FALSE POSITIVE — href is external https://www.reddit.com/user/qrendless/ (PremiumFooter.tsx:357); crawl script misclassified external URLs as internal. No site bug. | n/a | — | CLOSED (invalid) |
