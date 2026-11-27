@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 import urllib.request
 
 BASE = "http://localhost:3000"
-AUDIT = "/home/z/my-project/audit"
+AUDIT = "/home/z/audit-work"
 ROUTES_FILE = "/home/z/audit-work/routes.txt"
 JSONL = os.path.join(AUDIT, "results", "baseline-results.jsonl")
 PROACTIVE_EVERY = 20
