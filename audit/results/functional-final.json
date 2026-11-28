@@ -1,0 +1,62 @@
+[
+ {
+  "tool": "base64-encoder-decoder",
+  "check": "flow",
+  "ok": false,
+  "detail": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/base64-encoder-decoder/\nCall log:\n  - navigating to \"http://localhost:"
+ },
+ {
+  "tool": "pdf-merger",
+  "check": "buttons after upload",
+  "ok": true,
+  "detail": "[{'t': '', 'ok': True}, {'t': '', 'ok': True}, {'t': '', 'ok': True}, {'t': '', 'ok': True}, {'t': 'Tools', 'ok': True}, {'t': '', 'ok': Tru"
+ },
+ {
+  "tool": "pdf-merger",
+  "check": "flow",
+  "ok": false,
+  "detail": "Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"button\").filter(has_text=\"Merge\").first\n    - locator "
+ },
+ {
+  "tool": "image-resizer",
+  "check": "500x500 loaded",
+  "ok": true,
+  "detail": "QREndless | 180\u00b0 | 1x | Resize | Crop | Adjust | Presets | DIMENSIONS | px | cm | mm | in | Width (px) | Height (px) | Maintain "
+ },
+ {
+  "tool": "image-resizer",
+  "check": "download control",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "tool": "barcode-validator",
+  "check": "valid UPC",
+  "ok": true,
+  "detail": "input | try an example | nutella \u00b7 ean-13 \u00b7 3017620422003 | coca-cola \u00b7 ean-13 \u00b7 5449000000996 | wikipedia \u00b7"
+ },
+ {
+  "tool": "barcode-validator",
+  "check": "bad length rejected",
+  "ok": true,
+  "detail": "input | try an example | nutella \u00b7 ean-13 \u00b7 3017620422003 | coca-cola \u00b7 ean-13 \u00b7 5449000000996 | wikipedia \u00b7"
+ },
+ {
+  "tool": "check-digit-calculator",
+  "check": "GS1 check digit 2",
+  "ok": true,
+  "detail": "TRY AN EXAMPLE | Nutella \u00b7 EAN-13 \u00b7 301762042200\u21923 | Coca-Cola \u00b7 EAN-13 \u00b7 544900000099\u21926 | UPC-A sample \u00b7 0370002842"
+ },
+ {
+  "tool": "unit-converter",
+  "check": "converts live",
+  "ok": false,
+  "detail": "Length | Weight | Temperature | Volume | Area | Speed | Digital Storage | FROM | Meter (m) | TO | 0.001 | Kilometer (km) | 1"
+ },
+ {
+  "tool": "qr-generator",
+  "check": "input",
+  "ok": false,
+  "detail": "none"
+ }
+]

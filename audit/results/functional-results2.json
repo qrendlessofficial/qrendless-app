@@ -1,0 +1,68 @@
+[
+ {
+  "tool": "base64-encoder-decoder",
+  "check": "encode output value",
+  "ok": false,
+  "detail": "QREndless mobile audit 2026"
+ },
+ {
+  "tool": "base64-encoder-decoder",
+  "check": "clear button present",
+  "ok": false,
+  "detail": "['encode\\ntext \u2192 base64', 'decode\\nbase64 \u2192 text', 'encode a file instead', 'swap', 'copy', 'download .txt']"
+ },
+ {
+  "tool": "base64-encoder-decoder",
+  "check": "paste-or-swap present",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "tool": "base64-encoder-decoder",
+  "check": "decode round-trip",
+  "ok": false,
+  "detail": "UVJFbmRsZXNzIG1vYmlsZSBhdWRpdCAyMDI2"
+ },
+ {
+  "tool": "pdf-merger",
+  "check": "files listed",
+  "ok": true,
+  "detail": "tools | viewer | compress | merger | splitter | pdf\u2192jpg | jpg\u2192pdf | img\u2192pdf | rotate | pdf\u2192html | html\u2192pdf | crop | remove | reorder | wat"
+ },
+ {
+  "tool": "pdf-merger",
+  "check": "flow",
+  "ok": false,
+  "detail": "Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"#tool button\").filter(has_text=\"merge\").first\n    - locator reso"
+ },
+ {
+  "tool": "image-resizer",
+  "check": "flow",
+  "ok": false,
+  "detail": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/image-resizer/\nCall log:\n  - navigating to \"http://localhost:3000/image-resizer/"
+ },
+ {
+  "tool": "barcode-validator",
+  "check": "flow",
+  "ok": false,
+  "detail": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/barcode-validator/\nCall log:\n  - navigating to \"http://localhost:3000/barcode-va"
+ },
+ {
+  "tool": "check-digit-calculator",
+  "check": "GS1 known answer digit=2",
+  "ok": false,
+  "detail": " Try an example | Nutella \u00b7 EAN-13 \u00b7 301762042200\u21923Coca-Cola \u00b7 EAN-13 \u00b7 544900000099\u21926UPC-A sample \u00b7 03700028427\u21927SSCC-18 sample \u00b7 0"
+ },
+ {
+  "tool": "unit-converter",
+  "check": "flow",
+  "ok": false,
+  "detail": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/unit-converter/\nCall log:\n  - navigating to \"http://localhost:3000/unit-converte"
+ },
+ {
+  "tool": "qr-generator",
+  "check": "flow",
+  "ok": false,
+  "detail": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/qr-generator/\nCall log:\n  - navigating to \"http://localhost:3000/qr-generator/\","
+ }
+]

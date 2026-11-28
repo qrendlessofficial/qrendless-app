@@ -1,0 +1,25 @@
+{"route": "/calculators/", "status": 200, "hOverflow": 0}
+{"route": "/speed-calculator/", "status": 200, "hOverflow": 0}
+{"route": "/about/", "status": 200, "hOverflow": 0}
+{"route": "/contact/", "status": 200, "hOverflow": 0}
+{"route": "/wordpress-plugin/", "status": 200, "hOverflow": 0}
+{"route": "/chrome-extension/", "status": 200, "hOverflow": 0}
+{"route": "/sitemap-page/", "status": 200, "hOverflow": 0}
+{"route": "/privacy/", "status": 200, "hOverflow": 0}
+{"route": "/terms/", "status": 200, "hOverflow": 0}
+{"route": "/disclaimer/", "status": 200, "hOverflow": 0}
+{"route": "/cookies/", "status": 200, "hOverflow": 0}
+{"route": "/zpl-generator/", "status": 200, "hOverflow": 0}
+{"route": "/meta-tag-generator/", "status": 200, "hOverflow": 0}
+{"route": "/robots-txt-generator/", "status": "ERROR", "error": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/robots-txt-generator/\nCall log:\n  - navi"}
+{"route": "/dummy-data-generator/", "status": "ERROR", "error": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/dummy-data-generator/\nCall log:\n  - navi"}
+{"route": "/gs1-digital-link/", "status": "ERROR", "error": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/gs1-digital-link/\nCall log:\n  - navigati"}
+{"route": "/gs1-prefix-lookup/", "status": "ERROR", "error": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/gs1-prefix-lookup/\nCall log:\n  - navigat"}
+{"route": "/barcode-embed/", "status": "ERROR", "error": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/barcode-embed/\nCall log:\n  - navigating "}
+{"route": "/blog/how-qr-codes-work/", "status": "ERROR", "error": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/blog/how-qr-codes-work/\nCall log:\n  - na"}
+{"route": "/", "status": 200, "hOverflow": 0}
+{"route": "/image-collage/", "status": "ERROR", "error": "Page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/image-collage/\nCall log:\n  - navigat"}
+{"route": "/label-cover-designer/", "status": "ERROR", "error": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/label-cover-designer/\nCall log:\n  - navi"}
+{"route": "/barcode-billing-scanner/", "status": "ERROR", "error": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/barcode-billing-scanner/\nCall log:\n  - n"}
+{"route": "/bulk-qr/", "status": "ERROR", "error": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/bulk-qr/\nCall log:\n  - navigating to \"ht"}
+{"route": "/pdf-merger/", "status": "ERROR", "error": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/pdf-merger/\nCall log:\n  - navigating to "}

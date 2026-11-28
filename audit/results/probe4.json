@@ -1,0 +1,22 @@
+{
+ "pdf_probe": {
+  "found": true,
+  "rect": {
+   "x": 392,
+   "y": 676,
+   "w": 273,
+   "h": 48
+  },
+  "inViewport": true,
+  "topElement": null,
+  "disabled": false,
+  "scrollY": 0,
+  "docH": 740
+ },
+ "pdf_console": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "pdf_after_jsclick": "Your merged PDF is ready!\nFiles Merged\n2\nMerged Size\n12.4 KB\nDownload\nStart over\nBack to home",
+ "qr_err": "Page.goto: net::ERR_EMPTY_RESPONSE at http://localhost:3000/qr-generator/\nCall log:\n  - navigating to \"http://localhost:3000/qr-generator/\", waiting u",
+ "b64_auto": "MODE\nEncode\nTEXT \u2192 BASE64\nDecode\nBASE64 \u2192 TEXT\nEncode a file instead\nTEXT TO ENCODE\n15 chars\nBASE64 OUTPUT\n20 chars\nSGVsbG8gUVJFbmRsZXNz\nSwap\nCopy\nDownload .txt\n\nEncoding UTF-8 text via TextEncoder \u2192 bytes \u2192 chunked btoa. Output Base64 is ~33% larger than the input."
+}

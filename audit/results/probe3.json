@@ -1,0 +1,89 @@
+{
+ "pdf_buttons": [
+  {
+   "al": "My Designs",
+   "t": "",
+   "ok": true
+  },
+  {
+   "al": "History",
+   "t": "",
+   "ok": true
+  },
+  {
+   "al": "Toggle theme",
+   "t": "",
+   "ok": true
+  },
+  {
+   "al": "Open navigation menu",
+   "t": "",
+   "ok": true
+  },
+  {
+   "al": "Open PDF tools sidebar",
+   "t": "Tools",
+   "ok": true
+  },
+  {
+   "al": "Close sidebar",
+   "t": "",
+   "ok": true
+  },
+  {
+   "al": "Rotate pdf-1page.pdf",
+   "t": "",
+   "ok": true
+  },
+  {
+   "al": "Remove pdf-1page.pdf",
+   "t": "",
+   "ok": true
+  },
+  {
+   "al": "Rotate pdf-20pages.pdf",
+   "t": "",
+   "ok": true
+  },
+  {
+   "al": "Remove pdf-20pages.pdf",
+   "t": "",
+   "ok": true
+  },
+  {
+   "al": "",
+   "t": "Add more..",
+   "ok": true
+  },
+  {
+   "al": "",
+   "t": "Back",
+   "ok": true
+  },
+  {
+   "al": "",
+   "t": "Drag to reorderCards mer",
+   "ok": true
+  },
+  {
+   "al": "",
+   "t": "Merge 2 PDFs",
+   "ok": true
+  },
+  {
+   "al": "Merge 2 PDFs",
+   "t": "Merge 2 PDFs",
+   "ok": true
+  },
+  {
+   "al": "Open settings panel",
+   "t": "Settings",
+   "ok": true
+  }
+ ],
+ "pdf_err": "Locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"button\").filter(has_text=\"erge\").first\n    - locator resolved to <button t",
+ "qr_inputs": [],
+ "base64_vals": [
+  "Hello QREndless"
+ ]
+}

@@ -1,0 +1,6738 @@
+{
+ "NO_TOOL_SECTION": [
+  [
+   "/qr-generator/",
+   "320x568",
+   ""
+  ],
+  [
+   "/bulk-qr/",
+   "320x568",
+   ""
+  ],
+  [
+   "/qr-customize/",
+   "320x568",
+   ""
+  ],
+  [
+   "/qr-scanner/",
+   "320x568",
+   ""
+  ],
+  [
+   "/qr-enhancer/",
+   "320x568",
+   ""
+  ],
+  [
+   "/qr-decoder/",
+   "320x568",
+   ""
+  ],
+  [
+   "/qr-expiry-checker/",
+   "320x568",
+   ""
+  ],
+  [
+   "/calculators/",
+   "320x568",
+   ""
+  ],
+  [
+   "/barcode-billing-scanner/",
+   "320x568",
+   ""
+  ],
+  [
+   "/barcode-embed/",
+   "320x568",
+   ""
+  ],
+  [
+   "/bulk-barcode/",
+   "320x568",
+   ""
+  ],
+  [
+   "/barcode-labels/",
+   "320x568",
+   ""
+  ],
+  [
+   "/image-rotator/",
+   "320x568",
+   ""
+  ],
+  [
+   "/image-flipper/",
+   "320x568",
+   ""
+  ],
+  [
+   "/bulk-image-resizer/",
+   "320x568",
+   ""
+  ],
+  [
+   "/label-cover-designer/",
+   "320x568",
+   ""
+  ],
+  [
+   "/time-card-calculator/",
+   "320x568",
+   ""
+  ],
+  [
+   "/fuel-cost-calculator/",
+   "320x568",
+   ""
+  ],
+  [
+   "/amortization-calculator/",
+   "320x568",
+   ""
+  ],
+  [
+   "/mortgage-payoff-calculator/",
+   "320x568",
+   ""
+  ],
+  [
+   "/speed-calculator/",
+   "320x568",
+   ""
+  ],
+  [
+   "/about/",
+   "320x568",
+   ""
+  ],
+  [
+   "/contact/",
+   "320x568",
+   ""
+  ],
+  [
+   "/wordpress-plugin/",
+   "320x568",
+   ""
+  ],
+  [
+   "/chrome-extension/",
+   "320x568",
+   ""
+  ],
+  [
+   "/sitemap-page/",
+   "320x568",
+   ""
+  ],
+  [
+   "/pdf/",
+   "320x568",
+   ""
+  ],
+  [
+   "/privacy/",
+   "320x568",
+   ""
+  ],
+  [
+   "/terms/",
+   "320x568",
+   ""
+  ],
+  [
+   "/disclaimer/",
+   "320x568",
+   ""
+  ],
+  [
+   "/cookies/",
+   "320x568",
+   ""
+  ],
+  [
+   "/bulk-qr/",
+   "360x740",
+   ""
+  ],
+  [
+   "/qr-customize/",
+   "360x740",
+   ""
+  ],
+  [
+   "/qr-scanner/",
+   "360x740",
+   ""
+  ],
+  [
+   "/qr-enhancer/",
+   "360x740",
+   ""
+  ],
+  [
+   "/qr-decoder/",
+   "360x740",
+   ""
+  ],
+  [
+   "/qr-expiry-checker/",
+   "360x740",
+   ""
+  ],
+  [
+   "/calculators/",
+   "360x740",
+   ""
+  ],
+  [
+   "/barcode-billing-scanner/",
+   "360x740",
+   ""
+  ],
+  [
+   "/barcode-embed/",
+   "360x740",
+   ""
+  ],
+  [
+   "/bulk-barcode/",
+   "360x740",
+   ""
+  ],
+  [
+   "/barcode-labels/",
+   "360x740",
+   ""
+  ],
+  [
+   "/image-rotator/",
+   "360x740",
+   ""
+  ],
+  [
+   "/image-flipper/",
+   "360x740",
+   ""
+  ],
+  [
+   "/bulk-image-resizer/",
+   "360x740",
+   ""
+  ],
+  [
+   "/label-cover-designer/",
+   "360x740",
+   ""
+  ],
+  [
+   "/about/",
+   "360x740",
+   ""
+  ],
+  [
+   "/contact/",
+   "360x740",
+   ""
+  ],
+  [
+   "/wordpress-plugin/",
+   "360x740",
+   ""
+  ],
+  [
+   "/chrome-extension/",
+   "360x740",
+   ""
+  ],
+  [
+   "/sitemap-page/",
+   "360x740",
+   ""
+  ],
+  [
+   "/pdf/",
+   "360x740",
+   ""
+  ],
+  [
+   "/privacy/",
+   "360x740",
+   ""
+  ],
+  [
+   "/terms/",
+   "360x740",
+   ""
+  ],
+  [
+   "/disclaimer/",
+   "360x740",
+   ""
+  ],
+  [
+   "/cookies/",
+   "360x740",
+   ""
+  ],
+  [
+   "/qr-generator/",
+   "390x844",
+   ""
+  ],
+  [
+   "/bulk-qr/",
+   "390x844",
+   ""
+  ],
+  [
+   "/qr-customize/",
+   "390x844",
+   ""
+  ],
+  [
+   "/qr-scanner/",
+   "390x844",
+   ""
+  ],
+  [
+   "/qr-decoder/",
+   "390x844",
+   ""
+  ],
+  [
+   "/qr-expiry-checker/",
+   "390x844",
+   ""
+  ],
+  [
+   "/calculators/",
+   "390x844",
+   ""
+  ],
+  [
+   "/barcode-billing-scanner/",
+   "390x844",
+   ""
+  ],
+  [
+   "/barcode-embed/",
+   "390x844",
+   ""
+  ],
+  [
+   "/bulk-barcode/",
+   "390x844",
+   ""
+  ],
+  [
+   "/barcode-labels/",
+   "390x844",
+   ""
+  ],
+  [
+   "/image-rotator/",
+   "390x844",
+   ""
+  ],
+  [
+   "/image-flipper/",
+   "390x844",
+   ""
+  ],
+  [
+   "/bulk-image-resizer/",
+   "390x844",
+   ""
+  ],
+  [
+   "/label-cover-designer/",
+   "390x844",
+   ""
+  ],
+  [
+   "/about/",
+   "390x844",
+   ""
+  ],
+  [
+   "/contact/",
+   "390x844",
+   ""
+  ],
+  [
+   "/wordpress-plugin/",
+   "390x844",
+   ""
+  ],
+  [
+   "/chrome-extension/",
+   "390x844",
+   ""
+  ],
+  [
+   "/sitemap-page/",
+   "390x844",
+   ""
+  ],
+  [
+   "/pdf/",
+   "390x844",
+   ""
+  ],
+  [
+   "/privacy/",
+   "390x844",
+   ""
+  ],
+  [
+   "/terms/",
+   "390x844",
+   ""
+  ],
+  [
+   "/disclaimer/",
+   "390x844",
+   ""
+  ],
+  [
+   "/cookies/",
+   "390x844",
+   ""
+  ],
+  [
+   "/qr-generator/",
+   "430x932",
+   ""
+  ],
+  [
+   "/bulk-qr/",
+   "430x932",
+   ""
+  ],
+  [
+   "/qr-customize/",
+   "430x932",
+   ""
+  ],
+  [
+   "/qr-scanner/",
+   "430x932",
+   ""
+  ],
+  [
+   "/qr-enhancer/",
+   "430x932",
+   ""
+  ],
+  [
+   "/qr-decoder/",
+   "430x932",
+   ""
+  ],
+  [
+   "/qr-expiry-checker/",
+   "430x932",
+   ""
+  ],
+  [
+   "/calculators/",
+   "430x932",
+   ""
+  ],
+  [
+   "/barcode-generator/",
+   "430x932",
+   ""
+  ],
+  [
+   "/barcode-billing-scanner/",
+   "430x932",
+   ""
+  ],
+  [
+   "/document-scanner/",
+   "430x932",
+   ""
+  ],
+  [
+   "/barcode-embed/",
+   "430x932",
+   ""
+  ],
+  [
+   "/bulk-barcode/",
+   "430x932",
+   ""
+  ],
+  [
+   "/barcode-labels/",
+   "430x932",
+   ""
+  ],
+  [
+   "/image-rotator/",
+   "430x932",
+   ""
+  ],
+  [
+   "/image-flipper/",
+   "430x932",
+   ""
+  ],
+  [
+   "/bulk-image-resizer/",
+   "430x932",
+   ""
+  ],
+  [
+   "/label-cover-designer/",
+   "430x932",
+   ""
+  ],
+  [
+   "/about/",
+   "430x932",
+   ""
+  ],
+  [
+   "/contact/",
+   "430x932",
+   ""
+  ],
+  [
+   "/wordpress-plugin/",
+   "430x932",
+   ""
+  ],
+  [
+   "/chrome-extension/",
+   "430x932",
+   ""
+  ],
+  [
+   "/sitemap-page/",
+   "430x932",
+   ""
+  ],
+  [
+   "/pdf/",
+   "430x932",
+   ""
+  ],
+  [
+   "/privacy/",
+   "430x932",
+   ""
+  ],
+  [
+   "/terms/",
+   "430x932",
+   ""
+  ],
+  [
+   "/disclaimer/",
+   "430x932",
+   ""
+  ],
+  [
+   "/cookies/",
+   "430x932",
+   ""
+  ],
+  [
+   "/qr-generator/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/bulk-qr/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/qr-customize/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/qr-scanner/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/qr-enhancer/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/qr-decoder/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/qr-expiry-checker/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/calculators/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/barcode-billing-scanner/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/document-scanner/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/barcode-embed/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/bulk-barcode/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/barcode-labels/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/zpl-generator/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/image-rotator/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/image-flipper/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/bulk-image-resizer/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/home-equity-loan-calculator/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/about/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/contact/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/wordpress-plugin/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/chrome-extension/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/sitemap-page/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/pdf/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/privacy/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/terms/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/disclaimer/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/cookies/",
+   "768x1024",
+   ""
+  ],
+  [
+   "/bulk-qr/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/qr-customize/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/qr-scanner/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/qr-enhancer/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/qr-decoder/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/qr-expiry-checker/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/calculators/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/barcode-generator/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/barcode-billing-scanner/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/document-scanner/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/barcode-enhancer/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/barcode-embed/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/bulk-barcode/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/barcode-labels/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/image-rotator/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/image-flipper/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/bulk-image-resizer/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/about/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/contact/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/wordpress-plugin/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/chrome-extension/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/sitemap-page/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/pdf/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/privacy/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/terms/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/disclaimer/",
+   "1366x768",
+   ""
+  ],
+  [
+   "/cookies/",
+   "1366x768",
+   ""
+  ]
+ ],
+ "FAILED_REQUEST": [
+  [
+   "/qr-generator/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/bulk-qr/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-customize/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/qr-scanner/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-enhancer/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-decoder/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/qr-expiry-checker/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/barcode-billing-scanner/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/node_modules_%40zxing_library_esm_index_1ukqsoy.js"
+  ],
+  [
+   "/bulk-barcode/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/barcode-validator/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/barcode-verifier/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/image-flipper/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/image-to-pdf/",
+   "320x568",
+   "http://localhost:3000/images/image-tools/image-to-pdf.webp"
+  ],
+  [
+   "/passphrase-generator/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/box-shadow-generator/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/slug-generator/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/scientific-calculator/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/mortgage-calculator/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/discount-calculator/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/unit-converter/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/salary-calculator/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/house-affordability-calculator/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/real-estate-calculator/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/apr-calculator/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/down-payment-calculator/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/business-loan-calculator/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/src_1w_tm5m._.js"
+  ],
+  [
+   "/credit-card-payoff-calculator/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/simple-interest-calculator/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/investment-calculator/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/401k-calculator/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/annuity-payout-calculator/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/estate-tax-calculator/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/exponent-calculator/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/root-calculator/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/rounding-calculator/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/node_modules_0kf-0gc._.js"
+  ],
+  [
+   "/number-sequence-calculator/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/probability-calculator/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/z-score-calculator/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/matrix-calculator/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/circle-calculator/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/area-calculator/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/time-zone-calculator/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/btu-calculator/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/gravel-calculator/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/weight-calculator/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/bandwidth-calculator/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/sleep-calculator/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/gas-mileage-calculator/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/jpg-to-pdf/",
+   "320x568",
+   "http://localhost:3000/images/pdf-tools/jpg-to-pdf.webp"
+  ],
+  [
+   "/pdf-to-html/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/pdf-organizer/",
+   "320x568",
+   "http://localhost:3000/_next/static/chunks/turbopack-_01_ro95._.js"
+  ],
+  [
+   "/pdf-extract-pages/",
+   "320x568",
+   "http://localhost:3000/images/pdf-tools/pdf-extract-pages.webp"
+  ],
+  [
+   "/pdf-form-maker/",
+   "320x568",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/pdf-word-count/",
+   "320x568",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/bulk-qr/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-customize/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-scanner/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-enhancer/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-decoder/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-expiry-checker/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/barcode-billing-scanner/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/node_modules_%40zxing_library_esm_index_1ukqsoy.js"
+  ],
+  [
+   "/barcode-verifier/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/image-rotator/",
+   "360x740",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/image-to-oil-painting/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/image-exif-viewer/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/lorem-ipsum-generator/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/robots-txt-generator/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/mortgage-calculator/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/statistics-calculator/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/time-card-calculator/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/mortgage-calculator-uk/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/refinance-calculator/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/payment-calculator/",
+   "360x740",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/college-cost-calculator/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/debt-payoff-calculator/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/interest-rate-calculator/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/average-return-calculator/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/investment-calculator/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/roth-ira-calculator/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/vat-calculator/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/ratio-calculator/",
+   "360x740",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/rounding-calculator/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/binary-calculator/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/confidence-interval-calculator/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/surface-area-calculator/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/time-duration-calculator/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/stair-calculator/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/node_modules_11cy7fp._.js"
+  ],
+  [
+   "/density-calculator/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/molarity-calculator/",
+   "360x740",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/wind-chill-calculator/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/mileage-calculator/",
+   "360x740",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/pdf-rotator/",
+   "360x740",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/pdf-watermark/",
+   "360x740",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/pdf-protect/",
+   "360x740",
+   "http://localhost:3000/images/pdf-tools/pdf-protect.webp"
+  ],
+  [
+   "/pdf-organizer/",
+   "360x740",
+   "http://localhost:3000/images/pdf-tools/pdf-organizer.webp"
+  ],
+  [
+   "/pdf-grayscale/",
+   "360x740",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/pdf-annotate/",
+   "360x740",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/blank-pdf/",
+   "360x740",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/qr-generator/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/bulk-qr/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-customize/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-scanner/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-decoder/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-expiry-checker/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/barcode-billing-scanner/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/node_modules_%40zxing_library_esm_index_1ukqsoy.js"
+  ],
+  [
+   "/bulk-barcode/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/gs1-prefix-lookup/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/sscc-generator/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/barcode-verifier/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/src_app_layout_tsx_007e4b2._.js"
+  ],
+  [
+   "/image-rotator/",
+   "390x844",
+   "http://localhost:3000/images/image-tools/image-rotator.webp"
+  ],
+  [
+   "/image-to-bw/",
+   "390x844",
+   "http://localhost:3000/images/image-tools/image-to-bw.webp"
+  ],
+  [
+   "/label-cover-designer/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/image-exif-remover/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/src_02bwp94._.js"
+  ],
+  [
+   "/uuid-generator/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/base64-encoder-decoder/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/meta-tag-generator/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/bmi-calculator/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/compound-interest-calculator/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/gpa-calculator/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/auto-loan-calculator/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/sales-tax-calculator/",
+   "390x844",
+   "https://csp.withgoogle.com/csp/frame-ancestors/38fac9d5b82543fc4729580d18ff2d3d"
+  ],
+  [
+   "/time-card-calculator/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/mortgage-calculator-uk/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/debt-ratio-calculator/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/fha-loan-calculator/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/down-payment-calculator/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/business-loan-calculator/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/lease-calculator/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/interest-rate-calculator/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/average-return-calculator/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/investment-calculator/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/pension-calculator/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/roth-ira-calculator/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/depreciation-calculator/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/lcm-calculator/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/number-sequence-calculator/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/mean-median-mode-calculator/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/z-score-calculator/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/triangle-calculator/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/surface-area-calculator/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/hours-calculator/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/tile-calculator/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/mass-calculator/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/molecular-weight-calculator/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/ohms-law-calculator/",
+   "390x844",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/dice-roller/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/dew-point-calculator/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/tire-size-calculator/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/pdf-to-jpg/",
+   "390x844",
+   "http://localhost:3000/images/pdf-tools/pdf-to-jpg.webp"
+  ],
+  [
+   "/pdf-to-html/",
+   "390x844",
+   "http://localhost:3000/images/pdf-tools/pdf-to-html.webp"
+  ],
+  [
+   "/pdf-extract-pages/",
+   "390x844",
+   "http://localhost:3000/images/pdf-tools/pdf-extract-pages.webp"
+  ],
+  [
+   "/pdf-form-maker/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/pdf-grayscale/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/blank-pdf/",
+   "390x844",
+   "http://localhost:3000/_next/static/chunks/src_components_shared_PremiumFooter_tsx_119go7-._.js"
+  ],
+  [
+   "/pdf-bookmarks/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/pdf-background/",
+   "390x844",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/qr-generator/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/bulk-qr/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-customize/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-scanner/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-enhancer/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-decoder/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-expiry-checker/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/barcode-generator/",
+   "430x932",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/barcode-billing-scanner/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/node_modules_%40zxing_library_esm_index_1ukqsoy.js"
+  ],
+  [
+   "/bulk-barcode/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/%5Broot-of-the-server%5D__0vknoa5._.css"
+  ],
+  [
+   "/barcode-verifier/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xx01"
+  ],
+  [
+   "/image-flipper/",
+   "430x932",
+   "http://localhost:3000/images/image-tools/image-flipper.webp"
+  ],
+  [
+   "/image-upscaler/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/image-to-oil-painting/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/node_modules_1ajyxf0._.js"
+  ],
+  [
+   "/passphrase-generator/",
+   "430x932",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/hash-generator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/dummy-data-generator/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/scientific-calculator/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/node_modules_1f466ss._.js"
+  ],
+  [
+   "/mortgage-calculator/",
+   "430x932",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/fraction-calculator/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/node_modules_18lf0-o._.js"
+  ],
+  [
+   "/retirement-calculator/",
+   "430x932",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/sales-tax-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/quadratic-equation-calculator/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/mortgage-calculator-uk/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/rent-vs-buy-calculator/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/debt-consolidation-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/cash-back-or-low-interest-calculator/",
+   "430x932",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/cd-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/payback-period-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/inflation-calculator/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/annuity-calculator/",
+   "430x932",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/estate-tax-calculator/",
+   "430x932",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/commission-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/rounding-calculator/",
+   "430x932",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/half-life-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/mean-median-mode-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/confidence-interval-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/pythagorean-theorem-calculator/",
+   "430x932",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/area-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/time-zone-calculator/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/btu-calculator/",
+   "430x932",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/gravel-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/weight-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/voltage-drop-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/ip-subnet-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/golf-handicap-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/gas-mileage-calculator/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/pdf-compressor/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/jpg-to-pdf/",
+   "430x932",
+   "http://localhost:3000/images/pdf-tools/jpg-to-pdf.webp"
+  ],
+  [
+   "/pdf-protect/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/node_modules_next_dist_1ybzpk2._.js"
+  ],
+  [
+   "/pdf-organizer/",
+   "430x932",
+   "http://localhost:3000/images/pdf-tools/pdf-organizer.webp"
+  ],
+  [
+   "/pdf-extract-pages/",
+   "430x932",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/pdf-viewer/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/pdf-grayscale/",
+   "430x932",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/pdf-annotate/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_096_9a-._.js"
+  ],
+  [
+   "/blank-pdf/",
+   "430x932",
+   "http://localhost:3000/_next/static/chunks/src_app_layout_tsx_007e4b2._.js"
+  ],
+  [
+   "/pdf-background/",
+   "430x932",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/qr-generator/",
+   "768x1024",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/bulk-qr/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-customize/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-scanner/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-enhancer/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-decoder/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-expiry-checker/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/barcode-billing-scanner/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/node_modules_%40zxing_library_esm_index_1ukqsoy.js"
+  ],
+  [
+   "/bulk-barcode/",
+   "768x1024",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/gs1-digital-link/",
+   "768x1024",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/image-combiner/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_next-devtools_index_090k2j"
+  ],
+  [
+   "/css-gradient-generator/",
+   "768x1024",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/text-case-converter/",
+   "768x1024",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/percentage-calculator/",
+   "768x1024",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/loan-calculator/",
+   "768x1024",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/fraction-calculator/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/retirement-calculator/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_1amofcm._.js"
+  ],
+  [
+   "/sales-tax-calculator/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/time-card-calculator/",
+   "768x1024",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/canadian-mortgage-calculator/",
+   "768x1024",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/refinance-calculator/",
+   "768x1024",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/va-mortgage-calculator/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/payment-calculator/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/node_modules_0kf-0gc._.js"
+  ],
+  [
+   "/credit-card-payoff-calculator/",
+   "768x1024",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/simple-interest-calculator/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/mutual-fund-calculator/",
+   "768x1024",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/future-value-calculator/",
+   "768x1024",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/vat-calculator/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/random-number-generator/",
+   "768x1024",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/root-calculator/",
+   "768x1024",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/scientific-notation-calculator/",
+   "768x1024",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/hex-calculator/",
+   "768x1024",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/p-value-calculator/",
+   "768x1024",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/triangle-calculator/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/volume-calculator/",
+   "768x1024",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/distance-calculator/",
+   "768x1024",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/day-counter/",
+   "768x1024",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/density-calculator/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/molecular-weight-calculator/",
+   "768x1024",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/dice-roller/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/heat-index-calculator/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/pdf-splitter/",
+   "768x1024",
+   "http://localhost:3000/images/pdf-tools/pdf-splitter.webp"
+  ],
+  [
+   "/pdf-page-remover/",
+   "768x1024",
+   "http://localhost:3000/images/pdf-tools/pdf-page-remover.webp"
+  ],
+  [
+   "/pdf-page-numbers/",
+   "768x1024",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/pdf-metadata/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/pdf-to-markdown/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/pdf-grayscale/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/blank-pdf/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/pdf-bookmarks/",
+   "768x1024",
+   "http://localhost:3000/_next/static/chunks/%5Broot-of-the-server%5D__0vknoa5._.css"
+  ],
+  [
+   "/pdf-background/",
+   "768x1024",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/bulk-qr/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-customize/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-scanner/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-enhancer/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-decoder/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/qr-expiry-checker/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/node_modules_1d-8ja9._.js"
+  ],
+  [
+   "/barcode-billing-scanner/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/node_modules_%40zxing_library_esm_index_1ukqsoy.js"
+  ],
+  [
+   "/document-scanner/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/barcode-enhancer/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/node_modules_1smukq8._.js"
+  ],
+  [
+   "/barcode-embed/",
+   "1366x768",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/bulk-barcode/",
+   "1366x768",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/barcode-validator/",
+   "1366x768",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/zpl-generator/",
+   "1366x768",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/image-resizer/",
+   "1366x768",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/image-combiner/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_next-devtools_index_090k2j"
+  ],
+  [
+   "/color-palette-generator/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/url-encoder-decoder/",
+   "1366x768",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/meta-tag-generator/",
+   "1366x768",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/age-calculator/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/discount-calculator/",
+   "1366x768",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/statistics-calculator/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/income-calculator/",
+   "1366x768",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/quadratic-equation-calculator/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/apr-calculator/",
+   "1366x768",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/down-payment-calculator/",
+   "1366x768",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/business-loan-calculator/",
+   "1366x768",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/repayment-calculator/",
+   "1366x768",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/lease-calculator/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/average-return-calculator/",
+   "1366x768",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/investment-calculator/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/pension-calculator/",
+   "1366x768",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/ira-calculator/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/node_modules_1tx6ig9._.js"
+  ],
+  [
+   "/depreciation-calculator/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/percent-error-calculator/",
+   "1366x768",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/lcm-calculator/",
+   "1366x768",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/big-number-calculator/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/probability-calculator/",
+   "1366x768",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/z-score-calculator/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/right-triangle-calculator/",
+   "1366x768",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/surface-area-calculator/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1xch-"
+  ],
+  [
+   "/time-calculator/",
+   "1366x768",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/mass-calculator/",
+   "1366x768",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/gdp-calculator/",
+   "1366x768",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/pdf-compressor/",
+   "1366x768",
+   "http://localhost:3000/icons.svg"
+  ],
+  [
+   "/pdf-to-jpg/",
+   "1366x768",
+   "http://localhost:3000/version.json"
+  ],
+  [
+   "/pdf-to-html/",
+   "1366x768",
+   "http://localhost:3000/images/pdf-tools/pdf-to-html.webp"
+  ],
+  [
+   "/pdf-organizer/",
+   "1366x768",
+   "http://localhost:3000/images/pdf-tools/pdf-organizer.webp"
+  ],
+  [
+   "/pdf-extract-pages/",
+   "1366x768",
+   "http://localhost:3000/images/pdf-tools/pdf-extract-pages.webp"
+  ],
+  [
+   "/pdf-viewer/",
+   "1366x768",
+   "http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_1mojs"
+  ],
+  [
+   "/pdf-ocr/",
+   "1366x768",
+   "http://localhost:3000/version.json"
+  ]
+ ],
+ "CONSOLE_ERROR": [
+  [
+   "/qr-customize/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=E7J8X5UGF9GXu7btyWDDH' failed: Err"
+  ],
+  [
+   "/qr-decoder/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=Az5DKSPdoTppTZfh7sERR' failed: Err"
+  ],
+  [
+   "/bulk-barcode/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/barcode-validator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/barcode-verifier/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=y3Y3xEMG8Cx45-Nq4kRGS' failed: Err"
+  ],
+  [
+   "/passphrase-generator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=pMpBJgLzHUiA9QamdjrVM' failed: Err"
+  ],
+  [
+   "/box-shadow-generator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=JlTkCXwCnpj_Iz55OGYK9' failed: Err"
+  ],
+  [
+   "/slug-generator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=OLgZXP_z1w2cg3fQpEQFe' failed: Err"
+  ],
+  [
+   "/scientific-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/mortgage-calculator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=SPnDszUM7BJYadqcncawx' failed: Err"
+  ],
+  [
+   "/salary-calculator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=9-nU1VCmtZG70_2siAOSp' failed: Err"
+  ],
+  [
+   "/real-estate-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/apr-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/down-payment-calculator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=wOHtXXH_ktPHwtqOw8Rnr' failed: Err"
+  ],
+  [
+   "/business-loan-calculator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=GmYwp8nuGQZkmtmcznkhU' failed: Err"
+  ],
+  [
+   "/credit-card-payoff-calculator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=g4k5hpmsk5EnilNdYiBF0' failed: Err"
+  ],
+  [
+   "/simple-interest-calculator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=0HKeGvdZgpJ6-iyB-QIbP' failed: Err"
+  ],
+  [
+   "/investment-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/401k-calculator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=KoUC8OT5RTWrXDXlolJG8' failed: Err"
+  ],
+  [
+   "/annuity-payout-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/estate-tax-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/root-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/rounding-calculator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=oG9FXC8CkF1g-ZZeHi-aW' failed: Err"
+  ],
+  [
+   "/number-sequence-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/probability-calculator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=qmiyl9wInVqTSUJqPYjXd' failed: Err"
+  ],
+  [
+   "/z-score-calculator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=iG7hVsnoPUeuiStJsm0eV' failed: Err"
+  ],
+  [
+   "/matrix-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/circle-calculator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=uLEVBBZLGmzJKw8XqNOgs' failed: Err"
+  ],
+  [
+   "/area-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/time-zone-calculator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=381FMEexwGmR4Uh9fTnfD' failed: Err"
+  ],
+  [
+   "/btu-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/gravel-calculator/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=PtebYJmp2leSsQPrFRvF0' failed: Err"
+  ],
+  [
+   "/weight-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/bandwidth-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/sleep-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/gas-mileage-calculator/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/jpg-to-pdf/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=GizpYmqI3bx6WQHTartzN' failed: Err"
+  ],
+  [
+   "/pdf-to-html/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/pdf-extract-pages/",
+   "320x568",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=LM6xIYlbv0QW1CygBQ_g0' failed: Err"
+  ],
+  [
+   "/pdf-word-count/",
+   "320x568",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/qr-customize/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/qr-enhancer/",
+   "360x740",
+   "Encountered a script tag while rendering React component. Scripts inside React components are never "
+  ],
+  [
+   "/qr-expiry-checker/",
+   "360x740",
+   "Encountered a script tag while rendering React component. Scripts inside React components are never "
+  ],
+  [
+   "/barcode-verifier/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/image-rotator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/image-exif-viewer/",
+   "360x740",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=bZRE3BPx2mlktiHUS2gzG' failed: Err"
+  ],
+  [
+   "/lorem-ipsum-generator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/robots-txt-generator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/mortgage-calculator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/statistics-calculator/",
+   "360x740",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=Xw4Kx2RSgm7hTRf5Eu2uA' failed: Err"
+  ],
+  [
+   "/time-card-calculator/",
+   "360x740",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=EZ3NYkhszuTUreTlsNsDY' failed: Err"
+  ],
+  [
+   "/mortgage-calculator-uk/",
+   "360x740",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=r9cyqaQC3JR-RukOD0Sk3' failed: Err"
+  ],
+  [
+   "/refinance-calculator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/college-cost-calculator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/debt-payoff-calculator/",
+   "360x740",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=pSRjPlZLmqwazBwHkwG-u' failed: Err"
+  ],
+  [
+   "/interest-rate-calculator/",
+   "360x740",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=ZcigJ9McUcylLraKV1vjG' failed: Err"
+  ],
+  [
+   "/average-return-calculator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/investment-calculator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/roth-ira-calculator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/vat-calculator/",
+   "360x740",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=uN5eQn4xK1PJCNO9UvpRl' failed: Err"
+  ],
+  [
+   "/ratio-calculator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/rounding-calculator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/binary-calculator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/confidence-interval-calculator/",
+   "360x740",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=Q6bI3LzBNmpzvJzSaVYLj' failed: Err"
+  ],
+  [
+   "/surface-area-calculator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/time-duration-calculator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/stair-calculator/",
+   "360x740",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=Lj90iJX3_rBQi93sqgYgH' failed: Err"
+  ],
+  [
+   "/density-calculator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/molarity-calculator/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/wind-chill-calculator/",
+   "360x740",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=XUL81zipAJH5zVPz19PGZ' failed: Err"
+  ],
+  [
+   "/mileage-calculator/",
+   "360x740",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=ECOPV2q70IZPSUunH1yBo' failed: Err"
+  ],
+  [
+   "/pdf-watermark/",
+   "360x740",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=KpqFblqmjAALf_MQ5sBTM' failed: Err"
+  ],
+  [
+   "/pdf-protect/",
+   "360x740",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=7X6paGvZOAnxYiywrAEX6' failed: Err"
+  ],
+  [
+   "/blank-pdf/",
+   "360x740",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/qr-generator/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=D1FkRFxkTax12DoG2KGka' failed: Err"
+  ],
+  [
+   "/qr-expiry-checker/",
+   "390x844",
+   "Encountered a script tag while rendering React component. Scripts inside React components are never "
+  ],
+  [
+   "/bulk-barcode/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=b83eo-h6BwabGpItoc5iZ' failed: Err"
+  ],
+  [
+   "/gs1-prefix-lookup/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/image-rotator/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=K3vQLQSah2rZj7q7mDQoa' failed: Err"
+  ],
+  [
+   "/image-to-bw/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=EOyt2rjliPKuVPzO2xpcR' failed: Err"
+  ],
+  [
+   "/label-cover-designer/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/image-exif-remover/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=-i5N0Ayk6nqiYvuzmPO9Z' failed: Err"
+  ],
+  [
+   "/uuid-generator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/base64-encoder-decoder/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/meta-tag-generator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/bmi-calculator/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=PPieVtgPKupHjIYTKSNHc' failed: Err"
+  ],
+  [
+   "/compound-interest-calculator/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=WqFmdluDB2nzdfKZwm0qk' failed: Err"
+  ],
+  [
+   "/auto-loan-calculator/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=YYsetYmUeq8CRXcanF5zS' failed: Err"
+  ],
+  [
+   "/roi-calculator/",
+   "390x844",
+   "Framing 'https://www.google.com/' violates the following report-only Content Security Policy directi"
+  ],
+  [
+   "/income-calculator/",
+   "390x844",
+   "Framing 'https://www.google.com/' violates the following report-only Content Security Policy directi"
+  ],
+  [
+   "/sales-tax-calculator/",
+   "390x844",
+   "Framing 'https://www.google.com/' violates the following report-only Content Security Policy directi"
+  ],
+  [
+   "/time-card-calculator/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=dAFpMXwtUNqjA7X2NQlDM' failed: Err"
+  ],
+  [
+   "/mortgage-calculator-uk/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=tuoo3ZkrF8vS1kQY0Wy5_' failed: Err"
+  ],
+  [
+   "/debt-ratio-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/fha-loan-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/down-payment-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/business-loan-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/interest-rate-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/average-return-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/investment-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/pension-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/roth-ira-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/lcm-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/number-sequence-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/z-score-calculator/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=ssy-bkMGXbko9gUQLW58x' failed: Err"
+  ],
+  [
+   "/triangle-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/surface-area-calculator/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=vuAEHvpokbG2K859NP5S1' failed: Err"
+  ],
+  [
+   "/hours-calculator/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=x94U2M_vFf5LOEmld6PdO' failed: Err"
+  ],
+  [
+   "/tile-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/mass-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/molecular-weight-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/ohms-law-calculator/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/dice-roller/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=kVYJBHQNQqrHF13KnmOnv' failed: Err"
+  ],
+  [
+   "/dew-point-calculator/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=Nj1C_lEmPvJIbia8CTBHf' failed: Err"
+  ],
+  [
+   "/tire-size-calculator/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=nvpmS8IL7vUbm5PfELqgB' failed: Err"
+  ],
+  [
+   "/pdf-to-html/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/pdf-extract-pages/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=AQZCnq8jLNtfL62EnEcuG' failed: Err"
+  ],
+  [
+   "/pdf-form-maker/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=UAS4j2Gh4EDKUbu8ewM10' failed: Err"
+  ],
+  [
+   "/blank-pdf/",
+   "390x844",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=4FLyIUfITvPHHcuNZ3Zob' failed: Err"
+  ],
+  [
+   "/pdf-bookmarks/",
+   "390x844",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/qr-generator/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=qiozb9X4IYT38I83z4hmi' failed: Err"
+  ],
+  [
+   "/qr-customize/",
+   "430x932",
+   "Encountered a script tag while rendering React component. Scripts inside React components are never "
+  ],
+  [
+   "/qr-enhancer/",
+   "430x932",
+   "Encountered a script tag while rendering React component. Scripts inside React components are never "
+  ],
+  [
+   "/qr-expiry-checker/",
+   "430x932",
+   "Encountered a script tag while rendering React component. Scripts inside React components are never "
+  ],
+  [
+   "/barcode-generator/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=RZNp-6jb7ZTxeqJ1qKBzt' failed: Err"
+  ],
+  [
+   "/image-flipper/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=ipA-wRk7i21YEs6f89npA' failed: Err"
+  ],
+  [
+   "/image-upscaler/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/image-to-oil-painting/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=PFbt0g_B-LVZpruTtiGul' failed: Err"
+  ],
+  [
+   "/passphrase-generator/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=oF7mzFMMPsXjhQSQcsorv' failed: Err"
+  ],
+  [
+   "/hash-generator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/dummy-data-generator/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=wUh0QcuskVcnv1NaoUPg2' failed: Err"
+  ],
+  [
+   "/scientific-calculator/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=FNK-gbltSnBZcWyGR6EAa' failed: Err"
+  ],
+  [
+   "/fraction-calculator/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=rh1Ifa8oJtNiagIqstI_C' failed: Err"
+  ],
+  [
+   "/retirement-calculator/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=1WT3xFEpuUh8jhz679Uoi' failed: Err"
+  ],
+  [
+   "/sales-tax-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/quadratic-equation-calculator/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=XKHBxfCfZGNjYVSplnPI-' failed: Err"
+  ],
+  [
+   "/mortgage-calculator-uk/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/rent-vs-buy-calculator/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=RqOhDLM0wflreYUCvDYJK' failed: Err"
+  ],
+  [
+   "/debt-consolidation-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/cd-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/payback-period-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/inflation-calculator/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=gXHTABXKnykfTulj1ufvr' failed: Err"
+  ],
+  [
+   "/annuity-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/commission-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/half-life-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/mean-median-mode-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/confidence-interval-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/area-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/time-zone-calculator/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=yzgFrfhJ3rB542zjiEqzC' failed: Err"
+  ],
+  [
+   "/gravel-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/weight-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/voltage-drop-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/ip-subnet-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/golf-handicap-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/gas-mileage-calculator/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/pdf-compressor/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=3PudSXeJUsnIkySQrGFb3' failed: Err"
+  ],
+  [
+   "/jpg-to-pdf/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=3EbhmeFnew1FSwfG7Xgb1' failed: Err"
+  ],
+  [
+   "/pdf-organizer/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=QEU7tflWkLAJZPYrAD_4x' failed: Err"
+  ],
+  [
+   "/pdf-viewer/",
+   "430x932",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=-45H61JqACq3o8gY1vEGl' failed: Err"
+  ],
+  [
+   "/pdf-grayscale/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/pdf-background/",
+   "430x932",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/qr-generator/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=KiICfpgu3iZnBHKHg8S88' failed: Err"
+  ],
+  [
+   "/qr-enhancer/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=S6YwH8iH83bUW9KBQYzih' failed: Err"
+  ],
+  [
+   "/bulk-barcode/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=yknfxWUcQ2tWiG4tfacb_' failed: Err"
+  ],
+  [
+   "/css-gradient-generator/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=CWD4GNoRGvo4gDJOT7aYu' failed: Err"
+  ],
+  [
+   "/percentage-calculator/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=94oDTO53ZqJZLbiwVr_7t' failed: Err"
+  ],
+  [
+   "/loan-calculator/",
+   "768x1024",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/fraction-calculator/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=YB-BRwfeaYsEF0BVnZ2DG' failed: Err"
+  ],
+  [
+   "/sales-tax-calculator/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=Tr8wzh9bPlOr4WpoyLAvg' failed: Err"
+  ],
+  [
+   "/time-card-calculator/",
+   "768x1024",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/canadian-mortgage-calculator/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=awFfNpgsepoiIHK01ox8M' failed: Err"
+  ],
+  [
+   "/refinance-calculator/",
+   "768x1024",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/va-mortgage-calculator/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=kesAnRgzZlYTvaSowQio1' failed: Err"
+  ],
+  [
+   "/payment-calculator/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=oickZjtxCYNRLrxwPjiy6' failed: Err"
+  ],
+  [
+   "/credit-card-payoff-calculator/",
+   "768x1024",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/simple-interest-calculator/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=WTIjqmcP_NUdQgb8pg74g' failed: Err"
+  ],
+  [
+   "/future-value-calculator/",
+   "768x1024",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/vat-calculator/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=GVopc-FuyY4236ldLvMKX' failed: Err"
+  ],
+  [
+   "/random-number-generator/",
+   "768x1024",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/root-calculator/",
+   "768x1024",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/scientific-notation-calculator/",
+   "768x1024",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/triangle-calculator/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=ckInZUyqcPKHeE1npkXo8' failed: Err"
+  ],
+  [
+   "/volume-calculator/",
+   "768x1024",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/distance-calculator/",
+   "768x1024",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/density-calculator/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=y5HU041mfb4lqkHdUDIvx' failed: Err"
+  ],
+  [
+   "/molecular-weight-calculator/",
+   "768x1024",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/dice-roller/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=P916mME__RSmfmiYjojAk' failed: Err"
+  ],
+  [
+   "/heat-index-calculator/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=okYDelZnsFZHhSgoaQqru' failed: Err"
+  ],
+  [
+   "/pdf-splitter/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=s-Ye6HFLlTUTthbyuQLS9' failed: Err"
+  ],
+  [
+   "/pdf-page-numbers/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=fTW8dnMebYWp_VHEIof1z' failed: Err"
+  ],
+  [
+   "/pdf-metadata/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=8Bsm6Ls0MhIyKZ2Wi9zTE' failed: Err"
+  ],
+  [
+   "/pdf-to-markdown/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=sHiqNmKwnT6Co9YvrKHQy' failed: Err"
+  ],
+  [
+   "/pdf-grayscale/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=zhXb-gojTnIPWTA1usKGd' failed: Err"
+  ],
+  [
+   "/blank-pdf/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=3x3k_2XkqYPcqQAlgxmVP' failed: Err"
+  ],
+  [
+   "/pdf-background/",
+   "768x1024",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=IZB8tvtRH70ddtihi31pg' failed: Err"
+  ],
+  [
+   "/qr-customize/",
+   "1366x768",
+   "Encountered a script tag while rendering React component. Scripts inside React components are never "
+  ],
+  [
+   "/qr-enhancer/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=bb0UgoBVzcgCFjxzKQMTH' failed: Err"
+  ],
+  [
+   "/qr-expiry-checker/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=WQPYYcUl8t-rQTzQAdmK9' failed: Err"
+  ],
+  [
+   "/document-scanner/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=u7s-e298ATBf7QhkSR_6G' failed: Err"
+  ],
+  [
+   "/barcode-embed/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=B9PpqQ5FqgjWj62saYH4R' failed: Err"
+  ],
+  [
+   "/bulk-barcode/",
+   "1366x768",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/color-palette-generator/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=qFensul181i_ApHo9fYsV' failed: Err"
+  ],
+  [
+   "/age-calculator/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=4La8fA_N6uVr2ytlsLmgS' failed: Err"
+  ],
+  [
+   "/discount-calculator/",
+   "1366x768",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/statistics-calculator/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=dnYnEBFIfCLiwsaJgRuAt' failed: Err"
+  ],
+  [
+   "/quadratic-equation-calculator/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=AopgQF6mmHGN1gPL96Zuc' failed: Err"
+  ],
+  [
+   "/apr-calculator/",
+   "1366x768",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/business-loan-calculator/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=TIyZqurIQmPoIRtFwZvcS' failed: Err"
+  ],
+  [
+   "/repayment-calculator/",
+   "1366x768",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/lease-calculator/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=upacHU-2yVk3NPOvNAtvi' failed: Err"
+  ],
+  [
+   "/average-return-calculator/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=33lPXgFqazTau8UPcfYsM' failed: Err"
+  ],
+  [
+   "/investment-calculator/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=GYRi9-qmzNjJdxh1OuoR7' failed: Err"
+  ],
+  [
+   "/ira-calculator/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=tZ8LYByNuqFh8sefoEMLC' failed: Err"
+  ],
+  [
+   "/depreciation-calculator/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=pB4iHXiID2pLxX_WwiUMv' failed: Err"
+  ],
+  [
+   "/big-number-calculator/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=Gtl4Kb4SSmwSIthdexykv' failed: Err"
+  ],
+  [
+   "/probability-calculator/",
+   "1366x768",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/z-score-calculator/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=C52k9I_r93W91memjldXH' failed: Err"
+  ],
+  [
+   "/right-triangle-calculator/",
+   "1366x768",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/surface-area-calculator/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=m-RfPOef8Yg-AlB4Zk9bn' failed: Err"
+  ],
+  [
+   "/time-calculator/",
+   "1366x768",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/mass-calculator/",
+   "1366x768",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ],
+  [
+   "/gdp-calculator/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=KUNslalemDEpuvL95g_lv' failed: Err"
+  ],
+  [
+   "/pdf-compressor/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=CwptqkfZj5M5gYPE2pRiN' failed: Err"
+  ],
+  [
+   "/pdf-to-html/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=VTdbZ51VmKjDnUsp0hu7G' failed: Err"
+  ],
+  [
+   "/pdf-organizer/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=PuWjF1gOWyVpd3cw7U0SF' failed: Err"
+  ],
+  [
+   "/pdf-extract-pages/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=qPgh6lvmNPQ0RnbHgrdac' failed: Err"
+  ],
+  [
+   "/pdf-viewer/",
+   "1366x768",
+   "WebSocket connection to 'ws://localhost:3000/_next/webpack-hmr?id=K0OBPxJCRJd4N2Y-TwKl-' failed: Err"
+  ],
+  [
+   "/pdf-ocr/",
+   "1366x768",
+   "WebSocket is already in CLOSING or CLOSED state."
+  ]
+ ],
+ "HTTP_BAD": [
+  [
+   "/barcode-generator/",
+   "320x568",
+   "ERROR"
+  ],
+  [
+   "/barcode-enhancer/",
+   "320x568",
+   "ERROR"
+  ],
+  [
+   "/time-card-calculator/",
+   "320x568",
+   "404"
+  ],
+  [
+   "/fuel-cost-calculator/",
+   "320x568",
+   "404"
+  ],
+  [
+   "/amortization-calculator/",
+   "320x568",
+   "404"
+  ],
+  [
+   "/mortgage-payoff-calculator/",
+   "320x568",
+   "404"
+  ],
+  [
+   "/tile-calculator/",
+   "320x568",
+   "ERROR"
+  ],
+  [
+   "/speed-calculator/",
+   "320x568",
+   "404"
+  ],
+  [
+   "/pdf-watermark/",
+   "320x568",
+   "ERROR"
+  ],
+  [
+   "/pdf-protect/",
+   "320x568",
+   "ERROR"
+  ],
+  [
+   "/pdf-header-footer/",
+   "320x568",
+   "ERROR"
+  ],
+  [
+   "/pdf-to-word/",
+   "320x568",
+   "ERROR"
+  ],
+  [
+   "/qr-generator/",
+   "360x740",
+   "ERROR"
+  ],
+  [
+   "/barcode-generator/",
+   "360x740",
+   "ERROR"
+  ],
+  [
+   "/barcode-enhancer/",
+   "360x740",
+   "ERROR"
+  ],
+  [
+   "/sscc-generator/",
+   "360x740",
+   "ERROR"
+  ],
+  [
+   "/qr-enhancer/",
+   "390x844",
+   "ERROR"
+  ],
+  [
+   "/barcode-generator/",
+   "390x844",
+   "ERROR"
+  ],
+  [
+   "/barcode-enhancer/",
+   "390x844",
+   "ERROR"
+  ],
+  [
+   "/pdf-protect/",
+   "390x844",
+   "ERROR"
+  ],
+  [
+   "/barcode-enhancer/",
+   "430x932",
+   "ERROR"
+  ],
+  [
+   "/sscc-generator/",
+   "430x932",
+   "ERROR"
+  ],
+  [
+   "/pdf-watermark/",
+   "430x932",
+   "ERROR"
+  ],
+  [
+   "/barcode-generator/",
+   "768x1024",
+   "ERROR"
+  ],
+  [
+   "/barcode-enhancer/",
+   "768x1024",
+   "ERROR"
+  ],
+  [
+   "/zpl-generator/",
+   "768x1024",
+   "404"
+  ],
+  [
+   "/image-to-pixel/",
+   "768x1024",
+   "ERROR"
+  ],
+  [
+   "/label-cover-designer/",
+   "768x1024",
+   "ERROR"
+  ],
+  [
+   "/home-equity-loan-calculator/",
+   "768x1024",
+   "404"
+  ],
+  [
+   "/qr-generator/",
+   "1366x768",
+   "ERROR"
+  ],
+  [
+   "/image-to-pixel/",
+   "1366x768",
+   "ERROR"
+  ],
+  [
+   "/label-cover-designer/",
+   "1366x768",
+   "ERROR"
+  ],
+  [
+   "/pdf-protect/",
+   "1366x768",
+   "ERROR"
+  ],
+  [
+   "/pdf-header-footer/",
+   "1366x768",
+   "ERROR"
+  ]
+ ],
+ "FIXED_WIDE": [
+  [
+   "/label-cover-designer/",
+   "320x568",
+   "div 213x94 top=462 cls=fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] rig"
+  ],
+  [
+   "/blank-pdf/",
+   "360x740",
+   "aside 306x683 top=57 cls=relative flex flex-col bg-background dark:bg-card border-t l"
+  ]
+ ],
+ "ZOOM2_OVERFLOW": [
+  [
+   "/calculators/",
+   "360x740",
+   "17px"
+  ],
+  [
+   "/speed-calculator/",
+   "360x740",
+   "77px"
+  ],
+  [
+   "/about/",
+   "360x740",
+   "30px"
+  ],
+  [
+   "/contact/",
+   "360x740",
+   "17px"
+  ],
+  [
+   "/wordpress-plugin/",
+   "360x740",
+   "59px"
+  ],
+  [
+   "/chrome-extension/",
+   "360x740",
+   "116px"
+  ],
+  [
+   "/sitemap-page/",
+   "360x740",
+   "46px"
+  ],
+  [
+   "/privacy/",
+   "360x740",
+   "17px"
+  ],
+  [
+   "/terms/",
+   "360x740",
+   "17px"
+  ],
+  [
+   "/disclaimer/",
+   "360x740",
+   "17px"
+  ],
+  [
+   "/cookies/",
+   "360x740",
+   "17px"
+  ]
+ ],
+ "SMALL_PRIMARY_BTN": [
+  [
+   "/barcode-scanner/",
+   "1366x768",
+   "33px 'upload'"
+  ],
+  [
+   "/check-digit-calculator/",
+   "1366x768",
+   "28px 'reset'"
+  ],
+  [
+   "/gs1-prefix-lookup/",
+   "1366x768",
+   "23px 'nutella \u00b7 ean-13'"
+  ],
+  [
+   "/barcode-validator/",
+   "1366x768",
+   "28px 'reset'"
+  ],
+  [
+   "/sscc-generator/",
+   "1366x768",
+   "40px 'generate 10 ssccs'"
+  ],
+  [
+   "/gs1-digital-link/",
+   "1366x768",
+   "36px 'copy url'"
+  ],
+  [
+   "/zpl-generator/",
+   "1366x768",
+   "36px 'download .zpl'"
+  ],
+  [
+   "/password-generator/",
+   "1366x768",
+   "40px 'regenerate'"
+  ],
+  [
+   "/passphrase-generator/",
+   "1366x768",
+   "40px 'generate new'"
+  ],
+  [
+   "/uuid-generator/",
+   "1366x768",
+   "40px 'regenerate'"
+  ],
+  [
+   "/lorem-ipsum-generator/",
+   "1366x768",
+   "40px 'regenerate'"
+  ],
+  [
+   "/color-palette-generator/",
+   "1366x768",
+   "40px 'regenerate palette'"
+  ],
+  [
+   "/url-encoder-decoder/",
+   "1366x768",
+   "39px 'decode'"
+  ],
+  [
+   "/text-case-converter/",
+   "1366x768",
+   "40px 'copy output'"
+  ],
+  [
+   "/dummy-data-generator/",
+   "1366x768",
+   "40px 'generate'"
+  ],
+  [
+   "/robots-txt-generator/",
+   "1366x768",
+   "40px 'download robots.txt'"
+  ],
+  [
+   "/meta-tag-generator/",
+   "1366x768",
+   "40px 'download .html'"
+  ],
+  [
+   "/percentage-calculator/",
+   "1366x768",
+   "33px 'x% of y'"
+  ],
+  [
+   "/bmi-calculator/",
+   "1366x768",
+   "40px 'metric (cm \u00b7 kg)'"
+  ],
+  [
+   "/loan-calculator/",
+   "1366x768",
+   "29px 'years'"
+  ],
+  [
+   "/mortgage-calculator/",
+   "1366x768",
+   "29px '%'"
+  ],
+  [
+   "/compound-interest-calculator/",
+   "1366x768",
+   "29px 'daily'"
+  ],
+  [
+   "/tip-calculator/",
+   "1366x768",
+   "36px '10%'"
+  ],
+  [
+   "/discount-calculator/",
+   "1366x768",
+   "36px '10%'"
+  ],
+  [
+   "/date-calculator/",
+   "1366x768",
+   "28px ''"
+  ],
+  [
+   "/salary-calculator/",
+   "1366x768",
+   "30px 'hourly'"
+  ],
+  [
+   "/income-calculator/",
+   "1366x768",
+   "36px 'standard deduction'"
+  ],
+  [
+   "/sales-tax-calculator/",
+   "1366x768",
+   "42px 'no tax0%'"
+  ],
+  [
+   "/markup-calculator/",
+   "1366x768",
+   "36px '25%'"
+  ],
+  [
+   "/square-footage-calculator/",
+   "1366x768",
+   "29px 'feet (ft)'"
+  ],
+  [
+   "/canadian-mortgage-calculator/",
+   "1366x768",
+   "36px 'c$'"
+  ],
+  [
+   "/rent-calculator/",
+   "1366x768",
+   "36px '25%'"
+  ],
+  [
+   "/fha-loan-calculator/",
+   "1366x768",
+   "36px ''"
+  ],
+  [
+   "/va-mortgage-calculator/",
+   "1366x768",
+   "36px 'first use'"
+  ],
+  [
+   "/home-equity-loan-calculator/",
+   "1366x768",
+   "36px '85% \u2014 most common cap'"
+  ],
+  [
+   "/down-payment-calculator/",
+   "1366x768",
+   "36px '3%'"
+  ],
+  [
+   "/payment-calculator/",
+   "1366x768",
+   "36px 'fixed term \u2014 solve for payment'"
+  ],
+  [
+   "/credit-card-calculator/",
+   "1366x768",
+   "36px 'fixed payment'"
+  ],
+  [
+   "/lease-calculator/",
+   "1366x768",
+   "36px ''"
+  ],
+  [
+   "/interest-calculator/",
+   "1366x768",
+   "36px 'monthly (12\u00d7/yr)'"
+  ],
+  [
+   "/interest-rate-calculator/",
+   "1366x768",
+   "36px ''"
+  ],
+  [
+   "/savings-calculator/",
+   "1366x768",
+   "36px 'end of month (ordinary annuity'"
+  ],
+  [
+   "/cd-calculator/",
+   "1366x768",
+   "36px 'apy (effective yield)'"
+  ],
+  [
+   "/bond-calculator/",
+   "1366x768",
+   "36px 'price from market yield'"
+  ],
+  [
+   "/present-value-calculator/",
+   "1366x768",
+   "36px 'future amount'"
+  ],
+  [
+   "/future-value-calculator/",
+   "1366x768",
+   "36px 'monthly (12)'"
+  ],
+  [
+   "/finance-calculator/",
+   "1366x768",
+   "36px 'fv \u2014 future value'"
+  ],
+  [
+   "/inflation-calculator/",
+   "1366x768",
+   "36px 'buying power (across years)'"
+  ],
+  [
+   "/social-security-calculator/",
+   "1366x768",
+   "36px ''"
+  ],
+  [
+   "/annuity-calculator/",
+   "1366x768",
+   "36px 'present value of payments'"
+  ],
+  [
+   "/annuity-payout-calculator/",
+   "1366x768",
+   "36px 'fixed years'"
+  ],
+  [
+   "/roth-ira-calculator/",
+   "1366x768",
+   "36px '22%'"
+  ],
+  [
+   "/vat-calculator/",
+   "1366x768",
+   "36px 'add vat \u2014 net price to gross'"
+  ],
+  [
+   "/depreciation-calculator/",
+   "1366x768",
+   "36px ''"
+  ],
+  [
+   "/margin-calculator/",
+   "1366x768",
+   "36px ''"
+  ],
+  [
+   "/commission-calculator/",
+   "1366x768",
+   "36px 'monthly'"
+  ],
+  [
+   "/exponent-calculator/",
+   "1366x768",
+   "36px 'power (b^e)'"
+  ],
+  [
+   "/log-calculator/",
+   "1366x768",
+   "36px 'base 10 \u2014 common log'"
+  ],
+  [
+   "/ratio-calculator/",
+   "1366x768",
+   "40px 'solve proportion'"
+  ],
+  [
+   "/root-calculator/",
+   "1366x768",
+   "36px '\u221a \u00b7 n=2'"
+  ],
+  [
+   "/rounding-calculator/",
+   "1366x768",
+   "36px 'nearest (half away from zero)'"
+  ],
+  [
+   "/scientific-notation-calculator/",
+   "1366x768",
+   "36px 'to scientific notation'"
+  ],
+  [
+   "/big-number-calculator/",
+   "1366x768",
+   "36px ''"
+  ],
+  [
+   "/number-sequence-calculator/",
+   "1366x768",
+   "36px ''"
+  ],
+  [
+   "/half-life-calculator/",
+   "1366x768",
+   "36px 'remaining amount n (from n\u2080, h'"
+  ],
+  [
+   "/binary-calculator/",
+   "1366x768",
+   "36px 'addition (+)'"
+  ],
+  [
+   "/hex-calculator/",
+   "1366x768",
+   "36px 'addition (+)'"
+  ],
+  [
+   "/probability-calculator/",
+   "1366x768",
+   "36px 'single event \u2014 favorable \u00f7 tot'"
+  ],
+  [
+   "/p-value-calculator/",
+   "1366x768",
+   "36px 'z-test (statistic z)'"
+  ],
+  [
+   "/confidence-interval-calculator/",
+   "1366x768",
+   "36px 'mean'"
+  ],
+  [
+   "/sample-size-calculator/",
+   "1366x768",
+   "36px 'proportion'"
+  ],
+  [
+   "/matrix-calculator/",
+   "1366x768",
+   "36px '2 \u00d7 2'"
+  ],
+  [
+   "/triangle-calculator/",
+   "1366x768",
+   "36px '3 sides (sss)'"
+  ],
+  [
+   "/right-triangle-calculator/",
+   "1366x768",
+   "36px 'legs a + b'"
+  ],
+  [
+   "/pythagorean-theorem-calculator/",
+   "1366x768",
+   "36px 'hypotenuse c (from legs a, b)'"
+  ],
+  [
+   "/circle-calculator/",
+   "1366x768",
+   "36px 'radius r'"
+  ],
+  [
+   "/volume-calculator/",
+   "1366x768",
+   "36px 'cube'"
+  ],
+  [
+   "/surface-area-calculator/",
+   "1366x768",
+   "36px ''"
+  ],
+  [
+   "/area-calculator/",
+   "1366x768",
+   "36px 'square'"
+  ],
+  [
+   "/slope-calculator/",
+   "1366x768",
+   "36px 'two points'"
+  ],
+  [
+   "/distance-calculator/",
+   "1366x768",
+   "36px '2d \u2014 (x, y)'"
+  ],
+  [
+   "/time-calculator/",
+   "1366x768",
+   "36px '+ (add)'"
+  ],
+  [
+   "/time-zone-calculator/",
+   "1366x768",
+   "36px 'new york (america/new_york)'"
+  ],
+  [
+   "/day-counter/",
+   "1366x768",
+   "18px 'on'"
+  ],
+  [
+   "/grade-calculator/",
+   "1366x768",
+   "32px 'clear all rows'"
+  ],
+  [
+   "/btu-calculator/",
+   "1366x768",
+   "36px 'good (\u00d71.00)'"
+  ],
+  [
+   "/roofing-calculator/",
+   "1366x768",
+   "36px '6/12 \u00b7 26.6\u00b0'"
+  ],
+  [
+   "/tile-calculator/",
+   "1366x768",
+   "36px '0%'"
+  ],
+  [
+   "/mulch-calculator/",
+   "1366x768",
+   "36px '2\u2033 \u2014 light top-up'"
+  ],
+  [
+   "/height-calculator/",
+   "1366x768",
+   "36px 'imperial (in)'"
+  ],
+  [
+   "/density-calculator/",
+   "1366x768",
+   "36px 'density \u2014 \u03c1 = m \u00f7 v'"
+  ],
+  [
+   "/mass-calculator/",
+   "1366x768",
+   "36px 'm\u00b3 \u2014 cubic metres'"
+  ],
+  [
+   "/weight-calculator/",
+   "1366x768",
+   "36px 'kg'"
+  ],
+  [
+   "/speed-calculator/",
+   "1366x768",
+   "36px 'speed \u2014 from distance & time'"
+  ],
+  [
+   "/molarity-calculator/",
+   "1366x768",
+   "36px 'molarity from mass'"
+  ],
+  [
+   "/molecular-weight-calculator/",
+   "1366x768",
+   "36px 'h2o'"
+  ],
+  [
+   "/gdp-calculator/",
+   "1366x768",
+   "36px ''"
+  ],
+  [
+   "/voltage-drop-calculator/",
+   "1366x768",
+   "36px 'single-phase (\u00d72)'"
+  ],
+  [
+   "/ohms-law-calculator/",
+   "1366x768",
+   "36px 'voltage + current (v + i)'"
+  ],
+  [
+   "/bandwidth-calculator/",
+   "1366x768",
+   "36px 'download time'"
+  ],
+  [
+   "/shoe-size-conversion/",
+   "1366x768",
+   "40px 'men's'"
+  ],
+  [
+   "/sleep-calculator/",
+   "1366x768",
+   "36px ''"
+  ],
+  [
+   "/wind-chill-calculator/",
+   "1366x768",
+   "36px '\u00b0f / mph'"
+  ],
+  [
+   "/heat-index-calculator/",
+   "1366x768",
+   "36px '\u00b0f'"
+  ],
+  [
+   "/dew-point-calculator/",
+   "1366x768",
+   "36px '\u00b0c'"
+  ],
+  [
+   "/gas-mileage-calculator/",
+   "1366x768",
+   "36px 'single trip'"
+  ],
+  [
+   "/horsepower-calculator/",
+   "1366x768",
+   "36px 'torque + rpm'"
+  ],
+  [
+   "/mileage-calculator/",
+   "1366x768",
+   "36px '\u2212'"
+  ],
+  [
+   "/tire-size-calculator/",
+   "1366x768",
+   "18px 'on'"
+  ],
+  [
+   "/html-to-pdf/",
+   "1366x768",
+   "40px 'paste html'"
+  ]
+ ],
+ "SMALL_INPUT_FONT": [
+  [
+   "/check-digit-calculator/",
+   "1366x768",
+   "select 14px"
+  ],
+  [
+   "/barcode-validator/",
+   "1366x768",
+   "select 14px"
+  ],
+  [
+   "/sscc-generator/",
+   "1366x768",
+   "select 14px"
+  ],
+  [
+   "/gs1-digital-link/",
+   "1366x768",
+   "select 14px"
+  ],
+  [
+   "/zpl-generator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/zpl-generator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/zpl-generator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/zpl-generator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/hash-generator/",
+   "1366x768",
+   "textarea 14px"
+  ],
+  [
+   "/base64-encoder-decoder/",
+   "1366x768",
+   "textarea 14px"
+  ],
+  [
+   "/base64-encoder-decoder/",
+   "1366x768",
+   "textarea 14px"
+  ],
+  [
+   "/url-encoder-decoder/",
+   "1366x768",
+   "textarea 14px"
+  ],
+  [
+   "/url-encoder-decoder/",
+   "1366x768",
+   "textarea 14px"
+  ],
+  [
+   "/slug-generator/",
+   "1366x768",
+   "textarea 14px"
+  ],
+  [
+   "/text-case-converter/",
+   "1366x768",
+   "textarea 14px"
+  ],
+  [
+   "/text-case-converter/",
+   "1366x768",
+   "textarea 14px"
+  ],
+  [
+   "/dummy-data-generator/",
+   "1366x768",
+   "textarea 14px"
+  ],
+  [
+   "/robots-txt-generator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/robots-txt-generator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/robots-txt-generator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/robots-txt-generator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/meta-tag-generator/",
+   "1366x768",
+   "textarea 14px"
+  ],
+  [
+   "/percentage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/percentage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/bmi-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/bmi-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mortgage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mortgage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mortgage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mortgage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/compound-interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/compound-interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/compound-interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/compound-interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/tip-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/tip-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/discount-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/fraction-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/fraction-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/fraction-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/fraction-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gpa-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gpa-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gpa-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/unit-converter/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/statistics-calculator/",
+   "1366x768",
+   "textarea 14px"
+  ],
+  [
+   "/retirement-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/retirement-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/retirement-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/retirement-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/auto-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/auto-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/auto-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/auto-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/salary-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/salary-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/salary-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/roi-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/roi-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/roi-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/income-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/sales-tax-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/markup-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/square-footage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/square-footage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/concrete-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/concrete-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/concrete-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/concrete-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/quadratic-equation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/quadratic-equation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/quadratic-equation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/time-card-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/time-card-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/time-card-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/time-card-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/fuel-cost-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/fuel-cost-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/fuel-cost-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/amortization-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/amortization-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/amortization-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/amortization-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mortgage-payoff-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mortgage-payoff-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mortgage-payoff-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mortgage-payoff-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mortgage-calculator-uk/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mortgage-calculator-uk/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mortgage-calculator-uk/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mortgage-calculator-uk/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/canadian-mortgage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/canadian-mortgage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/canadian-mortgage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/canadian-mortgage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/house-affordability-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/house-affordability-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/house-affordability-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/house-affordability-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/rent-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/rent-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/debt-ratio-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/debt-ratio-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/debt-ratio-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/debt-ratio-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/real-estate-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/real-estate-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/real-estate-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/real-estate-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/refinance-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/refinance-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/refinance-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/refinance-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/rental-property-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/rental-property-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/rental-property-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/rental-property-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/apr-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/apr-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/apr-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/apr-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/fha-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/fha-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/fha-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/fha-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/va-mortgage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/va-mortgage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/va-mortgage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/va-mortgage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/home-equity-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/home-equity-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/home-equity-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/home-equity-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/heloc-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/heloc-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/heloc-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/heloc-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/down-payment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/down-payment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/down-payment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/down-payment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/rent-vs-buy-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/rent-vs-buy-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/rent-vs-buy-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/rent-vs-buy-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/auto-lease-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/auto-lease-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/auto-lease-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/auto-lease-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/payment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/payment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/payment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/personal-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/personal-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/personal-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/personal-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/business-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/business-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/business-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/business-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/boat-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/boat-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/boat-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/boat-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/student-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/student-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/student-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/student-loan-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/college-cost-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/college-cost-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/college-cost-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/college-cost-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/repayment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/repayment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/repayment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/repayment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/debt-consolidation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/debt-consolidation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/debt-consolidation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/debt-consolidation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/credit-card-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/credit-card-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/credit-card-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/credit-card-payoff-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/credit-card-payoff-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/credit-card-payoff-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/credit-card-payoff-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/debt-payoff-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/debt-payoff-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/debt-payoff-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/debt-payoff-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/lease-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/lease-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/lease-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/lease-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/cash-back-or-low-interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/cash-back-or-low-interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/cash-back-or-low-interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/cash-back-or-low-interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/simple-interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/simple-interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/simple-interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/simple-interest-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/interest-rate-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/interest-rate-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/interest-rate-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/savings-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/savings-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/savings-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/savings-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/cd-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/cd-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/cd-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/cd-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/bond-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/bond-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/bond-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/bond-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mutual-fund-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mutual-fund-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mutual-fund-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mutual-fund-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/average-return-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/irr-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/irr-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/irr-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/irr-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/payback-period-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/payback-period-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/payback-period-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/payback-period-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/present-value-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/present-value-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/present-value-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/future-value-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/future-value-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/future-value-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/future-value-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/investment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/investment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/investment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/investment-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/finance-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/finance-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/finance-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/finance-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/inflation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/inflation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/inflation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/inflation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/currency-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/currency-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/401k-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/401k-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/401k-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/401k-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/pension-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/pension-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/pension-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/pension-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/social-security-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/social-security-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/annuity-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/annuity-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/annuity-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/annuity-payout-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/annuity-payout-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/annuity-payout-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/roth-ira-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/roth-ira-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/roth-ira-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/roth-ira-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/ira-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/ira-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/ira-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/ira-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/rmd-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/rmd-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/estate-tax-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/estate-tax-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/estate-tax-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/estate-tax-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/vat-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/vat-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/depreciation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/depreciation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/depreciation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/margin-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/margin-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/commission-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/commission-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/commission-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/budget-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/budget-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/budget-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/budget-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/random-number-generator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/random-number-generator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/random-number-generator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/percent-error-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/percent-error-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/exponent-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/exponent-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/log-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/ratio-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/ratio-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/ratio-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/ratio-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/root-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/root-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/lcm-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/lcm-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/lcm-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/lcm-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gcf-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gcf-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gcf-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gcf-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/factor-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/rounding-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/scientific-notation-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/big-number-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/big-number-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/number-sequence-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/number-sequence-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/number-sequence-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/half-life-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/half-life-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/half-life-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/binary-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/binary-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/hex-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/hex-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/hex-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/probability-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/probability-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mean-median-mode-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/permutation-combination-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/permutation-combination-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/long-division-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/long-division-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/p-value-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/z-score-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/z-score-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/z-score-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/confidence-interval-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/confidence-interval-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/confidence-interval-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/sample-size-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/sample-size-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/matrix-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/matrix-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/matrix-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/matrix-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/triangle-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/triangle-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/triangle-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/right-triangle-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/right-triangle-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/pythagorean-theorem-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/pythagorean-theorem-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/circle-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/volume-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/surface-area-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/area-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/slope-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/slope-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/slope-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/slope-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/distance-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/distance-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/distance-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/distance-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/time-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/time-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/time-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/time-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/hours-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/hours-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/hours-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/hours-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/grade-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/grade-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/grade-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/grade-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/btu-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/btu-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/btu-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/btu-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/stair-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/stair-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/stair-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/stair-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/roofing-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/roofing-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/roofing-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/roofing-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/tile-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/tile-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/tile-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/tile-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mulch-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mulch-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mulch-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mulch-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gravel-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gravel-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gravel-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gravel-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/height-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/height-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/height-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/height-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/density-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/density-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mass-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/weight-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/speed-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/speed-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/speed-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/speed-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/molarity-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/molarity-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/molarity-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/molecular-weight-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gdp-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gdp-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gdp-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gdp-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/voltage-drop-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/voltage-drop-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/voltage-drop-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/ohms-law-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/ohms-law-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/electricity-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/electricity-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/electricity-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/electricity-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/ip-subnet-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/bandwidth-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/bandwidth-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/roman-numeral-converter/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/dice-roller/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/dice-roller/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/shoe-size-conversion/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/golf-handicap-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/golf-handicap-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/golf-handicap-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/golf-handicap-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/sleep-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/wind-chill-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/wind-chill-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/heat-index-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/heat-index-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/dew-point-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/dew-point-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gas-mileage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gas-mileage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gas-mileage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/gas-mileage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/horsepower-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/horsepower-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/engine-horsepower-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/engine-horsepower-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/engine-horsepower-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/engine-horsepower-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mileage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mileage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mileage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/mileage-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/tire-size-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/tire-size-calculator/",
+   "1366x768",
+   "input 14px"
+  ],
+  [
+   "/html-to-pdf/",
+   "1366x768",
+   "textarea 12px"
+  ],
+  [
+   "/text-to-pdf/",
+   "1366x768",
+   "textarea 13px"
+  ],
+  [
+   "/blank-pdf/",
+   "1366x768",
+   "input 14px"
+  ]
+ ]
+}

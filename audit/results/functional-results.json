@@ -1,0 +1,86 @@
+[
+ {
+  "tool": "base64-encoder-decoder",
+  "check": "live encode output",
+  "ok": false,
+  "detail": "expected b64 of input in tool output"
+ },
+ {
+  "tool": "base64-encoder-decoder",
+  "check": "paste/clear buttons present",
+  "ok": false,
+  "detail": "['encode\\ntext \u2192 base64', 'decode\\nbase64 \u2192 text', 'encode a file instead', '', 'swap', 'copy', 'download .txt']"
+ },
+ {
+  "tool": "base64-encoder-decoder",
+  "check": "copy clickable no-crash",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "tool": "password-generator",
+  "check": "regenerate changes output",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "tool": "password-generator",
+  "check": "copy button present",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "tool": "bmi-calculator",
+  "check": "number inputs present",
+  "ok": true,
+  "detail": "count=2"
+ },
+ {
+  "tool": "bmi-calculator",
+  "check": "BMI 22.9 computed live",
+  "ok": true,
+  "detail": "UNIT SYSTEM | Metric (cm \u00b7 kg) | Imperial (ft\u00b7in \u00b7 lb) | HEIGHT | cm | WEIGHT | kg | YOUR BMI | 22.9 | CATEGORY | Normal weight | HEALTHY RA"
+ },
+ {
+  "tool": "bmi-calculator",
+  "check": "numeric keyboard hint",
+  "ok": false,
+  "detail": "inputmode/type=decimal"
+ },
+ {
+  "tool": "pdf-merger",
+  "check": "file input present",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "tool": "pdf-merger",
+  "check": "flow",
+  "ok": false,
+  "detail": "[Errno 2] No such file or directory: '/home/z/audit-work/fixtures/pdf-1page.pdf'"
+ },
+ {
+  "tool": "image-resizer",
+  "check": "flow",
+  "ok": false,
+  "detail": "Page.goto: Timeout 45000ms exceeded.\nCall log:\n  - navigating to \"http://localhost:3000/image-resizer/\", waiting until \"domcontentloaded\"\n"
+ },
+ {
+  "tool": "qr-scanner",
+  "check": "upload-image fallback offered",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "tool": "qr-scanner",
+  "check": "camera control present",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "tool": "qr-generator",
+  "check": "url input",
+  "ok": false,
+  "detail": "no url/text input in #tool"
+ }
+]

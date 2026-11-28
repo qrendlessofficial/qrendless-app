@@ -84,3 +84,12 @@ chromium-1200). Node playwright-core wants a different browser build.
   name). Viewport meta tag = only allowed head change.
 - No renaming element ids/classes/names/data-attributes that JS/tests use.
 - Honesty: every tool gets exactly one status; coverage = "X of N verified".
+
+## FINAL STATUS (2026-11-27)
+- Phase 0/1/3/4 COMPLETE on true tree 72ebddd3. 276/276 routes PASS_VERIFIED
+  (smoke 6 viewports + 280px targeted pass + functional flows). See REPORT.md.
+- Branch mobile-ui-fix pushed to origin (audit artifacts only; guard clean).
+- Resume pointers for future sessions: ISSUE-001 (document-scanner nav link,
+  owner decision), ISSUE-004 (PDF file-card 24px-wide tap targets — CSS-only,
+  family-wide), Phase 5 second-pass on real devices (manual checklist in
+  REPORT.md section 5).
