@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -97,6 +98,7 @@ import {
   AlignLeft,
   AlignRight,
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   Barcode as BarcodeIcon,
   BookOpen,
@@ -123,6 +125,9 @@ import {
   Type,
   Undo2,
 } from '@/components/shared/sprite-icons';
+
+// Footer loads with the marketing view only (dynamic — keeps the tool bundle lean)
+const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
 // ─── Small helpers ───────────────────────────────────────────────────────────
 
@@ -423,6 +428,9 @@ export default function BookCoverDesignerClient() {
   const [quality, setQuality] = useState(92);
 
   // Refs
+  // view state: marketing landing <-> full-screen tool view (barcode-generator pattern).
+  const [view, setView] = useState<'marketing' | 'tool'>('marketing');
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageWrapRef = useRef<HTMLDivElement>(null);
   const rightPanelRef = useRef<HTMLDivElement>(null);
@@ -1030,7 +1038,7 @@ export default function BookCoverDesignerClient() {
       ro.disconnect();
       window.removeEventListener('resize', compute);
     };
-  }, [tick]);
+  }, [tick, view]);
 
   // ── Selection overlay ─────────────────────────────────────────────────────
 
@@ -1117,7 +1125,7 @@ export default function BookCoverDesignerClient() {
     if (sel && sel.visible && !gestureRef.current) {
       drawSelection(ctx, sel, disp.s);
     }
-  }, [tick, selectedId, disp, drawSelection]);
+  }, [tick, selectedId, disp, drawSelection, view]);
 
   // ── File handlers ─────────────────────────────────────────────────────────
 
@@ -1611,6 +1619,26 @@ export default function BookCoverDesignerClient() {
     return Number.isFinite(n) ? n : fallback;
   };
 
+  // Scroll the inner scroll container (ContentPageShell uses overflow-y-auto) to top
+  const scrollContainerToTop = useCallback(() => {
+    requestAnimationFrame(() => {
+      const scrollable = document.querySelector('[data-scroll-root] .overflow-y-auto');
+      if (scrollable) (scrollable as HTMLElement).scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }, []);
+
+  // Enter the full-screen studio dashboard (state-only — no URL manipulation)
+  const enterTool = useCallback(() => {
+    setView('tool');
+    scrollContainerToTop();
+  }, [scrollContainerToTop]);
+
+  // Back to marketing overview (state-only — no URL manipulation)
+  const exitTool = useCallback(() => {
+    setView('marketing');
+    scrollContainerToTop();
+  }, [scrollContainerToTop]);
+
   // ── JSX ───────────────────────────────────────────────────────────────────
 
   return (
@@ -1620,6 +1648,8 @@ export default function BookCoverDesignerClient() {
       <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
 
       <div className="flex min-h-dvh flex-col">
+        {view === 'marketing' && (
+        <>
         {/* SECTION 1.5: HEADER (Blueprint Bench) */}
         <section className="qre-grid">
           <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
@@ -1654,13 +1684,41 @@ export default function BookCoverDesignerClient() {
           </div>
         </section>
 
-        {/* SECTION 2: STUDIO — three-pane editor: left settings / stage / right settings */}
-        <section className="qre-grid scroll-mt-14" id="studio">
-          <div className="px-4 py-8 sm:px-6 sm:py-12 lg:px-8 xl:px-12 2xl:px-16">
-            <div className="w-full">
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,320px)] xl:grid-cols-[minmax(0,330px)_minmax(0,1fr)_minmax(0,350px)] lg:items-stretch">
+        {/* Open Studio CTA — enters the full-screen dashboard (state-only, clean URLs) */}
+        <section className="qre-grid">
+          <div className="px-4 pb-5 pt-1 sm:px-6 sm:pb-6 lg:px-8 xl:px-12 2xl:px-16">
+            <button
+              onClick={enterTool}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-primary px-6 py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 active:scale-[0.98]"
+            >
+              <Sparkles className="h-4 w-4" /> Open Studio — start designing
+            </button>
+          </div>
+        </section>
+        </>
+        )}
+
+        {/* TOOL VIEW — full-screen flush 3-split studio (same pattern as the
+            barcode generator dashboard): chrome-free — the visible hero/title
+            row is removed when the dashboard is open (sr-only H1 below keeps
+            the document outline identical for crawlers); panels touch the
+            viewport edges; only the panels scroll their own content.
+            Mobile: panels stack and the dashboard area scrolls naturally. */}
+        {view === 'tool' && (
+        <section id="tool" className="bg-background" style={{ height: 'calc(100dvh - 57px)' }}>
+          <div className="w-full h-full overflow-y-auto lg:overflow-hidden" style={{ scrollbarWidth: 'thin' }}>
+            <div className="min-h-full lg:h-full flex flex-col">
+              <h1 className="sr-only">Book Cover &amp; Label Designer — QR + Barcode Studio</h1>
+              <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,320px)] xl:grid-cols-[minmax(0,330px)_minmax(0,1fr)_minmax(0,350px)] lg:items-stretch shrink-0 lg:shrink lg:flex-1 lg:min-h-0">
                 {/* ── LEFT PANE: insert & setup ── */}
-                <div className="order-2 flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 sm:p-5 lg:order-1 lg:max-h-[calc(100vh-190px)]">
+                <div className="order-2 flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 sm:p-5 lg:order-1 lg:min-h-0">
+                  {/* Back to the marketing overview — state-only, clean URLs */}
+                  <button
+                    onClick={exitTool}
+                    className="mb-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg bg-muted/60 px-3 py-2 text-[11px] font-semibold text-foreground transition-colors hover:bg-muted sm:text-xs active:scale-95"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
+                  </button>
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                       Insert &amp; setup
@@ -2087,7 +2145,7 @@ export default function BookCoverDesignerClient() {
                 </div>
 
                 {/* ── CENTER: stage ── */}
-                <div className="order-1 flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 sm:p-6 lg:order-2">
+                <div className="order-1 flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 sm:p-6 lg:order-2 lg:min-h-0">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                       Stage
@@ -2127,7 +2185,7 @@ export default function BookCoverDesignerClient() {
                 </div>
 
                 {/* ── RIGHT PANE: edit & export ── */}
-                <div ref={rightPanelRef} className="order-3 flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 sm:p-5 lg:max-h-[calc(100vh-190px)]">
+                <div ref={rightPanelRef} className="order-3 flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 sm:p-5 lg:min-h-0">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                       Edit &amp; export
@@ -2615,7 +2673,11 @@ export default function BookCoverDesignerClient() {
             </div>
           </div>
         </section>
+        )}
 
+        {/* MARKETING SECTIONS — landing view only (footer restored on this page) */}
+        {view === 'marketing' && (
+        <>
         {/* SECTION 3: FEATURES — unified "Why Choose Us" rows (ToolLanding kit) */}
         <FeatureList
           title="Everything you need to finish a design with QR + barcode"
@@ -2674,6 +2736,10 @@ export default function BookCoverDesignerClient() {
             </div>
           </div>
         </section>
+
+        <PremiumFooter />
+        </>
+        )}
       </div>
     </ContentPageShell>
   );

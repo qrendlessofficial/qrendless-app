@@ -422,14 +422,14 @@ function AppBar({
           type="button"
           aria-label="Back"
           onClick={onBack}
-          className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-black/5"
+          className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-muted"
         >
           <ChevronLeft size={28} color={COLORS.primary} />
         </button>
       )}
       <span
         className={`pointer-events-none absolute inset-0 flex items-center justify-center text-[18px] font-bold ${
-          light ? 'text-white' : 'text-black'
+          light ? 'text-white' : 'text-foreground'
         }`}
       >
         {title}
@@ -462,7 +462,7 @@ function PrimaryButton({
         disabled={disabled || loading}
         className={`flex h-[52px] w-full items-center justify-center gap-2 rounded-xl text-[15px] font-bold transition-all ${
           disabled
-            ? 'bg-black/10 text-black/40 shadow-none'
+            ? 'bg-muted text-muted-foreground/60 shadow-none'
             : 'text-white shadow-[0_8px_20px_rgba(108,99,255,0.4)] hover:brightness-105 active:scale-[0.99]'
         }`}
         style={disabled ? undefined : { backgroundColor: COLORS.primary }}
@@ -484,7 +484,7 @@ function PrimaryButton({
 function InputLabel({ text, right }: { text: string; right?: string }) {
   return (
     <div className="flex items-baseline justify-between pl-1 pb-2">
-      <span className="text-sm" style={{ color: COLORS.label }}>
+      <span className="text-sm text-muted-foreground">
         {text}
       </span>
       {right && <span className="text-[11px] text-[#BDBDBD]">{right}</span>}
@@ -520,7 +520,7 @@ function Field({
 }) {
   const border = error ? COLORS.error : COLORS.grey300;
   const shared =
-    'w-full rounded-xl bg-white px-4 text-[15px] font-medium text-black outline-none transition-all placeholder:font-normal placeholder:text-[13px] placeholder:text-[#BDBDBD]';
+    'w-full rounded-xl bg-card px-4 text-[15px] font-medium text-foreground outline-none transition-all placeholder:font-normal placeholder:text-[13px] placeholder:text-muted-foreground';
   const style = { border: `1px solid ${border}`, boxShadow: 'none' } as React.CSSProperties;
 
   return (
@@ -530,12 +530,12 @@ function Field({
         style={{ boxShadow: error ? `0 0 0 2px ${COLORS.error}` : undefined }}
       >
         <div
-          className="flex items-center rounded-xl bg-white transition-colors focus-within:border-2"
+          className="flex items-center rounded-xl bg-card transition-colors focus-within:border-2"
           style={style}
         >
           {leadingIcon && <span className="pl-4 text-[#BDBDBD]">{leadingIcon}</span>}
           {prefix && (
-            <span className="pl-1 text-base font-medium text-black select-none">{prefix}</span>
+            <span className="pl-1 text-base font-medium text-foreground select-none">{prefix}</span>
           )}
           {multiline ? (
             <textarea
@@ -1252,14 +1252,14 @@ export default function BillingAppClient() {
 
         {/* Camera off / error state */}
         {(!cameraOn || homeCam.status === 'error') && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#1E293B] px-8 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#334155]">
-              <VideoOff size={32} className="text-white" />
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-muted px-8 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-border">
+              <VideoOff size={32} className="text-foreground" />
             </div>
-            <p className="mt-4 text-base font-bold text-white">
+            <p className="mt-4 text-base font-bold text-foreground">
               {homeCam.status === 'error' ? 'Camera error' : 'Camera is turned off'}
             </p>
-            <p className="mt-2 text-xs leading-5 text-white/70">
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">
               {homeCam.status === 'error' && homeCam.errorMessage
                 ? homeCam.errorMessage
                 : 'Turn on your camera to start scanning barcodes and items automatically.'}
@@ -1282,8 +1282,8 @@ export default function BillingAppClient() {
 
       {/* BOTTOM PANEL (overlap -24) */}
       <div
-        className="relative z-10 -mt-6 flex min-h-0 flex-1 flex-col rounded-t-3xl sm:mt-0 sm:rounded-none"
-        style={{ backgroundColor: COLORS.bg, boxShadow: '0 -5px 15px rgba(0,0,0,0.26)' }}
+        className="relative z-10 -mt-6 flex min-h-0 flex-1 flex-col rounded-t-3xl bg-background sm:mt-0 sm:rounded-none"
+        style={{ boxShadow: '0 -5px 15px rgba(0,0,0,0.26)' }}
       >
         {/* Drag handle indicator (mobile bottom-sheet affordance only) */}
         <div className="mx-auto my-3 h-1 w-12 rounded sm:hidden" style={{ backgroundColor: 'rgba(158,158,158,0.3)' }} />
@@ -1297,30 +1297,29 @@ export default function BillingAppClient() {
         {/* Header */}
         <div className="flex items-start justify-between px-6 py-2">
           <div>
-            <p className="text-lg font-semibold text-black">Scanned Items</p>
-            <p className="mt-0.5 text-xs text-[#9E9E9E]">{totalItems} items total</p>
+            <p className="text-lg font-semibold text-foreground">Scanned Items</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{totalItems} items total</p>
           </div>
           <div className="text-right">
-            <p className="text-[10px] font-bold tracking-[1.2px] text-[#9E9E9E]">TOTAL PRICE</p>
+            <p className="text-[10px] font-bold tracking-[1.2px] text-muted-foreground">TOTAL PRICE</p>
             <p className="text-xl font-black" style={{ color: COLORS.primary }}>
               ₹{totalAmount.toFixed(2)}
             </p>
           </div>
         </div>
-        <div className="h-px w-full bg-black/10" />
+        <div className="h-px w-full bg-border" />
 
         {/* Cart list */}
         <div className="min-h-0 flex-1 overflow-y-auto">
           {cartItems.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center px-10 text-center">
               <div
-                className="flex h-20 w-20 items-center justify-center rounded-full"
-                style={{ backgroundColor: '#F5F5F5' }}
+                className="flex h-20 w-20 items-center justify-center rounded-full bg-muted text-muted-foreground/40"
               >
-                <ShoppingBasket size={40} color="#E0E0E0" />
+                <ShoppingBasket size={40} color="currentColor" />
               </div>
-              <p className="mt-4 text-lg font-bold text-black">List is empty</p>
-              <p className="mt-2 text-sm text-[#9E9E9E]">
+              <p className="mt-4 text-lg font-bold text-foreground">List is empty</p>
+              <p className="mt-2 text-sm text-muted-foreground">
                 Scanned items will appear here as you scan them with the camera{' '}
                 <span className="sm:hidden">above</span>
                 <span className="hidden sm:inline">on the left</span>.
@@ -1331,22 +1330,20 @@ export default function BillingAppClient() {
               {cartItems.map((item) => (
                 <div
                   key={item.product.id}
-                  className="flex items-center justify-between gap-1 rounded-xl border p-4"
+                  className="flex items-center justify-between gap-1 rounded-xl border border-border bg-card p-4"
                   style={{
-                    backgroundColor: '#fff',
-                    borderColor: '#EEEEEE',
                     boxShadow: '0 2px 4px rgba(0,0,0,0.12)',
                   }}
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm font-semibold text-black">
+                    <p className="line-clamp-2 text-sm font-semibold text-foreground">
                       {item.product.name}
                     </p>
-                    <p className="mt-1 text-sm font-bold text-[#757575]">
+                    <p className="mt-1 text-sm font-bold text-muted-foreground">
                       ₹{item.product.price.toFixed(2)}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center rounded-lg bg-[#F5F5F5] p-1">
+                  <div className="flex shrink-0 items-center rounded-lg bg-muted p-1">
                     <button
                       type="button"
                       aria-label={`Decrease ${item.product.name} quantity`}
@@ -1355,18 +1352,18 @@ export default function BillingAppClient() {
                           ? updateQuantity(item.product.id, item.quantity - 1)
                           : removeProductFromCart(item.product.id)
                       }
-                      className="rounded-lg p-1 transition-colors hover:bg-black/5"
+                      className="rounded-lg p-1 transition-colors hover:bg-muted"
                     >
                       <Minus size={20} color="#757575" />
                     </button>
-                    <span className="w-8 text-center text-[15px] font-bold text-black">
+                    <span className="w-8 text-center text-[15px] font-bold text-foreground">
                       {item.quantity}
                     </span>
                     <button
                       type="button"
                       aria-label={`Increase ${item.product.name} quantity`}
                       onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
-                      className="rounded-lg p-1 transition-colors hover:bg-black/5"
+                      className="rounded-lg p-1 transition-colors hover:bg-muted"
                     >
                       <Plus size={20} color="#757575" />
                     </button>
@@ -1393,22 +1390,22 @@ export default function BillingAppClient() {
   );
 
   const renderCheckout = () => (
-    <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
+    <div className="flex h-full flex-col bg-background">
       <AppBar title="Checkout" onBack={backFromCheckout} />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:mx-auto sm:w-full sm:max-w-[680px]">
         {/* Table */}
         <div
-          className="overflow-hidden rounded-xl border bg-white"
-          style={{ borderColor: '#E5E5EA', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}
+          className="overflow-hidden rounded-xl border bg-card"
+          style={{ boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}
         >
-          <div className="grid grid-cols-3 border-b bg-[#F8FAFC]" style={{ borderColor: '#E5E5EA' }}>
-            <div className="px-3 py-3 text-left text-[10px] font-bold tracking-[1px] text-[#9E9E9E]">
+          <div className="grid grid-cols-3 border-b bg-muted/30">
+            <div className="px-3 py-3 text-left text-[10px] font-bold tracking-[1px] text-muted-foreground">
               PRODUCT NAME
             </div>
-            <div className="px-3 py-3 text-right text-[10px] font-bold tracking-[1px] text-[#9E9E9E]">
+            <div className="px-3 py-3 text-right text-[10px] font-bold tracking-[1px] text-muted-foreground">
               PRICE
             </div>
-            <div className="px-3 py-3 text-right text-[10px] font-bold tracking-[1px] text-[#9E9E9E]">
+            <div className="px-3 py-3 text-right text-[10px] font-bold tracking-[1px] text-muted-foreground">
               TOTAL
             </div>
           </div>
@@ -1416,15 +1413,14 @@ export default function BillingAppClient() {
             <div
               key={item.product.id}
               className={`grid grid-cols-3 ${idx < cartItems.length - 1 ? 'border-b' : 'border-b'}`}
-              style={{ borderColor: '#E5E5EA' }}
             >
-              <div className="px-3 py-4 text-left text-sm font-medium text-black/80">
+              <div className="px-3 py-4 text-left text-sm font-medium text-muted-foreground">
                 {item.quantity} x {item.product.name}
               </div>
-              <div className="px-3 py-4 text-right text-xs font-medium text-[#9E9E9E]">
+              <div className="px-3 py-4 text-right text-xs font-medium text-muted-foreground">
                 ₹{item.product.price.toFixed(2)}
               </div>
-              <div className="px-3 py-4 text-right text-sm font-bold text-black/80">
+              <div className="px-3 py-4 text-right text-sm font-bold text-muted-foreground">
                 ₹{cartTotal(item).toFixed(2)}
               </div>
             </div>
@@ -1434,11 +1430,11 @@ export default function BillingAppClient() {
       </div>
 
       {/* Bottom Bar */}
-      <div className="shrink-0 rounded-t-3xl bg-white/90 backdrop-blur-sm sm:mx-auto sm:w-full sm:max-w-[680px]" style={{ boxShadow: '0 -4px 10px rgba(0,0,0,0.05)' }}>
+      <div className="shrink-0 rounded-t-3xl bg-background/90 backdrop-blur-sm sm:mx-auto sm:w-full sm:max-w-[680px]" style={{ boxShadow: '0 -4px 10px rgba(0,0,0,0.05)' }}>
         <div className="px-5 pt-2">
           {shop.upiId && (
             <div className="text-center">
-              <p className="mt-2 text-base font-bold tracking-[1.1px] text-black/80">Scan to Pay</p>
+              <p className="mt-2 text-base font-bold tracking-[1.1px] text-foreground">Scan to Pay</p>
               {qrDataUrl && (
                 <img
                   src={qrDataUrl}
@@ -1449,7 +1445,7 @@ export default function BillingAppClient() {
                 />
               )}
               {!qrDataUrl && (
-                <p className="mt-2 pb-2 text-xs text-[#9E9E9E]">
+                <p className="mt-2 pb-2 text-xs text-muted-foreground">
                   QR unavailable — pay to UPI ID: {shop.upiId}
                 </p>
               )}
@@ -1475,7 +1471,7 @@ export default function BillingAppClient() {
   );
 
   const renderProducts = () => (
-    <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
+    <div className="flex h-full flex-col bg-background">
       <AppBar title="Product Management" onBack={() => setView('settings')} />
       {/* Search Bar */}
       <div className="px-4 py-2 sm:mx-auto sm:w-full sm:max-w-[680px]">
@@ -1503,7 +1499,7 @@ export default function BillingAppClient() {
             <ScanLine size={22} color={COLORS.primary} />
           </button>
         </div>
-        <p className="mt-1.5 pl-1 text-xs" style={{ color: COLORS.label }}>
+        <p className="mt-1.5 pl-1 text-xs text-muted-foreground">
           Tap the icon to open camera scanner
         </p>
       </div>
@@ -1511,11 +1507,11 @@ export default function BillingAppClient() {
       {/* Product list */}
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-24 pt-2 sm:mx-auto sm:w-full sm:max-w-[680px]">
         {products.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-[15px] text-black/80">
+          <div className="flex h-full items-center justify-center text-[15px] text-muted-foreground">
             No products found. Add some!
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-[15px] text-black/80">
+          <div className="flex h-full items-center justify-center text-[15px] text-muted-foreground">
             No products match your search.
           </div>
         ) : (
@@ -1523,16 +1519,14 @@ export default function BillingAppClient() {
             {filteredProducts.map((product) => (
               <div
                 key={product.id}
-                className="flex items-center justify-between rounded-xl border p-4"
+                className="flex items-center justify-between rounded-xl border border-border bg-card p-4"
                 style={{
-                  backgroundColor: '#fff',
-                  borderColor: '#F5F5F5',
                   boxShadow: '0 2px 4px rgba(0,0,0,0.12)',
                 }}
               >
                 <div className="min-w-0">
-                  <p className="truncate text-base font-semibold text-black">{product.name}</p>
-                  <p className="mt-1 text-sm font-medium text-[#757575]">
+                  <p className="truncate text-base font-semibold text-foreground">{product.name}</p>
+                  <p className="mt-1 text-sm font-medium text-muted-foreground">
                     ₹{product.price.toFixed(2)}
                   </p>
                 </div>
@@ -1576,7 +1570,7 @@ export default function BillingAppClient() {
   );
 
   const renderAddProduct = () => (
-    <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
+    <div className="flex h-full flex-col bg-background">
       <AppBar title="Add Product" onBack={() => setView('products')} />
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:mx-auto sm:w-full sm:max-w-[680px]">
         <InputLabel text="Barcode" />
@@ -1607,7 +1601,7 @@ export default function BillingAppClient() {
             <ScanLine size={22} color={COLORS.primary} />
           </button>
         </div>
-        <p className="mt-1.5 pl-1 text-xs" style={{ color: COLORS.label }}>
+        <p className="mt-1.5 pl-1 text-xs text-muted-foreground">
           Tap the icon to open camera scanner
         </p>
 
@@ -1654,7 +1648,7 @@ export default function BillingAppClient() {
   );
 
   const renderEditProduct = () => (
-    <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
+    <div className="flex h-full flex-col bg-background">
       <AppBar title="Edit Product" onBack={() => setView('products')} />
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:mx-auto sm:w-full sm:max-w-[680px]">
         {/* Immutable barcode block */}
@@ -1670,7 +1664,7 @@ export default function BillingAppClient() {
             <p className="text-xs font-bold" style={{ color: 'rgba(108,99,255,0.7)' }}>
               BARCODE
             </p>
-            <p className="mt-0.5 font-mono text-sm font-semibold text-black">
+            <p className="mt-0.5 font-mono text-sm font-semibold text-foreground">
               {editingProduct?.barcode}
             </p>
           </div>
@@ -1712,7 +1706,7 @@ export default function BillingAppClient() {
   );
 
   const renderShop = () => (
-    <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
+    <div className="flex h-full flex-col bg-background">
       <AppBar title="Shop Details" onBack={() => setView('settings')} />
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[120px] pt-4 sm:mx-auto sm:w-full sm:max-w-[680px]">
         <p
@@ -1721,7 +1715,7 @@ export default function BillingAppClient() {
         >
           General Information
         </p>
-        <p className="mt-[5px] text-xs text-[#9E9E9E]">
+        <p className="mt-[5px] text-xs text-muted-foreground">
           These details will appear on your digital and printed receipts.
         </p>
 
@@ -1813,7 +1807,7 @@ export default function BillingAppClient() {
   const renderSettingsContent = () => (
     <>
         {/* Profile Section */}
-        <div className="w-full bg-white px-6 py-8">
+        <div className="w-full bg-card px-6 py-8">
           <div className="flex flex-col items-center">
             <div
               className="flex h-24 w-24 items-center justify-center rounded-full"
@@ -1824,19 +1818,19 @@ export default function BillingAppClient() {
             >
               <span className="text-[32px] font-bold tracking-tight text-white">{initials}</span>
             </div>
-            <p className="mt-4 text-xl font-bold uppercase text-black">{settingsShopName}</p>
+            <p className="mt-4 text-xl font-bold uppercase text-foreground">{settingsShopName}</p>
           </div>
         </div>
 
         {/* Management Section */}
-        <p className="px-6 py-2 text-xs font-bold uppercase tracking-[1.2px] text-[#9E9E9E]">
+        <p className="px-6 py-2 text-xs font-bold uppercase tracking-[1.2px] text-muted-foreground">
           Management
         </p>
-        <div className="mx-4 rounded-xl border bg-white" style={{ borderColor: '#F5F5F5' }}>
+        <div className="mx-4 rounded-xl border bg-card">
           <button
             type="button"
             onClick={() => setView('products')}
-            className="flex w-full items-center gap-4 rounded-xl p-4 text-left transition-colors hover:bg-black/[0.03]"
+            className="flex w-full items-center gap-4 rounded-xl p-4 text-left transition-colors hover:bg-muted"
           >
             <span
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
@@ -1845,18 +1839,18 @@ export default function BillingAppClient() {
               <ScanLine size={20} color={COLORS.primary} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-black">Products</span>
-              <span className="mt-0.5 block text-xs text-[#9E9E9E]">
+              <span className="block text-sm font-semibold text-foreground">Products</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">
                 Manage stock and barcodes
               </span>
             </span>
-            <ChevronRight size={20} color="#E0E0E0" />
+            <ChevronRight size={20} color="currentColor" className="text-muted-foreground/40" />
           </button>
-          <div className="ml-16 h-px" style={{ backgroundColor: '#FAFAFA' }} />
+          <div className="ml-16 h-px bg-border" />
           <button
             type="button"
             onClick={openShop}
-            className="flex w-full items-center gap-4 rounded-xl p-4 text-left transition-colors hover:bg-black/[0.03]"
+            className="flex w-full items-center gap-4 rounded-xl p-4 text-left transition-colors hover:bg-muted"
           >
             <span
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
@@ -1865,20 +1859,20 @@ export default function BillingAppClient() {
               <Store size={20} color={COLORS.primary} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-black">Shop Details</span>
-              <span className="mt-0.5 block text-xs text-[#9E9E9E]">
+              <span className="block text-sm font-semibold text-foreground">Shop Details</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">
                 Edit business info &amp; address
               </span>
             </span>
-            <ChevronRight size={20} color="#E0E0E0" />
+            <ChevronRight size={20} color="currentColor" className="text-muted-foreground/40" />
           </button>
         </div>
 
         {/* Hardware Section */}
-        <p className="px-6 py-2 text-xs font-bold uppercase tracking-[1.2px] text-[#9E9E9E]">
+        <p className="px-6 py-2 text-xs font-bold uppercase tracking-[1.2px] text-muted-foreground">
           Hardware
         </p>
-        <div className="mx-4 rounded-xl border bg-white" style={{ borderColor: '#F5F5F5' }}>
+        <div className="mx-4 rounded-xl border bg-card">
           <div className="flex items-center gap-4 p-4">
             <span
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
@@ -1887,9 +1881,9 @@ export default function BillingAppClient() {
               <Printer size={20} color={COLORS.primary} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-black">Print Device</span>
+              <span className="block text-sm font-semibold text-foreground">Print Device</span>
               <span className="mt-1 flex items-center gap-2">
-                <span className="text-xs text-[#9E9E9E]">
+                <span className="text-xs text-muted-foreground">
                   {printerMac ? 'Browser print dialog' : 'No printer connected'}
                 </span>
                 {printerMac && (
@@ -1929,7 +1923,7 @@ export default function BillingAppClient() {
           </div>
         </div>
 
-        <p className="px-6 py-3 text-[11px] italic text-[#9E9E9E]">
+        <p className="px-6 py-3 text-[11px] italic text-muted-foreground">
           To connect a new device, tap on the Settings gear to pair in phone&apos;s Bluetooth
           settings, then return and hit Refresh.
         </p>
@@ -1937,7 +1931,7 @@ export default function BillingAppClient() {
   );
 
   const renderSettings = () => (
-    <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
+    <div className="flex h-full flex-col bg-background">
       <AppBar title="Settings" onBack={() => setView('home')} />
       <div className="min-h-0 flex-1 overflow-y-auto pb-10 sm:mx-auto sm:w-full sm:max-w-[680px]">
         {renderSettingsContent()}
@@ -1948,22 +1942,22 @@ export default function BillingAppClient() {
   /* Desktop panel variant — Settings rendered inside the Scanned Items column
    * so the scanner pane and cart state stay untouched. Mobile never sees this. */
   const renderSettingsPanel = () => (
-    <div className="flex h-full flex-col" style={{ backgroundColor: COLORS.bg }}>
+    <div className="flex h-full flex-col bg-background">
       <div className="flex shrink-0 items-center justify-between px-6 py-3">
         <div>
-          <p className="text-lg font-semibold text-black">Settings</p>
-          <p className="mt-0.5 text-xs text-[#9E9E9E]">Shop profile, products &amp; printer</p>
+          <p className="text-lg font-semibold text-foreground">Settings</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">Shop profile, products &amp; printer</p>
         </div>
         <button
           type="button"
           aria-label="Close settings and return to scanner"
           onClick={() => setView('home')}
-          className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-black/5"
+          className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-muted"
         >
           <ChevronLeft size={26} color={COLORS.primary} />
         </button>
       </div>
-      <div className="h-px w-full bg-black/10" />
+      <div className="h-px w-full bg-border" />
       <div className="min-h-0 flex-1 overflow-y-auto pb-10">{renderSettingsContent()}</div>
     </div>
   );
@@ -1972,9 +1966,8 @@ export default function BillingAppClient() {
 
   return (
     <div
-      className="flex min-h-[calc(100dvh-var(--header-height))] w-full items-center justify-center sm:flex-col sm:py-2"
+      className="flex min-h-[calc(100dvh-var(--header-height))] w-full items-center justify-center bg-background sm:flex-col sm:py-2"
       style={{
-        backgroundColor: '#E9E9EF',
         fontFamily: "'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif",
       }}
     >
@@ -2011,8 +2004,7 @@ export default function BillingAppClient() {
       {/* Phone frame — full-bleed vertical on mobile; desktop: wide POS frame —
           two-pane (scanner left / details right) on home, centered column elsewhere */}
       <div
-        className={`relative flex h-[calc(100dvh-var(--header-height))] w-full max-w-[420px] flex-col overflow-hidden sm:h-[min(940px,calc(100dvh-140px))] sm:max-w-[1100px] sm:rounded-[28px] sm:shadow-2xl sm:ring-1 sm:ring-black/10`}
-        style={{ backgroundColor: COLORS.bg }}
+        className={`relative flex h-[calc(100dvh-var(--header-height))] w-full max-w-[420px] flex-col overflow-hidden bg-background sm:h-[min(940px,calc(100dvh-140px))] sm:max-w-[1100px] sm:rounded-[28px] sm:shadow-2xl sm:ring-1 sm:ring-border`}
         data-testid="billing-app-root"
       >
         {(view === 'home' || settingsInPanel) && renderHome()}
@@ -2033,16 +2025,16 @@ export default function BillingAppClient() {
         {/* Delete Product AlertDialog */}
         {deleteTarget && (
           <div className="absolute inset-0 z-[70] flex items-center justify-center bg-black/30 p-6">
-            <div className="w-full max-w-[320px] rounded-3xl bg-white p-6 shadow-2xl">
-              <h3 className="text-xl font-medium text-black">Delete Product</h3>
-              <p className="mt-3 text-sm text-black/80">
+            <div className="w-full max-w-[320px] rounded-3xl bg-card p-6 shadow-2xl">
+              <h3 className="text-xl font-medium text-foreground">Delete Product</h3>
+              <p className="mt-3 text-sm text-muted-foreground">
                 Are you sure you want to delete {deleteTarget.name}?
               </p>
               <div className="mt-5 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(null)}
-                  className="rounded-lg px-4 py-2.5 text-sm font-medium transition-colors hover:bg-black/5"
+                  className="rounded-lg px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted"
                   style={{ color: COLORS.primary }}
                 >
                   Cancel
@@ -2050,7 +2042,7 @@ export default function BillingAppClient() {
                 <button
                   type="button"
                   onClick={confirmDelete}
-                  className="rounded-lg px-4 py-2.5 text-sm font-medium transition-colors hover:bg-black/5"
+                  className="rounded-lg px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted"
                   style={{ color: COLORS.error }}
                 >
                   Delete
@@ -2093,14 +2085,14 @@ export default function BillingAppClient() {
                 Align barcode within frame
               </p>
               {modalCam.status === 'error' && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#1E293B] px-8 text-center">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#334155]">
-                    <VideoOff size={32} className="text-white" />
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-muted px-8 text-center">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-border">
+                    <VideoOff size={32} className="text-foreground" />
                   </div>
-                  <p className="mt-4 text-base font-bold text-white">
+                  <p className="mt-4 text-base font-bold text-foreground">
                     {modalCam.status === 'error' ? 'Camera error' : 'Camera is turned off'}
                   </p>
-                  <p className="mt-2 text-xs leading-5 text-white/70">
+                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
                     {modalCam.status === 'error' && modalCam.errorMessage
                       ? modalCam.errorMessage
                       : 'Turn on your camera to start scanning barcodes and items automatically.'}

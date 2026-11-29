@@ -853,21 +853,17 @@ export default function BarcodeGeneratorClient({
                 viewport edges on all four sides (left/right flush, no dead area
                 above/below). Panels stay separated by the grid's own gap. */}
             <div className="min-h-full lg:h-full flex flex-col">
-              <div className="w-full shrink-0 px-2 sm:px-3">
-
               {/* Dashboard-only tool view — chrome-free by design (user request):
                   the visible header (logo box, "Create Your Barcode" title, "Enter
                   data, then download." tagline) is removed so the 3-split studio
                   fills the full viewport with zero dashboard scroll.
+                  FULL SCREEN v2 (user request): the slim "100% on-device" badge +
+                  star row above the grid is removed entirely too — the 3-split
+                  starts flush at the very top of the viewport (zero dead area).
                   SEO-safe: the H1 stays in the document outline as sr-only text
-                  (identical wording, heading structure unchanged for crawlers),
-                  and the on-device badge + star control live on in a slim row. */}
+                  (identical wording, heading structure unchanged for crawlers);
+                  the badge + star remain on the marketing landing hero. */}
               <h1 className="sr-only">Create Your Barcode</h1>
-              <div className="flex items-center justify-end gap-3 mb-2 sm:mb-3">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
-                <StarButton />
-              </div>
-              </div>
 
               {/* ── 3-SPLIT STUDIO — 1: select barcode · 2: preview · 3: data + customize
                   Desktop: fills the remaining dashboard height (no dashboard scroll);
