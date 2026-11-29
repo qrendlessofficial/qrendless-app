@@ -434,6 +434,7 @@ export const IMAGE_TOOLS_NAV: ToolItem[] = [
   { href: '/image-to-bw/', label: 'B&W', icon: Contrast, title: 'Free B&W Converter' },
   { href: '/image-to-blur/', label: 'Blur', icon: Aperture, title: 'Free Image Blur' },
   { href: '/image-upscaler/', label: 'Upscaler', icon: Maximize, title: 'Free Image Upscaler' },
+  { href: '/book-cover-designer/', label: 'Book Cover', icon: BookOpen, title: 'Free Book Cover & Label Designer' },
   { href: '/label-cover-designer/', label: 'Label Designer', icon: Palette, title: 'Free Label & Cover Designer' },
   { href: '/image-to-oil-painting/', label: 'Oil Painting', icon: Brush, title: 'Free Oil Painting' },
   { href: '/image-to-pdf/', label: 'Image→PDF', icon: FileText, title: 'Free Image to PDF' },
