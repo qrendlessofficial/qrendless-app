@@ -66,7 +66,7 @@ const softwareSchema = {
   description: 'Free Chrome extension for QR codes — generate, scan, customize & share. 6 tabs: Page QR, Text QR, Scan QR, WiFi QR, vCard QR, Batch QR. 100% offline.',
   featureList: [
     'Page QR — generate QR from current browser URL',
-    'Text QR — generate QR from any text (all 1,421+ types)',
+    'Text QR — generate QR from any text (all 1,420+ types)',
     'Scan QR — scan QR codes from images using jsQR',
     'WiFi QR — generate WiFi network QR codes',
     'vCard QR — generate contact card QR codes',

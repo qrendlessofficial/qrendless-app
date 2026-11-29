@@ -7,6 +7,17 @@
  *     Gemini/Siri/Copilot/Meta AI answers (high-intent tool-query traffic)
  *   - BLOCK training-only bots → protects original content from model training
  *
+ * ⚠️  SECURITY: /admin/ is intentionally NOT listed in this file. A robots.txt
+ *   Disallow is a PUBLIC advertisement of a hidden path — every human, bot and
+ *   AI reading this file would learn the admin dashboard URL. Malicious bots
+ *   ignore robots.txt anyway, so the line gave zero protection while leaking
+ *   the path. Invisibility is instead enforced by:
+ *     - X-Robots-Tag: noindex, nofollow, noarchive on /admin/* (public/_headers,
+ *       applied at the CDN edge — cannot be stripped by page tampering)
+ *     - <meta name="robots" content="noindex"> in the dashboard HTML
+ *     - Bearer-token auth on every admin API (no data without the key)
+ *     - 404-grade obscurity: nothing on the site links to /admin/*
+ *
  * ⚠️  CLOUDFLARE DASHBOARD OVERRIDE:
  *   Cloudflare's managed AI Crawl Control may override this file at the network
  *   level. After deploy, verify at https://qrendless.pro/robots.txt and in

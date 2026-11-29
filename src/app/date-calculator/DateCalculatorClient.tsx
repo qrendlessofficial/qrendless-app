@@ -6,26 +6,12 @@ import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { FeatureList, HowItWorksSteps, RelatedToolGrid, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import {
-  CalendarDays,
-  CalendarRange,
-  Plus,
-  Minus,
-  Shield,
-  Zap,
-  Copy,
-  Check,
-  Equal,
-  ArrowRight,
-  Calculator,
-  Calendar,
-} from '@/components/shared/sprite-icons';
+import { CalendarDays, CalendarRange, Plus, Minus, Shield, Zap, Copy, Check, Equal, ArrowRight, Calculator, Calendar,  } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { CompareBars, ChartLabel, CHART_INK, CHART_SIGNAL, CHART_PRIMARY, CHART_MUTED } from '@/components/shared/ToolCharts';
 
@@ -150,6 +136,14 @@ function dateDiff(startISO: string, endISO: string): DiffResult | null {
   return { totalDays, weeks, remainderDays, years, months, days, sign };
 }
 
+// ——— Use Cases: unified rows ———
+const USE_CASES = [
+    { icon: CalendarDays, title: 'Project & Deadline Planning', desc: 'Count business days or calendar days between milestones, and add or subtract days to find hard delivery dates.' },
+    { icon: CalendarRange, title: 'Contract & Notice Periods', desc: 'Lease notices, warranty windows, and probation periods are defined in exact day counts — get the precise end date instantly.' },
+    { icon: Plus, title: 'Event Countdown & Scheduling', desc: 'Days until the wedding, launch, exam, or holiday — plan backwards from the date with confidence.' },
+    { icon: Minus, title: 'Age, Tenure & Duration Records', desc: 'Exact years-months-days for employment tenure, membership duration, or historical event spans.' },
+];
+
 export default function DateCalculatorClient() {
   const today = todayISO();
   const [mode, setMode] = useState<'diff' | 'addsub'>('diff');
@@ -240,7 +234,7 @@ export default function DateCalculatorClient() {
             <div className="w-full">
 
               {/* Blueprint Bench tool area — pickers left, live duration bars right */}
-              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
                 {/* LEFT — date pickers + results */}
                 <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="space-y-4">
@@ -391,106 +385,45 @@ export default function DateCalculatorClient() {
         </section>
 
         {/* More-in + Prev/Next — right after the tool (reference position) */}
-        <section className="qre-grid">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/date-calculator/" family="Calculators" />
-          </div>
-        </section>
+        
 
                 <ToolDemoImage src="/images/calculator-tools/date-calculator.webp" alt="Free online date calculator adding or subtracting days, weeks, months from a date and counting days between two dates" ariaLabel="date calculator illustration" />
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Why Choose Us
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Date Calculator
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Pure JavaScript Date arithmetic. Calendar-aware month addition. Leap-year correct. Both add/subtract and difference modes.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+                <FeatureList
+          title="The Best Date Calculator"
+          sub="Pure JavaScript Date arithmetic. Calendar-aware month addition. Leap-year correct. Both add/subtract and difference modes."
+          features={FEATURE_CARDS}
+          band="light"
+        />
 
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                How It Works
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Calculate Dates in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+                <HowItWorksSteps
+          title="Calculate Dates in 3 Steps"
+          steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))}
+          band="muted"
+        />
 
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  FAQ
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Frequently Asked Questions
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about date arithmetic and counting days.
-                </p>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details
-                    key={i}
-                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-                  >
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* USE CASES — unified rows */}
+        <UseCaseList
+          title="Date Calculator for Every Job"
+          sub="From deadlines to anniversaries — exact day math for plans, contracts, and countdowns."
+          useCases={USE_CASES}
+          band="light"
+        />
+
+        {/* MORE TOOLS — unified family grid (same as every calculator page) */}
+        <RelatedToolGrid
+          title="More Calculator Tools"
+          tools={ALL_CALCULATOR_TOOLS}
+          currentHref="/date-calculator/"
+          family="Calculators"
+        />
+
+                <ToolFaq
+          title="Frequently Asked Questions"
+          sub="Everything you need to know about date arithmetic and counting days."
+          faqs={FAQ_ITEMS}
+          band="light"
+        />
 
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
@@ -501,7 +434,7 @@ export default function DateCalculatorClient() {
 
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Calculator className="h-4 w-4" /> Open the Calculator
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

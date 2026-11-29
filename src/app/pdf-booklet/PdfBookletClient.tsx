@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -7,10 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { PdfToolWorkspace, PdfPillSelect } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import PdfPagePreview from '@/components/shared/PdfPagePreview';
 import {
   UploadCloud,
   Download,
@@ -131,6 +134,9 @@ export default function PdfBookletClient() {
   const [bookletSubset, setBookletSubset] = useState<'both' | 'front' | 'back'>('both');
   const [binding, setBinding] = useState<'left' | 'right'>('left');
   const [creep, setCreep] = useState(0);
+  // Real page thumbnails for the sheet-1 mock cells (page number → object URL)
+  const [sheetThumbs, setSheetThumbs] = useState<Record<number, string>>({});
+  const sheetThumbUrlsRef = useRef<string[]>([]);
 
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -160,13 +166,81 @@ export default function PdfBookletClient() {
     if (mode === 'booklet') {
       const seq = bookletSequence(pageCount);
       const label = (n: number) => (n < pageCount ? String(n + 1) : 'blank');
-      return { left: label(seq[0]), right: label(seq[1]) };
+      return { left: label(seq[0]), right: label(seq[1]), leftIdx: seq[0], rightIdx: seq[1] };
     }
     return {
       left: '1',
       right: nup === '4' ? '2' : '2',
+      leftIdx: 0,
+      rightIdx: 1,
     };
   })();
+
+  // ─── Generate real thumbnails for the sheet-1 cells (pdf.js, capped, cleaned up) ───
+  useEffect(() => {
+    if (!originalFile || pageCount <= 0 || !sheet1Mock) return;
+    let cancelled = false;
+    const wanted = Array.from(
+      new Set(
+        [sheet1Mock.leftIdx, sheet1Mock.rightIdx].filter(
+          (i) => Number.isInteger(i) && i >= 0 && i < pageCount
+        )
+      )
+    );
+    if (wanted.length === 0) return;
+    // Revoke previous thumbs before regenerating
+    sheetThumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    sheetThumbUrlsRef.current = [];
+    setSheetThumbs({});
+    (async () => {
+      try {
+        const pdfjsLib = await import('pdfjs-dist');
+        if (pdfjsLib.GlobalWorkerOptions) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        }
+        const buf = await originalFile.arrayBuffer();
+        const task = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
+        const pdf = await task.promise;
+        if (cancelled) { try { await task.destroy(); } catch { /* ignore */ } return; }
+        const next: Record<number, string> = {};
+        for (const idx of wanted) {
+          if (cancelled) return;
+          const page = await pdf.getPage(idx + 1);
+          const viewport = page.getViewport({ scale: 0.35 });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.floor(viewport.width));
+          canvas.height = Math.max(1, Math.floor(viewport.height));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) continue;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+          const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.75));
+          try { await page.cleanup(); } catch { /* ignore */ }
+          if (blob && !cancelled) {
+            const url = URL.createObjectURL(blob);
+            sheetThumbUrlsRef.current.push(url);
+            next[idx] = url;
+            setSheetThumbs({ ...next });
+          }
+        }
+        try { await pdf.cleanup(); } catch { /* ignore */ }
+        try { await task.destroy(); } catch { /* ignore */ }
+      } catch {
+        // Thumbnail generation is best-effort — the numbered mock still works.
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [originalFile, pageCount, mode, nup, bookletSubset, binding]);
+
+  // Revoke thumbnails on unmount
+  useEffect(() => {
+    return () => {
+      sheetThumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+      sheetThumbUrlsRef.current = [];
+    };
+  }, []);
 
   useEffect(() => {
     if (files.length === 0 || hasResult) setSettingsOpen(false);
@@ -189,6 +263,11 @@ export default function PdfBookletClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick a PDF file (.pdf).');
       return;
@@ -453,7 +532,7 @@ export default function PdfBookletClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
             {!originalFile ? (
-              <div className="max-w-2xl mx-auto">
+              <div className="w-full">
                 <PdfUploadDropzone
                   fileInputRef={fileInputRef}
                   onDrop={handleDrop}
@@ -564,54 +643,56 @@ export default function PdfBookletClient() {
                     actionDisabled={actionDisabled}
                     actionHint={pageCount > 0 ? `${pageCount} pages → ${estSheets} landscape sheet${estSheets === 1 ? '' : 's'}${mode === 'booklet' && padded !== pageCount ? ` (${padded - pageCount} blank page${padded - pageCount === 1 ? '' : 's'} added for folding)` : ''}` : undefined}
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
-                        <div className="max-w-md mx-auto w-full space-y-3 py-4">
-                          {/* Sheet-1 arrangement mock */}
-                          <div className="rounded border border-border/60 bg-card p-4">
-                            <div className="text-xs font-bold text-foreground mb-3 flex items-center gap-1.5">
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
+                        {/* Live page preview (same-to-same chrome across PDF tools) */}
+                        <div className="flex-1 min-h-[300px]">
+                          <PdfPagePreview
+                            file={originalFile}
+                            hint={mode === 'booklet'
+                              ? 'Saddle-stitch order: the last page prints beside page 1. Fold the sheet in half and the pages read in order.'
+                              : `${nup === '4' ? '2×2 grid' : 'Side by side'} in plain reading order — pages are only shrunk, never re-ordered.`}
+                            ariaLabel="Page preview of the PDF"
+                          />
+                        </div>
+                        {/* Sheet-1 arrangement with real page thumbnails */}
+                        <div className="shrink-0 max-w-md mx-auto w-full px-1 pb-1 space-y-2">
+                          <div className="rounded border border-border/60 bg-card p-3">
+                            <div className="text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
                               <Printer className="h-4 w-4 text-primary" /> Sheet 1 layout{mode === 'booklet' ? ' (front face)' : ''}
                             </div>
                             <div className="grid grid-cols-2 gap-2">
-                              {[sheet1Mock?.left ?? '1', mode === 'booklet' ? (sheet1Mock?.right ?? '') : nup === '4' ? '2' : '2'].map((cell, i) => (
-                                <div key={i} className="relative aspect-[3/4] rounded border-2 border-dashed border-border bg-muted/30 flex items-center justify-center">
-                                  <span className="text-2xl font-black text-primary tabular-nums">{cell}</span>
-                                  <span className="absolute bottom-1 right-1.5 text-[9px] text-muted-foreground">page</span>
-                                </div>
-                              ))}
+                              {[
+                                { label: sheet1Mock?.left ?? '1', idx: sheet1Mock?.leftIdx ?? 0 },
+                                { label: mode === 'booklet' ? (sheet1Mock?.right ?? '') : (nup === '4' ? '2' : '2'), idx: sheet1Mock?.rightIdx ?? 1 },
+                              ].map((cell, i) => {
+                                const thumb = cell.idx >= 0 && cell.idx < pageCount ? sheetThumbs[cell.idx] : undefined;
+                                return (
+                                  <div key={i} className="relative aspect-[3/4] rounded border-2 border-dashed border-border bg-muted/30 overflow-hidden flex items-center justify-center">
+                                    {thumb ? (
+                                      <img src={thumb} alt={`Page ${cell.label}`} className="absolute inset-0 h-full w-full object-contain bg-white" />
+                                    ) : null}
+                                    <span className={'relative z-10 text-2xl font-black text-primary tabular-nums drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]' + (thumb ? ' bg-white/70 rounded px-1.5' : '')}>
+                                      {cell.label}
+                                    </span>
+                                    <span className="absolute bottom-1 right-1.5 text-[9px] text-muted-foreground z-10">page</span>
+                                  </div>
+                                );
+                              })}
                             </div>
-                            {mode === 'booklet' && (
-                              <p className="text-[10px] text-muted-foreground mt-2 leading-relaxed">
-                                Saddle-stitch order: the last page prints beside page 1. Fold the sheet in half and the pages read in order.
-                              </p>
-                            )}
-                            {mode === 'nup' && (
-                              <p className="text-[10px] text-muted-foreground mt-2 leading-relaxed">
-                                {nup === '4' ? '2×2 grid' : 'Side by side'} in plain reading order — pages are only shrunk, never re-ordered.
-                              </p>
-                            )}
                           </div>
-                          <div className="rounded border border-border/60 bg-card p-4 space-y-2">
+                          <div className="rounded border border-border/60 bg-card p-3">
                             <div className="flex items-center gap-2">
-                              <BookOpen className="h-5 w-5 text-primary" />
-                              <div className="min-w-0">
+                              <BookOpen className="h-5 w-5 text-primary shrink-0" />
+                              <div className="min-w-0 flex-1">
                                 <div className="text-sm font-bold text-foreground truncate">{originalFile.name}</div>
-                                <div className="text-[11px] text-muted-foreground">{formatBytes(originalFile.size)} · {pageCount} page{pageCount === 1 ? '' : 's'}</div>
+                                <div className="text-[11px] text-muted-foreground">{formatBytes(originalFile.size)} · {pageCount} page{pageCount === 1 ? '' : 's'} · {estSheets} sheet{estSheets === 1 ? '' : 's'} out</div>
                               </div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-2 pt-1">
-                              <div className="text-center p-2 rounded bg-muted/40 border border-border/40">
-                                <div className="text-[10px] text-muted-foreground">Output sheets</div>
-                                <div className="text-sm font-bold tabular-nums text-foreground">{estSheets}</div>
-                              </div>
-                              <div className="text-center p-2 rounded bg-primary/5 border border-primary/20">
+                              <div className="text-right shrink-0">
                                 <div className="text-[10px] text-muted-foreground">Layout</div>
-                                <div className="text-sm font-bold text-primary">{mode === 'booklet' ? 'Booklet 2-up' : `${nup}-up`}</div>
+                                <div className="text-xs font-bold text-primary">{mode === 'booklet' ? 'Booklet 2-up' : `${nup}-up`}</div>
                               </div>
                             </div>
                           </div>
-                          <p className="text-[11px] sm:text-xs text-muted-foreground text-center">
-                            Every output sheet is a landscape page holding {perSheet} of your pages at full vector quality.
-                          </p>
                         </div>
                       </div>
                     }
@@ -732,87 +813,15 @@ export default function PdfBookletClient() {
 
         {!originalFile && (
           <>
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
-                  {FEATURE_CARDS.map((f, i) => (
-                    <Card key={i} className="border-border/40">
-                      <CardContent className="p-4 sm:p-5">
-                        <div className={`inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${f.color} text-white mb-3`}>
-                          <f.icon className="h-5 w-5" />
-                        </div>
-                        <h3 className="text-sm font-bold text-foreground mb-1">{f.title}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </section>
+            <FeatureList title="The Best Free PDF Booklet Maker" features={FEATURE_CARDS} band="light" />
 
-            <section className="bg-muted/20">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Three Steps to a Fold-Ready PDF</h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {HOW_IT_WORKS.map((s, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4 sm:p-5">
-                        <s.icon className="h-6 w-6 text-primary mb-3" />
-                        <h3 className="text-sm font-bold text-foreground mb-1.5">{s.title}</h3>
-                        <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">{s.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            <HowItWorksSteps title="Three Steps to a Fold-Ready PDF" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Who Makes Booklets from PDFs?</h2>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {USE_CASES.map((u, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4">
-                        <u.icon className="h-5 w-5 text-primary mb-2" />
-                        <h3 className="text-sm font-bold text-foreground mb-1">{u.name}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{u.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            <UseCaseList title="Who Makes Booklets from PDFs?" useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
           </>
         )}
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Common Questions</h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
@@ -820,7 +829,7 @@ export default function PdfBookletClient() {
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
               Free, no signup, no watermark. Saddle-stitch order, N-up saving, vector quality. 100% browser-based.
             </p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
               <BookOpen className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />
             </a>

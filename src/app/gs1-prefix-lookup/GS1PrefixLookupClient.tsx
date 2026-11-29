@@ -2,10 +2,13 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import { useSearchParams } from 'next/navigation';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -145,7 +148,14 @@ const EXAMPLE_BARCODES: ExampleChip[] = [
 
 // ─── Component ────────────────────────────────────────────────────────────
 export default function GS1PrefixLookupClient() {
-  const [rawInput, setRawInput] = useState<string>('');
+  const searchParams = useSearchParams();
+  // Deep-link support: /gs1-prefix-lookup/?barcode=XXX pre-fills the input on
+  // mount exactly once (lazy state initializer — runs only on first render).
+  // The prefix lookup is derived from the input value, so prefilling it
+  // auto-runs the existing lookup.
+  const [rawInput, setRawInput] = useState<string>(
+    () => (searchParams.get('barcode') ?? '').replace(/[^0-9]/g, ''),
+  );
   const [copied, setCopied] = useState<boolean>(false);
 
   // Clean input: digits only
@@ -210,17 +220,22 @@ export default function GS1PrefixLookupClient() {
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO (primary gradient)
+            SECTION 1.5: HEADER (Blueprint Bench — logo tile beside the title)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
-                GS1 Prefix Lookup — Barcode Country &amp; Company
-              </h1>
-              <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
-                Identify the country/region and GS1 Member Organization for any EAN-13, UPC-A, ISBN-13, GTIN-14, or SSCC-18 barcode. 250+ real GS1 prefix ranges embedded in the page.
-              </p>
+        <section className="qre-grid">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Search className="h-5 w-5" /></div>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">GS1 Prefix Lookup</h1>
+                </div>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Identify the country/region and GS1 Member Organization for any EAN-13, UPC-A, ISBN-13, GTIN-14, or SSCC-18 barcode. 250+ real GS1 prefix ranges embedded in the page.</p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
@@ -228,9 +243,9 @@ export default function GS1PrefixLookupClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" id="tool">
+        <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-4xl mx-auto">
+            <div className="w-full">
 
               {/* Try examples */}
               <div className="mb-4 sm:mb-6">
@@ -259,8 +274,11 @@ export default function GS1PrefixLookupClient() {
                 </div>
               </div>
 
-              <Card className="border-border/40 shadow-sm">
-                <CardContent className="p-4 sm:p-6">
+              {/* Blueprint Bench two-column tool area — equal-height columns */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
+                {/* ── LEFT: Input ── */}
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
                   {/* Input */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
@@ -288,12 +306,16 @@ export default function GS1PrefixLookupClient() {
                       The first 3 digits are the GS1 prefix.
                     </p>
                   </div>
+                </div>
 
+                {/* ── RIGHT: Result ── */}
+                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Result</div>
                   {/* Result region */}
-                  <div className="mt-4" role="region" aria-label="GS1 prefix lookup result">
+                  <div className="flex flex-1 flex-col" role="region" aria-label="GS1 prefix lookup result">
                     {/* Empty state */}
                     {showEmptyState && (
-                      <div className="flex flex-col items-center justify-center py-8 sm:py-10 text-center border border-dashed border-border/40 rounded-lg bg-muted/20">
+                      <div className="flex flex-1 flex-col items-center justify-center py-8 sm:py-10 text-center border border-dashed border-border/40 rounded-lg bg-muted/20">
                         <Globe className="h-8 w-8 text-muted-foreground/60 mb-2" aria-hidden="true" />
                         <p className="text-xs sm:text-sm font-semibold text-foreground">Enter a barcode to begin</p>
                         <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 max-w-xs">
@@ -304,7 +326,7 @@ export default function GS1PrefixLookupClient() {
 
                     {/* Too-short state */}
                     {showTooShort && (
-                      <div className="flex flex-col items-center justify-center py-8 sm:py-10 text-center border border-dashed border-border/40 rounded-lg bg-muted/20">
+                      <div className="flex flex-1 flex-col items-center justify-center py-8 sm:py-10 text-center border border-dashed border-border/40 rounded-lg bg-muted/20">
                         <AlertCircle className="h-7 w-7 text-amber-500 mb-2" aria-hidden="true" />
                         <p className="text-xs sm:text-sm font-semibold text-foreground">
                           {digitCount} digit{digitCount === 1 ? '' : 's'} entered — need at least 3
@@ -317,7 +339,7 @@ export default function GS1PrefixLookupClient() {
 
                     {/* Not-found (shouldn't happen, but handle gracefully) */}
                     {showNotFound && (
-                      <div className="flex flex-col items-center justify-center py-8 sm:py-10 text-center border border-dashed border-border/40 rounded-lg bg-muted/20">
+                      <div className="flex flex-1 flex-col items-center justify-center py-8 sm:py-10 text-center border border-dashed border-border/40 rounded-lg bg-muted/20">
                         <AlertCircle className="h-7 w-7 text-amber-500 mb-2" aria-hidden="true" />
                         <p className="text-xs sm:text-sm font-semibold text-foreground">Prefix not in our table</p>
                         <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 max-w-xs">
@@ -429,8 +451,8 @@ export default function GS1PrefixLookupClient() {
                       </div>
                     )}
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
 
               {/* In-tool how-it-works (compact, 3 steps) */}
               <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -478,112 +500,23 @@ export default function GS1PrefixLookupClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Why Choose Us
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best GS1 Prefix Lookup
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Real GS1 prefix data, embedded in your browser, available instantly and forever free.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div
-                        className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}
-                      >
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title="The Best GS1 Prefix Lookup" sub="Real GS1 prefix data, embedded in your browser, available instantly and forever free." features={FEATURE_CARDS} band="light" />
+
+
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                How It Works
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Identify Any Barcode Origin in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title="Identify Any Barcode Origin in 3 Steps" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
+
+
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                GS1 Prefix Lookup for Every Industry
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From retail grocery to customs paperwork — identify where any barcode was registered in seconds.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title="GS1 Prefix Lookup for Every Industry" sub="From retail grocery to customs paperwork — identify where any barcode was registered in seconds." useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
+
+
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
@@ -718,34 +651,8 @@ export default function GS1PrefixLookupClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  FAQ
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details
-                    key={i}
-                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-                  >
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>        {/* ═══════════════════════════════════════════════════════════════════
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
@@ -756,7 +663,7 @@ export default function GS1PrefixLookupClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Search className="h-4 w-4" />
               Open the Lookup Tool

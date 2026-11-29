@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -8,33 +9,11 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
-import {
-  PdfToolWorkspace,
-} from '@/components/shared/PdfToolWorkspace';
+import { PdfToolWorkspace,  } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import {
-  FileText,
-  UploadCloud,
-  Download,
-  Settings2,
-  Zap,
-  Shield,
-  Globe,
-  ArrowRight,
-  MousePointerClick,
-  FileDown,
-  Eye,
-  Smartphone,
-  Boxes,
-  RotateCw,
-  Code2,
-  Copy,
-  Check,
-  Type as TypeIcon,
-  CheckCircle2,
-  ArrowLeft,
-} from '@/components/shared/sprite-icons';
+import { FileText, UploadCloud, Download, Settings2, Zap, Shield, Globe, ArrowRight, MousePointerClick, FileDown, Eye, Smartphone, Boxes, RotateCw, Code2, Copy, Check, Type as TypeIcon, CheckCircle2, ArrowLeft,  } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -1228,9 +1207,8 @@ export default function PdfToMarkdownClient() {
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<number>(0);
   const [pageCount, setPageCount] = useState<number | null>(null);
-  const [rotations, setRotations] = useState<Record<number, number>>({});
+  const [rotations, setRotations] = useState<Record<number, number>>({}); // card rotate buttons — single + bulk share one store (same-to-same with Merge PDF)
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
   // PDFCraft parity options (create.export-markdown): headings, emphasis,
   // pipe tables, markup escaping and the page separator.
@@ -1285,6 +1263,11 @@ export default function PdfToMarkdownClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick PDF files (.pdf).');
       return;
@@ -1294,7 +1277,6 @@ export default function PdfToMarkdownClient() {
     setHasResult(false);
     setProgress(0);
     setProgressLabel('');
-    setPreviewRotation(0);
     setPageCount(null);
     setRotations({});
     setCopied(false);
@@ -1548,7 +1530,6 @@ export default function PdfToMarkdownClient() {
     setError(null);
     setHasResult(false);
     setIsProcessing(false);
-    setPreviewRotation(0);
     setPageCount(null);
     setRotations({});
     setCopied(false);
@@ -1583,7 +1564,7 @@ export default function PdfToMarkdownClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="w-full">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -1759,7 +1740,7 @@ export default function PdfToMarkdownClient() {
                                   ref={previewCanvasRef}
                                   data-file-idx={0}
                                   className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[0] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
                                 />
                                 {pageCount != null && pageCount > 0 ? (
                                   <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
@@ -1786,7 +1767,7 @@ export default function PdfToMarkdownClient() {
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                onClick={() => setRotations((prev) => ({ ...prev, [0]: ((prev[0] ?? 0) + 90) % 360 }))}
                                 className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
                                 aria-label="Rotate preview"
                               >
@@ -2108,102 +2089,17 @@ export default function PdfToMarkdownClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Features</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Why Pick Our PDF to Markdown Tool
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Clean output, real privacy, fast extraction, all in one place. No signup, no watermark, no limits. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='Why Pick Our PDF to Markdown Tool' sub='Clean output, real privacy, fast extraction, all in one place. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Extract PDF Text to Markdown in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Extract PDF Text to Markdown in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Turn PDFs into Markdown for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From blog drafts to note apps to READMEs — get text out of any PDF.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Turn PDFs into Markdown for Every Job' sub='From blog drafts to note apps to READMEs — get text out of any PDF.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: COMPLETE A-TO-Z GUIDE (long-form SEO content)
@@ -2529,29 +2425,7 @@ export default function PdfToMarkdownClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -2566,7 +2440,7 @@ export default function PdfToMarkdownClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <FileText className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

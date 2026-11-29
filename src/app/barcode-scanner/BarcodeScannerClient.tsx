@@ -1,5 +1,8 @@
 'use client';
 
+import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
+import { safeCopyToClipboard } from '@/lib/clipboard';
+import { decodeBarcodeFromImage, ZX_FORMAT_NAMES } from '@/lib/barcode-decode';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import {
@@ -17,6 +20,7 @@ import {
   Keyboard,
   Volume2,
   VolumeX,
+  SwitchCamera,
   // ─── Marketing-section icons ───
   Zap,
   Shield,
@@ -43,8 +47,15 @@ import { Textarea } from '@/components/ui/textarea';
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
-import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
+import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { FeatureList, HowItWorksSteps, ToolFaq } from '@/components/shared/ToolLanding';
+
+// F1.2: ZXing's BarcodeFormat is a numeric enum — String(enumValue) rendered
+// "10" instead of a format name, and AZTEC (0) hit the falsy `||` → 'Unknown'.
+// Values verified against node_modules/@zxing/library/esm/core/BarcodeFormat.js.
+// (ZX_FORMAT_NAMES now lives in @/lib/barcode-decode — shared with the verifier
+// so every tool reports identical format labels. The camera path below imports
+// it from there.)
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MARKETING LANDING SECTIONS
@@ -245,51 +256,13 @@ function SectionHeader({
 
 function HowItWorksSection() {
   return (
-    <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-        <SectionHeader
-          badge="How It Works"
-          title="Decode Any Barcode in 3 Steps"
-          description="Upload an image, point your camera, paste a URL, or fire a USB scanner — instant in-browser decode, then copy or export the results. The fastest free barcode scanner online."
-        />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-          {MARKETING_HOW_IT_WORKS.map((step) => {
-            const Icon = step.icon;
-            return (
-              <Card key={step.num} className="border-border/40">
-                <CardContent className="p-4 sm:p-5">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm shrink-0">
-                      <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                    </div>
-                    <span className="text-xs sm:text-sm font-bold text-primary/60">
-                      {step.num}
-                    </span>
-                  </div>
-                  <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1.5">
-                    {step.title}
-                  </h3>
-                  <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mb-3">
-                    {step.desc}
-                  </p>
-                  <ul className="space-y-1">
-                    {step.details.map((d) => (
-                      <li
-                        key={d}
-                        className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-muted-foreground"
-                      >
-                        <CheckCircle2 className="h-3 w-3 text-primary shrink-0" />
-                        {d}
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+    <HowItWorksSteps
+      id="how-it-works"
+      title="Decode Any Barcode in 3 Steps"
+      sub="Upload an image, point your camera, paste a URL, or fire a USB scanner — instant in-browser decode, then copy or export the results. The fastest free barcode scanner online."
+      steps={MARKETING_HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))}
+      band="muted"
+    />
   );
 }
 
@@ -555,33 +528,12 @@ function SecuritySection() {
 
 function RetailFeaturesSection() {
   return (
-    <section className="bg-background scroll-mt-14">
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-        <SectionHeader
-          badge="Retail & Warehouse"
-          title="Built for POS, Inventory & Cycle Counts"
-          description="Retail-grade features that match a dedicated handheld scanner: toggleable sound beep, duplicate counting, continuous scanning, USB / Bluetooth HID support, and CSV export that drops straight into your WMS."
-        />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          {RETAIL_FEATURES.map((f) => {
-            const Icon = f.icon;
-            return (
-              <Card key={f.title} className="border-border/40 hover:border-border/80 transition-all">
-                <CardContent className="p-4 sm:p-5">
-                  <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 mb-2 sm:mb-3">
-                    <Icon className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-                  </div>
-                  <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{f.title}</h3>
-                  <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
-                    {f.desc}
-                  </p>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+    <FeatureList
+      title="Built for POS, Inventory & Cycle Counts"
+      sub="Retail-grade features that match a dedicated handheld scanner: toggleable sound beep, duplicate counting, continuous scanning, USB / Bluetooth HID support, and CSV export that drops straight into your WMS."
+      features={RETAIL_FEATURES}
+      band="light"
+    />
   );
 }
 
@@ -654,35 +606,12 @@ function FreeFeaturesSection() {
 
 function FAQSection() {
   return (
-    <section className="bg-muted/20 scroll-mt-14">
-      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-        <div className="max-w-3xl mx-auto">
-          <SectionHeader
-            badge="FAQ"
-            title="Frequently Asked Questions"
-            description="Quick answers to the most common questions about this free online barcode decoder."
-          />
-          <div className="space-y-2">
-            {FAQ_ITEMS.map((item, i) => (
-              <details
-                key={i}
-                className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-              >
-                <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                  <span className="text-sm sm:text-base font-semibold text-foreground flex-1">
-                    {item.q}
-                  </span>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                </summary>
-                <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">
-                  {item.a}
-                </p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
+    <ToolFaq
+      title="Frequently Asked Questions"
+      sub="Quick answers to the most common questions about this free online barcode decoder."
+      faqs={FAQ_ITEMS}
+      band="light"
+    />
   );
 }
 
@@ -711,14 +640,14 @@ function CTASection() {
         <div className="flex flex-wrap items-center justify-center gap-3 mb-5 sm:mb-6">
           <a
             href="/barcode-generator/"
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"
           >
             <Barcode className="h-4 w-4" /> Generate a Barcode
             <ArrowRight className="h-3.5 w-3.5 ml-1" />
           </a>
           <a
             href="#how-it-works"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold transition-all active:scale-95"
+            className="inline-flex items-center min-h-[44px] sm:min-h-0 gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 border-2 border-white/30 text-white hover:bg-white/20 text-xs sm:text-sm font-semibold transition-all active:scale-95"
           >
             How It Works
           </a>
@@ -787,6 +716,16 @@ export default function BarcodeScannerClient() {
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraStarting, setCameraStarting] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  // BS-2 (mobile audit): rear camera is the scanning default; front camera is a
+  // deliberate user choice. decodeFromVideoDevice(null) lets the browser pick
+  // its default device (often the FRONT camera on phones) — wrong for scanning.
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [multiCamera, setMultiCamera] = useState(false);
+  // BS-3 (mobile audit): torch/flashlight for low-light scanning — only shown
+  // when the active video track actually supports it (Android Chrome; iOS Safari
+  // does not expose torch and the button stays hidden there).
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
   const [lastScan, setLastScan] = useState<string | null>(null);
 
   // URL mode state
@@ -797,6 +736,47 @@ export default function BarcodeScannerClient() {
   // Keyboard scanner state
   const [keyboardListening, setKeyboardListening] = useState(false);
   const [keyboardBuffer, setKeyboardBuffer] = useState('');
+
+  // F1.1: track the active tab — leaving the Camera tab must stop the stream
+  const [activeTab, setActiveTab] = useState('upload');
+
+  // F1.8: per-row copy feedback, keyed by row text ('Copied' / failure note)
+  const [copyFeedback, setCopyFeedback] = useState<{ text: string; ok: boolean } | null>(null);
+
+  // MOBILE UX (this audit): on phones the Results panel sits below the fold — the
+  // input card alone is 30rem tall. Without feedback the user taps upload, the
+  // decode succeeds, and the screen shows nothing changed. On <lg viewports we
+  // smooth-scroll the Results card into view (debounced so a 100-file batch
+  // scrolls once, not 100 times) and flash its ring so the eye lands on it.
+  // Desktop is side-by-side — nothing to scroll.
+  const resultsCardRef = useRef<HTMLDivElement>(null);
+  const resultsFlashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resultsScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevResultsLenRef = useRef(0);
+  const [resultsFlash, setResultsFlash] = useState(false);
+
+  useEffect(() => {
+    const len = results.length;
+    const prev = prevResultsLenRef.current;
+    prevResultsLenRef.current = len;
+    if (len <= prev) return; // cleared or shrunk — nothing new to reveal
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(min-width: 1024px)').matches) return; // desktop: card always visible
+    if (resultsScrollTimerRef.current) clearTimeout(resultsScrollTimerRef.current);
+    resultsScrollTimerRef.current = setTimeout(() => {
+      const card = resultsCardRef.current;
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      if (rect.top < window.innerHeight - 24) return; // already on screen — no jump
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setResultsFlash(true);
+      if (resultsFlashTimerRef.current) clearTimeout(resultsFlashTimerRef.current);
+      resultsFlashTimerRef.current = setTimeout(() => setResultsFlash(false), 1800);
+    }, 350);
+    return () => {
+      if (resultsScrollTimerRef.current) clearTimeout(resultsScrollTimerRef.current);
+    };
+  }, [results.length]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -809,6 +789,7 @@ export default function BarcodeScannerClient() {
   const keyboardBufferRef = useRef<string>('');
   const keyboardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const keyboardScanCountRef = useRef(0);
+  const copyFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -841,6 +822,7 @@ export default function BarcodeScannerClient() {
       }
       audioContextRef.current = null;
       if (keyboardTimerRef.current) clearTimeout(keyboardTimerRef.current);
+      if (copyFeedbackTimerRef.current) clearTimeout(copyFeedbackTimerRef.current);
     };
   }, []);
 
@@ -914,24 +896,34 @@ export default function BarcodeScannerClient() {
       };
 
       try {
-        const { BrowserMultiFormatReader } = await import('@zxing/library');
-        const reader = new BrowserMultiFormatReader();
-
         const img = new Image();
         const url = URL.createObjectURL(file);
         img.src = url;
 
-        await new Promise<void>((resolve, reject) => {
-          img.onload = () => resolve();
-          img.onerror = () => reject(new Error('Image load failed'));
-        });
+        try {
+          await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error('Image could not be loaded'));
+          });
 
-        const decoded = await reader.decodeFromImageElement(img);
-        URL.revokeObjectURL(url);
-
-        result.format = String(decoded.getBarcodeFormat?.() || 'Unknown');
-        result.text = decoded.getText();
-        result.status = 'success';
+          // Decode ladder (shared lib): as-is -> white-border quiet-zone rescue
+          // -> TRY_HARDER -> PURE_BARCODE -> inverted. Tight screenshot crops
+          // and marginless renders that the single attempt rejected now decode.
+          const decoded = await decodeBarcodeFromImage(img);
+          result.format = decoded.format;
+          result.text = decoded.text;
+          result.status = 'success';
+        } catch (e) {
+          // F1.3: differentiate image-load failure from decode not-found
+          result.status = 'error';
+          result.text =
+            e instanceof Error && e.message === 'Image could not be loaded'
+              ? 'Image could not be loaded'
+              : 'No barcode found in this image';
+        } finally {
+          // F1.4: release the blob URL on every path — failed decodes leaked it
+          URL.revokeObjectURL(url);
+        }
       } catch {
         result.status = 'error';
         result.text = null;
@@ -944,13 +936,31 @@ export default function BarcodeScannerClient() {
 
   const handleFiles = useCallback(
     async (files: FileList | File[]) => {
-      const fileArray = Array.from(files).filter((f) => f.type.startsWith('image/'));
+      const allFiles = Array.from(files);
+      const fileArray = allFiles.filter((f) => f.type.startsWith('image/'));
+      // F1.6: surface skipped non-image files instead of dropping them silently
+      const skipped = allFiles.filter((f) => !f.type.startsWith('image/'));
+      for (const f of skipped) {
+        setResults((prev) => [
+          { filename: f.name, format: '—', text: `Skipped — not an image${f.type ? ` (${f.type})` : ''}`, status: 'error' as const, count: 1 },
+          ...prev,
+        ].slice(0, MAX_CAMERA_RESULTS));
+      }
       if (fileArray.length === 0) return;
+      const rejected = fileArray.filter((f) => f.size > IMAGE_MAX_FILE_BYTES);
+      for (const f of rejected) {
+        setResults((prev) => [
+          { filename: f.name, format: '—', text: 'Image too large (over 50 MB) — use a smaller image.', status: 'error' as const, count: 1 },
+          ...prev,
+        ].slice(0, MAX_CAMERA_RESULTS));
+      }
+      const scannable = fileArray.filter((f) => f.size <= IMAGE_MAX_FILE_BYTES);
+      if (scannable.length === 0) return;
 
       setIsProcessing(true);
       // Process files one by one — add each result as it completes (no fragile index math)
-      for (let i = 0; i < fileArray.length; i++) {
-        const result = await decodeImage(fileArray[i]);
+      for (let i = 0; i < scannable.length; i++) {
+        const result = await decodeImage(scannable[i]);
         if (result.status === 'success' && result.text) {
           addScanResult({ filename: result.filename, format: result.format, text: result.text, status: 'success' });
         } else {
@@ -983,20 +993,31 @@ export default function BarcodeScannerClient() {
       };
 
       try {
-        const res = await fetch(url, { mode: 'cors' });
-        if (!res.ok) throw new Error('Fetch failed');
+        let res: Response;
+        try {
+          res = await fetch(url, { mode: 'cors' });
+        } catch {
+          // Network + CORS failures both surface as a generic TypeError here
+          throw new Error('Fetch failed — the host is unreachable or blocks cross-origin (CORS) requests');
+        }
+        if (!res.ok) throw new Error(`Fetch failed (HTTP ${res.status})`);
         const blob = await res.blob();
-        if (!blob.type.startsWith('image/')) {
-          throw new Error('Not an image');
+        // F1.7: some CDNs serve images without an image/* MIME type (empty
+        // string or application/octet-stream). Only reject clearly non-image
+        // content types — the decoder fails gracefully per-row otherwise.
+        const mime = blob.type.split(';')[0].trim().toLowerCase();
+        if (/^(text\/|video\/|application\/(json|xml|xhtml\+xml|javascript|ecmascript|pdf|zip|gzip))/.test(mime)) {
+          throw new Error(`Not an image — server returned Content-Type "${blob.type}"`);
         }
         const file = new File([blob], 'url-image', { type: blob.type });
         const decoded = await decodeImage(file, label);
         result.format = decoded.format;
         result.text = decoded.text;
         result.status = decoded.status;
-      } catch {
+      } catch (e) {
+        // F1.5: keep the actual failure reason in the row instead of a generic one
         result.status = 'error';
-        result.text = null;
+        result.text = e instanceof Error && e.message ? e.message : 'URL fetch failed';
       }
 
       if (result.status === 'success' && result.text) {
@@ -1032,8 +1053,17 @@ export default function BarcodeScannerClient() {
       lastCameraTimeRef.current = 0;
       cameraScanCountRef.current = 0;
 
-      await reader.decodeFromVideoDevice(
-        null,
+      // BS-2: request the REAR camera explicitly (facingMode 'environment') at a
+      // sane scan resolution instead of the browser-default device.
+      await reader.decodeFromConstraints(
+        {
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        },
         videoRef.current as HTMLVideoElement,
         (result: unknown, err: unknown) => {
           if (result && typeof result === 'object') {
@@ -1042,7 +1072,10 @@ export default function BarcodeScannerClient() {
               getBarcodeFormat?: () => unknown;
             };
             const text = r.getText?.() ?? null;
-            const fmt = String(r.getBarcodeFormat?.() ?? 'Unknown');
+            // F1.2: map the numeric ZXing enum to a readable label
+            const fmtRaw: unknown = r.getBarcodeFormat?.();
+            const fmt =
+              typeof fmtRaw === 'number' ? (ZX_FORMAT_NAMES[fmtRaw] ?? 'Unknown') : 'Unknown';
             if (!text) return;
 
             const now = Date.now();
@@ -1066,6 +1099,24 @@ export default function BarcodeScannerClient() {
         },
       );
       setCameraActive(true);
+      setTorchOn(false);
+      // BS-2/BS-3: after permission is granted, enumerate cameras (switch UI) and
+      // probe the active track's torch capability.
+      try {
+        const stream = (videoRef.current as HTMLVideoElement | null)?.srcObject as MediaStream | null;
+        const track = stream?.getVideoTracks?.()[0];
+        if (track && typeof track.getCapabilities === 'function') {
+          const caps = track.getCapabilities() as { torch?: boolean } | undefined;
+          setTorchSupported(Boolean(caps?.torch));
+        } else {
+          setTorchSupported(false);
+        }
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        setMultiCamera(devices.filter((d) => d.kind === 'videoinput').length > 1);
+      } catch {
+        setTorchSupported(false);
+        setMultiCamera(false);
+      }
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Camera access failed';
       setCameraError(
@@ -1077,7 +1128,54 @@ export default function BarcodeScannerClient() {
     } finally {
       setCameraStarting(false);
     }
-  }, [addScanResult]);
+  }, [addScanResult, facingMode]);
+
+  // BS-2: flip front/rear camera — stop the current stream, restart with the
+  // other facingMode. The <video> element is reused by ZXing.
+  const switchCamera = useCallback(() => {
+    const next = facingMode === 'environment' ? 'user' : 'environment';
+    setFacingMode(next);
+    setTorchOn(false);
+    setTorchSupported(false);
+    // restart synchronously after the state flip
+    try {
+      readerRef.current?.reset();
+    } catch {
+      // ignore
+    }
+    readerRef.current = null;
+    const video = videoRef.current;
+    if (video?.srcObject) {
+      const stream = video.srcObject as MediaStream | null;
+      stream?.getTracks().forEach((t) => t.stop());
+      video.srcObject = null;
+    }
+    setCameraActive(false);
+    // startCamera reads facingMode from state — defer to next tick so the
+    // flipped value is committed.
+    setTimeout(() => { void startCameraRef.current?.(); }, 50);
+  }, [facingMode]);
+
+  // BS-3: toggle torch on the active video track (capability probed at start).
+  const toggleTorch = useCallback(async () => {
+    const video = videoRef.current;
+    const track = (video?.srcObject as MediaStream | null)?.getVideoTracks?.()[0];
+    if (!track) return;
+    try {
+      const next = !torchOn;
+      await track.applyConstraints({ advanced: [{ torch: next }] } as unknown as MediaTrackConstraints);
+      setTorchOn(next);
+    } catch {
+      setTorchSupported(false);
+    }
+  }, [torchOn]);
+
+  // Keep a live ref to startCamera so switchCamera can restart without stale
+  // closures (startCamera depends on facingMode state).
+  const startCameraRef = useRef<() => void | Promise<void> | undefined>(undefined);
+  useEffect(() => {
+    startCameraRef.current = startCamera;
+  }, [startCamera]);
 
   const stopCamera = useCallback(() => {
     try {
@@ -1097,6 +1195,17 @@ export default function BarcodeScannerClient() {
       video.srcObject = null;
     }
   }, []);
+
+  // F1.1: Radix Tabs unmount the inactive panel — switching away from the
+  // Camera tab detached the <video> while the MediaStream and ZXing decode
+  // loop kept running. Stop the camera whenever the active tab is not
+  // 'camera'. (reader.reset() → stopStreams() stops the tracks even though
+  // videoRef.current is already null after the panel unmounts.)
+  useEffect(() => {
+    if (activeTab !== 'camera' && cameraActive) {
+      stopCamera();
+    }
+  }, [activeTab, cameraActive, stopCamera]);
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
@@ -1198,6 +1307,16 @@ export default function BarcodeScannerClient() {
     setLastScan(null);
   }, []);
 
+  // F1.8: one-click copy of the decoded value. safeCopyToClipboard never
+  // throws and reports real success (see src/lib/clipboard.ts).
+  const handleCopyResult = useCallback(async (text: string | null) => {
+    if (!text) return;
+    const ok = await safeCopyToClipboard(text);
+    setCopyFeedback({ text, ok });
+    if (copyFeedbackTimerRef.current) clearTimeout(copyFeedbackTimerRef.current);
+    copyFeedbackTimerRef.current = setTimeout(() => setCopyFeedback(null), ok ? 1600 : 3200);
+  }, []);
+
   const successCount = results.filter((r) => r.status === 'success').length;
   const errorCount = results.filter((r) => r.status === 'error').length;
   const totalCount = results.reduce((sum, r) => sum + (r.count || 1), 0);
@@ -1236,7 +1355,7 @@ export default function BarcodeScannerClient() {
           <section className="qre-grid scroll-mt-14" id="tool">
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
               <div className="w-full">
-                <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
                   {/* ─── LEFT: Scanner input + camera preview ─── */}
                   <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -1268,8 +1387,14 @@ export default function BarcodeScannerClient() {
                     </div>
                     <Tabs
                       defaultValue="upload"
-                      onValueChange={(v) => setKeyboardListening(v === 'keyboard')}
-                      className="flex flex-col gap-2 h-[24rem]"
+                      onValueChange={(v) => {
+                        setActiveTab(v);
+                        setKeyboardListening(v === 'keyboard');
+                      }}
+                      // BS-1 (mobile audit): 24rem collapsed the camera preview to
+                      // ~139px tall — unusable viewfinder. 30rem on mobile gives a
+                      // real scanner-sized viewport; desktop keeps 24rem.
+                      className="flex flex-col gap-2 h-[30rem] sm:h-[24rem]"
                     >
                 <TabsList className="grid grid-cols-4 h-auto w-full p-1 shrink-0">
                   <TabsTrigger
@@ -1403,7 +1528,8 @@ export default function BarcodeScannerClient() {
                         {cameraActive && (
                           <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-full px-2 py-1 bg-black/60 backdrop-blur-sm border border-white/10">
                             <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />
-                            <span className="text-[9px] font-bold text-white tracking-wide">LIVE</span>
+                            {/* BS-5: 10px floor for overlay badges (was 9px) */}
+                            <span className="text-[10px] sm:text-[9px] font-bold text-white tracking-wide">LIVE</span>
                           </div>
                         )}
 
@@ -1411,7 +1537,7 @@ export default function BarcodeScannerClient() {
                         {cameraActive && (
                           <div className="absolute top-2 right-2 flex items-center gap-1.5 rounded-full px-2 py-1 bg-emerald-500/90 backdrop-blur-sm border border-emerald-300/30">
                             <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                            <span className="text-[9px] font-bold text-white tracking-wide">READY</span>
+                            <span className="text-[10px] sm:text-[9px] font-bold text-white tracking-wide">READY</span>
                           </div>
                         )}
                       </div>
@@ -1419,14 +1545,38 @@ export default function BarcodeScannerClient() {
                       {/* Controls */}
                       <div className="shrink-0 p-2 sm:p-3 border-t border-border/60 space-y-2">
                         {cameraError && (
-                          <div className="flex items-start gap-2 p-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900">
-                            <X
-                              className="h-3.5 w-3.5 text-rose-600 shrink-0 mt-0.5"
-                              aria-hidden="true"
-                            />
-                            <p className="text-[11px] text-rose-700 dark:text-rose-300">
-                              {cameraError}
+                          <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 space-y-2">
+                            <div className="flex items-start gap-2">
+                              <X
+                                className="h-3.5 w-3.5 text-rose-600 shrink-0 mt-0.5"
+                                aria-hidden="true"
+                              />
+                              {/* BS-5: 12px minimum on mobile for readable error text */}
+                              <p className="text-xs sm:text-[11px] text-rose-700 dark:text-rose-300">
+                                {cameraError}
+                              </p>
+                            </div>
+                            {/* BS-4 (mobile audit): every error gives a next step.
+                                Permission errors name the exact fix per platform;
+                                every error offers the upload-image fallback so the
+                                user is never stuck on a dead end. */}
+                            <p className="text-[11px] leading-snug text-rose-700/80 dark:text-rose-300/80 pl-5">
+                              {/denied|permission|Dismiss/i.test(cameraError)
+                                ? 'How to fix: iOS — tap the aA icon in the address bar → Website Settings → Camera → Allow, then reload. Android/Chrome — tap the lock or camera icon left of the address bar → Permissions → Allow, then reload.'
+                                : 'Check that no other app is using the camera, then try again — or scan a saved image instead.'}
                             </p>
+                            <div className="pl-5">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="min-h-[44px] sm:min-h-0 gap-1.5 border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40"
+                                onClick={() => setActiveTab('upload')}
+                              >
+                                <Upload className="h-4 w-4" aria-hidden="true" />
+                                Scan an image instead
+                              </Button>
+                            </div>
                           </div>
                         )}
 
@@ -1446,14 +1596,42 @@ export default function BarcodeScannerClient() {
                               {cameraStarting ? 'Starting…' : 'Start'}
                             </Button>
                           ) : (
-                            <Button
-                              onClick={stopCamera}
-                              variant="destructive"
-                              size="sm"
-                              className="gap-1.5"
-                            >
-                              <Square className="h-4 w-4" aria-hidden="true" /> Stop
-                            </Button>
+                            <div className="flex items-center gap-1.5">
+                              <Button
+                                onClick={stopCamera}
+                                variant="destructive"
+                                size="sm"
+                                className="gap-1.5"
+                              >
+                                <Square className="h-4 w-4" aria-hidden="true" /> Stop
+                              </Button>
+                              {/* BS-2: switch front/rear camera — only when the device
+                                  exposes more than one video input */}
+                              {multiCamera && (
+                                <Button
+                                  onClick={switchCamera}
+                                  variant="outline"
+                                  size="sm"
+                                  aria-label={`Switch to ${facingMode === 'environment' ? 'front' : 'rear'} camera`}
+                                  className="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 px-0 sm:px-3"
+                                >
+                                  <SwitchCamera className="h-4 w-4" aria-hidden="true" />
+                                </Button>
+                              )}
+                              {/* BS-3: torch toggle — only when the track supports it */}
+                              {torchSupported && (
+                                <Button
+                                  onClick={() => void toggleTorch()}
+                                  variant={torchOn ? 'default' : 'outline'}
+                                  size="sm"
+                                  aria-label={torchOn ? 'Turn flashlight off' : 'Turn flashlight on'}
+                                  aria-pressed={torchOn}
+                                  className="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 px-0 sm:px-3"
+                                >
+                                  <Zap className={`h-4 w-4 ${torchOn ? 'text-amber-400' : ''}`} aria-hidden="true" />
+                                </Button>
+                              )}
+                            </div>
                           )}
                           {lastScan && (
                             <div className="flex items-center gap-1.5 rounded-lg px-2 py-1 bg-primary/10 border border-primary/20 max-w-[60%]">
@@ -1465,7 +1643,7 @@ export default function BarcodeScannerClient() {
                           )}
                         </div>
 
-                        <p className="text-[10px] text-muted-foreground">
+                        <p className="text-[11px] sm:text-[10px] text-muted-foreground">
                           Continuous scan · dedupes identical barcodes · beeps on each new scan ·
                           retail-ready.
                         </p>
@@ -1574,8 +1752,19 @@ export default function BarcodeScannerClient() {
                   </div>
 
                   {/* ─── RIGHT: Scan results / decoded output ─── */}
-                  <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                  <div
+                    ref={resultsCardRef}
+                    className={`flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6 transition-all duration-500 ${
+                      resultsFlash ? 'ring-2 ring-primary/70 shadow-lg shadow-primary/10' : ''
+                    }`}
+                  >
                     <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Results</div>
+                    {/* Screen-reader announcement when scans land (aria-live) */}
+                    <div aria-live="polite" className="sr-only">
+                      {successCount > 0
+                        ? `${successCount} barcode${successCount === 1 ? '' : 's'} decoded`
+                        : ''}
+                    </div>
                     {/* Stats + actions */}
                     <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-border/60">
                 <div className="flex items-center gap-2 text-xs">
@@ -1688,17 +1877,37 @@ export default function BarcodeScannerClient() {
                               </Badge>
                             )}
                           </div>
-                          {r.text && (
+                          {r.status === 'success' && r.text && (
                             <p className="mt-0.5 text-[10px] sm:text-[11px] font-mono text-foreground/85 break-all line-clamp-2">
                               {r.text}
                             </p>
                           )}
                           {r.status === 'error' && (
                             <p className="mt-0.5 text-[10px] text-muted-foreground/70">
-                              No barcode found or image unreadable
+                              {r.text || 'No barcode found or image unreadable'}
+                            </p>
+                          )}
+                          {copyFeedback?.text === r.text && !copyFeedback.ok && (
+                            <p className="mt-0.5 text-[10px] text-rose-600 dark:text-rose-400">
+                              Copy failed — select the text manually.
                             </p>
                           )}
                         </div>
+                        {r.text && (
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyResult(r.text)}
+                            className="shrink-0 mt-0.5 flex items-center justify-center rounded-md border border-border/60 bg-muted/40 px-1.5 py-1 min-w-[44px] sm:min-w-0 hover:bg-muted transition-colors"
+                            aria-label="Copy decoded value to clipboard"
+                            title="Copy decoded value"
+                          >
+                            {copyFeedback?.text === r.text && copyFeedback.ok ? (
+                              <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                            ) : (
+                              <Copy className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+                            )}
+                          </button>
+                        )}
                       </CardContent>
                     </Card>
                   ))
@@ -1711,12 +1920,6 @@ export default function BarcodeScannerClient() {
           </section>
         </div>
 
-        {/* More-in + Prev/Next — right after the tool (reference position) */}
-        <section className="qre-grid">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-scanner/" family="Barcode Tools" />
-          </div>
-        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             HERO IMAGE (Google Discover friendly)
@@ -1754,6 +1957,7 @@ export default function BarcodeScannerClient() {
         <SecuritySection />
         <RetailFeaturesSection />
         <FreeFeaturesSection />
+        <RelatedBarcodeTools currentHref="/barcode-scanner/" />
         <FAQSection />
         <CTASection />
 

@@ -23,11 +23,17 @@ import Link from 'next/link';
 // article HTML, so it must not ship ~233 KB gz of content to the browser.
 import { BLOG_POSTS_META as BLOG_POSTS, QR_CATEGORIES, BARCODE_CATEGORIES } from '@/lib/blog-data-meta';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Clock, Calendar, Tag } from '@/components/shared/sprite-icons';
+import { ArrowLeft, ArrowRight, Clock, Calendar, Tag } from '@/components/shared/sprite-icons';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 
 type BlogType = 'all' | 'qr' | 'barcode';
+
+// Featured article for the upper section — newest post, sorted once at module
+// level (same ordering rule as the homepage "From the Blog" strip). The lower
+// 3-column grid and every filter below remain exactly as they were.
+const FEATURED_POST = [...BLOG_POSTS]
+  .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))[0];
 
 export default function BlogPage() {
   const [blogType, setBlogType] = useState<BlogType>('all');
@@ -90,6 +96,43 @@ export default function BlogPage() {
             </p>
           </div>
         </div>
+
+        {/* ─── Featured article (upper section update) — newest post shown as a
+            prominent feature card: cover left + date/title/description/"Read
+            More" right on desktop, vertical stack on mobile. Plain internal
+            link, same route pattern as the grid cards — zero URL/SEO change. ─── */}
+        <Link
+          href={`/blog/${FEATURED_POST.slug}/`}
+          className="group mb-6 sm:mb-8 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 items-center rounded-2xl border border-border/50 bg-card p-4 sm:p-5 lg:p-6 hover:border-primary/20 hover:shadow-md transition-all overflow-hidden"
+        >
+          {/* Cover image */}
+          <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-muted/30">
+            <Image
+              src={FEATURED_POST.coverImage}
+              alt={FEATURED_POST.coverImageAlt}
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="object-cover transition-transform duration-300 group-hover:opacity-90"
+            />
+          </div>
+
+          {/* Feature text — vertical stack: date → title → description → Read More */}
+          <div className="min-w-0 py-1">
+            <p className="text-[11px] sm:text-xs text-muted-foreground mb-1.5 sm:mb-2">
+              {new Date(FEATURED_POST.publishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+            </p>
+            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold tracking-[-0.03em] text-foreground group-hover:text-primary transition-colors leading-tight mb-2">
+              {FEATURED_POST.title}
+            </h2>
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mb-3 sm:mb-4 line-clamp-3">
+              {FEATURED_POST.description}
+            </p>
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-all group-hover:gap-2.5">
+              Read More
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
 
         {/* ─── Level 1: Blog type filter (All Posts | QR Blog | Barcode Blog) ─── */}
         <div className="flex flex-wrap items-center justify-center gap-2 mb-4">

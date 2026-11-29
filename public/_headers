@@ -156,7 +156,12 @@
 
 /robots.txt
   Content-Type: text/plain
-  Cache-Control: public, max-age=86400
+  # Short TTL: robots.txt is security-sensitive (bot policy + hidden-path
+  # policy). A stale edge copy once kept serving removed /admin/ Disallow
+  # lines for hours after deploy (age > 600s with max-age=86400). 300s keeps
+  # crawler-side caching benefits while making policy edits live within
+  # minutes of a deployment.
+  Cache-Control: public, max-age=300
 
 /sitemap.xml
   Content-Type: application/xml
@@ -173,6 +178,18 @@
 # (served at /offline/ — directory index, stable 200, no CF "Pretty URL" 308).
 /offline/*
   Cache-Control: public, max-age=3600
+
+# ─── Admin (crash monitor dashboard) — fully hidden from search engines ───
+# /admin/* must match ONLY this rule for Cache-Control (no other rule covers
+# it, so no duplication). Security headers (nosniff, X-Frame-Options, CSP,
+# HSTS) are inherited from the /* block — do NOT duplicate them here.
+# X-Robots-Tag enforces invisibility at the CDN edge even if a scanner ignores
+# the page's <meta name="robots">; no-store keeps the admin page out of every
+# cache layer so a shared edge/browser cache can never leak the authenticated
+# dashboard HTML.
+/admin/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store
 
 # ─── HTML Pages (never serve stale — always revalidated) ─────────────────
 # v50 CHANGE: no-store → no-cache, must-revalidate (bfcache fix).

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import GS1PrefixLookupClient from './GS1PrefixLookupClient';
 
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
@@ -203,7 +204,10 @@ export default function GS1PrefixLookupPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
-      <GS1PrefixLookupClient />
+      {/* Suspense boundary required: GS1PrefixLookupClient reads ?barcode= via useSearchParams */}
+      <Suspense fallback={null}>
+        <GS1PrefixLookupClient />
+      </Suspense>
     </>
   );
 }

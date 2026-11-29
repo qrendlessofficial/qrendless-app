@@ -50,7 +50,11 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
       <nav aria-label="Breadcrumb" className="mb-4">
         <ol className="flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
           <li>
-            <Link href="/" className="inline-flex items-center gap-1 hover:text-foreground transition-colors">
+            <Link
+              href="/"
+              className="relative inline-flex items-center gap-1 hover:text-foreground transition-colors before:content-[''] before:absolute before:-inset-4 sm:before:hidden"
+              aria-label="Home"
+            >
               <Home className="h-3 w-3" />
               <span className="sr-only">Home</span>
             </Link>

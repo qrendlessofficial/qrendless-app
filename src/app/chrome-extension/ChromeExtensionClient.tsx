@@ -12,7 +12,7 @@ const DOWNLOAD_URL = '/downloads/qrendless-extension.zip';
 
 const features = [
   { icon: QrCode, title: 'Page QR', desc: 'Generate QR from current page URL with Alt+Q' },
-  { icon: Layers, title: 'Text QR', desc: 'Generate QR from any text — all 1,421+ types' },
+  { icon: Layers, title: 'Text QR', desc: 'Generate QR from any text — all 1,420+ types' },
   { icon: ScanLine, title: 'Scan QR', desc: 'Scan QR codes from images with Alt+S' },
   { icon: Wifi, title: 'WiFi QR', desc: 'Generate WiFi network QR codes' },
   { icon: User, title: 'vCard QR', desc: 'Generate contact card QR codes' },

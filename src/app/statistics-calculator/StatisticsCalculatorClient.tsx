@@ -182,7 +182,7 @@ export default function StatisticsCalculatorClient() {
         { q: 'What is "sum of squares"?', a: 'Sum of squares is the sum of the squares of each value (Σx²). It is distinct from the sum of squared deviations (Σ(x−mean)²), which is used to compute variance. Both are intermediate quantities that other statistics build on.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* LEFT — input + live stats */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">

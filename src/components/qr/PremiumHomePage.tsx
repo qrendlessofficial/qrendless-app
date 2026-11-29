@@ -1515,7 +1515,7 @@ const FEATURE_CARDS = [
   {
     icon: QrCode,
     title: 'Generate QR Code',
-    description: 'Create any QR code for free — URL, WiFi, UPI, vCard, email, SMS & 1,421+ more types. No watermark.',
+    description: 'Create any QR code for free — URL, WiFi, UPI, vCard, email, SMS & 1,420+ more types. No watermark.',
     color: 'from-primary-gradient-from to-primary-gradient-to',
     mode: 'single' as const,
   },
@@ -1565,7 +1565,7 @@ const FEATURE_CARDS = [
 
 // ─── Marketing Stats — non-clickable, informational only ────────────────────
 const MARKETING_STATS = [
-  { icon: Zap, label: '1,421+ QR Types', detail: 'Biggest free type library online' },
+  { icon: Zap, label: '1,420+ QR Types', detail: 'Biggest free type library online' },
   { icon: Layers, label: '38 Categories', detail: 'Payment, Business, AI, Real Estate & more' },
   { icon: Shield, label: '100% Browser-Based', detail: 'Zero server processing. Your data stays on device' },
   { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever. No watermarks, no tracking' },
@@ -1934,7 +1934,7 @@ function PWAInstallCardContent() {
         onClick={handleInstallClick}
         aria-expanded={showHelp}
         aria-controls="pwa-install-help"
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold transition-all active:scale-[0.98] w-fit min-h-[32px] shadow-sm"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold transition-all active:scale-[0.98] w-fit min-h-[44px] sm:min-h-[32px] shadow-sm"
         style={{ touchAction: 'manipulation' }}
       >
         <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2795,7 +2795,7 @@ export default function PremiumHomePage() {
                   {/* Row 2: Download Buttons — FULL WIDTH (spans both columns, no blank area) */}
                   <div className="space-y-2 mt-2">
                     <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
-                    <div className="grid grid-cols-7 gap-1">
+                    <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 sm:gap-1">
                       {DOWNLOAD_FORMATS.map((fmt) => {
                         const Icon = fmt.icon;
                         const isDownloading = downloadingFormat === fmt.key;
@@ -2822,8 +2822,8 @@ export default function PremiumHomePage() {
                     <a
                       href={TOOL_HREF.customize}
                       onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
-                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
-                      style={{ touchAction: 'manipulation', minHeight: '36px' }}
+                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
+                      style={{ touchAction: 'manipulation' }}
                       aria-label="Customize & more options"
                     >
                       <Palette className="h-3 w-3" />
@@ -2926,7 +2926,7 @@ export default function PremiumHomePage() {
                   {/* Download Buttons — full width 7-col grid */}
                   <div className="space-y-2 mt-2">
                     <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
-                    <div className="grid grid-cols-7 gap-1">
+                    <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 sm:gap-1">
                       {DOWNLOAD_FORMATS.map((fmt) => {
                         const Icon = fmt.icon;
                         const isDownloading = downloadingFormat === fmt.key;
@@ -2953,8 +2953,8 @@ export default function PremiumHomePage() {
                     <a
                       href={TOOL_HREF.customize}
                       onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
-                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
-                      style={{ touchAction: 'manipulation', minHeight: '36px' }}
+                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
+                      style={{ touchAction: 'manipulation' }}
                       aria-label="Customize & more options"
                     >
                       <Palette className="h-3 w-3" />
@@ -3054,7 +3054,7 @@ export default function PremiumHomePage() {
         <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           {/* Header — left-aligned editorial style, matches Section 3 pattern */}
           <div className="max-w-2xl mb-5 sm:mb-8">
-            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary mb-1.5">
               <Sparkles className="h-3 w-3" aria-hidden="true" />
               What&apos;s New
             </div>
@@ -3082,7 +3082,7 @@ export default function PremiumHomePage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5 sm:mb-1 flex-wrap">
                         <h3 className="text-[12px] sm:text-sm font-bold text-foreground leading-tight">{card.title}</h3>
-                        <span className="inline-flex items-center text-[8px] sm:text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/40">
+                        <span className="inline-flex items-center text-[8px] sm:text-[9px] font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/40">
                           {card.badge}
                         </span>
                       </div>
@@ -3157,7 +3157,7 @@ export default function PremiumHomePage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5 sm:mb-1 flex-wrap">
                     <h3 className="text-[12px] sm:text-sm font-bold text-foreground leading-tight">Popular Tools</h3>
-                    <span className="inline-flex items-center text-[8px] sm:text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/40">Quick Access</span>
+                    <span className="inline-flex items-center text-[8px] sm:text-[9px] font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/40">Quick Access</span>
                   </div>
                   <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">The tools users reach for most.</p>
                 </div>
@@ -3166,7 +3166,7 @@ export default function PremiumHomePage() {
                 {POPULAR_TOOLS.slice(0, 6).map((t) => {
                   const Icon = t.icon;
                   return (
-                    <a key={t.href} href={t.href} className="flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors no-underline min-h-[26px]" style={{ touchAction: 'manipulation' }}>
+                    <a key={t.href} href={t.href} className="flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors no-underline min-h-[44px] sm:min-h-[26px]" style={{ touchAction: 'manipulation' }}>
                       <Icon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">{t.name}</span>
                     </a>
@@ -3213,7 +3213,7 @@ export default function PremiumHomePage() {
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           {/* Editorial left-aligned header — varies from centered pattern on other sections */}
           <div className="max-w-2xl mb-5 sm:mb-8">
-            <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">7 Free Tools</div>
+            <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">7 Free Tools</div>
             <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
               Everything You Need to Create QR Codes
             </h2>
@@ -3466,7 +3466,7 @@ export default function PremiumHomePage() {
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           {/* Editorial left-aligned header — breaks the repetitive centered badge pattern */}
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-2">
+            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary mb-2">
               <Lock className="h-3.5 w-3.5" />
               Privacy First
             </div>
@@ -3528,7 +3528,7 @@ export default function PremiumHomePage() {
           <div className="max-w-3xl mx-auto">
             {/* Editorial header — magazine-style, not templated badge */}
             <div className="mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Learn</div>
+              <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">Learn</div>
               <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
                 What Is a QR Code?
               </h2>
@@ -3604,7 +3604,7 @@ export default function PremiumHomePage() {
                     {[
                       'URL, WiFi, vCard, UPI, Email, SMS, Phone, Geo, Plain text',
                       'PNG, SVG, PDF, EPS, JPEG, WebP, Base64 — 7 export formats',
-                      '1,421+ QR code types across 38 categories',
+                      '1,420+ QR code types across 38 categories',
                       'Error correction L, M, Q, H — Level H for logo overlay',
                       'Custom dot styles, finder patterns, frame templates',
                       'Bulk generate 5,000+ QR codes with Grid PDFs & labels',
@@ -3622,7 +3622,7 @@ export default function PremiumHomePage() {
 
               <div className="pt-3 space-y-3">
                 <p>
-                  QREndless lets you create all of these QR code types and 1,421+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
+                  QREndless lets you create all of these QR code types and 1,420+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
                 </p>
                 <h3 className="text-sm sm:text-lg font-bold text-foreground pt-1">Why Choose QREndless</h3>
                 {/* Two-column compact grid — replaces long repetitive bullet list */}
@@ -3739,7 +3739,7 @@ export default function PremiumHomePage() {
                   key={feature.mode}
                   href={TOOL_HREF[feature.mode]}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
-                  className="inline-flex items-center gap-1 hover:text-primary transition-colors no-underline text-muted-foreground"
+                  className="inline-flex items-center min-h-[44px] sm:min-h-0 gap-1 hover:text-primary transition-colors no-underline text-muted-foreground"
                 >
                   <Icon className="h-3.5 w-3.5" />
                   {feature.title}
@@ -3753,7 +3753,7 @@ export default function PremiumHomePage() {
                 key={cat.id}
                 href={TOOL_HREF.single}
                 onClick={(e) => { e.preventDefault(); handleCategoryClick(cat.id); }}
-                className="inline-flex items-center gap-1 hover:text-primary transition-colors no-underline text-muted-foreground/70"
+                className="inline-flex items-center min-h-[44px] sm:min-h-0 gap-1 hover:text-primary transition-colors no-underline text-muted-foreground/70"
               >
                 <span>{cat.icon}</span>
                 {cat.name} QR Codes
@@ -3775,7 +3775,7 @@ export default function PremiumHomePage() {
           {/* Editorial header — magazine-style, same pattern as the Learn section */}
           <div className="mb-5 sm:mb-8 flex items-end justify-between gap-4">
             <div>
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Guides &amp; Tutorials</div>
+              <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">Guides &amp; Tutorials</div>
               <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
                 From the Blog
               </h2>
@@ -3800,7 +3800,7 @@ export default function PremiumHomePage() {
                 <a
                   key={post.slug}
                   href={`/blog/${post.slug}/`}
-                  className="group block rounded-xl border border-border/50 bg-card hover:bg-accent/5 content-visibility-auto hover:border-primary/20 hover:shadow-md transition-all overflow-hidden no-underline"
+                  className="group block min-h-[44px] sm:min-h-0 rounded-xl border border-border/50 bg-card hover:bg-accent/5 content-visibility-auto hover:border-primary/20 hover:shadow-md transition-all overflow-hidden no-underline"
                 >
                   {/* Cover image — lazy, same aspect + sizing as /blog/ */}
                   <div className="relative w-full aspect-[16/9] overflow-hidden bg-muted/30">

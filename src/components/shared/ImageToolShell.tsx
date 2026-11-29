@@ -37,14 +37,21 @@ import { useState, useRef, useEffect } from 'react';
 
 import type { ReactNode, RefObject, ComponentType } from 'react';
 import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
 import {
   FileImage, Image as ImageIcon, Settings2, Globe,
-  ArrowLeft, ChevronDown, Download,
+  ArrowLeft, Download,
   Crop, RotateCw, FlipHorizontal, Boxes, Aperture, Grid3x3,
   Contrast, ZoomIn, Brush, FileText, Layers, Eye, Lock, Shield, Camera,
 } from '@/components/shared/sprite-icons';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import { Card, CardContent } from '@/components/ui/card';
+import {
+  FeatureList,
+  HowItWorksSteps,
+  RelatedToolGrid,
+  ToolFaq,
+  UseCaseList,
+} from '@/components/shared/ToolLanding';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -102,7 +109,7 @@ const DEFAULT_USE_CASES = [
 ];
 
 // All image tools — shown in the "More Free Image Tools" section by default
-const DEFAULT_RELATED_TOOLS = [
+export const DEFAULT_RELATED_TOOLS = [
   { icon: FileImage, name: 'Image Resizer', desc: 'Resize by pixels', href: '/image-resizer/' },
   { icon: Crop, name: 'Image Cropper', desc: 'Cut and trim photos', href: '/image-cropper/' },
   { icon: RotateCw, name: 'Image Rotator', desc: 'Rotate 90°, 180°, 270°', href: '/image-rotator/' },
@@ -136,6 +143,9 @@ export default function ImageToolShell({
   features, howItWorks, useCases, faqs, guideContent, relatedTools, quickDownload,
   demoImage,
 }: ImageToolShellProps) {
+  // Current path — used to exclude this tool from the unified "More Free
+  // Image Tools" grid and to derive prev/next neighbours.
+  const pathname = usePathname();
   // ── Mobile-only settings drawer (same tap-to-open / tap-to-close pattern
   // as PDF Watermark) ──
   // Below md: the preview owns the screen and a "Settings" pill (bottom
@@ -190,7 +200,7 @@ export default function ImageToolShell({
               </h1>
             </div>
 
-            <div className="max-w-3xl mx-auto">
+            <div className="w-full">
               {/* Upload box — reference design: flat dashed surface, soft icon
                   tile with signal-orange line glyph, bold label, mono format
                   line, mono tip below. Same handlers/ref/contract as before. */}
@@ -199,7 +209,7 @@ export default function ImageToolShell({
                 onDragOver={onDragOver}
                 onDragLeave={onDragLeave}
                 onClick={() => fileInputRef.current?.click()}
-                className="group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-border bg-card px-6 py-14 text-center transition-colors duration-200 hover:border-primary/60 sm:px-10 sm:py-16"
+                className="group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-border bg-white dark:bg-card shadow-[5px_5px_0_0_rgba(25,28,35,0.16)] px-6 py-14 text-center transition-colors duration-200 hover:border-primary/60 sm:px-10 sm:py-16"
                 role="button"
                 tabIndex={0}
                 aria-label="Upload image: click, drag and drop, or paste from clipboard"
@@ -228,95 +238,34 @@ export default function ImageToolShell({
             GeneratorToolShell: right after the upload/tool section) */}
         {demoImage}
 
-        {/* FEATURES — "Why Choose Us" with SEO heading */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free {title}
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                100% browser-based, no signup, no watermark. Your images never leave your device. Free forever — resize, edit, and download unlimited images.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto">
-              {features.map((f) => { const Icon = f.icon; return (
-                <Card key={f.title} className="border-border/40 hover:border-border/80 transition-all h-full">
-                  <CardContent className="p-4 sm:p-5">
-                    <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
-                      <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                    </div>
-                    <h3 className="text-sm sm:text-base font-bold text-foreground mb-1.5">{f.title}</h3>
-                    <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                  </CardContent>
-                </Card>
-              ); })}
-            </div>
-          </div>
-        </section>
+        {/* FEATURES — "Why Choose Us" with SEO heading (unified rows, no boxes) */}
+        <FeatureList
+          title={`The Best Free ${title}`}
+          sub="100% browser-based, no signup, no watermark. Your images never leave your device. Free forever — resize, edit, and download unlimited images."
+          features={features}
+          band="light"
+        />
 
-        {/* HOW IT WORKS — 3-step guide */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                {title} in 3 Easy Steps
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Upload, adjust, download. No software to install — works on any device, any browser.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-5xl mx-auto">
-              {(howItWorks ?? DEFAULT_HOW_IT_WORKS).map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        {/* HOW IT WORKS — unified numbered user-guide steps */}
+        <HowItWorksSteps
+          title={`${title} in 3 Easy Steps`}
+          sub="Upload, adjust, download. No software to install — works on any device, any browser."
+          steps={(howItWorks ?? DEFAULT_HOW_IT_WORKS).map((s) => ({
+            // Strip legacy inline numbering ("1. Upload …") — the unified
+            // steps component renders its own mono numerals.
+            title: s.title.replace(/^\d+\.\s*/, ''),
+            desc: s.desc,
+          }))}
+          band="muted"
+        />
 
-        {/* USE CASES — "{title} for Every Job" */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                {title} for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From social media to email, web to print — {title.toLowerCase()} handles every scenario.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 max-w-5xl mx-auto">
-              {(useCases ?? DEFAULT_USE_CASES).map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all h-full">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-sm sm:text-base font-bold text-foreground mb-1.5">{uc.name}</h3>
-                      <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{uc.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        {/* USE CASES — unified rows */}
+        <UseCaseList
+          title={`${title} for Every Job`}
+          sub={`From social media to email, web to print — ${title.toLowerCase()} handles every scenario.`}
+          useCases={(useCases ?? DEFAULT_USE_CASES).map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))}
+          band="light"
+        />
 
         {/* COMPLETE GUIDE — long-form SEO article (optional, per-tool) */}
         {guideContent && (
@@ -337,73 +286,36 @@ export default function ImageToolShell({
           </section>
         )}
 
-        {/* MORE FREE IMAGE TOOLS — default grid (or custom relatedTools prop) */}
+        {/* MORE FREE IMAGE TOOLS — unified family grid (current tool excluded
+            automatically via pathname; prev/next + chips included) */}
         {relatedTools ?? (
-          <section className="bg-muted/20 scroll-mt-14">
-            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-              <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Related Image Tools</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  More Free Image Tools
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  All free, all browser-based. Pick the right tool for the job.
-                </p>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto">
-                {DEFAULT_RELATED_TOOLS.map((t) => {
-                  const Icon = t.icon;
-                  return (
-                    <a key={t.href} href={t.href} className="group no-underline">
-                      <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                        <CardContent className="p-4 text-center">
-                          <Icon className="h-6 w-6 mx-auto text-primary mb-2" />
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{t.name}</h3>
-                          <p className="text-[10px] text-muted-foreground mt-1">{t.desc}</p>
-                        </CardContent>
-                      </Card>
-                    </a>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
+          <RelatedToolGrid
+            title="More Free Image Tools"
+            tools={DEFAULT_RELATED_TOOLS.map((t) => ({
+              href: t.href,
+              label: t.name,
+              icon: t.icon,
+              subtitle: t.desc,
+            }))}
+            currentHref={pathname}
+            family="Image tools"
+          />
         )}
 
-        {/* FAQ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Frequently Asked Questions
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Everything you need to know about {title.toLowerCase()}.
-              </p>
-            </div>
-            <div className="max-w-3xl mx-auto">
-              <div className="space-y-2">
-                {faqs.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* FAQ — unified "Frequently Asked Questions" */}
+        <ToolFaq
+          title="Frequently Asked Questions"
+          sub={`Everything you need to know about ${title.toLowerCase()}.`}
+          faqs={faqs}
+          band="light"
+        />
 
         {/* FINAL CTA — LAST SECTION (before footer) */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to try {title}?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-md mx-auto">Free, no signup, no watermark. 100% in your browser.</p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">
               <FileImage className="h-4 w-4" /> Start Now
             </a>
           </div>

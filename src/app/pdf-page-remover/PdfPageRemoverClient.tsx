@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -8,34 +9,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  PdfToolWorkspace,
-} from '@/components/shared/PdfToolWorkspace';
+import { PdfToolWorkspace,  } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
-import {
-  Trash2,
-  Download,
-  Loader2,
-  Settings2,
-  Zap,
-  Shield,
-  ArrowRight,
-  ArrowLeft,
-  MousePointerClick,
-  FileDown,
-  Eye,
-  Smartphone,
-  Boxes,
-  FileType,
-  Check,
-  X,
-  RotateCcw,
-  RotateCw,
-  CheckCircle2,
-} from '@/components/shared/sprite-icons';
+import { Trash2, Download, Loader2, Settings2, Zap, Shield, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Eye, Smartphone, Boxes, FileType, Check, X, Plus, Minus, RotateCcw, RotateCw, CheckCircle2 } from '@/components/shared/sprite-icons';
+
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -48,7 +29,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Fast Removal', desc: 'Click the pages you want gone, hit Remove, download the trimmed PDF in seconds. No waiting, no page reload, no queue.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib and pdf.js do all the work inside your browser. No uploads, no tracking, no copies.', color: 'from-primary to-primary' },
-  { icon: Eye, title: 'See Thumbnails First', desc: 'Each of the first 30 pages shows up as a small preview after upload (longer PDFs still delete fine). You know exactly which page is which before you delete anything.', color: 'from-amber-600 to-amber-500' },
+  { icon: Eye, title: 'See Thumbnails First', desc: 'Pages show up as small previews right after upload — tap "Load more pages" for the next batch on long PDFs. You know exactly which page is which before you delete anything.', color: 'from-amber-600 to-amber-500' },
   { icon: Trash2, title: 'Delete Any Page', desc: 'Remove the cover page, the last page, the blank pages, or a middle page. One click each. The tool keeps the rest in order.', color: 'from-teal-600 to-teal-500' },
 ];
 
@@ -62,16 +43,16 @@ const USE_CASES = [
 ];
 
 const HOW_IT_WORKS = [
-  { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. The tool shows thumbnails for the first 30 pages (longer PDFs still work fully). Your file stays on your device.' },
-  { icon: Settings2, title: '2. Click Pages to Remove', desc: 'Tap each thumbnail you want to delete. A red badge shows how many pages you marked. Keep at least one page.' },
+  { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from your clipboard. Thumbnails render right away — tap "Load more pages" for the next batch on long PDFs. Your file stays on your device.' },
+  { icon: Settings2, title: '2. Pick the Pages to Remove', desc: 'Tap thumbnails, or type a From–To range — or several at once, like "1-5, 80-100" — and tap "Mark pages". Marked pages light up red. Keep at least one page.' },
   { icon: FileDown, title: '3. Remove and Download', desc: 'Click "Remove Pages". The tool saves a new PDF without the pages you picked. Then click "Download" to save the trimmed PDF.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF page remover free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Delete pages from one PDF or a hundred — same free price forever.' },
-  { q: 'How does the PDF page remover work?', a: 'The tool loads your PDF in your browser using pdf-lib and pdf.js. You see thumbnails of the first 30 pages. You click the pages you want to delete. When you click Remove Pages, the tool calls pdfDoc.removePage(index) for each page you picked, then saves the new PDF. Nothing is sent to a server.' },
+  { q: 'How does the PDF page remover work?', a: 'The tool loads your PDF in your browser using pdf-lib and pdf.js. You see page thumbnails — tap "Load more pages" for the next batch on long PDFs — and you can click pages or type a From–To range to mark them. When you click Remove Pages, the tool calls pdfDoc.removePage(index) for each page you picked, then saves the new PDF. Nothing is sent to a server.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All page removal happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
-  { q: 'Can I delete more than one page at a time?', a: 'Yes. You can click as many pages as you want. The tool will remove every page you marked, all in one pass. The remaining pages keep their original order.' },
+  { q: 'Can I delete more than one page at a time?', a: 'Yes. Click pages, type a From–To range, or type several ranges at once — for example "1-5, 42, 80-100" — and tap "Mark pages". The tool removes every marked page in one pass, and the remaining pages keep their original order.' },
   { q: 'What happens if I mark every page for removal?', a: 'A PDF must have at least one page. If you mark every page, the tool will warn you and stop. Pick at least one page to keep, then click Remove Pages again.' },
   { q: 'Are the deleted pages really gone?', a: 'Yes. The new PDF you download is a fresh file that does not contain the pages you removed. Your original file is never changed — if you want a page back, just upload the original PDF again.' },
   { q: 'Will deleting pages reduce the file size?', a: 'Usually yes. Pages you remove also remove their text, images, and resources. A PDF with fewer pages is almost always smaller than the same PDF with more pages.' },
@@ -91,35 +72,73 @@ interface Thumb {
   pageNum: number; // 1-based page number in the source PDF
 }
 
-// Cap how many thumbnails we render (more is slow on big PDFs).
+// Cap how many thumbnails we render per batch (more is slow on big PDFs).
+// Long PDFs render the first batch on upload and "Load more pages" renders
+// the next batch on demand — a 1000-page PDF never renders everything up front.
 const MAX_THUMBS = 30;
 
-// PDFCraft page_delete takes a page list ("1-3, 5") — pages past the thumbnail
-// window can be deleted with it. Parser: single pages and inclusive forward
-// ranges, in the order given; returns the first bad token as `problem`.
-function parseDeleteRange(input: string, total: number): { pages: number[]; problem: string | null } {
-  const pages: number[] = [];
-  for (const part of input.split(',')) {
-    const trimmed = part.trim();
-    if (!trimmed) continue;
-    const dash = trimmed.indexOf('-');
-    if (dash >= 0) {
-      const a = parseInt(trimmed.slice(0, dash).trim(), 10);
-      const b = parseInt(trimmed.slice(dash + 1).trim(), 10);
-      if (Number.isNaN(a) || Number.isNaN(b) || a < 1 || b < 1) {
-        return { pages, problem: `"${trimmed}" is not a valid page range. Use numbers like 1-3, 5.` };
-      }
-      if (b < a) return { pages, problem: `"${trimmed}" ends before it starts. Write the range the other way, like ${b}-${a}.` };
-      if (a > total || b > total) return { pages, problem: `"${trimmed}" is past the end: the PDF has ${total} page${total === 1 ? '' : 's'}.` };
-      for (let p = a; p <= b; p += 1) pages.push(p);
-    } else {
-      const n = parseInt(trimmed, 10);
-      if (Number.isNaN(n) || n < 1) return { pages, problem: `"${trimmed}" is not a valid page number.` };
-      if (n > total) return { pages, problem: `Page ${n} is out of range: the PDF has ${total} page${total === 1 ? '' : 's'}.` };
-      pages.push(n);
-    }
+// When a marked range lands OUTSIDE the rendered thumbnail window (e.g. pages
+// 80-100 of a 100-page PDF), we auto-render up to this many of those pages so
+// the user can SEE them light up red. Bounded so a "1-1000" apply on a huge
+// document never renders a thousand canvases in one go.
+const MAX_AUTO_RENDER = 60;
+
+// Marked-range chips: show at most this many chips, then a "+N more" note.
+const MAX_CHIPS = 60;
+
+// Manual range helper (Splitter Custom-range parity): the inclusive 1-based
+// page list for a From–To pair. Clamps to [1, total] and accepts reversed
+// input ("5 to 2" still works), so the live range preview can never point
+// outside the document.
+function rangePagesOf(from: number, to: number, total: number): number[] {
+  if (total <= 0) return [];
+  const a = Math.min(Math.max(1, Math.round(from)), total);
+  const b = Math.min(Math.max(1, Math.round(to)), total);
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  const arr: number[] = [];
+  for (let p = lo; p <= hi; p += 1) arr.push(p);
+  return arr;
+}
+
+// Parse a free-form multi-range list like "1-5, 42, 80-100" (commas or
+// semicolons; each item is a single page or an A–B range; "1 to 5" and
+// reversed "100-80" both work; every number clamps into [1, total]).
+// Returns a sorted, unique 1-based page array. This is what makes MIDDLE and
+// non-serial pages of any document selectable and deletable in one pass.
+function parseRanges(text: string, total: number): number[] {
+  if (!text || !text.trim() || total <= 0) return [];
+  const out = new Set<number>();
+  for (const raw of text.split(/[,;\n]+/)) {
+    const tok = raw.replace(/\s+/g, '').toLowerCase();
+    if (!tok) continue;
+    const m = tok.match(/^(\d+)(?:(?:-|–|—|to)(\d+))?$/);
+    if (!m) continue;
+    const a = parseInt(m[1], 10);
+    const b = m[2] !== undefined ? parseInt(m[2], 10) : a;
+    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+    const lo = Math.max(1, Math.min(a, b));
+    const hi = Math.min(total, Math.max(a, b));
+    for (let p = lo; p <= hi; p += 1) out.add(p);
   }
-  return { pages, problem: null };
+  return [...out].sort((x, y) => x - y);
+}
+
+// Compact a set of 1-based pages into inclusive [from, to] ranges, ascending —
+// the shape used by the marked-range chips ("1–5", "42", "80–100").
+function rangesOf(pages: Iterable<number>): Array<[number, number]> {
+  const sorted = [...pages].sort((a, b) => a - b);
+  const out: Array<[number, number]> = [];
+  for (const n of sorted) {
+    const last = out[out.length - 1];
+    if (last && n === last[1] + 1) last[1] = n;
+    else out.push([n, n]);
+  }
+  return out;
+}
+
+function rangesLabel(ranges: Array<[number, number]>): string {
+  return ranges.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ');
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -128,9 +147,19 @@ export default function PdfPageRemoverClient() {
   const [numPages, setNumPages] = useState<number | null>(null);
   const [thumbs, setThumbs] = useState<Thumb[]>([]);
   const [removeSet, setRemoveSet] = useState<Set<number>>(new Set());
-  // PDFCraft page_delete parity: a typed page list ("2, 5-8, 40") that can mark
-  // pages past the thumbnail window for removal.
-  const [rangeInput, setRangeInput] = useState<string>('');
+  // Manual selection (Splitter Custom-range parity, upgraded for multi-range):
+  // From/To numeric strings with explicit − / + steppers, PLUS a free-form
+  // list field that accepts several ranges at once ("1-5, 42, 80-100") so
+  // MIDDLE and non-serial pages can be marked and deleted in one pass — even
+  // pages that have no rendered thumbnail yet. "Mark pages" merges everything.
+  const [rangeFrom, setRangeFrom] = useState<string>('');
+  const [rangeTo, setRangeTo] = useState<string>('');
+  const [rangeList, setRangeList] = useState<string>('');
+  // Per-apply feedback: what the last "Mark pages" added, shown next to the
+  // marked chips ("+21 (80–100)") so out-of-window applies are confirmed.
+  const [lastApplied, setLastApplied] = useState<{ count: number; label: string; total: number } | null>(null);
+  // True while the bounded auto-render of a just-marked range is running.
+  const [isRenderingRange, setIsRenderingRange] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
@@ -162,6 +191,45 @@ export default function PdfPageRemoverClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
   const thumbUrlsRef = useRef<string[]>([]);
+  // Mirrors the current thumbnails' page numbers so callbacks (auto-render of
+  // marked ranges, load-more dedupe) always read fresh data without stale
+  // closures — critical for the 1000-page memory-safety story.
+  const thumbsRef = useRef<Thumb[]>([]);
+  // Incremental thumbnails (Splitter parity): keep one pdf.js document alive so
+  // "Load more pages" can render the next batch without re-parsing the file
+  // (500/1000-page PDFs). Destroyed on reset / new upload / unmount.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const thumbDocRef = useRef<any>(null);
+  const thumbNextRef = useRef<number>(1);
+
+  const destroyThumbDoc = useCallback(() => {
+    const doc = thumbDocRef.current;
+    thumbDocRef.current = null;
+    thumbNextRef.current = 1;
+    if (doc) { try { doc.destroy(); } catch { /* ignore */ } }
+  }, []);
+
+  // Render one page of a pdf.js document to a JPEG blob URL (Splitter pattern).
+  const renderThumbFromDoc = useCallback(async (
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    doc: any,
+    pageNum: number,
+  ): Promise<Thumb | null> => {
+    const page = await doc.getPage(pageNum);
+    const viewport = page.getViewport({ scale: 0.4 });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.floor(viewport.width));
+    canvas.height = Math.max(1, Math.floor(viewport.height));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+    const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
+    try { await page.cleanup(); } catch { /* ignore */ }
+    if (!blob) return null;
+    return { url: URL.createObjectURL(blob), pageNum };
+  }, []);
 
   const originalFile = files[0] ?? null;
   const originalSize = files.reduce((s, f) => s + f.size, 0);
@@ -173,18 +241,25 @@ export default function PdfPageRemoverClient() {
 
   useEffect(() => { resultBlobUrlRef.current = resultBlobUrl; }, [resultBlobUrl]);
   useEffect(() => { thumbUrlsRef.current = thumbs.map((t) => t.url); }, [thumbs]);
+  useEffect(() => { thumbsRef.current = thumbs; }, [thumbs]);
   useEffect(() => {
     return () => {
       if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
       thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+      destroyThumbDoc();
     };
-  }, []);
+  }, [destroyThumbDoc]);
 
   // ─── Add files (bulk support — accept multiple, tool processes first PDF) ───
   const addFiles = useCallback((newFiles: FileList | File[]) => {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick PDF files (.pdf).');
       return;
@@ -192,66 +267,133 @@ export default function PdfPageRemoverClient() {
     const file = pdfs[0];
     setError(null);
     setIsReading(true);
-    setIsGeneratingThumbs(false);
     setIsProcessing(false);
-    // clear previous
+    // clear previous (Splitter parity: revoke thumb URLs, close the old
+    // pdf.js document — no leaked workers or blob URLs between uploads)
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    thumbUrlsRef.current = [];
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     resultBlobUrlRef.current = null;
+    destroyThumbDoc();
     setThumbs([]);
     setNumPages(null);
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
     setRemoveSet(new Set());
-    setRangeInput('');
+    setRangeFrom('');
+    setRangeTo('');
+    setRangeList('');
+    setLastApplied(null);
     setFiles([file]);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+    (async () => {
+      try {
+        // Page count via pdf-lib — the SAME library Remove uses, so a file that
+        // fails here would fail removal too. Fail fast, no silent pass-through.
+        const { PDFDocument } = await import('pdf-lib');
+        const bytes = await file.arrayBuffer();
+        const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+        if (doc.isEncrypted) throw new Error('PDF is encrypted — password required');
+        setNumPages(doc.getPageCount());
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        if (/encrypted|password/i.test(message)) {
+          setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+        } else {
+          setError('Could not read that PDF. It may be damaged or password-protected.');
+        }
+        setFiles([]);
+        setNumPages(null);
+      } finally {
+        setIsReading(false);
+      }
+    })();
+  }, [destroyThumbDoc]);
+
+  // ─── Generate page thumbnails for the visual picker (SAME-TO-SAME with PDF Splitter) ───
+  // pdf.js renders each page to a canvas, canvas → JPEG blob → object URL.
+  // Pages appear one-by-one as they render, so even big PDFs show progress.
+  // The pdf.js document STAYS OPEN so "Load more pages" can render the next
+  // batch on demand — a 1000-page PDF never renders all thumbnails up front.
+  useEffect(() => {
+    if (!originalFile || !numPages || numPages <= 0) return;
+    let cancelled = false;
+    // Clean any previous thumbnails before regenerating
+    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
+    thumbUrlsRef.current = [];
+    setThumbs([]);
+    setIsGeneratingThumbs(true);
     (async () => {
       try {
         const pdfjsLib = await import('pdfjs-dist');
         if (pdfjsLib.GlobalWorkerOptions) {
           pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
         }
-        const buf = await file.arrayBuffer();
+        const buf = await originalFile.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;
-        setNumPages(pdf.numPages);
-        setIsReading(false);
-        setIsGeneratingThumbs(true);
+        if (cancelled) {
+          try { await loadingTask.destroy(); } catch { /* ignore */ }
+          return;
+        }
+        thumbDocRef.current = pdf;
+        thumbNextRef.current = 1;
         const total = Math.min(pdf.numPages, MAX_THUMBS);
         const newThumbs: Thumb[] = [];
         for (let i = 1; i <= total; i++) {
-          const page = await pdf.getPage(i);
-          const viewport = page.getViewport({ scale: 0.4 });
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.floor(viewport.width));
-          canvas.height = Math.max(1, Math.floor(viewport.height));
-          const ctx = canvas.getContext('2d');
-          if (!ctx) throw new Error('Could not get canvas context.');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-          const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
-          if (blob) {
-            const url = URL.createObjectURL(blob);
-            newThumbs.push({ url, pageNum: i });
+          if (cancelled) return;
+          const thumb = await renderThumbFromDoc(pdf, i);
+          if (thumb && !cancelled) {
+            newThumbs.push(thumb);
+            setThumbs([...newThumbs]);
           }
-          try { await page.cleanup(); } catch { /* ignore */ }
-          setThumbs([...newThumbs]);
         }
-        try { await pdf.cleanup(); } catch { /* ignore */ }
+        thumbNextRef.current = total + 1;
       } catch {
-        setError('Could not read that PDF. It may be damaged or password-protected.');
-        setFiles([]);
-        setNumPages(null);
-        setThumbs([]);
+        // Thumbnail generation is best-effort — the range inputs still mark any
+        // page by number, and Remove still works fully without thumbnails.
+        if (!cancelled) setThumbs([]);
       } finally {
-        setIsReading(false);
-        setIsGeneratingThumbs(false);
+        if (!cancelled) setIsGeneratingThumbs(false);
       }
     })();
-  }, []);
+    return () => { cancelled = true; };
+  }, [originalFile, numPages, renderThumbFromDoc]);
+
+  // ─── Load more thumbnails on demand (Splitter parity — big PDFs: 500/1000 pages) ───
+  // Renders the next MAX_THUMBS pages from the still-open pdf.js document,
+  // skipping any page already auto-rendered by a marked range (no duplicates).
+  const loadMoreThumbs = useCallback(() => {
+    const doc = thumbDocRef.current;
+    if (!doc || isGeneratingThumbs || !numPages) return;
+    const from = thumbNextRef.current;
+    const to = Math.min(from + MAX_THUMBS - 1, numPages);
+    if (from > numPages || to < from) return;
+    thumbNextRef.current = to + 1;
+    const have = new Set(thumbsRef.current.map((t) => t.pageNum));
+    void (async () => {
+      setIsGeneratingThumbs(true);
+      const batch: Thumb[] = [];
+      for (let i = from; i <= to; i += 1) {
+        if (have.has(i)) continue;
+        try {
+          const thumb = await renderThumbFromDoc(doc, i);
+          if (thumb) batch.push(thumb);
+        } catch {
+          break;
+        }
+      }
+      if (batch.length > 0) {
+        setThumbs((prev) => {
+          const map = new Map(prev.map((t) => [t.pageNum, t] as const));
+          for (const t of batch) map.set(t.pageNum, t);
+          return [...map.values()].sort((a, b) => a.pageNum - b.pageNum);
+        });
+      }
+      setIsGeneratingThumbs(false);
+    })();
+  }, [isGeneratingThumbs, numPages, renderThumbFromDoc]);
 
   // ─── File input + drag/drop + paste handlers ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -324,47 +466,146 @@ export default function PdfPageRemoverClient() {
 
   const clearSelection = useCallback(() => {
     setRemoveSet(new Set());
-    setRangeInput('');
+    setRangeFrom('');
+    setRangeTo('');
+    setRangeList('');
+    setLastApplied(null);
   }, []);
 
-  // ─── Add a typed page list to the removal set (PDFCraft page_delete parity) ───
-  const applyRangeToSelection = useCallback(() => {
+  // ─── Pending (typed but not yet applied) selection: From–To pair + list ───
+  // Both fields feed ONE pending union: the From–To pair (when both are set)
+  // plus every page in the multi-range list. Rendered thumbnails inside the
+  // pending union light up with a dashed border on every keystroke/step.
+  const pairFromN = rangeFrom.trim() === '' ? NaN : parseInt(rangeFrom, 10);
+  const pairToN = rangeTo.trim() === '' ? NaN : parseInt(rangeTo, 10);
+  const pairValid = numPages !== null && numPages > 0
+    && Number.isFinite(pairFromN) && Number.isFinite(pairToN);
+  const pairLo = pairValid ? Math.max(1, Math.min(pairFromN, pairToN)) : 0;
+  const pairHi = pairValid ? Math.min(numPages, Math.max(pairFromN, pairToN)) : 0;
+  const pendingListPages = numPages !== null && numPages > 0 ? parseRanges(rangeList, numPages) : [];
+  const pendingUnion = new Set<number>(pendingListPages);
+  if (pairValid) {
+    for (let p = pairLo; p <= pairHi; p += 1) pendingUnion.add(p);
+  }
+  const pendingTotal = pendingUnion.size;
+
+  // Compact chips for the committed selection — the whole removal set is
+  // always visible here, including pages with no rendered thumbnail.
+  const markedRanges = rangesOf(removeSet);
+  const shownChips = markedRanges.slice(0, MAX_CHIPS);
+  const hiddenChipCount = markedRanges.length - shownChips.length;
+
+  // ─── Steppers: increase/decrease the From or To endpoint by one page ───
+  // Empty fields seed from the other endpoint (or 1) so the first tap is
+  // always meaningful; everything clamps into [1, numPages].
+  const stepRange = useCallback((which: 'from' | 'to', delta: number) => {
+    const cap = Math.max(1, numPages || 1);
+    const raw = (which === 'from' ? rangeFrom : rangeTo).trim();
+    let base = raw === '' ? NaN : parseInt(raw, 10);
+    if (!Number.isFinite(base)) {
+      const otherRaw = (which === 'from' ? rangeTo : rangeFrom).trim();
+      const otherN = otherRaw === '' ? NaN : parseInt(otherRaw, 10);
+      base = Number.isFinite(otherN) ? Math.min(cap, Math.max(1, otherN)) : 1;
+    }
+    const next = Math.min(cap, Math.max(1, base + delta));
+    (which === 'from' ? setRangeFrom : setRangeTo)(String(next));
+  }, [numPages, rangeFrom, rangeTo]);
+
+  // ─── Scroll the preview grid to a page's thumbnail (after auto-render) ───
+  const scrollToPage = useCallback((pageNum: number) => {
+    requestAnimationFrame(() => {
+      const el = document.querySelector(`[data-page="${pageNum}"]`);
+      if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+  }, []);
+
+  // ─── Auto-render thumbnails for a just-marked range (bounded, deduped) ───
+  // Pages outside the rendered window (e.g. "80-100" of a 100-page PDF) turn
+  // red like the rest, so a middle-of-document apply is VISIBLE, not silent.
+  // Hard-capped at MAX_AUTO_RENDER pages per apply — a "1-1000" mark on a
+  // 1000-page document never spawns a thousand canvases in one go.
+  const ensureThumbsFor = useCallback(async (pages: number[]) => {
+    const doc = thumbDocRef.current;
+    if (!doc) return;
+    const have = new Set(thumbsRef.current.map((t) => t.pageNum));
+    const missing = [...new Set(pages)].filter((p) => !have.has(p)).sort((a, b) => a - b);
+    if (missing.length === 0) return;
+    const target = missing.slice(0, MAX_AUTO_RENDER);
+    setIsRenderingRange(true);
+    try {
+      const batch: Thumb[] = [];
+      for (const p of target) {
+        try {
+          const thumb = await renderThumbFromDoc(doc, p);
+          if (thumb) batch.push(thumb);
+        } catch { /* skip an unavailable page — marking still works by number */ }
+      }
+      if (batch.length > 0) {
+        setThumbs((prev) => {
+          const map = new Map(prev.map((t) => [t.pageNum, t] as const));
+          for (const t of batch) map.set(t.pageNum, t);
+          return [...map.values()].sort((a, b) => a.pageNum - b.pageNum);
+        });
+      }
+    } finally {
+      setIsRenderingRange(false);
+    }
+  }, [renderThumbFromDoc]);
+
+  // ─── Mark pages: merges the From–To pair AND the multi-range list at once ───
+  // "1-5" applied, then "80-100" applied — both survive (union). A single list
+  // like "1-5, 42, 80-100" lands in one pass. Serial or middle pages alike.
+  // After committing, out-of-window pages auto-render (bounded) and the grid
+  // scrolls to the first newly marked page so the user SEES the result.
+  const applyRange = useCallback(() => {
     if (!numPages) return;
-    const text = rangeInput.trim();
-    if (!text) {
-      setError('Type the pages to remove first, like 2, 5-8, 40.');
+    const pages = new Set<number>();
+    if (pairValid) {
+      for (let p = pairLo; p <= pairHi; p += 1) pages.add(p);
+    }
+    parseRanges(rangeList, numPages).forEach((p) => pages.add(p));
+    if (pages.size === 0) {
+      setError('Type a From–To range, or a list like 1-5, 42, 80-100, then tap "Mark pages".');
       return;
     }
-    const { pages, problem } = parseDeleteRange(text, numPages);
-    if (problem) {
-      setError(problem);
-      return;
-    }
-    if (pages.length === 0) {
-      setError('That page list matched no pages. Example: 2, 5-8, 40.');
-      return;
-    }
-    if (removeSet.size + new Set(pages.filter((p) => !removeSet.has(p))).size >= numPages) {
-      setError('A PDF must keep at least one page. Remove at least one page from the list, then try again.');
+    const merged = new Set(removeSet);
+    pages.forEach((p) => merged.add(p));
+    if (merged.size >= numPages) {
+      setError('A PDF must keep at least one page. Shrink the range or unmark a page, then try again.');
       return;
     }
     setError(null);
-    setRemoveSet((prev) => {
-      const next = new Set(prev);
-      pages.forEach((p) => next.add(p));
-      return next;
-    });
+    setRemoveSet(merged);
+    setLastApplied({ count: pages.size, label: rangesLabel(rangesOf(pages)), total: merged.size });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     resultBlobUrlRef.current = null;
     setResultBlobUrl(null);
     setResultSize(0);
-  }, [numPages, rangeInput, removeSet]);
+    const first = Math.min(...pages);
+    if (thumbsRef.current.some((t) => t.pageNum === first)) scrollToPage(first);
+    void ensureThumbsFor([...pages]).then(() => scrollToPage(first));
+  }, [numPages, pairValid, pairLo, pairHi, rangeList, removeSet, ensureThumbsFor, scrollToPage]);
+
+  // ─── Unmark a chip's pages (the × on "1–5" / "80–100" chips) ───
+  const unmarkPages = useCallback((pages: number[]) => {
+    setRemoveSet((prev) => {
+      const next = new Set(prev);
+      pages.forEach((p) => next.delete(p));
+      return next;
+    });
+    setLastApplied(null);
+    if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+    resultBlobUrlRef.current = null;
+    setResultBlobUrl(null);
+    setResultSize(0);
+    setError(null);
+  }, []);
 
   // ─── Remove pages: use pdf-lib to drop selected indices ───
   const handleRemove = useCallback(async () => {
     if (!originalFile || !numPages) return;
     if (removeSet.size === 0) {
-      setError('Click at least one page thumbnail to mark it for removal.');
+      setError('Tap a page thumbnail, or type a From–To range and tap "Mark pages", to mark pages for removal first.');
       return;
     }
     if (removeSet.size >= numPages) {
@@ -425,18 +666,22 @@ export default function PdfPageRemoverClient() {
     thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     resultBlobUrlRef.current = null;
+    destroyThumbDoc();
     setFiles([]);
     setNumPages(null);
     setThumbs([]);
     setRemoveSet(new Set());
-    setRangeInput('');
+    setRangeFrom('');
+    setRangeTo('');
+    setRangeList('');
+    setLastApplied(null);
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
     setError(null);
     setIsProcessing(false);
     setIsReading(false);
-  }, []);
+  }, [destroyThumbDoc]);
 
   const remainingCount = (numPages ?? 0) - removeSet.size;
 
@@ -464,7 +709,7 @@ export default function PdfPageRemoverClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="w-full">
                   {/* ── UPLOAD DROPZONE (gold-standard shared component) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -600,8 +845,17 @@ export default function PdfPageRemoverClient() {
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                        {/* Preview stays CLEAN — page boxes only, SAME-TO-SAME markup with the
+                            PDF Splitter preview (flat boxes, hard offset shadow, square thumb
+                            area, badge top-left, "Page N" label). Marked-for-removal pages
+                            light up red; pages in the typed range light up dashed before Apply. */}
+                        {numPages !== null && numPages > MAX_THUMBS && (
+                          <span className="block mb-2 text-[10px] sm:text-xs text-muted-foreground text-center shrink-0">
+                            Showing {thumbs.length} of {numPages} pages — marked pages render automatically, or tap "Load more pages" below; any page can be marked by number in Pages to remove
+                          </span>
+                        )}
                         {thumbs.length === 0 ? (
-                          <div className="flex-1 flex items-center justify-center py-12 text-muted-foreground">
+                          <div className="flex flex-1 items-center justify-center py-6 text-muted-foreground">
                             {isGeneratingThumbs ? (
                               <div className="flex items-center gap-2 text-xs">
                                 <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
@@ -611,87 +865,85 @@ export default function PdfPageRemoverClient() {
                             )}
                           </div>
                         ) : (
-                          <div className="flex-1 grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3 content-start">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 flex-1 content-start">
                             {thumbs.map((t) => {
-                              const selected = removeSet.has(t.pageNum);
+                              const marked = removeSet.has(t.pageNum);
+                              // Live typing preview: pages in the currently typed (not yet
+                              // applied) From–To pair or multi-range list light up with a
+                              // dashed border — the selection visibly grows/shrinks with
+                              // every number change.
+                              const pendingLit = pendingUnion.has(t.pageNum);
                               return (
-                                <button
+                                <div
                                   key={t.pageNum}
-                                  type="button"
+                                  data-page={t.pageNum}
+                                  role="button"
+                                  tabIndex={0}
                                   onClick={() => togglePage(t.pageNum)}
-                                  aria-pressed={selected}
-                                  aria-label={`Page ${t.pageNum}${selected ? ' (marked for removal)' : ''}`}
-                                  className={`text-center group rounded-lg p-1 transition-all border-2 ${selected ? 'border-destructive bg-destructive/10' : 'border-transparent hover:border-border/60 hover:bg-muted/30'}`}
+                                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePage(t.pageNum); } }}
+                                  aria-pressed={marked}
+                                  aria-label={`Page ${t.pageNum}${marked ? ' (marked for removal)' : ''}. Click to ${marked ? 'keep this page' : 'mark this page for removal'}.`}
+                                  className={`rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-md overflow-hidden border flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors cursor-pointer ${marked ? 'border-destructive bg-destructive/5 dark:bg-destructive/10' : pendingLit ? 'border-primary border-dashed bg-primary/5 dark:bg-primary/10' : 'border-border dark:border-slate-700 hover:border-destructive/50'}`}
                                 >
-                                  <div className="relative aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border border-border/40 flex items-center justify-center p-1">
-                                    <img src={t.url} alt={`Page ${t.pageNum}`} className="max-w-full max-h-full object-contain" />
-                                    {/* Page number badge (top-left) */}
-                                    <span className={`absolute top-1 left-1 inline-flex h-5 min-w-5 px-1 items-center justify-center rounded-full text-[10px] font-bold tabular-nums ${selected ? 'bg-destructive text-white' : 'bg-black/60 text-white'}`}>
-                                      {t.pageNum}
-                                    </span>
-                                    {/* X / Undo button (top-right) */}
-                                    <span className={`absolute top-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-white text-[10px] font-bold transition-all ${selected ? 'bg-destructive' : 'bg-black/40 opacity-0 group-hover:opacity-100'}`}>
-                                      {selected ? <RotateCcw className="h-3 w-3" /> : <X className="h-3 w-3" />}
-                                    </span>
-                                    {/* Destructive overlay (when marked) */}
-                                    {selected && (
-                                      <div className="absolute inset-0 bg-destructive/20 flex items-center justify-center">
-                                        <span className="text-[9px] font-bold text-destructive bg-white/90 dark:bg-slate-900/90 px-1.5 py-0.5 rounded">REMOVED</span>
-                                      </div>
-                                    )}
+                                  <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                                    {/* Thumbnail is a JPEG rendered once at upload (same as the
+                                        Splitter): marking is pure CSS + state, so taps are instant. */}
+                                    <img
+                                      src={t.url}
+                                      alt={`Page ${t.pageNum}`}
+                                      className="max-w-full max-h-full object-contain pointer-events-none bg-white border border-slate-200 dark:border-slate-600 shadow-sm"
+                                      draggable={false}
+                                    />
+                                    {/* Top-right: mark / unmark button — same position, size and
+                                        always-visible style as the Splitter's rotate button. */}
+                                    <button
+                                      type="button"
+                                      onClick={(e) => { e.stopPropagation(); togglePage(t.pageNum); }}
+                                      className={`absolute top-1 right-1 z-10 inline-flex items-center justify-center h-6 w-6 rounded-full shadow-sm border transition-colors active:scale-90 ${marked ? 'bg-destructive border-destructive text-white hover:bg-destructive/90' : 'bg-card/90 dark:bg-slate-800/90 text-foreground dark:text-slate-300 border-border dark:border-slate-700 hover:bg-white hover:text-destructive'}`}
+                                      aria-label={marked ? `Keep page ${t.pageNum} (unmark)` : `Mark page ${t.pageNum} for removal`}
+                                      title={marked ? 'Keep this page' : 'Mark for removal'}
+                                    >
+                                      {marked ? <RotateCcw className="h-3 w-3" /> : <X className="h-3 w-3" />}
+                                    </button>
+                                    {/* Top-left badge — same badge style/position as the Splitter.
+                                        Marked: an X on destructive. Clean otherwise. */}
+                                    {marked ? (
+                                      <span className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-5 w-5 rounded-full bg-destructive text-white shadow-sm">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                      </span>
+                                    ) : null}
                                   </div>
-                                  <div className={`text-[10px] mt-1 font-semibold ${selected ? 'text-destructive line-through' : 'text-foreground'}`}>
-                                    Page {t.pageNum}
+                                  <div className="px-2 pt-1 pb-1.5 text-center">
+                                    <p className={`text-[11px] font-medium ${marked ? 'text-destructive font-bold' : pendingLit ? 'text-primary font-bold' : 'text-slate-700 dark:text-slate-200'}`}>Page {t.pageNum}</p>
                                   </div>
-                                </button>
+                                </div>
                               );
                             })}
                           </div>
                         )}
-                        {numPages && numPages > MAX_THUMBS && (
-                          <p className="mt-3 text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed text-center">
-                            Showing first {MAX_THUMBS} of {numPages} pages. To remove pages past page {MAX_THUMBS}, split the PDF first or use the PDF Splitter to pick the exact range.
-                          </p>
+                        {/* ── Load more pages on demand (huge PDFs render in batches of 30) ── */}
+                        {thumbs.length > 0 && numPages !== null && thumbs.length < numPages && (
+                          <div className="mt-3 flex justify-center shrink-0">
+                            <button
+                              type="button"
+                              onClick={loadMoreThumbs}
+                              disabled={isGeneratingThumbs}
+                              className="inline-flex h-9 items-center gap-2 px-4 text-[11px] font-bold uppercase tracking-wide border border-border bg-card text-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-95 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+                            >
+                              {isGeneratingThumbs ? (
+                                <>
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Rendering pages…
+                                </>
+                              ) : (
+                                <>Load more pages ({thumbs.length} of {numPages} shown)</>
+                              )}
+                            </button>
+                          </div>
                         )}
                       </div>
                     }
                     rightPane={
                       <div className="w-full">
-                        {/* Informational always-selected button row: live summary (compressor visual pattern) */}
-                        <button
-                          type="button"
-                          onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
-                          aria-pressed={true}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-bold uppercase tracking-wide text-primary">Marked for removal</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">
-                              <span className="tabular-nums font-bold text-foreground">{removeSet.size}</span>
-                              <span className="text-muted-foreground"> of </span>
-                              <span className="tabular-nums font-bold text-foreground">{numPages ?? '—'}</span>
-                              <span className="text-muted-foreground"> page{(numPages ?? 0) === 1 ? '' : 's'} marked</span>
-                            </p>
-                          </div>
-                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                          </div>
-                        </button>
-                        {/* Informational always-selected button row: how to use */}
-                        <button
-                          type="button"
-                          onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
-                          aria-pressed={true}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-bold uppercase tracking-wide text-primary">Click to mark</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Tap a thumbnail to mark it for removal. Tap again to undo. The result keeps the unmarked pages in order.</p>
-                          </div>
-                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all bg-primary border-primary text-primary-foreground scale-100">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                          </div>
-                        </button>
                         {/* Quick actions — outline buttons */}
                         <div className="py-4 px-3 -mx-1">
                           <div className="flex flex-wrap gap-2">
@@ -717,35 +969,146 @@ export default function PdfPageRemoverClient() {
                             </Button>
                           </div>
                         </div>
-                        {/* Type a page list — PDFCraft page_delete parity: pages past the
-                            thumbnail window can be marked for removal by number */}
+                        {/* Pages to remove — Splitter Custom-range parity, upgraded for
+                            multi-range: From/To with explicit − / + steppers PLUS a
+                            free-form list ("1-5, 42, 80-100") so ANY page — serial or
+                            middle of the document — can be marked and deleted, even pages
+                            with no rendered thumbnail yet. "Mark pages" merges everything
+                            at once; out-of-window pages auto-render so the marks are seen. */}
                         <div className="border-t border-border/70 py-4 px-3 -mx-1 space-y-2">
-                          <Label htmlFor="remove-range-input" className="text-[10px] font-semibold">
-                            Pages to remove (e.g. 2, 5-8, 40)
+                          <Label htmlFor="remove-range-from" className="text-[10px] font-semibold">
+                            Pages to remove
                           </Label>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => stepRange('from', -1)}
+                              aria-label="Decrease From page"
+                              className="inline-flex h-9 w-7 shrink-0 items-center justify-center border border-border bg-card text-foreground hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90 transition-colors"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </button>
+                            <Input
+                              id="remove-range-from"
+                              type="text"
+                              inputMode="numeric"
+                              value={rangeFrom}
+                              onChange={(e) => { const v = e.target.value; setRangeFrom(v === '' ? '' : String(Math.max(1, parseInt(v, 10) || 1))); }}
+                              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyRange(); } }}
+                              placeholder="From"
+                              className="h-9 w-12 px-1 text-center text-xs tabular-nums"
+                              aria-label="Remove range from page"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => stepRange('from', 1)}
+                              aria-label="Increase From page"
+                              className="inline-flex h-9 w-7 shrink-0 items-center justify-center border border-border bg-card text-foreground hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90 transition-colors"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </button>
+                            <span className="text-[11px] text-muted-foreground shrink-0 px-0.5">–</span>
+                            <button
+                              type="button"
+                              onClick={() => stepRange('to', -1)}
+                              aria-label="Decrease To page"
+                              className="inline-flex h-9 w-7 shrink-0 items-center justify-center border border-border bg-card text-foreground hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90 transition-colors"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </button>
+                            <Input
+                              id="remove-range-to"
+                              type="text"
+                              inputMode="numeric"
+                              value={rangeTo}
+                              onChange={(e) => { const v = e.target.value; setRangeTo(v === '' ? '' : String(Math.max(1, parseInt(v, 10) || 1))); }}
+                              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyRange(); } }}
+                              placeholder="To"
+                              className="h-9 w-12 px-1 text-center text-xs tabular-nums"
+                              aria-label="Remove range to page"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => stepRange('to', 1)}
+                              aria-label="Increase To page"
+                              className="inline-flex h-9 w-7 shrink-0 items-center justify-center border border-border bg-card text-foreground hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90 transition-colors"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </button>
+                          </div>
                           <Input
-                            id="remove-range-input"
+                            id="remove-range-list"
                             type="text"
-                            value={rangeInput}
-                            onChange={(e) => setRangeInput(e.target.value)}
-                            placeholder={numPages ? `e.g. 2, 5-${Math.min(8, numPages)}${numPages > MAX_THUMBS ? `, ${MAX_THUMBS + 1}-${numPages}` : ''}` : 'e.g. 2, 5-8, 40'}
-                            className="h-8 text-xs tabular-nums"
-                            autoComplete="off"
-                            spellCheck={false}
+                            value={rangeList}
+                            onChange={(e) => setRangeList(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyRange(); } }}
+                            placeholder={`Multiple ranges, e.g. 1-5, 42, 80-${numPages ?? 100}`}
+                            className="h-9 text-xs"
+                            aria-label="Multiple page ranges, e.g. 1-5, 42, 80-100"
                           />
-                          <p className="text-[10px] text-muted-foreground leading-snug">
-                            Works for pages without a thumbnail too — any page number up to {numPages ?? 'the page count'} can be marked.
-                          </p>
                           <Button
                             type="button"
-                            variant="outline"
                             size="sm"
-                            onClick={applyRangeToSelection}
-                            disabled={isProcessing || !numPages}
-                            className="rounded-full h-8 text-[11px]"
+                            onClick={applyRange}
+                            disabled={isProcessing || !numPages || pendingTotal === 0}
+                            className="h-9 w-full text-[11px] font-bold"
                           >
-                            <Check className="h-3.5 w-3.5" /> Add pages to selection
+                            {isRenderingRange ? (
+                              <>
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Rendering marked pages…
+                              </>
+                            ) : (
+                              <>Mark pages{pendingTotal > 0 ? ` (${pendingTotal})` : ''}</>
+                            )}
                           </Button>
+                          <p className="text-[10px] font-semibold text-primary tabular-nums" aria-live="polite">
+                            {pendingTotal > 0
+                              ? `Live: ${pendingTotal} page${pendingTotal === 1 ? '' : 's'} will be marked${pairValid ? ` · From–To ${pairLo}–${pairHi}` : ''}${pendingListPages.length > 0 ? ` · list: ${rangesLabel(rangesOf(pendingListPages))}` : ''} — tap "Mark pages".`
+                              : 'Type a From–To range or a list like 1-5, 42, 80-100 — middle pages work too.'}
+                          </p>
+                          {/* Marked chips — the ENTIRE committed selection is always visible
+                              here, including pages with no rendered thumbnail. Tap a chip's ×
+                              to unmark that whole range. Counts update in real time. */}
+                          <div className="border border-border/70 bg-muted/30 px-2 py-2 space-y-1.5">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <span className="text-[10px] font-bold text-foreground tabular-nums">
+                                Marked {removeSet.size} of {numPages ?? '—'} · {remainingCount} will remain
+                              </span>
+                              {lastApplied && (
+                                <span className="text-[10px] font-semibold text-primary tabular-nums" aria-live="polite">
+                                  +{lastApplied.count} ({lastApplied.label})
+                                </span>
+                              )}
+                            </div>
+                            {removeSet.size > 0 ? (
+                              <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+                                {shownChips.map(([a, b]) => (
+                                  <span
+                                    key={`${a}-${b}`}
+                                    className="inline-flex items-center gap-1 border border-destructive/40 bg-destructive/10 text-destructive px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
+                                  >
+                                    {a === b ? `Page ${a}` : `${a}–${b}`}
+                                    <button
+                                      type="button"
+                                      onClick={() => unmarkPages(rangePagesOf(a, b, numPages || 1))}
+                                      aria-label={`Unmark pages ${a} to ${b}`}
+                                      className="inline-flex items-center justify-center hover:opacity-70 active:scale-90 transition-transform"
+                                    >
+                                      <X className="h-2.5 w-2.5" />
+                                    </button>
+                                  </span>
+                                ))}
+                                {hiddenChipCount > 0 && (
+                                  <span className="text-[10px] text-muted-foreground self-center">+{hiddenChipCount} more range{hiddenChipCount === 1 ? '' : 's'}…</span>
+                                )}
+                              </div>
+                            ) : (
+                              <p className="text-[10px] text-muted-foreground">Nothing marked yet — tap thumbnails or use the fields above.</p>
+                            )}
+                          </div>
+                          <p className="text-[10px] text-muted-foreground leading-snug">
+                            Any page number works, with or without a thumbnail — up to {numPages ?? '—'}.
+                          </p>
                         </div>
                       </div>
                     }
@@ -813,102 +1176,17 @@ export default function PdfPageRemoverClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free PDF Page Remover
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Live thumbnails, one-click remove, instant download. No signup, no watermark, no limits. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='The Best Free PDF Page Remover' sub='Live thumbnails, one-click remove, instant download. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Remove Pages in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Remove Pages in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Trim PDFs for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From blank pages to cover pages to mobile uploads — delete pages the easy way.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Trim PDFs for Every Job' sub='From blank pages to cover pages to mobile uploads — delete pages the easy way.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
@@ -956,8 +1234,9 @@ export default function PdfPageRemoverClient() {
                 <p>Here are five reasons people pick our tool:</p>
                 <ul>
                   <li>
-                    <strong>Visual thumbnails.</strong> Every page renders as a thumbnail so
-                    you can see exactly what you are removing. No more deleting page 7 by
+                    <strong>Visual thumbnails.</strong> Pages render as thumbnails so you can see
+                    exactly what you are removing. Long PDFs load thumbnails in batches — tap
+                    "Load more pages" whenever you need to see more. No more deleting page 7 by
                     accident because you confused the page number with the file size.
                   </li>
                   <li>
@@ -1009,13 +1288,14 @@ export default function PdfPageRemoverClient() {
                   <li>
                     <strong>Upload your PDF.</strong> Click the drop zone, drag a file onto it,
                     or paste from your clipboard. The tool reads the PDF with pdf.js and renders
-                    a thumbnail for every page. You see the whole document as a grid.
+                    thumbnails in batches — tap "Load more pages" to see more. You see the pages
+                    as a grid.
                   </li>
                   <li>
-                    <strong>Click pages to mark.</strong> Tap each thumbnail you want to
-                    remove. A red badge on the thumbnail shows it is marked. A counter at the
-                    top shows the total number of pages marked. Mark as many or as few as you
-                    need.
+                    <strong>Click pages to mark, or type a range.</strong> Tap each thumbnail
+                    you want to remove, or type a From–To range and tap "Mark pages" to mark a
+                    whole range at once. A red badge on a thumbnail shows it is marked. Mark as
+                    many or as few as you need.
                   </li>
                   <li>
                     <strong>Keep at least one page.</strong> A PDF must have at least one page.
@@ -1225,29 +1505,7 @@ export default function PdfPageRemoverClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -1262,7 +1520,7 @@ export default function PdfPageRemoverClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Trash2 className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

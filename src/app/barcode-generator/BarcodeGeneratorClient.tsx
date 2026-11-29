@@ -7,8 +7,8 @@ import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
-import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { FeatureList, HowItWorksSteps, ToolFaq } from '@/components/shared/ToolLanding';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -246,7 +246,6 @@ export default function BarcodeGeneratorClient({
   const [copiedImg, setCopiedImg] = useState(false); // N7: copy-image feedback
   const [showAdvanced, setShowAdvanced] = useState(false); // collapsible advanced panel (matches TEC-IT "hide settings")
   const [downloadFormat, setDownloadFormat] = useState<'gif' | 'png' | 'jpg' | 'webp' | 'svg' | 'pdf'>('gif'); // default GIF
-  const [showSettings, setShowSettings] = useState(false); // settings panel hidden by default (gear icon opens it)
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -680,7 +679,7 @@ export default function BarcodeGeneratorClient({
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Barcode className="h-5 w-5" /></div>
                   <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">
-                    Barcode Generator — Create 100+ Barcode Types Online
+                    Barcode Generator
                   </h1>
                 </div>
                 <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
@@ -729,65 +728,14 @@ export default function BarcodeGeneratorClient({
           {/* ═══════════════════════════════════════════════════════════════════
               SECTION 3: FEATURES
               ═══════════════════════════════════════════════════════════════════ */}
-          <section className="bg-background scroll-mt-14">
-            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-              <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  The Best Free Barcode Generator
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  More barcode types than most paid generators.
-                </p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                {FEATURE_CARDS.map((card) => {
-                  const Icon = card.icon;
-                  return (
-                    <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                        </div>
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                        <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
+          <FeatureList title="The Best Free Barcode Generator" sub="More barcode types than most paid generators." features={FEATURE_CARDS} band="light" />
+
 
           {/* ═══════════════════════════════════════════════════════════════════
               SECTION 4: HOW IT WORKS
               ═══════════════════════════════════════════════════════════════════ */}
-          <section className="bg-muted/20 scroll-mt-14">
-            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-              <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Create a Barcode in 3 Steps
-                </h2>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                {HOW_IT_WORKS.map((step, i) => {
-                  const Icon = step.icon;
-                  return (
-                    <Card key={i} className="border-border/40">
-                      <CardContent className="p-4 sm:p-5">
-                        <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                        </div>
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                        <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
+          <HowItWorksSteps title="Create a Barcode in 3 Steps" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
+
 
           {/* ═══════════════════════════════════════════════════════════════════
               SECTION 6: BARCODE TYPES (clickable → enter tool with that type)
@@ -838,36 +786,9 @@ export default function BarcodeGeneratorClient({
           {/* ═══════════════════════════════════════════════════════════════════
               SECTION 7: FAQ
               ═══════════════════════════════════════════════════════════════════ */}
-          <section className="bg-background scroll-mt-14">
-            <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-              <div className="max-w-3xl mx-auto">
-                <div className="text-center mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                    Frequently Asked Questions
-                  </h2>
-                </div>
-                <div className="space-y-2">
-                  {FAQ_ITEMS.map((item, i) => (
-                    <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                      <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                        <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                        <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                      </summary>
-                      <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                    </details>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </section>        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 7.5: MORE IN BARCODE TOOLS + PREV/NEXT
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="qre-grid">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-generator/" family="Barcode Tools" />
-          </div>
-        </section>
+          <RelatedBarcodeTools currentHref="/barcode-generator/" />
+
+          <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
           {/* ═══════════════════════════════════════════════════════════════════
               SECTION 8: FINAL CTA
@@ -883,7 +804,7 @@ export default function BarcodeGeneratorClient({
 
               <button
                 onClick={() => enterTool()}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20"
               >
                 <Barcode className="h-4 w-4" /> Start Now
                 <ArrowRight className="h-3.5 w-3.5 ml-1" />
@@ -918,34 +839,45 @@ export default function BarcodeGeneratorClient({
         </>
       ) : (
         <>
-        <section className="qre-grid scroll-mt-14" id="tool">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="w-full">
+        {/* Full-screen dashboard — the 3-split studio fills the viewport height.
+            Desktop: the dashboard itself NEVER scrolls — only the left (type
+            select) and right (data & customize) panels scroll their content.
+            Mobile: panels stack and the dashboard area scrolls naturally. */}
+        <section id="tool" className="bg-background" style={{ height: 'calc(100dvh - 57px)' }}>
+          <div className="w-full h-full overflow-y-auto lg:overflow-hidden" style={{ scrollbarWidth: 'thin' }}>
+            {/* Mobile: min-h-full lets the column grow with the stacked panels so the
+                inner overflow-y-auto container scrolls naturally (download reachable).
+                Desktop (lg): h-full pins the column to the viewport so the dashboard
+                NEVER scrolls — only the left/right panels scroll their own content. */}
+            {/* FULL SCREEN (user request): zero outer padding — panels touch the
+                viewport edges on all four sides (left/right flush, no dead area
+                above/below). Panels stay separated by the grid's own gap. */}
+            <div className="min-h-full lg:h-full flex flex-col">
+              <div className="w-full shrink-0 px-2 sm:px-3">
 
-              {/* Canonical Blueprint Bench header on the dedicated tool view */}
-              <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 mb-4 sm:mb-5">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Barcode className="h-5 w-5" /></div>
-                    {view === 'tool' ? (
-                      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Create Your Barcode</h1>
-                    ) : (
-                      <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Create Your Barcode</h2>
-                    )}
-                  </div>
-                  <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Enter data, then download.</p>
-                </div>
-                <div className="mt-1 flex shrink-0 items-center gap-3">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
-                  <StarButton />
-                </div>
+              {/* Dashboard-only tool view — chrome-free by design (user request):
+                  the visible header (logo box, "Create Your Barcode" title, "Enter
+                  data, then download." tagline) is removed so the 3-split studio
+                  fills the full viewport with zero dashboard scroll.
+                  SEO-safe: the H1 stays in the document outline as sr-only text
+                  (identical wording, heading structure unchanged for crawlers),
+                  and the on-device badge + star control live on in a slim row. */}
+              <h1 className="sr-only">Create Your Barcode</h1>
+              <div className="flex items-center justify-end gap-3 mb-2 sm:mb-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
-                {/* ── LEFT panel — symbology picker + data + customize ── */}
-                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+              {/* ── 3-SPLIT STUDIO — 1: select barcode · 2: preview · 3: data + customize
+                  Desktop: fills the remaining dashboard height (no dashboard scroll);
+                  left/right panels scroll their own content.
+                  gap reduced 4→2 so the edge-flush columns read as one full-screen bench. ── */}
+              <div className="grid gap-2 lg:grid-cols-3 lg:items-stretch shrink-0 lg:shrink lg:flex-1 lg:min-h-0">
+                {/* ── SPLIT 1 — select barcode type ── */}
+                <div className="order-1 flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6 lg:min-h-0">
                   <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                    <Barcode className="h-3.5 w-3.5" /> Barcode Types
+                    <Barcode className="h-3.5 w-3.5" /> 1 · Select Barcode Type
                   </div>
                     {/* N1: instant search across all barcode types */}
                     <div className="relative mb-2">
@@ -971,7 +903,7 @@ export default function BarcodeGeneratorClient({
                     {filteredCategories.length === 0 && (
                       <p className="text-[11px] text-muted-foreground py-4 text-center">No barcode type matches &ldquo;{typeSearch}&rdquo;</p>
                     )}
-                    <div className="space-y-3 max-h-[320px] overflow-y-auto lg:max-h-[520px]" style={{ scrollbarWidth: 'thin' }}>
+                    <div className="space-y-3 max-h-[320px] overflow-y-auto lg:max-h-none lg:flex-1 lg:min-h-0" style={{ scrollbarWidth: 'thin' }}>
                       {/* sticky mini-header so category labels stay visible while scrolling the list */}
                       {filteredCategories.map((cat) => (
                         <div key={cat.label}>
@@ -993,8 +925,14 @@ export default function BarcodeGeneratorClient({
                         </div>
                       ))}
                     </div>
+                </div>
 
-                  <div className="mt-5 border-t border-border/40 pt-4">
+                {/* ── SPLIT 3 — data input + customize ── */}
+                <div className="order-2 lg:order-3 flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6 lg:min-h-0">
+                  <div className="mb-3 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                    <Settings2 className="h-3.5 w-3.5" /> 3 · Data &amp; Customize
+                  </div>
+                  <div>
                     {/* Data input — boxed & prominent, compact on mobile */}
                     <div className="rounded-xl border border-border bg-muted/20 p-3 sm:p-5 shadow-sm">
                       <Label htmlFor="bc-data" className="text-xs font-bold text-foreground flex items-center gap-1.5 mb-2">
@@ -1005,9 +943,12 @@ export default function BarcodeGeneratorClient({
                     </div>
                   </div>
 
-                  <div className="mt-4">
-                    {/* Settings — hidden by default, toggled by the gear (Customize) icon. TEC-IT style. */}
-                    {showSettings && (
+                  {/* Customize — always visible in split 3 (no hidden toggle → zero confusion).
+                      Desktop: fills the remaining card height and scrolls internally, so the
+                      dashboard row never grows — only this panel scrolls its content.
+                      Mobile: capped max-height as before. */}
+                  <div className="mt-4 flex-1 flex flex-col lg:min-h-0">
+                    <div className="max-h-[360px] overflow-y-auto lg:max-h-none lg:flex-1 lg:min-h-0" style={{ scrollbarWidth: 'thin' }}>
                     <div>
                       <h3 className="text-[10px] font-bold text-foreground mb-2 flex items-center gap-1.5">
                         <Palette className="h-3.5 w-3.5" /> Customize
@@ -1174,43 +1115,30 @@ export default function BarcodeGeneratorClient({
                         </div>
                       </div>
                     </div>
-                    )}
-                  </div>
-
-                    {/* Customize button — moved from preview section to bottom of data input section. Toggles the settings panel above. */}
-                    <div className="mt-3 sm:mt-5 pt-3 sm:pt-4 border-t border-border/40">
-                      <button
-                        type="button"
-                        onClick={() => setShowSettings((v) => !v)}
-                        title="Customize (format, colors, size, advanced)"
-                        className={`w-full inline-flex items-center justify-center gap-1.5 px-4 py-3 sm:py-2.5 rounded-xl border-2 text-sm font-semibold transition-all active:scale-95 ${
-                          showSettings
-                            ? 'bg-primary text-primary-foreground border-primary'
-                            : 'bg-muted/60 border-border text-foreground hover:bg-muted'
-                        }`}
-                      >
-                        <Settings2 className="h-4 w-4" /> {showSettings ? 'Hide Settings' : 'Customize'}
-                      </button>
                     </div>
+                  </div>
                 </div>
 
-                {/* ── RIGHT panel — live preview + download ── */}
-                <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
-                  <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Preview</div>
+                {/* ── SPLIT 2 — live preview (middle column) — main website theme colour:
+                    primary gradient surface matching the QR download showcase. ── */}
+                <div className="order-3 lg:order-2 flex flex-col rounded-xl border border-primary/20 p-5 sm:p-6 relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:min-h-0">
+                  <div className="mb-3 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-white/70">
+                    <ImageIcon className="h-3.5 w-3.5" /> 2 · Live Preview
+                  </div>
                   {/* preview canvas (always mounted so canvasRef stays valid across error→success) */}
-                  <div className="relative flex flex-1 flex-col items-center justify-center min-h-[120px] sm:min-h-[160px]">
+                  <div className="relative flex flex-1 flex-col items-center justify-center min-h-[120px] sm:min-h-[160px] lg:min-h-0">
                     <canvas
                       ref={canvasRef}
-                      className={`max-w-full rounded-md shadow-lg shadow-black/20 ${transparent ? '' : 'bg-white'}`}
+                      className={`max-w-full max-h-full rounded-md shadow-lg shadow-black/25 ${transparent ? '' : 'bg-white'}`}
                       style={{ imageRendering: 'auto', display: error || isLoading ? 'none' : 'block', ...(transparent ? CHECKER_BG : {}) }}
                       aria-label={`${currentType?.name || 'Barcode'} preview`}
                     />
                     {isLoading && (
-                      <Loader2 className="absolute h-6 w-6 animate-spin text-muted-foreground" />
+                      <Loader2 className="absolute h-6 w-6 animate-spin text-white/80" />
                     )}
                     {error && (
                       <div className="absolute inset-0 flex items-center justify-center p-4">
-                        <div className="text-center text-xs text-foreground max-w-xs bg-muted/70 backdrop-blur-sm rounded-lg p-3 border border-border">
+                        <div className="text-center text-xs text-foreground max-w-xs bg-white/90 backdrop-blur-sm rounded-lg p-3 border border-white/40 shadow-lg">
                           {error}
                         </div>
                       </div>
@@ -1222,7 +1150,7 @@ export default function BarcodeGeneratorClient({
                       unified preview shows canvasRef at every breakpoint. */}
                   <canvas ref={mobileCanvasRef} className="hidden" aria-hidden="true" />
                   {currentType && (
-                    <p className="mt-3 text-center text-[10px] sm:text-xs text-muted-foreground font-medium">{currentType.desc}</p>
+                    <p className="mt-3 text-center text-[10px] sm:text-xs text-white/85 font-medium">{currentType.desc}</p>
                   )}
                   {/* Download (default GIF, best quality) + Link button — Customize moved to data input section */}
                   <div className="flex flex-wrap gap-2 mt-3 justify-center items-center">
@@ -1242,7 +1170,7 @@ export default function BarcodeGeneratorClient({
                       aria-busy={isLoading}
                       title="Print this barcode"
                       aria-label="Print barcode"
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted/60 border-2 border-border text-foreground hover:bg-muted text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 border-2 border-white/30 text-white hover:bg-white/25 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
                     >
                       <Printer className="h-3.5 w-3.5" /> Print
                     </button>
@@ -1253,9 +1181,9 @@ export default function BarcodeGeneratorClient({
                       aria-busy={isLoading}
                       title="Copy barcode image to clipboard"
                       aria-label="Copy barcode image to clipboard"
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted/60 border-2 border-border text-foreground hover:bg-muted text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 border-2 border-white/30 text-white hover:bg-white/25 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
                     >
-                      {copiedImg ? <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> : <ImageIcon className="h-3.5 w-3.5" />}
+                      {copiedImg ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <ImageIcon className="h-3.5 w-3.5" />}
                       {copiedImg ? 'Copied' : 'Image'}
                     </button>
                     <button
@@ -1263,9 +1191,9 @@ export default function BarcodeGeneratorClient({
                       onClick={copyEmbedLink}
                       disabled={isLoading}
                       aria-busy={isLoading}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted/60 border-2 border-border text-foreground hover:bg-muted text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 border-2 border-white/30 text-white hover:bg-white/25 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60 disabled:pointer-events-none"
                     >
-                      {copied ? <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
                       {copied ? 'Copied' : 'Link'}
                     </button>
                   </div>
@@ -1276,12 +1204,10 @@ export default function BarcodeGeneratorClient({
           </div>
         </section>
 
-        {/* More-in + Prev/Next on the dedicated tool view */}
-        <section className="qre-grid">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-generator/" family="Barcode Tools" />
-          </div>
-        </section>
+        {/* More-in + Prev/Next nav removed from under the dashboard (user request) —
+            the dedicated tool view is dashboard-only with zero page scroll.
+            Sibling-tool links remain on the marketing overview and inside
+            BarcodeTypeGuide on /barcode-generator/[type]/ pages (SEO intact). */}
         </>
       )}
 

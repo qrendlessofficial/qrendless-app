@@ -132,7 +132,7 @@ export default function PremiumHomeBelowFold({
         <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           {/* Header — left-aligned editorial style, matches Section 3 pattern */}
           <div className="max-w-2xl mb-5 sm:mb-8">
-            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
+            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary mb-1.5">
               <Sparkles className="h-3 w-3" aria-hidden="true" />
               What&apos;s New
             </div>
@@ -160,7 +160,7 @@ export default function PremiumHomeBelowFold({
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5 sm:mb-1 flex-wrap">
                         <h3 className="text-[12px] sm:text-sm font-bold text-foreground leading-tight">{card.title}</h3>
-                        <span className="inline-flex items-center text-[8px] sm:text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/40">
+                        <span className="inline-flex items-center text-[8px] sm:text-[9px] font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/40">
                           {card.badge}
                         </span>
                       </div>
@@ -264,7 +264,7 @@ export default function PremiumHomeBelowFold({
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           {/* Editorial left-aligned header — varies from centered pattern on other sections */}
           <div className="max-w-2xl mb-5 sm:mb-8">
-            <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">7 Free Tools</div>
+            <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">7 Free Tools</div>
             <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
               Everything You Need to Create QR Codes
             </h2>
@@ -517,7 +517,7 @@ export default function PremiumHomeBelowFold({
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           {/* Editorial left-aligned header — breaks the repetitive centered badge pattern */}
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-2">
+            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary mb-2">
               <Lock className="h-3.5 w-3.5" />
               Privacy First
             </div>
@@ -579,7 +579,7 @@ export default function PremiumHomeBelowFold({
           <div className="max-w-3xl mx-auto">
             {/* Editorial header — magazine-style, not templated badge */}
             <div className="mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Learn</div>
+              <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">Learn</div>
               <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
                 What Is a QR Code?
               </h2>
@@ -655,7 +655,7 @@ export default function PremiumHomeBelowFold({
                     {[
                       'URL, WiFi, vCard, UPI, Email, SMS, Phone, Geo, Plain text',
                       'PNG, SVG, PDF, EPS, JPEG, WebP, Base64 — 7 export formats',
-                      '1,421+ QR code types across 38 categories',
+                      '1,420+ QR code types across 38 categories',
                       'Error correction L, M, Q, H — Level H for logo overlay',
                       'Custom dot styles, finder patterns, frame templates',
                       'Bulk generate 5,000+ QR codes with Grid PDFs & labels',
@@ -673,7 +673,7 @@ export default function PremiumHomeBelowFold({
 
               <div className="pt-3 space-y-3">
                 <p>
-                  QREndless lets you create all of these QR code types and 1,421+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
+                  QREndless lets you create all of these QR code types and 1,420+ more — completely free, right in your browser. No sign-up needed, no watermarks, and no data ever leaves your device.
                 </p>
                 <h3 className="text-sm sm:text-lg font-bold text-foreground pt-1">Why Choose QREndless</h3>
                 {/* Two-column compact grid — replaces long repetitive bullet list */}
@@ -790,7 +790,7 @@ export default function PremiumHomeBelowFold({
                   key={feature.mode}
                   href={TOOL_HREF[feature.mode]}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
-                  className="inline-flex items-center gap-1 hover:text-primary transition-colors no-underline text-muted-foreground"
+                  className="inline-flex items-center min-h-[44px] sm:min-h-0 gap-1 hover:text-primary transition-colors no-underline text-muted-foreground"
                 >
                   <Icon className="h-3.5 w-3.5" />
                   {feature.title}
@@ -804,7 +804,7 @@ export default function PremiumHomeBelowFold({
                 key={cat.id}
                 href={TOOL_HREF.single}
                 onClick={(e) => { e.preventDefault(); handleCategoryClick(cat.id); }}
-                className="inline-flex items-center gap-1 hover:text-primary transition-colors no-underline text-muted-foreground/70"
+                className="inline-flex items-center min-h-[44px] sm:min-h-0 gap-1 hover:text-primary transition-colors no-underline text-muted-foreground/70"
               >
                 <span>{cat.icon}</span>
                 {cat.name} QR Codes

@@ -5,11 +5,11 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
 import dynamic from 'next/dynamic';
 import { Delete, Zap, Calculator, Percent, Keyboard, Eye, ArrowRight } from '@/components/shared/sprite-icons';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { RelatedToolGrid } from '@/components/shared/ToolLanding';
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
+import { FeatureList, HowItWorksSteps, ToolFaq } from '@/components/shared/ToolLanding';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -438,7 +438,7 @@ export default function BasicCalculatorClient() {
         {/* Tool section — Blueprint Bench split: calculator LEFT, Live Tape RIGHT */}
         <section className="qre-grid scroll-mt-14 px-4 py-4" id="tool">
           <div className="w-full">
-            <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
 
             {/* LEFT — calculator card: display + keypad together, classic calculator UX (TOOL UNTOUCHED) */}
             <div className="flex flex-col relative overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] p-4 lg:p-6">
@@ -546,12 +546,6 @@ export default function BasicCalculatorClient() {
           </div>
         </section>
 
-        {/* More-in + Prev/Next — right after the tool (reference position) */}
-        <section className="qre-grid">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/basic-calculator/" family="Calculators" />
-          </div>
-        </section>
 
         <ToolDemoImage
           src="/images/calculator-tools/basic-calculator.webp"
@@ -559,76 +553,28 @@ export default function BasicCalculatorClient() {
           ariaLabel="basic calculator illustration"
         />
 
-        {/* Features — matches other calculators */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto">
-              {FEATURES.map((f) => {
-                const Icon = f.icon;
-                return (
-                  <Card key={f.title} className="border-border/40 hover:border-border/80 transition-all h-full">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3"><Icon className="h-4 w-4 sm:h-5 sm:w-5" /></div>
-                      <h3 className="text-sm sm:text-base font-bold text-foreground mb-1.5">{f.title}</h3>
-                      <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        {/* Features — unified "Why Choose Us" rows (ToolLanding kit) */}
+        <FeatureList title="The Best Free Basic Calculator" features={[...FEATURES]} band="light" />
 
-        {/* How It Works — canonical 3-step section (same as GeneratorToolShell calculators) */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Calculate in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-4xl mx-auto">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        {/* How It Works — unified numbered user-guide steps (ToolLanding kit) */}
+        <HowItWorksSteps
+          title="Calculate in 3 Steps"
+          steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))}
+          band="muted"
+        />
 
-        {/* FAQ — matches other calculators */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-3xl mx-auto">
-              <div className="space-y-2">
-                {FAQS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3"><span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span></summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* MORE TOOLS — unified family grid (same as every calculator page) */}
+        <RelatedToolGrid title="More Calculator Tools" tools={ALL_CALCULATOR_TOOLS} currentHref="/basic-calculator/" family="Calculators" />
+
+        {/* FAQ — unified "Frequently Asked Questions" (ToolLanding kit) */}
+        <ToolFaq title="Frequently Asked Questions" faqs={[...FAQS]} band="light" />
 
         {/* Final CTA — matches other calculators */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to use the Basic Calculator?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">Free, no signup, no watermark. 100% browser-based. Your data never leaves your device.</p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">Open the tool <ArrowRight className="h-4 w-4" /></a>
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">Open the tool <ArrowRight className="h-4 w-4" /></a>
           </div>
         </section>
 

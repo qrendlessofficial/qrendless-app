@@ -28,7 +28,7 @@ export const WORDPRESS_PLUGIN_LAUNCH_POST: BlogPost[] = [
 <p>The plugin is now <strong>live on the WordPress.org Plugin Directory</strong>. You can install it with one click. Let us show you how it works.</p>
 
 <figure style="margin:2rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
-<img src="/blog/wordpress-plugin-tool-screenshot.png" alt="QR Code Generator tool on qrendless.pro — real-time preview with 1421+ QR types and instant PNG SVG download" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<img src="/blog/wordpress-plugin-tool-screenshot.png" alt="QR Code Generator tool on qrendless.pro — real-time preview with 1420+ QR types and instant PNG SVG download" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
 <figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">The QR Code Generator tool running on qrendless.pro — real-time QR code preview with instant download</figcaption>
 </figure>
 
@@ -50,7 +50,7 @@ export const WORDPRESS_PLUGIN_LAUNCH_POST: BlogPost[] = [
 
 <h3>1. QR Code Generator — Make Any QR Code</h3>
 <p><strong>Problem:</strong> You need to create a QR code for a URL, WiFi, contact card, or payment link.</p>
-<p><strong>Solution:</strong> The QR Code Generator supports 1,421+ types. Type your data, see a live preview, and download as PNG, SVG, PDF, JPG, or WebP. No watermark. No signup. No limit.</p>
+<p><strong>Solution:</strong> The QR Code Generator supports 1,420+ types. Type your data, see a live preview, and download as PNG, SVG, PDF, JPG, or WebP. No watermark. No signup. No limit.</p>
 
 <h3>2. Bulk QR Generator — Make 5,000 QR Codes at Once</h3>
 <p><strong>Problem:</strong> You need hundreds of QR codes for products, tickets, or marketing. Doing them one by one takes forever.</p>

@@ -11,6 +11,7 @@ import { PdfToolWorkspace, PdfPillSelect } from '@/components/shared/PdfToolWork
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import {
   Download,
   Shield,
@@ -230,8 +231,11 @@ export default function BlankPdfClient() {
   const previewShown = countValid ? Math.min(count, 8) : 0;
   const previewList: number[] = [];
   for (let i = 1; i <= previewShown; i += 1) previewList.push(i);
-  const rectH = 64;
-  const rectW = Math.min(92, Math.max(30, Math.round(rectH * (pw / ph))));
+  // True-aspect page shapes: big first page + mini grid for the rest.
+  const bigH = 230;
+  const bigW = Math.min(300, Math.max(60, Math.round(bigH * (pw / ph))));
+  const miniH = 56;
+  const miniW = Math.min(80, Math.max(22, Math.round(miniH * (pw / ph))));
 
   return (
     <ContentPageShell>
@@ -335,50 +339,52 @@ export default function BlankPdfClient() {
                       : 'Enter a number between 1 and 10,000 to start.'}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
-                        <div className="max-w-md mx-auto w-full space-y-3 py-4">
-                          {/* Live preview strip */}
-                          <div className="rounded border border-border/60 bg-card p-4">
-                            <div className="text-xs font-bold text-foreground mb-3">Live preview</div>
-                            {countValid ? (
-                              <>
-                                <div className="flex flex-wrap items-end justify-center gap-2">
-                                  {previewList.map((i) => (
+                        <div className="max-w-lg mx-auto w-full space-y-3 py-2">
+                          {/* Live preview — true-aspect page shapes */}
+                          {countValid ? (
+                            <>
+                              <div className="flex justify-center pt-2">
+                                <div
+                                  className="relative flex items-end justify-center bg-white shadow-[0_10px_40px_rgba(0,0,0,0.3)] border border-border/40"
+                                  style={{ width: bigW, height: bigH }}
+                                  aria-hidden="true"
+                                >
+                                  {numberPages && (
+                                    <span className="mb-2 text-[11px] leading-none text-muted-foreground tabular-nums">1</span>
+                                  )}
+                                </div>
+                              </div>
+                              <p className="text-[11px] text-white/80 text-center">
+                                {count} blank page{count === 1 ? '' : 's'} · {meta.label} {orientation === 'landscape' ? 'Landscape' : 'Portrait'} · {Math.round(pw)} × {Math.round(ph)} pt
+                              </p>
+                              {count > 1 && (
+                                <div className="flex flex-wrap items-end justify-center gap-1.5">
+                                  {previewList.slice(1).map((i) => (
                                     <div
                                       key={i}
-                                      className="relative flex items-end justify-center bg-muted/70 border border-border/60"
-                                      style={{ width: rectW, height: rectH }}
+                                      className="relative flex items-end justify-center bg-white/90 border border-border/40"
+                                      style={{ width: miniW, height: miniH }}
                                       aria-hidden="true"
                                     >
                                       {numberPages && (
-                                        <span className="mb-1 text-[8px] leading-none text-muted-foreground tabular-nums">{i}</span>
+                                        <span className="mb-0.5 text-[8px] leading-none text-muted-foreground tabular-nums">{i}</span>
                                       )}
                                     </div>
                                   ))}
                                   {count > 8 && (
                                     <div
-                                      className="flex items-center justify-center bg-muted/40 border border-dashed border-border/60 text-[10px] font-semibold text-muted-foreground"
-                                      style={{ width: rectW, height: rectH }}
+                                      className="flex items-center justify-center bg-white/40 border border-dashed border-white/50 text-[10px] font-semibold text-white"
+                                      style={{ width: miniW, height: miniH }}
                                     >
                                       +{count - 8}
                                     </div>
                                   )}
                                 </div>
-                                <p className="text-[11px] text-muted-foreground text-center mt-3">
-                                  {count} blank page{count === 1 ? '' : 's'} · {meta.label} {orientation === 'landscape' ? 'Landscape' : 'Portrait'} · {Math.round(pw)} × {Math.round(ph)} pt
-                                </p>
-                                <p className="text-[10px] text-muted-foreground text-center mt-0.5">Updates as you change the settings.</p>
-                              </>
-                            ) : (
-                              <p className="text-[11px] text-muted-foreground text-center py-6">Enter a number between 1 and 10,000 to see the live preview.</p>
-                            )}
-                          </div>
-                          {/* Privacy note */}
-                          <div className="flex items-start gap-2 rounded border border-border/60 bg-card p-3">
-                            <Shield className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                            <p className="text-[11px] text-muted-foreground leading-relaxed">
-                              Built with pdf-lib inside your browser. Nothing is uploaded, nothing is stored, nothing is tracked.
-                            </p>
-                          </div>
+                              )}
+                            </>
+                          ) : (
+                            <p className="text-[11px] text-white/80 text-center py-8">Enter a number between 1 and 10,000 to see the live preview.</p>
+                          )}
                         </div>
                       </div>
                     }
@@ -386,8 +392,7 @@ export default function BlankPdfClient() {
                       <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-4">
                         {/* PAGES */}
                         <div>
-                          <label htmlFor="bp-pages" className="block text-xs font-bold uppercase tracking-wide text-foreground mb-1">Pages</label>
-                          <p className="text-[11px] text-muted-foreground mb-2">How many blank pages to create.</p>
+                          <label htmlFor="bp-pages" className="block text-xs font-bold uppercase tracking-wide text-foreground mb-2">Pages</label>
                           <NumberInput
                             id="bp-pages"
                             type="number"
@@ -400,17 +405,14 @@ export default function BlankPdfClient() {
                             className="h-10 text-sm"
                             aria-label="Number of blank pages"
                           />
-                          {countValid ? (
-                            <p className="text-[11px] text-muted-foreground mt-1">Any whole number from 1 to 10,000. The preview updates as you type.</p>
-                          ) : (
+                          {!countValid && (
                             <p className="text-[11px] text-red-500 mt-1">Enter a number between 1 and 10,000.</p>
                           )}
                         </div>
 
                         {/* PAGE SIZE */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Page size</div>
-                          <p className="text-[11px] text-muted-foreground mb-2">Standard paper sizes at exact dimensions.</p>
+                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-2">Page size</div>
                           <PdfPillSelect<PageSizeKey>
                             value={size}
                             onChange={(v) => setSize(v)}
@@ -458,8 +460,7 @@ export default function BlankPdfClient() {
 
                         {/* ORIENTATION */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Orientation</div>
-                          <p className="text-[11px] text-muted-foreground mb-2">Which way the pages face.</p>
+                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-2">Orientation</div>
                           <PdfPillSelect<'portrait' | 'landscape'>
                             value={orientation}
                             onChange={(v) => setOrientation(v)}
@@ -468,7 +469,6 @@ export default function BlankPdfClient() {
                               { value: 'landscape', label: 'Landscape' },
                             ]}
                           />
-                          <p className="text-[11px] text-muted-foreground mt-1">Portrait is taller than wide. Landscape is wider than tall.</p>
                         </div>
 
                         {/* PAGE NUMBERS */}
@@ -533,91 +533,19 @@ export default function BlankPdfClient() {
 
         {!hasResult && (
           <>
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Features</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Why Use This Blank PDF Maker</h2>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
-                  {FEATURE_CARDS.map((f, i) => (
-                    <Card key={i} className="border-border/40">
-                      <CardContent className="p-4 sm:p-5">
-                        <div className={`inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${f.color} text-white mb-3`}>
-                          <f.icon className="h-5 w-5" />
-                        </div>
-                        <h3 className="text-sm font-bold text-foreground mb-1">{f.title}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </section>
+            {/* SECTION: FEATURES — unified ToolLanding kit */}
+            <FeatureList title="Why Use This Blank PDF Maker" features={FEATURE_CARDS} band="light" />
 
-            <section className="bg-muted/20">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Blank Pages in Three Steps</h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {HOW_IT_WORKS.map((s, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4 sm:p-5">
-                        <s.icon className="h-6 w-6 text-primary mb-3" />
-                        <h3 className="text-sm font-bold text-foreground mb-1.5">{s.title}</h3>
-                        <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">{s.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION: HOW IT WORKS — unified ToolLanding kit */}
+            <HowItWorksSteps title="Blank Pages in Three Steps" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Who Needs Blank PDF Pages?</h2>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {USE_CASES.map((u, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4">
-                        <u.icon className="h-5 w-5 text-primary mb-2" />
-                        <h3 className="text-sm font-bold text-foreground mb-1">{u.name}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{u.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION: USE CASES — unified ToolLanding kit */}
+            <UseCaseList title="Who Needs Blank PDF Pages?" useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
           </>
         )}
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Common Questions</h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* SECTION: FAQ — unified ToolLanding kit */}
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         <section className="relative bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
@@ -625,7 +553,7 @@ export default function BlankPdfClient() {
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
               Free, no signup, no watermark. Up to 10,000 pages, exact sizes, optional page numbers. 100% browser-based.
             </p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
               <FileText className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />
             </a>

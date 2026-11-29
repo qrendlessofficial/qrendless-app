@@ -1,10 +1,12 @@
 'use client';
 
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -12,28 +14,9 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
-import {
-  FileText,
-  Download,
-  Zap,
-  Shield,
-  Globe,
-  ArrowRight,
-  ArrowLeft,
-  MousePointerClick,
-  FileDown,
-  Check,
-  Lock,
-  Unlock,
-  Eye,
-  EyeOff,
-  AlertTriangle,
-  Key,
-  Briefcase,
-  Smartphone,
-  CheckCircle2,
-  RotateCw,
-} from '@/components/shared/sprite-icons';
+import { FileText, Download, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Check, Lock, Unlock, Eye, EyeOff, AlertTriangle, Key, Briefcase, Smartphone, CheckCircle2, RotateCw, ChevronLeft, ChevronRight } from '@/components/shared/sprite-icons';
+import type { PDFDocumentProxy, PDFDocumentLoadingTask } from 'pdfjs-dist';
+
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -102,6 +85,10 @@ export default function PdfUnlockClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultUrlRef = useRef<string | null>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  // Watermark-grade preview state: any page of the PDF can be previewed.
+  const [previewPage, setPreviewPage] = useState<number>(1);
+  const [numPages, setNumPages] = useState<number | null>(null);
+  const [previewDims, setPreviewDims] = useState<{ w: number; h: number } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
   // Instant drawer response: flip the drawer DOM synchronously in the tap frame.
   // React's async commit (measured ~40ms desktop dev; 100-300ms on phones) must
@@ -130,6 +117,11 @@ export default function PdfUnlockClient() {
 
   // ─── Load file: validate, set state, probe encryption ───
   const loadFile = useCallback(async (file: File) => {
+    const sizeErr = pdfSizeRejection(file.size, file.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     if (!isPdf) {
       setError('Please pick a PDF file (.pdf).');
@@ -144,6 +136,8 @@ export default function PdfUnlockClient() {
     setProgress(0);
     setPassword('');
     setNeedsPassword(false);
+    setPreviewPage(1);
+    setNumPages(null);
     if (resultUrlRef.current && resultUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(resultUrlRef.current);
       resultUrlRef.current = null;
@@ -233,26 +227,76 @@ export default function PdfUnlockClient() {
     };
   }, []);
 
-  // ─── Render first page of uploaded PDF to canvas (real preview) ───
+  // ─── Watermark-grade preview: cached pdf.js document + ANY-page navigation ───
+  // The parsed pdf.js document is cached per File so flipping preview pages
+  // never re-parses the file (critical on 1000-page PDFs). Every render cancels
+  // the previous task before touching the canvas (pdf.js forbids two concurrent
+  // renders on one canvas), and switching files / unmounting destroys the
+  // document to free the worker's memory — no leaks even after many page flips.
+  // pdf.js v6 destroys the document through its LOADING TASK (the proxy has
+  // no public destroy), so the cache keeps the task alongside its promise.
+  // Note: for user-password PDFs pdf.js cannot render without the password, so
+  // the preview stays on the last painted page (or blank) until unlocked.
+  const pdfjsDocEntryRef = useRef<{ key: File; task: PDFDocumentLoadingTask | null; docPromise: Promise<PDFDocumentProxy> } | null>(null);
+  const getPdfjsDoc = useCallback((file: File): Promise<PDFDocumentProxy> => {
+    const cached = pdfjsDocEntryRef.current;
+    if (cached && cached.key === file) return cached.docPromise;
+    const pdfjsPromise = (async () => {
+      const pdfjs = await import('pdfjs-dist');
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      const buf = await file.arrayBuffer();
+      return pdfjs.getDocument({ data: buf });
+    })();
+    const entry: { key: File; task: PDFDocumentLoadingTask | null; docPromise: Promise<PDFDocumentProxy> } = { key: file, task: null, docPromise: null as unknown as Promise<PDFDocumentProxy> };
+    entry.docPromise = pdfjsPromise.then((t) => {
+      entry.task = t;
+      pdfjsDocEntryRef.current = entry;
+      return t.promise;
+    });
+    pdfjsDocEntryRef.current = entry;
+    // A failed load clears its own cache entry (the next call retries).
+    entry.docPromise.catch(() => {
+      if (pdfjsDocEntryRef.current === entry) pdfjsDocEntryRef.current = null;
+    });
+    // Destroy the previous file's document (frees the pdf.js worker memory).
+    if (cached && cached.key !== file && cached.task) {
+      cached.task.destroy().catch(() => {});
+    }
+    return entry.docPromise;
+  }, []);
+  const destroyPdfjsDoc = useCallback(() => {
+    const cached = pdfjsDocEntryRef.current;
+    pdfjsDocEntryRef.current = null;
+    if (cached?.task) cached.task.destroy().catch(() => {});
+  }, []);
+  // Free the pdf.js worker document when the component unmounts (memory).
+  useEffect(() => () => destroyPdfjsDoc(), [destroyPdfjsDoc]);
+
   useEffect(() => {
     let cancelled = false;
+    let task: { cancel: () => void } | null = null;
     async function renderPreview() {
-      if (!originalFile) return;
+      if (!originalFile) {
+        setPreviewDims(null);
+        setNumPages(null);
+        return;
+      }
+      const canvas = previewCanvasRef.current;
+      if (!canvas) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        const canvas = previewCanvasRef.current;
-        if (!canvas) return;
-        const buf = await originalFile.arrayBuffer();
-        const doc = await pdfjs.getDocument({ data: buf }).promise;
+        const doc = await getPdfjsDoc(originalFile);
         if (cancelled) return;
-        const page = await doc.getPage(1);
+        setNumPages(doc.numPages);
+        const pageNo = Math.max(1, Math.min(previewPage, doc.numPages));
+        const page = await doc.getPage(pageNo);
+        if (cancelled) return;
         const ctx = canvas.getContext('2d');
         if (!ctx || cancelled) return;
-        const targetWidth = 220;
+        // Watermark-grade render (longest side ≤1600, scale ≤2.5) so the page
+        // stays crisp at the full-size preview box (same-to-same sizing).
         const viewportBase = page.getViewport({ scale: 1 });
-        const scale = targetWidth / viewportBase.width;
+        setPreviewDims({ w: viewportBase.width, h: viewportBase.height });
+        const scale = Math.min(2.5, 1600 / Math.max(viewportBase.width, viewportBase.height));
         const viewport = page.getViewport({ scale });
         canvas.width = viewport.width;
         canvas.height = viewport.height;
@@ -260,14 +304,20 @@ export default function PdfUnlockClient() {
         canvas.style.maxHeight = '100%';
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport }).promise;
+        const renderTask = page.render({ canvas, canvasContext: ctx, viewport });
+        task = renderTask;
+        await renderTask.promise;
       } catch {
-        // pdfjs failed to load or render (e.g. encrypted PDF) — blank preview
+        // Render cancelled (page flip) or pdf.js failed (e.g. encrypted PDF) —
+        // last painted page stays
       }
     }
-    renderPreview();
-    return () => { cancelled = true; };
-  }, [originalFile]);
+    void renderPreview();
+    return () => {
+      cancelled = true;
+      try { task?.cancel(); } catch { /* already done */ }
+    };
+  }, [originalFile, previewPage, getPdfjsDoc]);
 
   // ─── Unlock PDF (real in-browser decryption via @cantoo/pdf-lib) ───
   const handleUnlock = useCallback(async () => {
@@ -374,6 +424,8 @@ export default function PdfUnlockClient() {
     setPassword('');
     setShowPassword(false);
     setNeedsPassword(false);
+    setPreviewPage(1);
+    setNumPages(null);
     setResultBytes(null);
     setResultSize(0);
     setError(null);
@@ -407,7 +459,7 @@ export default function PdfUnlockClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="w-full">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -557,13 +609,22 @@ export default function PdfUnlockClient() {
                       </button>
                     }
                     leftPane={
-                    <div className="flex-1 flex flex-col items-center justify-center gap-3">
-                      <div className="group/card relative rounded-2xl bg-white dark:bg-slate-900 shadow-[0_10px_40px_rgba(0,0,0,0.10)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[300px]">
-                        <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-4" style={{ aspectRatio: '1/1.414', overflow: 'hidden' }}>
+                    <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                      <div className="flex flex-col items-center justify-center flex-1 py-4">
+                        <div
+                          className="group/card relative mx-auto rounded-md border border-border/60 bg-white shadow-sm overflow-hidden w-[min(100%,calc(58vh_*_var(--wm-ar,0.75)))] lg:w-[min(100%,calc((100dvh_-_57px_-_6rem)_*_var(--wm-ar,0.75)))]"
+                          style={
+                            {
+                              aspectRatio: previewDims ? `${previewDims.w} / ${previewDims.h}` : '3 / 4',
+                              '--wm-ar': previewDims ? (previewDims.w / previewDims.h).toFixed(6) : '0.75',
+                            } as React.CSSProperties
+                          }
+                        >
+                          {/* Real page rendered to canvas — watermark-grade preview, same-to-same with the PDF Watermark tool */}
                           <canvas
                             ref={previewCanvasRef}
                             data-file-idx={0}
-                            className="bg-white shadow-sm border border-slate-200 dark:border-slate-600"
+                            className="absolute inset-0 m-auto bg-white"
                             style={{ maxWidth: '100%', maxHeight: '100%' }}
                           />
                           <div className="absolute top-2 left-2">
@@ -586,16 +647,59 @@ export default function PdfUnlockClient() {
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
                           </button>
                         </div>
-                        <div className="px-4 py-3 text-center">
-                          <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
-                          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">{formatBytes(originalSize)}</p>
+                        {/* Preview page navigation — flip through ANY page of the uploaded PDF (1000-page files included) */}
+                        <div className="mt-2.5 flex items-center justify-center gap-1.5" role="group" aria-label="Preview page navigation">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
+                            disabled={previewPage <= 1}
+                            aria-label="Previous page"
+                            className="inline-flex h-8 w-8 items-center justify-center border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+                          <span className="inline-flex h-8 items-center gap-1 border border-border/60 bg-background pl-2 pr-2.5 text-xs font-bold text-foreground tabular-nums">
+                            <input
+                              id="pdf-unlock-preview-page"
+                              type="number"
+                              min={1}
+                              max={numPages || 1}
+                              value={previewPage}
+                              onChange={(e) => {
+                                const n = parseInt(e.target.value, 10);
+                                if (!isNaN(n)) setPreviewPage(Math.max(1, Math.min(numPages || 1, n)));
+                              }}
+                              onBlur={(e) => {
+                                const n = parseInt(e.target.value, 10);
+                                setPreviewPage(Math.max(1, Math.min(numPages || 1, isNaN(n) ? previewPage : n)));
+                              }}
+                              className="h-6 w-12 bg-transparent text-center text-xs font-bold text-foreground outline-none"
+                              aria-label="Preview page number"
+                            />
+                            <span className="text-muted-foreground font-semibold">of {numPages ?? '…'}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPage((p) => Math.min(numPages || 1, p + 1))}
+                            disabled={!numPages || previewPage >= numPages}
+                            aria-label="Next page"
+                            className="inline-flex h-8 w-8 items-center justify-center border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <div className="mt-2 w-full max-w-[320px] rounded-md border border-border/40 bg-background/60 px-4 py-2.5 text-center">
+                          <p className="text-sm font-medium text-foreground truncate" title={originalFile.name}>{originalFile.name}</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                            {formatBytes(originalSize)}{numPages != null ? ` · ${numPages} page${numPages === 1 ? '' : 's'}` : ''}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground/80 mt-1">
+                            {needsPassword
+                              ? 'Encrypted file — type the password to unlock it.'
+                              : 'No encryption flag detected — the tool will re-save without it.'}
+                          </p>
                         </div>
                       </div>
-                      <p className="text-[11px] text-muted-foreground text-center max-w-[280px]">
-                        {needsPassword
-                          ? 'This PDF has an encryption flag. Type the password below if you know it.'
-                          : 'No encryption flag detected — the tool will re-save without it.'}
-                      </p>
                     </div>
                   }
                   rightPane={
@@ -704,102 +808,17 @@ export default function PdfUnlockClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free PDF Unlock
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Remove restrictions, instant re-save, real privacy. No signup, no watermark, no limits. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='The Best Free PDF Unlock' sub='Remove restrictions, instant re-save, real privacy. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Unlock a PDF in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Unlock a PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Unlock PDFs for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From forgotten passwords to old work files — clear restrictions the easy way.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Unlock PDFs for Every Job' sub='From forgotten passwords to old work files — clear restrictions the easy way.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: COMPLETE A-TO-Z GUIDE
@@ -987,7 +1006,7 @@ export default function PdfUnlockClient() {
 
                 <h3>Ready to Unlock Your PDF?</h3>
                 <p>
-                  You now know what a PDF unlock tool is, how it works, who uses it, and what mistakes to avoid — including the honest limit that strong 256-bit AES encryption may not fully decrypt in the browser. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, type the password if your PDF needs one to open, and click Unlock &amp; Download. In a few seconds you will have an unlocked PDF you can print, copy, and edit. It is free, private, and runs fully inside your browser.
+                  You now know what a PDF unlock tool is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, type the password if your PDF needs one to open, and click Unlock &amp; Download. In a few seconds you will have an unlocked PDF you can print, copy, and edit — decrypted with real RC4, AES-128, or AES-256 support, entirely in your browser. It is free, private, and runs fully inside your browser.
                 </p>
                 <p>
                   <a href="#tool">Jump back to the PDF unlock tool above ↑</a>
@@ -1006,29 +1025,7 @@ export default function PdfUnlockClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -1043,7 +1040,7 @@ export default function PdfUnlockClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Unlock className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

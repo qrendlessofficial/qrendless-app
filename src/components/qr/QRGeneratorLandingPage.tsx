@@ -113,7 +113,7 @@ function JsonLdSchemas() {
         name: 'How do I create a QR code for free online?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Simply choose a QR code type from 1,421+ options, enter your data in the smart form, preview your QR code live, then download it in any of 7 formats — all completely free, no sign-up required.',
+          text: 'Simply choose a QR code type from 1,420+ options, enter your data in the smart form, preview your QR code live, then download it in any of 7 formats — all completely free, no sign-up required.',
         },
       },
       {
@@ -121,7 +121,7 @@ function JsonLdSchemas() {
         name: 'What types of QR codes can I generate for free?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'You can generate 1,421+ QR code types across 38 categories including URL, WiFi, UPI Payment, vCard, Email, Phone, SMS, Google Maps, App Store links, and many more specialized types.',
+          text: 'You can generate 1,420+ QR code types across 38 categories including URL, WiFi, UPI Payment, vCard, Email, Phone, SMS, Google Maps, App Store links, and many more specialized types.',
         },
       },
       {
@@ -241,7 +241,7 @@ function JsonLdSchemas() {
         name: 'How does search work?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Type any keyword in the search bar to instantly filter through all 1,421+ QR code types across 38 categories. Results update in real-time as you type, making it easy to find the exact QR type you need.',
+          text: 'Type any keyword in the search bar to instantly filter through all 1,420+ QR code types across 38 categories. Results update in real-time as you type, making it easy to find the exact QR type you need.',
         },
       },
       {
@@ -324,9 +324,9 @@ function JsonLdSchemas() {
       priceCurrency: 'USD',
     },
     description:
-      'Free online QR code generator with 1,421+ types across 38 categories. Generate, customize, and download QR codes in 7 formats with live preview, logo upload, color presets, and print size controls. 100% browser-based, no sign-up required.',
+      'Free online QR code generator with 1,420+ types across 38 categories. Generate, customize, and download QR codes in 7 formats with live preview, logo upload, color presets, and print size controls. 100% browser-based, no sign-up required.',
     featureList: [
-      '1,421+ QR code types across 38 categories',
+      '1,420+ QR code types across 38 categories',
       '7 export formats: PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG',
       'Download all formats as ZIP',
       '36 color presets + custom color pickers',
@@ -412,9 +412,9 @@ function HowItWorksSection() {
     {
       num: '01',
       title: 'Choose Your QR Code Type',
-      description: 'Browse 1,421+ types across 38 categories. Search by keyword, explore by industry, or pick from popular types.',
+      description: 'Browse 1,420+ types across 38 categories. Search by keyword, explore by industry, or pick from popular types.',
       icon: Search,
-      details: ['1,421+ QR types', '38 industry categories', 'Instant keyword search', 'Popular type shortcuts'],
+      details: ['1,420+ QR types', '38 industry categories', 'Instant keyword search', 'Popular type shortcuts'],
     },
     {
       num: '02',
@@ -1043,7 +1043,7 @@ function IndustryCategoriesSection() {
       <SectionHeader
         badge="38 Categories"
         title="A QR Code Type for Every Industry"
-        description="1,421+ specialized QR code types organized across 38 industry-specific categories."
+        description="1,420+ specialized QR code types organized across 38 industry-specific categories."
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
@@ -1202,7 +1202,7 @@ function ProblemsSolvedSection() {
     },
     {
       problem: 'Too many QR code types to find what you need',
-      solution: 'Instant keyword search across 1,421+ types. 38 industry categories. Popular type shortcuts for the most common needs.',
+      solution: 'Instant keyword search across 1,420+ types. 38 industry categories. Popular type shortcuts for the most common needs.',
     },
     {
       problem: 'Lost work when browser tab closes',
@@ -1265,7 +1265,7 @@ function FreeFeaturesSection() {
   const vp = useInViewViewport({ once: true, margin: '-40px' });
   const vp2 = useInViewViewport({ once: true });
   const freeItems = [
-    '1,421+ QR code types — all unlocked',
+    '1,420+ QR code types — all unlocked',
     '7 export formats including SVG, PDF, EPS',
     'Download All as ZIP',
     '36 color presets + custom color pickers',
@@ -1336,11 +1336,11 @@ function FAQSection() {
   const faqs = [
     {
       q: 'How do I create a QR code for free online?',
-      a: 'Simply choose a QR code type from 1,421+ options, enter your data in the smart form, preview your QR code live, then download it in any of 7 formats — all completely free, no sign-up required.',
+      a: 'Simply choose a QR code type from 1,420+ options, enter your data in the smart form, preview your QR code live, then download it in any of 7 formats — all completely free, no sign-up required.',
     },
     {
       q: 'What types of QR codes can I generate for free?',
-      a: 'You can generate 1,421+ QR code types across 38 categories including URL, WiFi, UPI Payment, vCard, Email, Phone, SMS, Google Maps, App Store links, and many more specialized types.',
+      a: 'You can generate 1,420+ QR code types across 38 categories including URL, WiFi, UPI Payment, vCard, Email, Phone, SMS, Google Maps, App Store links, and many more specialized types.',
     },
     {
       q: 'Is this QR code generator really 100% free?',
@@ -1384,7 +1384,7 @@ function FAQSection() {
     },
     {
       q: 'How does search work?',
-      a: 'Type any keyword in the search bar to instantly filter through all 1,421+ QR code types across 38 categories. Results update in real-time as you type, making it easy to find the exact QR type you need.',
+      a: 'Type any keyword in the search bar to instantly filter through all 1,420+ QR code types across 38 categories. Results update in real-time as you type, making it easy to find the exact QR type you need.',
     },
     {
       q: 'What size should I use for printing?',
@@ -1479,7 +1479,7 @@ function FinalCTASection() {
     { icon: Lock, text: 'Zero Data Collection' },
     { icon: Globe, text: 'Works Offline' },
     { icon: Zap, text: 'No Sign-Up Needed' },
-    { icon: QrCode, text: '1,421+ QR Types' },
+    { icon: QrCode, text: '1,420+ QR Types' },
     { icon: Download, text: '7 Export Formats' },
     { icon: Shield, text: '100% Browser-Based' },
   ];
@@ -1495,7 +1495,7 @@ function FinalCTASection() {
             Ready to Create Your QR Code?
           </h2>
           <p className="text-white/70 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-            1,421+ QR code types. 7 export formats. Live preview. Logo upload. All free, forever. No sign-up required.
+            1,420+ QR code types. 7 export formats. Live preview. Logo upload. All free, forever. No sign-up required.
           </p>
         </div>
         <div className="flex flex-wrap justify-center gap-3">
@@ -1549,7 +1549,7 @@ export default function QRGeneratorLandingPage() {
                 QR Code Generator
               </h1>
               <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-                Free online QR code generator with 1,421+ types. Create URL, WiFi, vCard, UPI QR codes instantly. PNG, SVG, PDF export. No watermarks, no sign-up.
+                Free online QR code generator with 1,420+ types. Create URL, WiFi, vCard, UPI QR codes instantly. PNG, SVG, PDF export. No watermarks, no sign-up.
               </p>
             </div>
           </section>

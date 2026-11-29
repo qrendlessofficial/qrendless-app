@@ -12,12 +12,6 @@ import { motion } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-} from '@/components/ui/accordion';
-import {
   ScanLine,
   ShoppingCart,
   CreditCard,
@@ -28,7 +22,6 @@ import {
   Package,
   Lock,
   Shield,
-  CheckCircle2,
   ArrowRight,
   Globe,
   RefreshCw,
@@ -39,8 +32,8 @@ import { staggerContainer, staggerChild } from '@/lib/animation-variants';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
-import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 
 const BillingAppClient = dynamic(
   () => import('@/app/barcode-billing-scanner/BillingAppClient'),
@@ -81,7 +74,6 @@ function SectionHeader({
 // ─── Section 1: How It Works ─────────────────────────────────────────────────
 
 function HowItWorksSection() {
-  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const steps = [
     {
       num: '01',
@@ -114,64 +106,18 @@ function HowItWorksSection() {
   ];
 
   return (
-    <SectionWrapper className="bg-background" id="how-it-works">
-      <SectionHeader
-        badge="How It Works"
-        title="Ring Up a Sale in 4 Simple Steps"
-        description="From scanning the first barcode to handing over the printed receipt — the full checkout flow takes seconds, entirely in your browser."
-      />
-      <motion.div
-        variants={staggerContainer}
-        initial="visible"
-        whileInView="visible"
-        viewport={vp}
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4"
-      >
-        {steps.map((step, idx) => {
-          const Icon = step.icon;
-          return (
-            <motion.div key={step.num} variants={staggerChild} className="relative">
-              {idx < steps.length - 1 && (
-                <div className="hidden lg:block absolute top-10 left-[calc(100%)] w-4 h-px bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to dark:from-primary-gradient-from dark:to-primary-gradient-to" />
-              )}
-              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
-                <CardContent className="p-6 flex flex-col items-start gap-4">
-                  <div className="flex items-center gap-3 w-full">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-gradient-from to-primary-gradient-to text-white font-bold text-sm shrink-0 shadow-md">
-                      {step.num}
-                    </div>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
-                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
-                    </div>
-                  </div>
-                  <h3 className="text-base font-semibold text-foreground leading-snug">
-                    {step.title}
-                  </h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {step.description}
-                  </p>
-                  <ul className="space-y-1.5 w-full">
-                    {step.details.map((detail) => (
-                      <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-primary dark:text-foreground shrink-0" />
-                        {detail}
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            </motion.div>
-          );
-        })}
-      </motion.div>
-    </SectionWrapper>
+    <HowItWorksSteps
+      title="Ring Up a Sale in 4 Simple Steps"
+      sub="From scanning the first barcode to handing over the printed receipt — the full checkout flow takes seconds, entirely in your browser."
+      steps={steps.map((s) => ({ title: s.title, desc: `${s.description} ${s.details.join(' · ')}` }))}
+      band="muted"
+    />
   );
 }
 
 // ─── Section 2: Billing Features ─────────────────────────────────────────────
 
 function BillingFeaturesSection() {
-  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const features = [
     {
       icon: ScanLine,
@@ -224,62 +170,12 @@ function BillingFeaturesSection() {
   ];
 
   return (
-    <SectionWrapper className="bg-muted/30" id="features">
-      <SectionHeader
-        badge="Features"
-        title="Everything a Counter-Top POS Needs"
-        description="A complete point-of-sale workflow — scanning, cart, payments, receipts and catalog — converted screen-for-screen from the original Flutter billing app."
-      />
-      <motion.div
-        variants={staggerContainer}
-        initial="visible"
-        whileInView="visible"
-        viewport={vp}
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-      >
-        {features.map((feature) => {
-          const Icon = feature.icon;
-          return (
-            <motion.div key={feature.title} variants={staggerChild}>
-              <Card className="h-full border-0 shadow-md hover:shadow-lg transition-shadow bg-card">
-                <CardContent className="p-6 flex flex-col gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary-gradient-from/10 to-primary-gradient-to/10 dark:from-primary-gradient-from/20 dark:to-primary-gradient-to/20 shrink-0">
-                      <Icon className="h-5 w-5 text-primary dark:text-foreground" />
-                    </div>
-                    <h3 className="text-base font-semibold text-foreground leading-snug">
-                      {feature.title}
-                    </h3>
-                  </div>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {feature.description}
-                  </p>
-                  <ul className="space-y-1.5">
-                    {feature.details.map((detail) => (
-                      <li key={detail} className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-primary dark:text-foreground shrink-0" />
-                        {detail}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="flex flex-wrap gap-2 mt-auto">
-                    {feature.badges.map((badge) => (
-                      <Badge
-                        key={badge}
-                        variant="outline"
-                        className="text-xs border-0 bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
-                      >
-                        {badge}
-                      </Badge>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          );
-        })}
-      </motion.div>
-    </SectionWrapper>
+    <FeatureList
+      title="Everything a Counter-Top POS Needs"
+      sub="A complete point-of-sale workflow — scanning, cart, payments, receipts and catalog — converted screen-for-screen from the original Flutter billing app."
+      features={features.map((f) => ({ icon: f.icon, title: f.title, desc: `${f.description} ${f.details.join(' · ')}. ${f.badges.join(' · ')}.` }))}
+      band="light"
+    />
   );
 }
 
@@ -348,7 +244,6 @@ function SecuritySection() {
 // ─── Section 4: Use Cases (gradient band, same style as enhancer) ────────────
 
 function UseCasesSection() {
-  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const cases = [
     {
       icon: ShoppingCart,
@@ -373,50 +268,18 @@ function UseCasesSection() {
   ];
 
   return (
-    <section id="use-cases" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to text-white">
-      <motion.div
-        variants={staggerContainer}
-        initial="visible"
-        whileInView="visible"
-        viewport={vp}
-        className="mx-auto"
-      >
-        <div className="text-center mb-12 sm:mb-16">
-          <Badge variant="outline" className="mb-4 px-3 py-1 text-xs font-medium border-0 bg-white/10 text-white">
-            Use Cases
-          </Badge>
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-3">
-            Built for Every Counter
-          </h2>
-          <p className="text-white/80 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-            One browser tab replaces a full billing terminal — anywhere you sell, it bills.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {cases.map((c) => {
-            const Icon = c.icon;
-            return (
-              <motion.div key={c.title} variants={staggerChild}>
-                <div className="h-full rounded-2xl bg-white/10 backdrop-blur-sm p-6 flex flex-col gap-3 hover:bg-white/15 transition-colors">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 shrink-0">
-                    <Icon className="h-5 w-5 text-white" />
-                  </div>
-                  <h3 className="text-base font-semibold text-white">{c.title}</h3>
-                  <p className="text-sm text-white/80 leading-relaxed">{c.description}</p>
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
-      </motion.div>
-    </section>
+    <UseCaseList
+      title="Built for Every Counter"
+      sub="One browser tab replaces a full billing terminal — anywhere you sell, it bills."
+      useCases={cases.map((c) => ({ icon: c.icon, title: c.title, desc: c.description }))}
+      band="light"
+    />
   );
 }
 
 // ─── Section 5: FAQ ──────────────────────────────────────────────────────────
 
 function FAQSection() {
-  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const faqs = [
     {
       q: 'Is the barcode billing scanner free to use?',
@@ -453,33 +316,12 @@ function FAQSection() {
   ];
 
   return (
-    <SectionWrapper className="bg-muted/30" id="faq">
-      <SectionHeader
-        badge="FAQ"
-        title="Frequently Asked Questions"
-        description="Everything you need to know about the browser-based barcode billing scanner."
-      />
-      <motion.div
-        variants={staggerContainer}
-        initial="visible"
-        whileInView="visible"
-        viewport={vp}
-        className="max-w-3xl mx-auto"
-      >
-        <Accordion type="single" collapsible className="w-full">
-          {faqs.map((faq, i) => (
-            <AccordionItem key={i} value={`item-${i}`}>
-              <AccordionTrigger className="text-left text-sm sm:text-base font-medium">
-                {faq.q}
-              </AccordionTrigger>
-              <AccordionContent className="text-sm text-muted-foreground leading-relaxed">
-                {faq.a}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </motion.div>
-    </SectionWrapper>
+    <ToolFaq
+      title="Frequently Asked Questions"
+      sub="Everything you need to know about the browser-based barcode billing scanner."
+      faqs={faqs}
+      band="light"
+    />
   );
 }
 
@@ -538,8 +380,8 @@ export default function BillingLandingPage() {
       <BillingFeaturesSection />
       <SecuritySection />
       <UseCasesSection />
+      <RelatedBarcodeTools currentHref="/barcode-billing-scanner/" />
       <FAQSection />
-      <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-billing-scanner/" family="Barcode Tools" />
       <FinalCTASection />
 
       <PremiumFooter />

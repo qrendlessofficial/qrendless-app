@@ -68,6 +68,7 @@ const SECTIONS: CategorySection[] = [
       { name: 'Image Cropper', link: '/image-cropper/' },
       { name: 'Image to PDF', link: '/image-to-pdf/' },
       { name: 'Image Upscaler', link: '/image-upscaler/' },
+      { name: 'Label & Cover Designer', link: '/label-cover-designer/' },
     ],
   },
   {
@@ -156,7 +157,7 @@ export default function CategoryMarketingSections() {
                       <a
                         key={tool.name}
                         href={tool.link}
-                        className="px-2.5 py-1 rounded-md bg-muted/40 hover:bg-primary/10 hover:text-primary text-[10px] sm:text-xs font-medium text-foreground transition-colors no-underline"
+                        className="inline-flex items-center min-h-[44px] sm:min-h-0 px-2.5 py-1 rounded-md bg-muted/40 hover:bg-primary/10 hover:text-primary text-[10px] sm:text-xs font-medium text-foreground transition-colors no-underline"
                       >
                         {tool.name}
                       </a>
@@ -166,7 +167,7 @@ export default function CategoryMarketingSections() {
                   {/* CTA */}
                   <a
                     href={section.ctaLink}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform no-underline shadow-sm"
+                    className="inline-flex items-center min-h-[44px] sm:min-h-0 gap-1.5 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform no-underline shadow-sm"
                   >
                     {section.ctaText}
                     <ArrowRight className="h-3.5 w-3.5" />

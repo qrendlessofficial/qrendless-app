@@ -1,11 +1,14 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PdfToolWorkspace, PdfOptionItem } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import PdfPagePreview from '@/components/shared/PdfPagePreview';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
@@ -326,6 +329,11 @@ export default function PdfAttachmentsClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick a PDF file (.pdf).');
       return;
@@ -756,7 +764,7 @@ export default function PdfAttachmentsClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
             {!originalFile ? (
-              <div className="max-w-2xl mx-auto">
+              <div className="w-full">
                 <PdfUploadDropzone
                   fileInputRef={fileInputRef}
                   onDrop={handleDrop}
@@ -893,10 +901,15 @@ export default function PdfAttachmentsClient() {
                             : 'Queue files on the right, or mark attachments for removal.'
                     }
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
-                        <div className="max-w-md mx-auto w-full space-y-3 py-2">
-                          {/* File card */}
-                          <div className="rounded border border-border/60 bg-card p-4 space-y-2">
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
+                        {/* Live page preview (same-to-same chrome across PDF tools) */}
+                        <div className="flex-1 min-h-[280px]">
+                          <PdfPagePreview file={originalFile} ariaLabel="Page preview of the PDF" />
+                        </div>
+
+                        {/* Compact file + embedded-files card under the preview */}
+                        <div className="shrink-0 max-w-md mx-auto w-full px-1 pb-1">
+                          <div className="rounded border border-border/60 bg-card p-3">
                             <div className="flex items-center gap-2">
                               <FileText className="h-5 w-5 text-primary shrink-0" />
                               <div className="min-w-0">
@@ -907,24 +920,13 @@ export default function PdfAttachmentsClient() {
                                 </div>
                               </div>
                             </div>
-                          </div>
-
-                          {/* Embedded files list */}
-                          <div className="rounded border border-border/60 bg-card p-4">
-                            <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-2">
-                              Embedded Files ({attachments.length})
-                            </div>
                             {listing ? (
-                              <div className="flex items-center gap-2 py-3">
+                              <div className="flex items-center gap-2 py-2">
                                 <Loader2 className="h-4 w-4 animate-spin text-primary" />
                                 <span className="text-xs text-muted-foreground">Looking inside the PDF…</span>
                               </div>
-                            ) : attachments.length === 0 ? (
-                              <p className="text-[11px] text-muted-foreground py-2 leading-relaxed">
-                                No embedded files in this PDF. Queue files on the right to attach some.
-                              </p>
-                            ) : (
-                              <div className="max-h-72 overflow-y-auto divide-y divide-border/60">
+                            ) : attachments.length > 0 ? (
+                              <div className="mt-2 max-h-44 overflow-y-auto divide-y divide-border/60">
                                 {attachments.map((a, i) => (
                                   <div key={`${a.name}-${i}`} className="py-2">
                                     <div className="flex items-center gap-2">
@@ -934,7 +936,6 @@ export default function PdfAttachmentsClient() {
                                         <div className="text-[10px] text-muted-foreground">
                                           {a.bytes ? formatBytes(a.size) : 'size unknown — not readable'}
                                           {a.source === 'annotation' ? ' · page comment attachment' : ''}
-                                          {a.description ? ` · ${a.description}` : ''}
                                         </div>
                                       </div>
                                       {/* PDFCraft parity: delete this one attachment */}
@@ -953,7 +954,7 @@ export default function PdfAttachmentsClient() {
                                         type="button"
                                         variant="outline"
                                         size="sm"
-                                        className="h-9 px-3 text-xs gap-1.5 shrink-0"
+                                        className="h-8 px-2.5 text-xs gap-1.5 shrink-0"
                                         disabled={!a.bytes}
                                         onClick={() => downloadAttachment(a)}
                                         aria-label={`Download ${a.name}`}
@@ -974,19 +975,23 @@ export default function PdfAttachmentsClient() {
                                     />
                                   </div>
                                 ))}
+                                {!listing && readableCount < attachments.length && (
+                                  <div className="flex items-start gap-2 py-2">
+                                    <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
+                                    <p className="text-[10px] text-muted-foreground leading-relaxed">
+                                      Some embedded files could not be decoded in this browser — names are listed, but they cannot be downloaded here.
+                                    </p>
+                                  </div>
+                                )}
                               </div>
-                            )}
-                            {!listing && attachments.length > 0 && readableCount < attachments.length && (
-                              <div className="flex items-start gap-2 mt-2 rounded border border-amber-500/40 bg-amber-500/5 p-2.5">
-                                <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
-                                <p className="text-[10px] text-muted-foreground leading-relaxed">
-                                  Some embedded files use an unusual encoding and could not be decoded in your browser. Their names are listed, but they cannot be downloaded here.
-                                </p>
-                              </div>
+                            ) : (
+                              <p className="text-[11px] text-muted-foreground pt-2">
+                                No embedded files — queue files on the right to attach some.
+                              </p>
                             )}
                           </div>
-
-                          {/* Queue of files to attach */}
+                        </div>
+                        {/* Queue of files to attach */}
                           {pendingAdds.length > 0 && (
                             <div className="rounded border border-border/60 bg-card p-4">
                               <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-2">
@@ -1038,7 +1043,6 @@ export default function PdfAttachmentsClient() {
                               </div>
                             </div>
                           )}
-                        </div>
                       </div>
                     }
                     rightPane={
@@ -1046,9 +1050,6 @@ export default function PdfAttachmentsClient() {
                         {/* ADD FILES */}
                         <div>
                           <div className="text-xs font-bold uppercase tracking-wide text-foreground">Add Files</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
-                            Any file type can ride along inside the PDF — spreadsheets, XML, images, ZIPs.
-                          </p>
                           <div
                             onDrop={handleQueueDrop}
                             onDragOver={handleQueueDragOver}
@@ -1090,13 +1091,6 @@ export default function PdfAttachmentsClient() {
                           />
                         </div>
 
-                        <div className="flex items-start gap-2 rounded border border-border/60 bg-muted/40 p-3">
-                          <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-                          <p className="text-[11px] text-muted-foreground leading-relaxed">
-                            Readers like Adobe Acrobat show embedded files in the attachments side panel. Some minimal mobile viewers skip them.
-                          </p>
-                        </div>
-
                         <button
                           type="button"
                           onClick={openSettingsNow}
@@ -1115,87 +1109,15 @@ export default function PdfAttachmentsClient() {
 
         {!originalFile && (
           <>
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
-                  {FEATURE_CARDS.map((f, i) => (
-                    <Card key={i} className="border-border/40">
-                      <CardContent className="p-4 sm:p-5">
-                        <div className={`inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${f.color} text-white mb-3`}>
-                          <f.icon className="h-5 w-5" />
-                        </div>
-                        <h3 className="text-sm font-bold text-foreground mb-1">{f.title}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </section>
+            <FeatureList title="The Best Free PDF Attachments Tool" features={FEATURE_CARDS} band="light" />
 
-            <section className="bg-muted/20">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Three Steps to Handled Attachments</h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {HOW_IT_WORKS.map((s, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4 sm:p-5">
-                        <s.icon className="h-6 w-6 text-primary mb-3" />
-                        <h3 className="text-sm font-bold text-foreground mb-1.5">{s.title}</h3>
-                        <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">{s.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            <HowItWorksSteps title="Three Steps to Handled Attachments" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Who Uses PDF Attachments?</h2>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {USE_CASES.map((u, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4">
-                        <u.icon className="h-5 w-5 text-primary mb-2" />
-                        <h3 className="text-sm font-bold text-foreground mb-1">{u.name}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{u.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            <UseCaseList title="Who Uses PDF Attachments?" useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
           </>
         )}
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Common Questions</h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
@@ -1203,7 +1125,7 @@ export default function PdfAttachmentsClient() {
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
               List, download, attach or strip embedded files. Free, no signup, no watermark. 100% browser-based.
             </p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
               <FolderOpen className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />
             </a>

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, type RefObject } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
@@ -8,37 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
-import {
-  Stamp,
-  Download,
-  Settings2,
-  Zap,
-  Shield,
-  ArrowRight,
-  MousePointerClick,
-  FileDown,
-  FileText,
-  Smartphone,
-  Boxes,
-  FileType,
-  RotateCw,
-  CheckCircle2,
-  ArrowLeft,
-  Sparkles,
-  Bold,
-  Italic,
-  Underline,
-  Square,
-  Type,
-  Image as ImageIcon,
-  ImagePlus,
-  X,
-  Loader2,
-} from '@/components/shared/sprite-icons';
+import { Stamp, Download, Settings2, Zap, Shield, ArrowRight, MousePointerClick, FileDown, FileText, Smartphone, Boxes, FileType, RotateCw, CheckCircle2, ArrowLeft, Sparkles, Bold, Italic, Underline, Square, Type, Image as ImageIcon, ImagePlus, X, Loader2, ChevronLeft, ChevronRight } from '@/components/shared/sprite-icons';
+
 import {
   getFontsByCategory,
   getFontById,
@@ -49,6 +26,7 @@ import {
 } from '@/lib/pdf-fonts';
 import { measureTextTracked, drawTextTracked } from '@/lib/pdf-text-tracking';
 import type { PDFName, PDFDocument, PDFImage } from 'pdf-lib';
+import type { PDFDocumentProxy, PDFDocumentLoadingTask } from 'pdfjs-dist';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -99,27 +77,32 @@ const FAQ_ITEMS = [
   { q: 'What font does the watermark use?', a: 'You pick the font. There are 17 choices: three standard PDF fonts (Helvetica, Times, Courier — each with bold and italic variants, built into every PDF viewer so they add almost nothing to the file size) plus 14 premium fonts (sans, serif, signature scripts like Dancing Script and Great Vibes, and display faces like Bebas Neue and Anton). Premium fonts are embedded into the watermarked PDF, so they display correctly on any device even without the font installed.' },
   { q: 'Can I get a styled watermark without fiddling with settings?', a: 'Yes — 15 curated style presets are built in: Classic Diagonal, Confidential Stamp, Ghost Slate, Spine Label, Signature Gold, Editorial Serif, Monogram Tag, Wedding Blush, Studio Mark, Mosaic Slate, Legal Footer, Top Secret Banner, Rosé Pop, First Edition, and Approved Tag. Type your own text, tap a preset, and it sets the font, size, color, rotation, position (or Mosaic tiling), letter spacing, and background/border in one tap — always at full 100% opacity, with subtlety coming from refined colors. Every value stays editable — tweak anything afterwards to make the look yours.' },
   { q: 'Can I add an image or logo watermark instead of text?', a: 'Yes. Switch the Watermark type toggle to “Logo (image)” and upload your image — PNG (keeps transparent backgrounds), JPG, WebP, GIF, BMP, or SVG. Set the logo size, opacity, position (or drag it in the live preview), rotation, and Mosaic tiling exactly like a text watermark. The image is embedded into the PDF right in your browser — it is never uploaded to a server.' },
-  { q: 'Can I watermark only specific pages?', a: 'Yes. In the “Apply to pages” section pick Custom range and type pages like 1-3, 5, 8-10 — only those pages get the stamp and the rest stay clean. All pages (the default) keeps stamping every page, exactly like before.' },
+  { q: 'Can I watermark only specific pages?', a: 'Yes. In the “Apply to pages” section pick Custom range, set From and To (say 1 to 3), and tap Add — add as many ranges as you need; each becomes a chip you can remove with one tap. Only those pages get the stamp and the rest stay clean. All pages (the default) keeps stamping every page.' },
 ];
 
-// ─── Page-range parser (Apply-to-pages targeting) ───────────────────────────
-// Accepts "1-3, 5, 8-10" (spaces optional, order-free, duplicates collapse).
-// Numbers beyond the document's page count are ignored; a part with bad
-// syntax, a start < 1, or an end < start marks the WHOLE input invalid so the
-// action button stays disabled until the range is fixed. Empty = invalid.
-function parseWmPageRange(input: string, total: number): { pages: Set<number>; valid: boolean } {
+// ─── Apply-to-pages custom ranges (same-to-same with the Splitter) ──────────
+// A range is a 1-based closed interval [from, to]. Ranges are clamped into
+// [1, totalPages] and swapped when reversed, so a chip can never be invalid —
+// the union of all chips is the set of pages that get stamped. Empty input is
+// impossible; the only invalid state is "custom mode with zero chips", which
+// keeps the action button disabled and shows a hint.
+interface WmRange { from: number; to: number; }
+
+function clampWmRange(from: number, to: number, total: number): WmRange {
+  const totalSafe = Math.max(1, total || 1);
+  let f = Math.max(1, Math.min(totalSafe, Math.round(from || 1)));
+  let t = Math.max(1, Math.min(totalSafe, Math.round(to || 1)));
+  if (f > t) { const tmp = f; f = t; t = tmp; }
+  return { from: f, to: t };
+}
+
+function buildWmScope(ranges: WmRange[], total: number): Set<number> {
   const pages = new Set<number>();
-  if (!total || !input.trim()) return { pages, valid: false };
-  for (const part of input.replace(/\s+/g, '').split(',')) {
-    if (!part) continue;
-    const m = part.match(/^(\d+)(?:-(\d+))?$/);
-    if (!m) return { pages, valid: false };
-    const a = parseInt(m[1], 10);
-    const b = m[2] ? parseInt(m[2], 10) : a;
-    if (a < 1 || b < a) return { pages, valid: false };
-    for (let p = a; p <= Math.min(b, total); p++) pages.add(p);
+  for (const r of ranges) {
+    const { from, to } = clampWmRange(r.from, r.to, total);
+    for (let p = from; p <= to; p++) pages.add(p);
   }
-  return { pages, valid: pages.size > 0 };
+  return pages;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -455,17 +438,8 @@ export default function PdfWatermarkClient() {
   // the widest line spans about half the page diagonal (clamped 6-300 pt)
   // instead of the fixed slider value.
   const [fitToPage, setFitToPage] = useState<boolean>(false);
-  // Watermark from a PDF page (PDFCraft file + file_page): a page of an
-  // uploaded PDF is embedded as a picture stamp and sized as a percentage of
-  // the page fit (PDFCraft scale 0.01-1, default 0.5). When set, it is stamped
-  // instead of the text/logo stamp.
-  const [pdfMarkFile, setPdfMarkFile] = useState<File | null>(null);
-  const [pdfMarkPages, setPdfMarkPages] = useState<number>(0);
-  const [pdfMarkPage, setPdfMarkPage] = useState<number>(1);
-  const [pdfMarkScale, setPdfMarkScale] = useState<number>(50);
-  const [pdfMarkBusy, setPdfMarkBusy] = useState<boolean>(false);
-  const [pdfMarkError, setPdfMarkError] = useState<string | null>(null);
-  const pdfMarkInputRef = useRef<HTMLInputElement>(null);
+  // Watermark from a PDF page (PDFCraft file + file_page): removed per user
+  // request — the tool now offers exactly two stamp types: Text and Logo.
   const [symbolsStripped, setSymbolsStripped] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
@@ -476,16 +450,24 @@ export default function PdfWatermarkClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
-  // ─── Page targeting: stamp ALL pages (default) or only a custom range ────
-  // Default 'all' keeps the previous behavior exactly (zero change for
-  // existing users); 'custom' stamps only the pages parsed from pageRange.
+  // ─── Preview page navigation (user request: preview ANY page, not just 1) ──
+  // 1-based page number the live preview renders. Prev/Next controls under the
+  // preview box change it; a new file (or Start over) resets it to 1.
+  const [previewPage, setPreviewPage] = useState<number>(1);
+  // ─── Page targeting: stamp ALL pages (default) or only custom ranges ────
+  // Default 'all' stamps every page (previous behavior, zero change).
+  // 'custom' stamps the union of the added range chips (From–To + Apply,
+  // same-to-same with the Splitter). Ranges are clamped/swapped on add, so a
+  // chip can never be invalid — the engines re-clamp against the REAL loaded
+  // page count, so stale state can never mismatch.
   const [pageScope, setPageScope] = useState<'all' | 'custom'>('all');
-  const [pageRange, setPageRange] = useState<string>('');
-  // Component-scope derived values for the UI (the apply handler re-parses
-  // against the ACTUAL loaded page count so stale state can never mismatch).
-  const parsedPageScope = pageScope === 'custom' ? parseWmPageRange(pageRange, numPages ?? 0) : null;
-  const pageScopeInvalid = pageScope === 'custom' && (!parsedPageScope || !parsedPageScope.valid);
-  const stampedCount = parsedPageScope && parsedPageScope.valid ? parsedPageScope.pages.size : (numPages ?? 0);
+  const [wmRanges, setWmRanges] = useState<WmRange[]>([]);
+  const [rangeFrom, setRangeFrom] = useState<number>(1);
+  const [rangeTo, setRangeTo] = useState<number>(1);
+  const wmScopePages = pageScope === 'custom' && numPages ? buildWmScope(wmRanges, numPages) : null;
+  const pageScopeInvalid = pageScope === 'custom' && (!wmScopePages || wmScopePages.size === 0);
+  const stampedCount = wmScopePages ? wmScopePages.size : (numPages ?? 0);
+  const previewPageStamped = wmScopePages ? wmScopePages.has(previewPage) : true;
   // Instant drawer response: flip the drawer DOM synchronously in the tap frame.
   // React's async commit (measured ~40ms desktop dev; 100-300ms on phones) must
   // never delay the first animation frame. State stays the source of truth — the
@@ -505,7 +487,7 @@ export default function PdfWatermarkClient() {
     if (closeBtnRef.current) closeBtnRef.current.style.display = 'none';
     setSettingsOpen(false);
   };
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null) as RefObject<HTMLInputElement>;
   const resultBlobUrlRef = useRef<string | null>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   // ─── Live preview geometry (same-to-same with the Add Text preview) ───
@@ -570,30 +552,75 @@ export default function PdfWatermarkClient() {
     };
   }, []);
 
-  // ─── Render first page of uploaded PDF to canvas (real preview, under watermark overlay) ───
+  // ─── Render the SELECTED preview page to canvas (real preview, under the
+  // watermark overlay). The parsed pdf.js document is cached per File so
+  // flipping preview pages never re-parses the file (critical on 1000-page
+  // PDFs). Every render cancels the previous task before touching the canvas
+  // (pdf.js forbids two concurrent renders on one canvas), and switching
+  // files / leaving the workspace destroys the document to free the worker's
+  // memory — no leaks even after many page flips.
+  // pdf.js v6 destroys the document through its LOADING TASK (the proxy has
+  // no public destroy), so the cache keeps the task alongside its promise.
+  const pdfjsDocEntryRef = useRef<{ key: File; task: PDFDocumentLoadingTask | null; docPromise: Promise<PDFDocumentProxy> } | null>(null);
+  const getPdfjsDoc = useCallback((file: File): Promise<PDFDocumentProxy> => {
+    const cached = pdfjsDocEntryRef.current;
+    if (cached && cached.key === file) return cached.docPromise;
+    const pdfjsPromise = (async () => {
+      const pdfjs = await import('pdfjs-dist');
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      const buf = await file.arrayBuffer();
+      return pdfjs.getDocument({ data: buf });
+    })();
+    const entry: { key: File; task: PDFDocumentLoadingTask | null; docPromise: Promise<PDFDocumentProxy> } = { key: file, task: null, docPromise: null as unknown as Promise<PDFDocumentProxy> };
+    entry.docPromise = pdfjsPromise.then((t) => {
+      entry.task = t;
+      pdfjsDocEntryRef.current = entry;
+      return t.promise;
+    });
+    pdfjsDocEntryRef.current = entry;
+    // A failed load clears its own cache entry (the next call retries).
+    entry.docPromise.catch(() => {
+      if (pdfjsDocEntryRef.current === entry) pdfjsDocEntryRef.current = null;
+    });
+    // Destroy the previous file's document (frees the pdf.js worker memory).
+    if (cached && cached.key !== file && cached.task) {
+      cached.task.destroy().catch(() => {});
+    }
+    return entry.docPromise;
+  }, []);
+  const destroyPdfjsDoc = useCallback(() => {
+    const cached = pdfjsDocEntryRef.current;
+    pdfjsDocEntryRef.current = null;
+    if (cached?.task) cached.task.destroy().catch(() => {});
+  }, []);
+  // Free the pdf.js worker document when the component unmounts (memory).
+  useEffect(() => () => destroyPdfjsDoc(), [destroyPdfjsDoc]);
+
   useEffect(() => {
     let cancelled = false;
+    let task: { cancel: () => void } | null = null;
     async function renderPreview() {
-      if (!pdfFile) return;
-      setPreviewDims(null);
+      if (!pdfFile) {
+        setPreviewDims(null);
+        return;
+      }
+      const canvas = previewCanvasRef.current;
+      if (!canvas) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        const canvas = previewCanvasRef.current;
-        if (!canvas) return;
-        const buf = await pdfFile.arrayBuffer();
-        const doc = await pdfjs.getDocument({ data: buf }).promise;
+        const doc = await getPdfjsDoc(pdfFile);
         if (cancelled) return;
-        const page = await doc.getPage(1);
+        const pageNo = Math.max(1, Math.min(previewPage, doc.numPages));
+        const page = await doc.getPage(pageNo);
+        if (cancelled) return;
         const ctx = canvas.getContext('2d');
         if (!ctx || cancelled) return;
         // Crop-PDF-grade render (longest side ≤1600, scale ≤2.5) so the page
         // stays crisp at the full-size preview box (same-to-same sizing).
         const viewportBase = page.getViewport({ scale: 1 });
-        // Real page-1 VIEW dimensions in points (pdf.js viewport already
-        // includes /Rotate) — the preview box takes the true page aspect and
-        // the overlay scales pt→px with the same ratio the engine uses.
+        // Real VIEW dimensions in points for THIS page (pdf.js viewport
+        // already includes /Rotate) — the preview box takes the true page
+        // aspect and the overlay scales pt→px with the same ratio the
+        // engine uses.
         setPreviewDims({ w: viewportBase.width, h: viewportBase.height });
         const scale = Math.min(2.5, 1600 / Math.max(viewportBase.width, viewportBase.height));
         const viewport = page.getViewport({ scale });
@@ -603,14 +630,20 @@ export default function PdfWatermarkClient() {
         canvas.style.maxHeight = '100%';
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport }).promise;
+        const renderTask = page.render({ canvas, canvasContext: ctx, viewport });
+        task = renderTask;
+        await renderTask.promise;
       } catch {
-        // pdfjs failed to load or render — watermark overlay still shows on blank page
+        // Render cancelled (page flip) or pdfjs failed — the watermark
+        // overlay still shows on the last painted page
       }
     }
-    renderPreview();
-    return () => { cancelled = true; };
-  }, [pdfFile]);
+    void renderPreview();
+    return () => {
+      cancelled = true;
+      try { task?.cancel(); } catch { /* already done */ }
+    };
+  }, [pdfFile, previewPage, getPdfjsDoc]);
 
   // ─── Preview font + scale (computed once per render, shared by the
   // measurer span, the overlay stamps, and the anchor math below) ───
@@ -795,6 +828,11 @@ export default function PdfWatermarkClient() {
 
   // ─── Load PDF to read page count ───
   const loadPdf = useCallback(async (file: File) => {
+    const sizeErr = pdfSizeRejection(file.size, file.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     if (!isPdf) {
       setError('Please pick a PDF file (.pdf).');
@@ -808,6 +846,7 @@ export default function PdfWatermarkClient() {
     setProgress(0);
     setProgressLabel('');
     setNumPages(null);
+    setPreviewPage(1);
     setPdfFile(file);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
@@ -876,6 +915,31 @@ export default function PdfWatermarkClient() {
     setError(null);
   }, []);
 
+  // ─── Custom-range chip actions (declared here because they clear the
+  // stale result). Add the From–To inputs as a range chip (clamped +
+  // swapped like the Splitter), then auto-advance the inputs to the next
+  // page so adding "1–3" then "4–6" is two taps. Enter in either input
+  // adds too.
+  const addWmRange = useCallback(() => {
+    if (!numPages) return;
+    const r = clampWmRange(rangeFrom, rangeTo, numPages);
+    setWmRanges((prev) => [...prev, r]);
+    const next = Math.min(numPages, r.to + 1);
+    setRangeFrom(next);
+    setRangeTo(next);
+    clearResult();
+  }, [numPages, rangeFrom, rangeTo, clearResult]);
+  const removeWmRange = useCallback((idx: number) => {
+    setWmRanges((prev) => prev.filter((_, i) => i !== idx));
+    clearResult();
+  }, [clearResult]);
+  const clearWmRanges = useCallback(() => {
+    setWmRanges([]);
+    setRangeFrom(1);
+    setRangeTo(1);
+    clearResult();
+  }, [clearResult]);
+
   const onTextChange = useCallback((v: string) => { setWmText(v); clearResult(); }, [clearResult]);
   const onFontSizeChange = useCallback((v: number) => { setFontSize(v); clearResult(); }, [clearResult]);
   // Live font-size mirror for gesture handlers (pinch zoom reads the current
@@ -896,58 +960,6 @@ export default function PdfWatermarkClient() {
   // ─── PDFCraft parity change handlers ───
   const onBehindPageChange = useCallback((v: boolean) => { setBehindPage(v); clearResult(); }, [clearResult]);
   const onFitToPageChange = useCallback((v: boolean) => { setFitToPage(v); clearResult(); }, [clearResult]);
-  const onPdfMarkScaleChange = useCallback((v: number) => { setPdfMarkScale(v); clearResult(); }, [clearResult]);
-  const onPdfMarkPageChange = useCallback((v: number) => {
-    const n = Math.max(1, Math.min(pdfMarkPages || 1, Math.round(v)));
-    setPdfMarkPage(n);
-    clearResult();
-  }, [pdfMarkPages, clearResult]);
-  const removePdfMark = useCallback(() => {
-    setPdfMarkFile(null);
-    setPdfMarkPages(0);
-    setPdfMarkPage(1);
-    setPdfMarkError(null);
-    clearResult();
-  }, [clearResult]);
-  // PDF page stamp upload (100% client-side): the picked PDF is read with
-  // pdf-lib to get its page count; the chosen page is embedded into the target
-  // document at apply time with pdf-lib's embedPdf. Nothing is uploaded.
-  const processPdfMarkFile = useCallback(async (file: File) => {
-    setPdfMarkError(null);
-    const looksPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-    if (!looksPdf) {
-      setPdfMarkError('Please pick a PDF file (.pdf).');
-      return;
-    }
-    if (file.size > 100 * 1024 * 1024) {
-      setPdfMarkError('That PDF is larger than 100 MB. Please pick a smaller file.');
-      return;
-    }
-    setPdfMarkBusy(true);
-    try {
-      const { PDFDocument } = await import('pdf-lib');
-      const buf = await file.arrayBuffer();
-      const doc = await PDFDocument.load(buf, { ignoreEncryption: true });
-      if (doc.isEncrypted) throw new Error('encrypted');
-      const count = doc.getPageCount();
-      if (count < 1) throw new Error('no pages');
-      setPdfMarkFile(file);
-      setPdfMarkPages(count);
-      setPdfMarkPage(1);
-      clearResult();
-    } catch {
-      setPdfMarkFile(null);
-      setPdfMarkPages(0);
-      setPdfMarkError('Could not read that PDF. It may be damaged or password-protected.');
-    } finally {
-      setPdfMarkBusy(false);
-    }
-  }, [clearResult]);
-  const handlePdfMarkInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) void processPdfMarkFile(file);
-    e.target.value = '';
-  }, [processPdfMarkFile]);
 
   // ─── Watermark type + logo image handlers ───
   const onWmModeChange = useCallback((v: 'text' | 'image') => { setWmMode(v); clearResult(); }, [clearResult]);
@@ -1368,10 +1380,20 @@ export default function PdfWatermarkClient() {
 
       const pages = pdfDoc.getPages();
       // Page targeting — null scope = stamp every page (previous behavior);
-      // a Set scope stamps only the chosen 1-based page numbers.
-      const scope = pageScope === 'custom' ? parseWmPageRange(pageRange, pages.length) : null;
+      // a Set scope stamps only the pages covered by the custom range chips
+      // (re-clamped against the REAL loaded page count — stale state can
+      // never mismatch). An empty scope can't happen: the action button is
+      // disabled until at least one chip exists, but we still guard.
+      const scope = pageScope === 'custom' ? buildWmScope(wmRanges, pages.length) : null;
+      if (scope && scope.size === 0) {
+        setError('Add at least one page range first — set From and To, then tap Add.');
+        setIsProcessing(false);
+        setProgress(0);
+        setProgressLabel('');
+        return;
+      }
       for (let i = 0; i < pages.length; i++) {
-        if (scope && !scope.pages.has(i + 1)) continue; // outside range — page stays clean
+        if (scope && !scope.has(i + 1)) continue; // outside range — page stays clean
         const page = pages[i];
         const { width: W, height: H } = page.getSize();
         const rot = norm360(page.getRotation()?.angle ?? 0);
@@ -1622,7 +1644,9 @@ export default function PdfWatermarkClient() {
       setProgressLabel('Saving PDF...');
       setProgress(85);
       const outBytes = await pdfDoc.save();
-      const blob = new Blob([outBytes], { type: 'application/pdf' });
+      // `as unknown as BlobPart` — pdf-lib's Uint8Array view type vs the DOM
+      // lib's BlobPart generic mismatch (same quirk as the logo engine).
+      const blob = new Blob([outBytes as unknown as BlobPart], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
       setResultBlobUrl(url);
       resultBlobUrlRef.current = url;
@@ -1639,7 +1663,7 @@ export default function PdfWatermarkClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation, mosaic, customPos, fontDef, bold, italic, underline, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, letterSpacing, pageScope, pageRange, fitToPage, behindPage]);
+  }, [pdfFile, numPages, wmText, fontSize, color, opacity, position, rotation, mosaic, customPos, fontDef, bold, italic, underline, bgEnabled, bgColor, bgPadding, borderEnabled, borderColor, borderWidth, letterSpacing, pageScope, wmRanges, fitToPage, behindPage]);
 
   // ─── Add LOGO watermark using pdf-lib drawImage (Logo mode) ───
   // Mirrors the text engine's proven placement math — same zone switch, same
@@ -1699,10 +1723,18 @@ export default function PdfWatermarkClient() {
       setProgressLabel('Drawing logo...');
       setProgress(50);
       const pages = pdfDoc.getPages();
-      // Page targeting — same rule as the text stamp path above.
-      const scope = pageScope === 'custom' ? parseWmPageRange(pageRange, pages.length) : null;
+      // Page targeting — same rule as the text stamp path above (custom
+      // range chips, re-clamped against the REAL loaded page count).
+      const scope = pageScope === 'custom' ? buildWmScope(wmRanges, pages.length) : null;
+      if (scope && scope.size === 0) {
+        setError('Add at least one page range first — set From and To, then tap Add.');
+        setIsProcessing(false);
+        setProgress(0);
+        setProgressLabel('');
+        return;
+      }
       for (let i = 0; i < pages.length; i++) {
-        if (scope && !scope.pages.has(i + 1)) continue; // outside range — page stays clean
+        if (scope && !scope.has(i + 1)) continue; // outside range — page stays clean
         const page = pages[i];
         const { width: W, height: H } = page.getSize();
         const rot = norm360(page.getRotation()?.angle ?? 0);
@@ -1838,174 +1870,14 @@ export default function PdfWatermarkClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, logo, logoWidth, opacity, position, rotation, mosaic, customPos, pageScope, pageRange, behindPage]);
+  }, [pdfFile, numPages, logo, logoWidth, opacity, position, rotation, mosaic, customPos, pageScope, wmRanges, behindPage]);
 
-  // ─── Add PDF-PAGE watermark (PDFCraft file + file_page mode) ───
-  // A page of an uploaded PDF is embedded into the target document with
-  // pdf-lib's embedPdf and drawn like a picture stamp: fitted to the page at
-  // the scale percentage (PDFCraft scale 0.01-1, default 0.5), centered in
-  // the chosen zone (or dragged anywhere / Mosaic), rotated, with opacity,
-  // behind the page content when that toggle is on. 100% browser-based.
-  const handleAddPdfPageWatermark = useCallback(async () => {
-    if (!pdfFile || !numPages || !pdfMarkFile) return;
-    setError(null);
-    setIsProcessing(true);
-    setProgress(0);
-    setProgressLabel('Loading PDF...');
-    if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
-    setResultBlobUrl(null);
-    setResultSize(0);
-    try {
-      const { PDFDocument, degrees, PDFName, PDFArray } = await import('pdf-lib');
-      setProgressLabel('Reading file...');
-      setProgress(20);
-      const bytes = await pdfFile.arrayBuffer();
-      const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      if (pdfDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
-
-      setProgressLabel('Embedding PDF page...');
-      setProgress(40);
-      const srcBytes = new Uint8Array(await pdfMarkFile.arrayBuffer());
-      const srcIdx = Math.max(0, Math.min((pdfMarkPages || 1) - 1, pdfMarkPage - 1));
-      const [emb] = await pdfDoc.embedPdf(srcBytes, [srcIdx]);
-      const scale = Math.max(0.01, Math.min(1, pdfMarkScale / 100));
-      const op = Math.max(0, Math.min(1, opacity / 100));
-      const rad = (rotation * Math.PI) / 180;
-      const cos = Math.abs(Math.cos(rad));
-      const sin = Math.abs(Math.sin(rad));
-
-      // ─── Page-rotation compensation — identical to the logo engine ───
-      const norm360 = (a: number) => ((Math.round(a || 0) % 360) + 360) % 360;
-      const viewToPage = (vx: number, vy: number, rt: number, W: number, H: number) => {
-        switch (rt) {
-          case 90: return { x: W - vy, y: vx };
-          case 180: return { x: W - vx, y: H - vy };
-          case 270: return { x: vy, y: H - vx };
-          default: return { x: vx, y: vy };
-        }
-      };
-
-      setProgressLabel('Drawing stamp...');
-      setProgress(50);
-      const pages = pdfDoc.getPages();
-      const scope = pageScope === 'custom' ? parseWmPageRange(pageRange, pages.length) : null;
-      for (let i = 0; i < pages.length; i++) {
-        if (scope && !scope.pages.has(i + 1)) continue;
-        const page = pages[i];
-        const { width: W, height: H } = page.getSize();
-        const rot = norm360(page.getRotation()?.angle ?? 0);
-        const viewW = rot === 90 || rot === 270 ? H : W;
-        const viewH = rot === 90 || rot === 270 ? W : H;
-        // PDFCraft picture fit: k = min(page/source) * scale, centered.
-        const k = (Math.min(W / Math.max(0.01, emb.width), H / Math.max(0.01, emb.height))) * scale;
-        const stampW = Math.max(1, emb.width * k);
-        const stampH = Math.max(1, emb.height * k);
-        const stampMargin = Math.max(8, stampH * 0.3);
-        const rotW = stampW * cos + stampH * sin;
-        const rotH = stampW * sin + stampH * cos;
-
-        const drawPageStampAt = (vx: number, vy: number) => {
-          const anchorP = viewToPage(vx, vy, rot, W, H);
-          page.drawPage(emb, {
-            x: anchorP.x,
-            y: anchorP.y,
-            width: stampW,
-            height: stampH,
-            rotate: degrees(rotation + rot),
-            opacity: op,
-          });
-        };
-
-        if (mosaic) {
-          const gapX = Math.max(stampH * 0.6, rotW * 0.55);
-          const gapY = Math.max(stampH * 0.8, rotH * 0.55);
-          let stepX = Math.max(rotW + gapX, 12);
-          let stepY = Math.max(rotH + gapY, 12);
-          const tileCount = (span: number, step: number, tile: number) => Math.max(1, Math.floor((span - tile) / step) + 1);
-          let nX = tileCount(viewW, stepX, rotW);
-          let nY = tileCount(viewH, stepY, rotH);
-          const MAX_TILES = 200;
-          if (nX * nY > MAX_TILES) {
-            const kk = Math.sqrt((nX * nY) / MAX_TILES);
-            stepX *= kk;
-            stepY *= kk;
-            nX = tileCount(viewW, stepX, rotW);
-            nY = tileCount(viewH, stepY, rotH);
-          }
-          const gridW = (nX - 1) * stepX + rotW;
-          const gridH = (nY - 1) * stepY + rotH;
-          const startX = (viewW - gridW) / 2;
-          const startY = (viewH - gridH) / 2;
-          for (let ix = 0; ix < nX; ix++) {
-            for (let iy = 0; iy < nY; iy++) {
-              drawPageStampAt(startX + ix * stepX, startY + iy * stepY);
-            }
-          }
-        } else {
-          let vx: number;
-          let vy: number;
-          if (customPos) {
-            vx = Math.max(0, Math.min(viewW, customPos.x));
-            vy = Math.max(0, Math.min(viewH, customPos.y));
-          } else {
-            switch (position) {
-              case 'top-left': vx = stampMargin; vy = viewH - stampMargin - stampH; break;
-              case 'top-center': vx = (viewW - rotW) / 2; vy = viewH - stampMargin - stampH; break;
-              case 'top-right': vx = viewW - stampMargin - rotW; vy = viewH - stampMargin - stampH; break;
-              case 'right-center': vx = viewW - stampMargin - rotW; vy = (viewH - rotH) / 2; break;
-              case 'bottom-right': vx = viewW - stampMargin - rotW; vy = stampMargin; break;
-              case 'bottom-center': vx = (viewW - rotW) / 2; vy = stampMargin; break;
-              case 'bottom-left': vx = stampMargin; vy = stampMargin; break;
-              case 'left-center': vx = stampMargin; vy = (viewH - rotH) / 2; break;
-              case 'center':
-              default: vx = (viewW - rotW) / 2; vy = (viewH - rotH) / 2; break;
-            }
-          }
-          drawPageStampAt(vx, vy);
-        }
-        // Behind page content — same content-stream reorder as the text engine.
-        if (behindPage) {
-          const contents = page.node.get(PDFName.of('Contents'));
-          if (contents instanceof PDFArray && contents.size() > 1) {
-            const stampRef = contents.get(contents.size() - 1);
-            const rest: ReturnType<typeof contents.get>[] = [];
-            for (let ci = 0; ci < contents.size() - 1; ci++) rest.push(contents.get(ci));
-            page.node.set(PDFName.of('Contents'), pdfDoc.context.obj([stampRef, ...rest]));
-          }
-        }
-        if (i % 5 === 0 && i > 0) {
-          setProgress(50 + Math.round((i / pages.length) * 30));
-        }
-      }
-      setProgressLabel('Saving PDF...');
-      setProgress(85);
-      const outBytes = await pdfDoc.save();
-      const blob = new Blob([outBytes as unknown as BlobPart], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      setResultBlobUrl(url);
-      resultBlobUrlRef.current = url;
-      setResultSize(blob.size);
-      setProgress(100);
-      setProgressLabel('Done!');
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Something went wrong while adding the PDF page stamp. Please try again.';
-      if (/encrypted|password/i.test(message)) {
-        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
-      } else {
-        setError(`Could not add the PDF page stamp to that PDF: ${message}`);
-      }
-    } finally {
-      setIsProcessing(false);
-    }
-  }, [pdfFile, numPages, pdfMarkFile, pdfMarkPages, pdfMarkPage, pdfMarkScale, opacity, position, rotation, mosaic, customPos, pageScope, pageRange, behindPage]);
-
-  // Apply dispatches to the right engine for the active watermark type.
-  // A PDF page stamp (PDFCraft file mode) takes precedence when one is set.
+  // Apply dispatches to the right engine for the active watermark type
+  // (the PDF page stamp mode was removed per user request — Text and Logo only).
   const handleApplyWatermark = useCallback(() => {
-    if (pdfMarkFile) void handleAddPdfPageWatermark();
-    else if (wmMode === 'image') void handleAddLogoWatermark();
+    if (wmMode === 'image') void handleAddLogoWatermark();
     else void handleAddWatermark();
-  }, [pdfMarkFile, wmMode, handleAddPdfPageWatermark, handleAddLogoWatermark, handleAddWatermark]);
+  }, [wmMode, handleAddLogoWatermark, handleAddWatermark]);
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
@@ -2030,7 +1902,15 @@ export default function PdfWatermarkClient() {
     setCustomPos(null);
     setIsDraggingStamp(false);
     stampDragMovedRef.current = false;
-  }, []);
+    // Full clean slate: preview back to page 1, page targeting back to "all
+    // pages", range chips cleared, pdf.js worker document freed.
+    setPreviewPage(1);
+    setPageScope('all');
+    setWmRanges([]);
+    setRangeFrom(1);
+    setRangeTo(1);
+    destroyPdfjsDoc();
+  }, [destroyPdfjsDoc]);
 
   return (
     <ContentPageShell>
@@ -2056,7 +1936,7 @@ export default function PdfWatermarkClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={pdfFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!pdfFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="w-full">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -2379,8 +2259,57 @@ export default function PdfWatermarkClient() {
                               );
                             })()}
                           </div>
-                          <p className="mt-2 text-center text-[10px] text-muted-foreground/80 leading-snug">
-                            Drag the watermark to move it, scroll or pinch its frame to resize, or click the page to jump it there. Shows the first page — final placement may differ slightly.
+                          {/* Preview page navigation — flip through ANY page of the
+                              uploaded PDF (1000-page files included); the watermark
+                              overlay re-anchors to each page instantly. In custom
+                              range mode the badge says whether THIS page is stamped. */}
+                          <div className="mt-2.5 flex items-center justify-center gap-1.5" role="group" aria-label="Preview page navigation">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
+                              disabled={previewPage <= 1}
+                              aria-label="Previous page"
+                              className="inline-flex h-8 w-8 items-center justify-center border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            >
+                              <ChevronLeft className="h-4 w-4" />
+                            </button>
+                            <span className="inline-flex h-8 items-center gap-1 border border-border/60 bg-background pl-2 pr-2.5 text-xs font-bold text-foreground tabular-nums">
+                              <input
+                                id="wm-preview-page"
+                                type="number"
+                                min={1}
+                                max={numPages || 1}
+                                value={previewPage}
+                                onChange={(e) => {
+                                  const n = parseInt(e.target.value, 10);
+                                  if (!isNaN(n)) setPreviewPage(Math.max(1, Math.min(numPages || 1, n)));
+                                }}
+                                onBlur={(e) => {
+                                  const n = parseInt(e.target.value, 10);
+                                  setPreviewPage(Math.max(1, Math.min(numPages || 1, isNaN(n) ? previewPage : n)));
+                                }}
+                                className="h-6 w-12 bg-transparent text-center text-xs font-bold text-foreground outline-none"
+                                aria-label="Preview page number"
+                              />
+                              <span className="text-muted-foreground font-semibold">of {numPages ?? '…'}</span>
+                              {pageScope === 'custom' && wmRanges.length > 0 && (
+                                <span className={previewPageStamped ? 'text-primary' : 'text-muted-foreground font-medium'}>
+                                  · {previewPageStamped ? 'stamped' : 'clean'}
+                                </span>
+                              )}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPage((p) => Math.min(numPages || 1, p + 1))}
+                              disabled={!numPages || previewPage >= numPages}
+                              aria-label="Next page"
+                              className="inline-flex h-8 w-8 items-center justify-center border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            >
+                              <ChevronRight className="h-4 w-4" />
+                            </button>
+                          </div>
+                          <p className="mt-1.5 text-center text-[10px] text-muted-foreground/80 leading-snug">
+                            Drag the watermark to move it · scroll or pinch its frame to resize · click the page to jump it there. Use the arrows to preview any page.
                           </p>
                         </div>
                       </div>
@@ -2411,108 +2340,117 @@ export default function PdfWatermarkClient() {
                               <ImageIcon className="h-4 w-4" /> Logo (image)
                             </button>
                           </div>
-                          <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                            {wmMode === 'text' ? 'Stamp typed text — DRAFT, CONFIDENTIAL, your brand, a date.' : 'Stamp an uploaded logo or signature image on the pages you pick (default: every page) — PNG keeps transparency.'}
-                          </p>
                         </div>
 
-                        {/* ─── PDF PAGE STAMP (PDFCraft file + file_page mode) ───
-                            Optional: stamp a page of another PDF as the
-                            watermark picture. When set it overrides the
-                            text/logo stamp on Apply. Sized as a percentage of
-                            the page fit (PDFCraft scale, default 50%). */}
+                        {wmMode === 'text' && (<>
+                        {/* Text — bordered section (click Text → this input bar
+                            shows right under the type picker) */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">PDF page stamp</span>
-                            {pdfMarkFile && (
-                              <button
-                                type="button"
-                                onClick={removePdfMark}
-                                aria-label="Remove PDF page stamp"
-                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-border/60 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
-                              >
-                                <X className="h-3.5 w-3.5" />
-                              </button>
-                            )}
+                          <label htmlFor="wm-text" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Watermark text</label>
+                          <Input
+                            id="wm-text"
+                            type="text"
+                            value={wmText}
+                            onChange={(e) => onTextChange(e.target.value)}
+                            placeholder="DRAFT, CONFIDENTIAL, your name, © 2024 ..."
+                            maxLength={200}
+                            autoComplete="off"
+                            className="text-base h-12"
+                          />
+                        </div>
+                        </>)}
+
+                        {/* ─── LOGO IMAGE (image mode): upload + size (click Logo →
+                            this upload box shows right under the type picker) ─── */}
+                        {wmMode === 'image' && (
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <ImageIcon className="h-3 w-3 text-primary" />
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Logo image</span>
                           </div>
                           <input
-                            ref={pdfMarkInputRef}
+                            ref={logoInputRef}
                             type="file"
-                            accept="application/pdf,.pdf"
+                            accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml"
                             className="hidden"
-                            onChange={handlePdfMarkInput}
-                            aria-label="Upload a PDF page to stamp"
+                            onChange={handleLogoInput}
+                            aria-label="Upload logo image"
                           />
-                          {!pdfMarkFile ? (
+                          {!logo ? (
                             <button
                               type="button"
-                              onClick={() => pdfMarkInputRef.current?.click()}
-                              disabled={pdfMarkBusy}
-                              className={`flex w-full flex-col items-center justify-center gap-1 border border-dashed px-3 py-5 text-center transition-colors ${pdfMarkBusy ? 'opacity-60' : 'border-border/70 hover:border-primary/40 hover:bg-muted/40'}`}
-                              aria-label="Upload a PDF and stamp one of its pages as the watermark"
+                              onClick={() => logoInputRef.current?.click()}
+                              onDrop={handleLogoDrop}
+                              onDragOver={handleLogoDragOver}
+                              onDragLeave={handleLogoDragLeave}
+                              disabled={logoBusy}
+                              className={`flex w-full flex-col items-center justify-center gap-1 border border-dashed px-3 py-6 text-center transition-colors ${logoDragOver ? 'border-primary bg-primary/5' : 'border-border/70 hover:border-primary/40 hover:bg-muted/40'} ${logoBusy ? 'opacity-60' : ''}`}
+                              aria-label="Upload a logo image: click or drag and drop"
                             >
-                              {pdfMarkBusy ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <FileText className="h-5 w-5 text-muted-foreground" />}
-                              <span className="text-xs font-bold text-foreground">{pdfMarkBusy ? 'Reading PDF…' : 'Use a PDF page as the stamp'}</span>
-                              <span className="text-[10px] text-muted-foreground">Click to pick a PDF — one of its pages becomes the watermark picture</span>
+                              {logoBusy ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <ImagePlus className="h-5 w-5 text-muted-foreground" />}
+                              <span className="text-xs font-bold text-foreground">{logoBusy ? 'Reading image…' : 'Upload logo'}</span>
+                              <span className="text-[10px] text-muted-foreground">Click or drag &amp; drop — PNG, JPG, WebP, GIF, BMP, SVG</span>
                             </button>
                           ) : (
-                            <div className="space-y-2">
-                              <div className="flex items-center gap-3 border border-border/60 p-2">
-                                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center border border-border/40 bg-muted/40">
-                                  <FileText className="h-4 w-4 text-muted-foreground" />
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                  <div className="truncate text-xs font-bold text-foreground">{pdfMarkFile.name}</div>
-                                  <div className="text-[10px] text-muted-foreground">{pdfMarkPages} page{pdfMarkPages === 1 ? '' : 's'} · page {pdfMarkPage} is stamped</div>
+                            <div className="flex items-center gap-3 border border-border/60 p-2">
+                              <span
+                                className="inline-flex h-14 w-14 shrink-0 items-center justify-center border border-border/40 p-1"
+                                style={{
+                                  backgroundImage: 'linear-gradient(45deg, #e2e2e2 25%, transparent 25%), linear-gradient(-45deg, #e2e2e2 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e2e2e2 75%), linear-gradient(-45deg, transparent 75%, #e2e2e2 75%)',
+                                  backgroundSize: '8px 8px',
+                                  backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0',
+                                }}
+                              >
+                                {/* Checkerboard shows through transparent logos */}
+                                <img src={logo.dataUrl} alt="Selected logo preview" className="max-h-full max-w-full object-contain" draggable={false} />
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate text-xs font-bold text-foreground">{logo.name}</div>
+                                <div className="text-[10px] text-muted-foreground">
+                                  {logo.w}×{logo.h} px · {formatBytes(logo.bytes.length)} · {logo.type === 'png' ? 'PNG — transparency kept' : 'JPG'}
                                 </div>
                               </div>
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-[10px] text-muted-foreground">Page</span>
-                                <Input
-                                  type="number"
-                                  min={1}
-                                  max={Math.max(1, pdfMarkPages)}
-                                  value={pdfMarkPage}
-                                  onChange={(e) => {
-                                    const n = parseInt(e.target.value, 10);
-                                    if (!isNaN(n)) onPdfMarkPageChange(n);
-                                  }}
-                                  className="w-20 text-sm h-8"
-                                  aria-label="Page of the source PDF to stamp"
-                                />
-                              </div>
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-[10px] text-muted-foreground">Scale</span>
-                                <span className="text-xs font-bold text-primary tabular-nums">{pdfMarkScale}%</span>
-                              </div>
-                              <input
-                                type="range"
-                                min={1}
-                                max={100}
-                                step={1}
-                                value={pdfMarkScale}
-                                onChange={(e) => onPdfMarkScaleChange(parseInt(e.target.value, 10))}
-                                className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
-                                aria-label="Stamp size as a percentage of the page fit"
-                              />
-                              <div className="flex justify-between text-[9px] text-muted-foreground tabular-nums">
-                                <span>1%</span>
-                                <span>50%</span>
-                                <span>100% (fits the page)</span>
-                              </div>
+                              <button
+                                type="button"
+                                onClick={removeLogo}
+                                aria-label="Remove logo image"
+                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-border/60 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
                             </div>
                           )}
-                          {pdfMarkError && (
-                            <p className="mt-1.5 text-[10px] text-red-600 dark:text-red-400">{pdfMarkError}</p>
+                          {logoError && (
+                            <p className="mt-1.5 text-[10px] text-red-600 dark:text-red-400">{logoError}</p>
                           )}
-                          <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                            When set, this replaces the text or logo stamp on Apply. Position, rotation, opacity, Mosaic, and page range still apply.
-                          </p>
+                          <div className="mt-3 flex items-center justify-between mb-2">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Logo size</span>
+                            <span className="text-xs font-bold text-primary tabular-nums">{logoWidth} pt</span>
+                          </div>
+                          <input
+                            id="wm-logo-size"
+                            type="range"
+                            min={24}
+                            max={432}
+                            step={1}
+                            value={logoWidth}
+                            onChange={(e) => onLogoWidthChange(parseInt(e.target.value, 10))}
+                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
+                            aria-label="Logo width in points"
+                          />
+                          <div className="flex justify-between text-[9px] text-muted-foreground mt-1 tabular-nums">
+                            <span>24 pt</span>
+                            <span>200 pt</span>
+                            <span>432 pt</span>
+                          </div>
                         </div>
+                        )}
 
-                        {/* ─── APPLY TO PAGES: every page (default) or a custom range ───
-                            Zero-change default: 'all' = previous behavior. Custom
-                            range syntax matches Extract Pages: 1-3, 5, 8-10. */}
+                        {/* ─── APPLY TO PAGES: every page (default) or custom range chips ───
+                            Same-to-same flow for BOTH stamp types: pick Text or Logo,
+                            provide it, then choose the pages. Custom = From–To + Add
+                            chips (Splitter pattern); chips are clamped into the
+                            document, reversed ranges auto-swap, duplicates collapse. */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Apply to pages</span>
                           <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Apply watermark to pages">
@@ -2535,41 +2473,84 @@ export default function PdfWatermarkClient() {
                           </div>
                           {pageScope === 'custom' && (
                             <div className="mt-2.5">
-                              <Input
-                                type="text"
-                                value={pageRange}
-                                onChange={(e) => setPageRange(e.target.value)}
-                                placeholder={`e.g. 1-3, 5, 8-10${numPages ? ` (1–${numPages})` : ''}`}
-                                aria-label="Page range to watermark"
-                                aria-invalid={pageScopeInvalid}
-                                className={pageScopeInvalid ? 'border-red-500 focus-visible:ring-red-500/40' : ''}
-                              />
-                              <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                                {pageScopeInvalid
-                                  ? <span className="text-red-600 dark:text-red-400 font-medium">Enter valid page numbers like 1-3, 5, 8-10{numPages ? ` — this PDF has ${numPages} pages` : ''}.</span>
-                                  : <>Stamping <strong className="text-foreground">{stampedCount}</strong> of {numPages ?? '?'} pages. The live preview always shows page 1 styling; out-of-range pages stay clean.</>}
-                              </p>
+                              <div className="flex items-center gap-1.5">
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  max={numPages || 1}
+                                  value={rangeFrom}
+                                  onChange={(e) => setRangeFrom(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addWmRange(); } }}
+                                  className="h-9 w-full text-center text-sm tabular-nums"
+                                  aria-label="Range from page"
+                                />
+                                <span className="text-[11px] text-muted-foreground shrink-0">–</span>
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  max={numPages || 1}
+                                  value={rangeTo}
+                                  onChange={(e) => setRangeTo(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
+                                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addWmRange(); } }}
+                                  className="h-9 w-full text-center text-sm tabular-nums"
+                                  aria-label="Range to page"
+                                />
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  className="h-9 px-4 shrink-0 text-xs font-bold"
+                                  onClick={addWmRange}
+                                  disabled={!numPages}
+                                >
+                                  Add
+                                </Button>
+                              </div>
+                              {wmRanges.length === 0 ? (
+                                <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
+                                  Add a page range — e.g. 1 to 3. Only those pages get the stamp.
+                                </p>
+                              ) : (
+                                <div className="mt-2">
+                                  <div className="flex items-center justify-between mb-1">
+                                    <span className="text-[10px] font-semibold text-muted-foreground tabular-nums" aria-live="polite">
+                                      Stamping <strong className="text-foreground">{stampedCount}</strong> of {numPages ?? '?'} pages
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={clearWmRanges}
+                                      className="text-[10px] font-semibold text-muted-foreground hover:text-red-600 transition-colors"
+                                    >
+                                      Clear all
+                                    </button>
+                                  </div>
+                                  <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1.5 rounded-lg border border-border/40 bg-muted/20">
+                                    {wmRanges.map((r, i) => (
+                                      <span
+                                        key={`${r.from}-${r.to}-${i}`}
+                                        className="inline-flex items-center gap-0.5 h-7 pl-2 pr-0.5 border bg-primary/10 border-primary/40 text-primary text-[11px] font-bold tabular-nums"
+                                      >
+                                        {r.from === r.to ? `${r.from}` : `${r.from}–${r.to}`}
+                                        <button
+                                          type="button"
+                                          onClick={() => removeWmRange(i)}
+                                          aria-label={`Remove range ${r.from} to ${r.to}`}
+                                          className="inline-flex items-center justify-center h-5 w-5 hover:bg-primary/20 transition-colors"
+                                        >
+                                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                        </button>
+                                      </span>
+                                    ))}
+                                  </div>
+                                  <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
+                                    The preview badge under the page shows whether it gets the stamp.
+                                  </p>
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>
 
                         {wmMode === 'text' && (<>
-                        {/* Text — bordered section */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
-                          <label htmlFor="wm-text" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Watermark text</label>
-                          <Input
-                            id="wm-text"
-                            type="text"
-                            value={wmText}
-                            onChange={(e) => onTextChange(e.target.value)}
-                            placeholder="DRAFT, CONFIDENTIAL, your name, © 2024 ..."
-                            maxLength={200}
-                            autoComplete="off"
-                            className="text-base h-12"
-                          />
-                          <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">Up to 200 characters. Common stamps: DRAFT, CONFIDENTIAL, SAMPLE, DO NOT COPY.</p>
-                        </div>
-
                         {/* ─── STYLE PRESETS: 15 curated one-tap looks ───
                             Sits right under the text box: type your text, tap a
                             look, done. A preset sets font, style, size, color,
@@ -2636,7 +2617,7 @@ export default function PdfWatermarkClient() {
                               })}
                             </div>
                           </div>
-                          <p className="mt-2 text-[10px] text-muted-foreground leading-snug">Type your text, tap a look — every preset applies at full 100% opacity and sets the font, size, color, angle, position, and extras in one tap. Keep tweaking any control below; the highlight clears once you customize.</p>
+                          <p className="mt-2 text-[10px] text-muted-foreground leading-snug">Type your text, tap a look — tweak anything afterwards; the highlight clears once you customize.</p>
                         </div>
 
                         {/* ─── PREMIUM FONT PICKER (same-to-same with Add Text) ───
@@ -2973,100 +2954,7 @@ export default function PdfWatermarkClient() {
                             <span className="text-[10px] text-muted-foreground">Custom hex</span>
                           </div>
                         </div>
-                        </>) }
-
-                        {/* ─── LOGO IMAGE (image mode): upload + size ───
-                            100% client-side: the image is read with FileReader,
-                            PNG/JPEG are embedded natively by pdf-lib (PNG keeps
-                            transparency), everything else is re-encoded on a
-                            canvas. Shares position/opacity/rotation/mosaic with
-                            the text stamp. */}
-                        {wmMode === 'image' && (
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
-                          <div className="flex items-center gap-1.5 mb-2">
-                            <ImageIcon className="h-3 w-3 text-primary" />
-                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Logo image</span>
-                          </div>
-                          <input
-                            ref={logoInputRef}
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml"
-                            className="hidden"
-                            onChange={handleLogoInput}
-                            aria-label="Upload logo image"
-                          />
-                          {!logo ? (
-                            <button
-                              type="button"
-                              onClick={() => logoInputRef.current?.click()}
-                              onDrop={handleLogoDrop}
-                              onDragOver={handleLogoDragOver}
-                              onDragLeave={handleLogoDragLeave}
-                              disabled={logoBusy}
-                              className={`flex w-full flex-col items-center justify-center gap-1 border border-dashed px-3 py-6 text-center transition-colors ${logoDragOver ? 'border-primary bg-primary/5' : 'border-border/70 hover:border-primary/40 hover:bg-muted/40'} ${logoBusy ? 'opacity-60' : ''}`}
-                              aria-label="Upload a logo image: click or drag and drop"
-                            >
-                              {logoBusy ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <ImagePlus className="h-5 w-5 text-muted-foreground" />}
-                              <span className="text-xs font-bold text-foreground">{logoBusy ? 'Reading image…' : 'Upload logo'}</span>
-                              <span className="text-[10px] text-muted-foreground">Click or drag &amp; drop — PNG, JPG, WebP, GIF, BMP, SVG</span>
-                            </button>
-                          ) : (
-                            <div className="flex items-center gap-3 border border-border/60 p-2">
-                              <span
-                                className="inline-flex h-14 w-14 shrink-0 items-center justify-center border border-border/40 p-1"
-                                style={{
-                                  backgroundImage: 'linear-gradient(45deg, #e2e2e2 25%, transparent 25%), linear-gradient(-45deg, #e2e2e2 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e2e2e2 75%), linear-gradient(-45deg, transparent 75%, #e2e2e2 75%)',
-                                  backgroundSize: '8px 8px',
-                                  backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0',
-                                }}
-                              >
-                                {/* Checkerboard shows through transparent logos */}
-                                <img src={logo.dataUrl} alt="Selected logo preview" className="max-h-full max-w-full object-contain" draggable={false} />
-                              </span>
-                              <div className="min-w-0 flex-1">
-                                <div className="truncate text-xs font-bold text-foreground">{logo.name}</div>
-                                <div className="text-[10px] text-muted-foreground">
-                                  {logo.w}×{logo.h} px · {formatBytes(logo.bytes.length)} · {logo.type === 'png' ? 'PNG — transparency kept' : 'JPG'}
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={removeLogo}
-                                aria-label="Remove logo image"
-                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-border/60 text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
-                              >
-                                <X className="h-4 w-4" />
-                              </button>
-                            </div>
-                          )}
-                          {logoError && (
-                            <p className="mt-1.5 text-[10px] text-red-600 dark:text-red-400">{logoError}</p>
-                          )}
-                          <div className="mt-3 flex items-center justify-between mb-2">
-                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Logo size</span>
-                            <span className="text-xs font-bold text-primary tabular-nums">{logoWidth} pt</span>
-                          </div>
-                          <input
-                            id="wm-logo-size"
-                            type="range"
-                            min={24}
-                            max={432}
-                            step={1}
-                            value={logoWidth}
-                            onChange={(e) => onLogoWidthChange(parseInt(e.target.value, 10))}
-                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
-                            aria-label="Logo width in points"
-                          />
-                          <div className="flex justify-between text-[9px] text-muted-foreground mt-1 tabular-nums">
-                            <span>24 pt</span>
-                            <span>200 pt</span>
-                            <span>432 pt</span>
-                          </div>
-                          <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                            The logo is embedded straight into the PDF in your browser — position, opacity, rotation, and Mosaic tiling work exactly like the text stamp.
-                          </p>
-                        </div>
-                        )}
+                        </>)}
 
                         {/* Opacity — raw slider bordered section */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
@@ -3145,7 +3033,7 @@ export default function PdfWatermarkClient() {
                                 {customPos && !mosaic ? (
                                   <span className="font-semibold text-primary">Custom — drag the watermark in the preview to fine-tune, or tap a zone to snap back.</span>
                                 ) : (
-                                  <span className="text-muted-foreground">Or drag the watermark in the preview to place it anywhere.</span>
+                                  <span className="text-muted-foreground">Drag the watermark in the preview to place it anywhere.</span>
                                 )}
                               </p>
                             </div>
@@ -3218,31 +3106,14 @@ export default function PdfWatermarkClient() {
                           </p>
                         </div>
 
-                        {/* Layer — informational row (the watermark always draws on top of page content) */}
-                        <button
-                          type="button"
-                          onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
-                          aria-pressed
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-bold uppercase tracking-wide text-primary">Over content</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">The watermark is drawn on top of page text and images</p>
-                          </div>
-                          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-primary border-primary text-primary-foreground scale-100">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                          </div>
-                        </button>
                       </div>
                     }
                     actionLabel="Add Watermark"
                     onAction={handleApplyWatermark}
                     isProcessing={isProcessing}
-                    actionDisabled={!numPages || (!pdfMarkFile && (wmMode === 'text' ? !wmText.trim() : !logo)) || pageScopeInvalid}
+                    actionDisabled={!numPages || (wmMode === 'text' ? !wmText.trim() : !logo) || pageScopeInvalid}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : (wmMode === 'image'
-                      ? 'The live preview on the left reflects your logo, size, opacity, position, and rotation — drag the logo there to place it anywhere (or use Mosaic tiling). The image is embedded into the PDF right in your browser — nothing is uploaded.'
-                      : 'The live preview on the left reflects your text, font, style, background, border, spacing, color, opacity, position, and rotation — drag the watermark there to place it anywhere (or use Mosaic tiling). Opacity is approximate — most modern viewers honor it, but a few older viewers may render at full color.')}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'The live preview reflects every setting in real time — drag the watermark to place it, and flip pages under the preview to check each page before you stamp.'}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
@@ -3301,102 +3172,17 @@ export default function PdfWatermarkClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free PDF Watermark
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Text or logo image, fonts, color, opacity, position, rotation — full control. No signup, no watermark from us, no limits. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='The Best Free PDF Watermark' sub='Text or logo image, fonts, color, opacity, position, rotation — full control. No signup, no watermark from us, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Watermark a PDF in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Watermark a PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Stamp PDFs for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From draft stamps to brand labels to copyright notices — watermark PDFs the easy way.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Stamp PDFs for Every Job' sub='From draft stamps to brand labels to copyright notices — watermark PDFs the easy way.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: COMPLETE A-TO-Z GUIDE
@@ -3609,29 +3395,7 @@ export default function PdfWatermarkClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -3646,7 +3410,7 @@ export default function PdfWatermarkClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Stamp className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

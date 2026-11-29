@@ -1,10 +1,10 @@
 'use client';
 
+import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import JSZip from 'jszip';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -33,18 +33,9 @@ import {
   FileImage,
   Maximize,
   ClipboardPaste,
-  Crop,
-  RotateCw,
-  FlipHorizontal,
-  // ── Icons for the 6 new sibling image tools ──
-  Grid3x3,
-  Contrast,
-  Aperture,
-  ZoomIn,
-  Brush,
-  FileText,
-  ChevronDown,
 } from '@/components/shared/sprite-icons';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList, RelatedToolGrid } from '@/components/shared/ToolLanding';
+import { DEFAULT_RELATED_TOOLS } from '@/components/shared/ImageToolShell';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
@@ -163,19 +154,6 @@ const FAQ_ITEMS = [
   },
 ];
 
-const RELATED_TOOLS = [
-  { href: '/image-resizer/', label: 'Single Image Resizer', icon: Maximize, desc: 'Resize one image at a time with a live preview.' },
-  { href: '/image-cropper/', label: 'Image Cropper', icon: Crop, desc: 'Crop and frame a single image to any aspect ratio.' },
-  { href: '/image-rotator/', label: 'Image Rotator', icon: RotateCw, desc: 'Rotate a photo 90°, 180°, or 270°, left or right.' },
-  { href: '/image-flipper/', label: 'Image Flipper', icon: FlipHorizontal, desc: 'Flip an image horizontally or vertically in one click.' },
-  { href: '/image-to-pixel/', label: 'Pixel Art Converter', icon: Grid3x3, desc: 'Turn any photo into retro pixel art with adjustable block size.' },
-  { href: '/image-to-bw/', label: 'B&W Converter', icon: Contrast, desc: 'Convert images to black and white — grayscale or threshold.' },
-  { href: '/image-to-blur/', label: 'Image Blur', icon: Aperture, desc: 'Apply a soft or heavy blur to images for privacy or focus.' },
-  { href: '/image-upscaler/', label: 'Image Upscaler', icon: ZoomIn, desc: 'Enlarge images 2x, 3x, or 4x with smooth interpolation.' },
-  { href: '/image-to-oil-painting/', label: 'Oil Painting', icon: Brush, desc: 'Transform photos into artistic oil-painting-style images.' },
-  { href: '/image-to-pdf/', label: 'Image to PDF', icon: FileText, desc: 'Combine multiple images into a single downloadable PDF file.' },
-];
-
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -255,10 +233,20 @@ export default function BulkImageResizerClient() {
   const addFiles = useCallback((fileList: FileList | File[] | null) => {
     if (!fileList) return;
     const incoming = Array.from(fileList).filter(
-      (f) => f.type.startsWith('image/') && f.size <= 50 * 1024 * 1024
+      (f) => f.type.startsWith('image/') && f.size <= IMAGE_MAX_FILE_BYTES
     );
-    if (incoming.length === 0) return;
+    const sizeSkipped = Array.from(fileList).filter(
+      (f) => f.type.startsWith('image/') && f.size > IMAGE_MAX_FILE_BYTES
+    );
+    const sizeMsg = sizeSkipped.length > 0
+      ? `${sizeSkipped.length} image${sizeSkipped.length === 1 ? ' was' : 's were'} skipped — over the 50 MB per-image limit (largest: ${sizeSkipped[0].name}).`
+      : null;
+    if (incoming.length === 0) {
+      if (sizeMsg) setError(sizeMsg);
+      return;
+    }
     setError(null);
+    if (sizeMsg) setError(sizeMsg);
 
     void Promise.all(
       incoming.map(
@@ -613,7 +601,6 @@ export default function BulkImageResizerClient() {
   }, [images, computeDims]);
 
 
-
   // ── Whether images have been uploaded — drives the split-view workspace layout ──
   const hasImages = images.length > 0;
 
@@ -672,7 +659,7 @@ export default function BulkImageResizerClient() {
               </div>
             </div>
 
-            <div className="max-w-3xl mx-auto">
+            <div className="w-full">
               {error && (
                 <div className="mb-4 rounded-lg border border-red-200 bg-red-50 dark:border-red-900/40 dark:bg-red-950/30 p-3">
                   <div className="flex items-start gap-2">
@@ -690,7 +677,7 @@ export default function BulkImageResizerClient() {
                 className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 px-6 py-14 text-center transition-colors duration-200 sm:px-10 sm:py-16 ${
                   dragOver
                     ? 'border-primary bg-primary/5 scale-[1.01]'
-                    : 'border-dashed border-border bg-card hover:border-primary/60'
+                    : 'border-dashed border-border bg-white dark:bg-card shadow-[5px_5px_0_0_rgba(25,28,35,0.16)] hover:border-primary/60'
                 }`}
                 role="button"
                 tabIndex={0}
@@ -1257,115 +1244,34 @@ export default function BulkImageResizerClient() {
           ariaLabel="Bulk image resizer illustration"
         />
 
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 4: FEATURES
+        {/* ═════════════════════════════════════════════════════════════════
+            SECTION 4: FEATURES — unified "Why Choose Us" rows (ToolLanding kit)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Why Choose Us
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free Bulk Image Resizer
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Pixels or percentage, three output formats, ZIP download — all in your browser. Free forever.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div
-                        className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}
-                      >
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList
+          title="The Best Free Bulk Image Resizer"
+          sub="Pixels or percentage, three output formats, ZIP download — all in your browser. Free forever."
+          features={FEATURE_CARDS.map((f) => ({ icon: f.icon, title: f.title, desc: f.desc }))}
+          band="light"
+        />
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 5: HOW IT WORKS
+            SECTION 5: HOW IT WORKS — unified numbered user-guide steps (ToolLanding kit)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                How It Works
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Resize 100 Images in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps
+          title="Resize 100 Images in 3 Steps"
+          steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))}
+          band="muted"
+        />
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6: USE CASES
+            SECTION 6: USE CASES — unified rows (ToolLanding kit)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Bulk Resize for Every Workflow
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From e-commerce catalogs to email attachments — same-size images make every site load faster and look cleaner.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList
+          title="Bulk Resize for Every Workflow"
+          sub="From e-commerce catalogs to email attachments — same-size images make every site load faster and look cleaner."
+          useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))}
+          band="light"
+        />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6.5: A-TO-Z GUIDE (long-form SEO content)
@@ -1655,86 +1561,30 @@ export default function BulkImageResizerClient() {
           </div>
         </section>
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-5xl mx-auto">
-              <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  Related Image Tools
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  More Free Image Tools
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Need to resize just one image, or crop, rotate, or flip? Try our other 100% browser-based tools.
-                </p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                {RELATED_TOOLS.map((tool) => {
-                  const Icon = tool.icon;
-                  return (
-                    <a
-                      key={tool.href}
-                      href={tool.href}
-                      title={`Free ${tool.label} — QREndless`}
-                      className="group block rounded-xl border border-border/40 bg-card p-4 hover:border-primary/60 hover:shadow-sm transition-all no-underline"
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
-                          <Icon className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1">
-                            {tool.label}
-                            <ArrowRight className="h-3 w-3 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-transform" />
-                          </h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {tool.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </a>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
+
+        {/* RELATED IMAGE TOOLS — unified grid + prev/next (ToolLanding kit) */}
+        <RelatedToolGrid
+          title="More Free Image Tools"
+          sub="Need to resize just one image, or crop, rotate, or flip? Try our other 100% browser-based tools."
+          tools={DEFAULT_RELATED_TOOLS.map((t) => ({
+            icon: t.icon,
+            label: t.name,
+            subtitle: t.desc,
+            href: t.href,
+          }))}
+          currentHref="/bulk-image-resizer/"
+          family="Image tools"
+        />
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 7: FAQ
+            SECTION 7: FAQ — unified "Frequently Asked Questions" (ToolLanding kit)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  FAQ
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Frequently Asked Questions
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about the bulk image resizer.
-                </p>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details
-                    key={i}
-                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-                  >
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq
+          title="Frequently Asked Questions"
+          sub="Everything you need to know about the bulk image resizer."
+          faqs={FAQ_ITEMS}
+          band="light"
+        />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA + RELATED TOOLS — LAST SECTION (before footer)
@@ -1748,7 +1598,7 @@ export default function BulkImageResizerClient() {
             </p>
             <a
               href="#bulk-tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Zap className="h-4 w-4" /> Start Bulk Resize
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

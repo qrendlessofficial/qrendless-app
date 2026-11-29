@@ -70,7 +70,7 @@ export const FEATURE_CARDS = [
   {
     icon: QrCode,
     title: 'Generate QR Code',
-    description: 'Create any QR code for free — URL, WiFi, UPI, vCard, email, SMS & 1,421+ more types. No watermark.',
+    description: 'Create any QR code for free — URL, WiFi, UPI, vCard, email, SMS & 1,420+ more types. No watermark.',
     color: 'from-primary-gradient-from to-primary-gradient-to',
     mode: 'single' as const,
   },
@@ -120,7 +120,7 @@ export const FEATURE_CARDS = [
 
 // ─── Marketing Stats — non-clickable, informational only ────────────────────
 export const MARKETING_STATS = [
-  { icon: Zap, label: '1,421+ QR Types', detail: 'Biggest free type library online' },
+  { icon: Zap, label: '1,420+ QR Types', detail: 'Biggest free type library online' },
   { icon: Layers, label: '38 Categories', detail: 'Payment, Business, AI, Real Estate & more' },
   { icon: Shield, label: '100% Browser-Based', detail: 'Zero server processing. Your data stays on device' },
   { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever. No watermarks, no tracking' },
@@ -265,7 +265,7 @@ export function PWAInstallCardContent() {
         onClick={handleInstallClick}
         aria-expanded={showHelp}
         aria-controls="pwa-install-help"
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold transition-all active:scale-[0.98] w-fit min-h-[32px] shadow-sm"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold transition-all active:scale-[0.98] w-fit min-h-[44px] sm:min-h-[32px] shadow-sm"
         style={{ touchAction: 'manipulation' }}
       >
         <Download className="h-3.5 w-3.5" aria-hidden="true" />

@@ -248,7 +248,7 @@ export default function BoxShadowGeneratorClient() {
         { q: 'Is this tool free and private?', a: 'Yes. The Box Shadow Generator is 100% browser-based, free forever, and requires no signup. Your settings and the generated CSS never leave your device — there are no server calls of any kind.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
           {/* ── Controls panel ── */}
           <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
             {/* X / Y offset */}

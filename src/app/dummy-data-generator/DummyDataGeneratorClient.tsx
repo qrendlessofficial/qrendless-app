@@ -490,7 +490,7 @@ export default function DummyDataGeneratorClient() {
         { q: 'Can I download the generated data as a file?', a: 'Yes. The Download button saves the current output as a `.json`, `.csv`, or `.sql` file depending on the selected format, ready to import into your project or database. The Copy Output button also copies the same content to the clipboard.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
           {/* ── Controls panel ── */}
           <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
             <div className="space-y-3.5">

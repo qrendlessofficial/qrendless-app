@@ -15,6 +15,8 @@ import { SWCustomRegister } from "@/components/shared/SWCustomRegister";
 import { StoragePersistenceInit } from "@/components/shared/StoragePersistenceProvider";
 import { PWAAnalyticsInit } from "@/components/shared/PWAAnalyticsInit";
 import { GoogleAnalytics } from "@/components/shared/GoogleAnalytics";
+import { CrashMonitor } from "@/components/crash/CrashMonitor";
+import { CrashBoundary } from "@/components/crash/CrashBoundary";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -518,7 +520,7 @@ export default async function RootLayout({
               "@context": "https://schema.org",
               "@type": "ImageObject",
               name: "Free QR Code Generator online platform by QREndless",
-              description: "Free QR Code Generator online platform by QREndless — create QR codes for 1,421+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool",
+              description: "Free QR Code Generator online platform by QREndless — create QR codes for 1,420+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool",
               url: "https://qrendless.pro/demo-images/home-demo.png",
               contentUrl: "https://qrendless.pro/demo-images/home-demo.png",
               width: 864,
@@ -546,7 +548,15 @@ export default async function RootLayout({
           <SWCustomRegister />
           <PWAAnalyticsInit />
           <GoogleAnalytics />
-          {children}
+          {/* ─── Crash Monitor (self-hosted, zero-UI, zero-SEO, additive-only) ──
+              CrashMonitor installs the global error capture agent (client-only).
+              CrashBoundary reports React render crashes + auto-retries once,
+              then shows a minimal fallback. Both are try/caught internally and
+              cannot affect page rendering, URLs, SEO or security headers. */}
+          <CrashMonitor />
+          <CrashBoundary>
+            {children}
+          </CrashBoundary>
           <Script src="/update-guard.js" strategy="afterInteractive" />
           {/* Clean dead "#main-content" URL fragments — owner request. The skip-link
               pattern was fully removed site-wide, but old links/bookmarks ending in

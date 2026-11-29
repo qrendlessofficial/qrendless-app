@@ -428,7 +428,7 @@ export default function SlugGeneratorClient() {
           )}
 
           {/* ── Split: controls ⇄ preview + actions ── */}
-          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
             {/* Merged controls panel */}
             <div className="space-y-3 rounded-xl border border-border bg-card p-4 sm:p-5">
               <div>

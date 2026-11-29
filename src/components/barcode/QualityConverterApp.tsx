@@ -1,5 +1,7 @@
 'use client';
 
+import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
+
 /**
  * QREndless — Barcode Quality Converter / Enhancer (same engine as QR Enhancer)
  *
@@ -773,6 +775,11 @@ const UploadZone = memo(function UploadZone() {
       toast.warning('Please wait for current batch to finish');
       return;
     }
+    const oversize = files.find((f) => f.size > IMAGE_MAX_FILE_BYTES);
+    if (oversize) {
+      toast.error(`"${oversize.name}" is too large (over 50 MB). This limit keeps the browser tab safe from memory crashes — compress the image first.`);
+      return;
+    }
     processFilesForConversion(files);
   }, [isBulkProcessing]);
 
@@ -806,13 +813,14 @@ const UploadZone = memo(function UploadZone() {
         }}
         onClick={() => !isBulkProcessing && fileInputRef.current?.click()}
         className={`
-          absolute inset-0 flex flex-col items-center justify-center gap-2
-          cursor-pointer transition-all duration-300 p-3 sm:p-5
-          rounded-2xl border-2 border-dashed
+          flex w-full flex-col items-center justify-center text-center gap-2
+          cursor-pointer transition-all duration-300
+          px-4 py-14 sm:px-10 sm:py-16
+          rounded-xl border-2 border-dashed
           ${isBulkProcessing ? 'pointer-events-none cursor-wait' : ''}
           ${dragActive
-            ? 'border-solid border-primary bg-primary/10 dark:bg-primary/15'
-            : 'border-border bg-card/50 hover:border-primary/60 hover:bg-primary/5 dark:bg-card/30 dark:hover:border-primary/40 dark:hover:bg-primary/5'
+            ? 'border-primary bg-primary/10 scale-[1.01]'
+            : 'border-primary/40 bg-primary/5 hover:border-primary hover:bg-primary/10'
           }
         `}
         role="button"
@@ -827,52 +835,29 @@ const UploadZone = memo(function UploadZone() {
       >
         {isBulkProcessing ? (
           <div className="flex flex-col items-center gap-3 relative z-10">
-            <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
-            <div className="text-center">
-              <p className="text-[11px] font-bold text-foreground">Enhancing...</p>
-              <p className="text-[8px] text-muted-foreground mt-0.5">Processing barcodes</p>
+            <div className="mx-auto mb-1 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10">
+              <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-full border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
             </div>
+            <p className="text-sm font-semibold text-foreground mb-1">Enhancing barcodes…</p>
+            <p className="text-[11px] text-muted-foreground max-w-xs">Processing batch</p>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-1.5 relative z-10">
-            <motion.div
-              animate={dragActive ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
-              transition={dragActive ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
-              className="relative"
+            {/* Icon tile — same-to-same with the QR Scanner upload box: circular
+                tile, primary Upload glyph, scales only while dragging. */}
+            <div
+              className={`mx-auto mb-3 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full transition-all duration-200 ${
+                dragActive ? 'bg-primary/20 scale-105' : 'bg-primary/10'
+              }`}
             >
-              <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
-                dragActive
-                  ? 'bg-primary shadow-lg shadow-primary/30'
-                  : 'bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30'
-              }`}>
-                <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
-                  <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={dragActive ? 'fill-primary' : 'fill-primary/60 dark:fill-primary/70'} />
-                  <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={dragActive ? 'fill-primary/80' : 'fill-primary/30 dark:fill-primary/50'} />
-                </svg>
-              </div>
-              <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
-                dragActive ? 'bg-primary shadow-primary/40' : 'bg-primary shadow-primary/20'
-              }`}>
-                <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-primary-foreground" />
-              </div>
-            </motion.div>
-
-            <div className="text-center">
-              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
-                {dragActive ? 'Drop barcode image here' : 'Drop barcode image here, or browse'}
-              </p>
-              <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
-                <span>or paste</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">Ctrl</kbd>
-                <span className="text-muted-foreground/60">/</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">{'\u2318'}</kbd>
-                <span className="text-muted-foreground/60">+</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
-              </div>
-              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
-                Screenshots, photos & barcode images
-              </p>
+              <Upload className="h-6 w-6 sm:h-7 sm:w-7 text-primary" aria-hidden="true" />
             </div>
+            <p className="text-sm font-semibold text-foreground mb-1">
+              {dragActive ? 'Drop barcode image here' : 'Drop barcode image or click to upload'}
+            </p>
+            <p className="text-[11px] text-muted-foreground max-w-xs">
+              PNG · JPG · WebP · GIF · BMP · screenshots supported
+            </p>
           </div>
         )}
 
@@ -2386,8 +2371,8 @@ export function QualityConverterApp() {
 
         {itemCount === 0 ? (
           /* ── Empty State — Premium Landing ── */
-          <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
-            <div className="max-w-lg mx-auto">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-4 sm:pt-6 pb-4">
+            <div className="max-w-3xl mx-auto">
 
               {/* Title bar — Blueprint Bench parity: brand icon tile beside the H2.
                   (h2 not h1: the page's primary h1 is server-rendered for SEO.) */}
@@ -2404,8 +2389,10 @@ export function QualityConverterApp() {
                 <UploadJsonButton store={useConverterStore} label="Enhancer" size="sm" className="text-[11px] sm:text-xs" />
               </div>
 
-              {/* Upload Zone */}
-              <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+              {/* Upload Zone — same-to-same with the QR Scanner upload box
+                  (user request): circular icon tile, rounded-xl dashed surface,
+                  identical idle/drag/processing states. */}
+              <div className="rounded-2xl overflow-hidden relative shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
                 <UploadZone />
               </div>
 

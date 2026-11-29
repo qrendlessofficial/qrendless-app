@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 /**
  * PDF Crop Tool — visual drag-to-crop (same-to-same as Image Cropper) + per-page crops
  * ─────────────────────────────────────────────────────────────────────────────
@@ -19,10 +20,17 @@
  * their own crop fall back to the current crop when a range is typed, or are
  * skipped when the range is left empty.
  *
+ * PAGE BOX: the drawn rectangle can be written to ANY of the five PDF page
+ * boxes — CropBox (default, what every viewer displays), TrimBox / BleedBox /
+ * ArtBox (print-production boxes) or MediaBox (the physical page size). The
+ * chosen box is set with pdf-lib's setter, and the saved file is then re-opened
+ * and every target page's box is READ BACK and compared against the requested
+ * rect — no silent failures.
+ *
  * The crop is stored as a fraction (0..1) of the displayed page. On "Crop PDF",
- * each page's fraction is converted to a PDF CropBox using that page's MediaBox
- * + /Rotate (rotation-aware mapping) and applied with pdf-lib's setCropBox().
- * 100% browser-based — the PDF never leaves the device.
+ * each page's fraction is converted to box coordinates using that page's
+ * MediaBox + /Rotate (rotation-aware mapping). 100% browser-based — the PDF
+ * never leaves the device.
  *
  * Zero-harm: only this file changed. Hero, upload dropzone, marketing sections,
  * A-to-Z guide, related tools, and footer are preserved verbatim.
@@ -38,29 +46,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
-import {
-  Crop,
-  Download,
-  Loader2,
-  Settings2,
-  Zap,
-  Shield,
-  Globe,
-  ArrowRight,
-  ArrowLeft,
-  MousePointerClick,
-  FileDown,
-  Eye,
-  Smartphone,
-  Boxes,
-  RotateCw,
-  FileText,
-  CheckCircle2,
-} from '@/components/shared/sprite-icons';
+import { Crop, Download, Loader2, Settings2, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Eye, Smartphone, Boxes, RotateCw, FileText, CheckCircle2,  } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -94,9 +85,10 @@ const HOW_IT_WORKS = [
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF crop tool free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Crop one PDF or a hundred — same free price forever.' },
-  { q: 'How does the PDF crop tool work?', a: 'The tool loads your PDF inside your browser using pdf-lib and renders the pages with pdf.js. You slide through the pages 1-by-1 and drag 8 handles to draw a crop box right on each page (or type exact width and height in points, or snap to an aspect ratio). When you click Crop PDF, the tool converts each page\'s crop box into a PDF CropBox and saves it permanently inside the PDF. Nothing is sent to a server.' },
+  { q: 'How does the PDF crop tool work?', a: 'The tool loads your PDF inside your browser using pdf-lib and renders the pages with pdf.js. You slide through the pages 1-by-1 and drag 8 handles to draw a crop box right on each page (or type exact width and height in points, or snap to an aspect ratio). You pick which of the five PDF page boxes receives the rectangle — CropBox, TrimBox, BleedBox, ArtBox or MediaBox — then click Crop PDF. The tool sets the chosen box on every target page, re-opens the saved file and verifies every box landed exactly where you drew it, then offers the download. Nothing is sent to a server.' },
   { q: 'Can I give each page a different crop?', a: 'Yes. Use the slider in the sidebar to move from page to page. Whatever crop you draw is stored for THAT page — slide back and forth and each page remembers its own box. Pick "Specific pages" and leave the range empty to crop exactly the pages you drew on, or pick "All pages" to apply the crop you are viewing to every page.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All cropping happens inside your browser using pdf-lib. There is no upload, no server copy, no tracking. 100% private.' },
+  { q: 'What is the difference between CropBox, TrimBox, BleedBox, ArtBox and MediaBox?', a: 'CropBox is the visible page area — every PDF viewer displays it, so cropping the CropBox shows immediately. MediaBox is the physical page size; changing it resizes the real page. TrimBox, BleedBox and ArtBox are print-production boxes: print shops and layout apps read them (final trim size, bleed area, artwork boundary), but viewers keep displaying the CropBox, so setting them does not change what you see on screen. This tool writes the box you pick accurately and verifies it inside the saved file before you download.' },
   { q: 'Can I type exact crop dimensions?', a: 'Yes. The Crop Size panel shows Width and Height in points (1 point = 1/72 inch). Type a value and the crop box updates instantly. You can also drag the 8 handles, or pick an aspect ratio preset (1:1, 4:3, 16:9, A4, Letter, and more) to snap the box to that ratio.' },
   { q: 'Can I crop only some pages?', a: 'Yes. Pick "Specific pages" and either slide to each page and draw its own crop, or type a list like "1, 3, 5-7". Page numbers start at 1. Commas list single pages and dashes give a range. Every page you list gets the crop applied. The rest keep their original size.' },
   { q: 'Is the crop permanent?', a: 'Yes. The crop is saved inside the PDF file itself using pdf-lib. When you download the new PDF and open it in any PDF viewer, the pages will be cropped. The change is permanent — you do not need to re-crop every time you open the file.' },
@@ -271,6 +263,15 @@ function defaultCropFrac(dims: Dims, key: AspectKey): CropFrac {
   return { x: (1 - fw) / 2, y: (1 - fh) / 2, w: fw, h: fh };
 }
 
+// Rendered-page cache limit (LRU): sliding through a 1000-page PDF must never
+// accumulate 1000 PNG blobs — 40 pages is plenty for 1-by-1 back/forth movement.
+const PAGE_CACHE_LIMIT = 40;
+
+// The Page Dimensions grid renders at most this many cards (with an honest
+// note) so a 1000-page PDF never mounts 1000 live DOM cards and lags on every
+// crop change. Targeting beyond the preview still works via Specific pages.
+const DIMS_PREVIEW_MAX = 60;
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '—';
@@ -285,23 +286,15 @@ function clampNumber(v: number, min: number, max: number): number {
   return v;
 }
 
-// ─── PDFCraft Set Page Boxes helpers ───
-// Units per PDF point (PdfCraft persist/units.rs): pt 1, in 1/72,
-// mm 25.4/72, cm 2.54/72.
-const UNIT_PER_POINT: Record<'mm' | 'cm' | 'in' | 'pt', number> = {
-  pt: 1,
-  in: 1 / 72,
-  mm: 25.4 / 72,
-  cm: 2.54 / 72,
-};
-
-// Decimals worth showing per unit (PDFCraft Unit::decimals): a tenth of a
-// millimetre or point, a hundredth of an inch or centimetre.
-const UNIT_DECIMALS: Record<'mm' | 'cm' | 'in' | 'pt', number> = {
-  pt: 1,
-  mm: 1,
-  in: 2,
-  cm: 2,
+// ─── Page box kinds ───
+// What each of the five PDF page boxes does, in plain words. Shown under the
+// selector so the user always knows exactly what the chosen box will do.
+const BOX_EXPLAINERS: Record<'crop' | 'trim' | 'bleed' | 'art' | 'media', string> = {
+  crop: 'CropBox — the visible page area. Every PDF viewer displays it, so this crop shows immediately in any reader.',
+  trim: 'TrimBox — the final trim size print shops use. Saved in the PDF, but viewers keep displaying the CropBox, so the page looks unchanged on screen.',
+  bleed: 'BleedBox — the extra print-bleed area beyond the trim. Saved in the PDF; viewers keep displaying the CropBox.',
+  art: 'ArtBox — the artwork boundary used by layout and design apps. Saved in the PDF; viewers keep displaying the CropBox.',
+  media: 'MediaBox — the physical page size. This resizes the page itself; the CropBox is kept inside it so every viewer shows the new size.',
 };
 
 const BOX_KINDS: Array<{ id: 'crop' | 'trim' | 'bleed' | 'art' | 'media'; label: string }> = [
@@ -374,16 +367,12 @@ export default function PdfCropClient() {
   // Page selection + processing
   const [applyMode, setApplyMode] = useState<ApplyMode>('all');
   const [pageRange, setPageRange] = useState<string>('');
-  // ─── PDFCraft Set Page Boxes parity ───
-  // Which page box to set: crop by default; also trim, bleed, art and media
-  // (PDFCraft page_set_box `box`, default Crop).
+  // Which page box to set with the drawn rectangle: CropBox by default (what
+  // every viewer displays); also TrimBox, BleedBox, ArtBox and MediaBox.
   const [boxKind, setBoxKind] = useState<'crop' | 'trim' | 'bleed' | 'art' | 'media'>('crop');
-  // How the box is set: by dragging (as before) or by margins typed inward
-  // from the media box in points, inches, millimetres or centimetres
-  // (PDFCraft's units list; margins [left, bottom, right, top]).
-  const [boxMode, setBoxMode] = useState<'drag' | 'margins'>('drag');
-  const [marginUnit, setMarginUnit] = useState<'mm' | 'cm' | 'in' | 'pt'>('in'); // PDFCraft dialog default: Inches
-  const [boxMargins, setBoxMargins] = useState<{ left: number; bottom: number; right: number; top: number }>({ left: 0, bottom: 0, right: 0, top: 0 }); // stored in POINTS
+  // What the last successful run wrote — shown in the result card so the
+  // outcome is explicit ("TrimBox set on 12 pages — verified"), never silent.
+  const [resultInfo, setResultInfo] = useState<{ boxLabel: string; applied: number } | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
   const [progressLabel, setProgressLabel] = useState<string>('');
@@ -503,6 +492,11 @@ export default function PdfCropClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name),
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick a PDF file (.pdf).');
       return;
@@ -526,9 +520,7 @@ export default function PdfCropClient() {
     setApplyMode('all');
     setPageRange('');
     setBoxKind('crop');
-    setBoxMode('drag');
-    setMarginUnit('in');
-    setBoxMargins({ left: 0, bottom: 0, right: 0, top: 0 });
+    setResultInfo(null);
     initialCropDoneRef.current = false;
     srcBytesRef.current = null;
     clearPageCache();
@@ -640,6 +632,18 @@ export default function PdfCropClient() {
         const url = URL.createObjectURL(blob);
         const dims = { w: canvas.width, h: canvas.height };
         pageCacheRef.current.set(pageNum, { url, dims });
+        // LRU trim: evict the oldest cached pages beyond the limit (never the
+        // one being displayed) so huge PDFs cannot balloon memory.
+        const cache = pageCacheRef.current;
+        if (cache.size > PAGE_CACHE_LIMIT) {
+          for (const key of Array.from(cache.keys())) {
+            if (cache.size <= PAGE_CACHE_LIMIT) break;
+            if (key === pageNum) continue;
+            const evicted = cache.get(key);
+            if (evicted?.url.startsWith('blob:')) URL.revokeObjectURL(evicted.url);
+            cache.delete(key);
+          }
+        }
         pageImageUrlRef.current = url;
         setPageImageUrl(url);
         setPageImageDims(dims);
@@ -868,10 +872,13 @@ export default function PdfCropClient() {
     return () => window.removeEventListener('paste', handlePaste);
   }, [addFiles]);
 
-  // ─── Crop handler: each page gets ITS OWN crop box via pdf-lib ──────────────
-  // "All pages" → the crop you are viewing applies to every page (unchanged).
+  // ─── Crop handler: each page gets ITS OWN box via pdf-lib ───────────────────
+  // "All pages" → the box you are viewing applies to every page (unchanged).
   // "Specific pages" → typed range uses each page's own crop (falls back to the
   // current one); an EMPTY range crops exactly the pages you drew a crop on.
+  // After saving, the file is re-opened and EVERY target page's box is read
+  // back and compared against the requested rect — a mismatch is a loud
+  // error, never a silent failure.
   const handleCrop = useCallback(async () => {
     if (!pdfFile || !pageCount) return;
     let targets: number[];
@@ -900,6 +907,7 @@ export default function PdfCropClient() {
       }
     }
     const targetSet = new Set(targets);
+    const boxLabel = BOX_KINDS.find((k) => k.id === boxKind)?.label ?? 'CropBox';
     setError(null);
     setIsProcessing(true);
     setProgress(0);
@@ -909,19 +917,14 @@ export default function PdfCropClient() {
     setPdfSize(0);
     let appliedCount = 0;
     try {
-      const { PDFDocument, PDFName } = await import('pdf-lib');
+      const { PDFDocument } = await import('pdf-lib');
       const buf = srcBytesRef.current ?? await pdfFile.arrayBuffer();
       setProgressLabel('Reading file...');
-      setProgress(20);
+      setProgress(15);
       const doc = await PDFDocument.load(new Uint8Array(buf.slice(0)), { ignoreEncryption: true });
       if (doc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       const total = doc.getPageCount();
-      setProgressLabel('Cropping pages...');
-      // ─── Margins mode (PDFCraft Set Page Boxes): the box is set inward from
-      // each page's media box by [left, bottom, right, top]. All-zero margins
-      // REMOVE the box (reset to its parent box) unless the box is the media
-      // box, which cannot be removed — exactly PdfCraft's dialog behavior.
-      const allZeroMargins = boxMargins.left <= 0 && boxMargins.bottom <= 0 && boxMargins.right <= 0 && boxMargins.top <= 0;
+      setProgressLabel(`Setting ${boxLabel}...`);
       const setBox = (page: ReturnType<typeof doc.getPage>, x: number, y: number, w: number, h: number) => {
         if (boxKind === 'trim') page.setTrimBox(x, y, w, h);
         else if (boxKind === 'bleed') page.setBleedBox(x, y, w, h);
@@ -929,42 +932,8 @@ export default function PdfCropClient() {
         else if (boxKind === 'media') page.setMediaBox(x, y, w, h);
         else page.setCropBox(x, y, w, h);
       };
-      if (boxMode === 'margins') {
-        // Targets: all pages, or the typed range (an empty range means all).
-        const parsed = parsePageRange(pageRange, total);
-        const marginTargets: number[] = applyMode === 'all' || parsed.size === 0
-          ? Array.from({ length: total }, (_, i) => i + 1)
-          : Array.from(parsed);
-        if (boxKind === 'media' && allZeroMargins) {
-          setError('The media box cannot be removed — set margins above zero or pick another box.');
-          setIsProcessing(false);
-          return;
-        }
-        for (const p of marginTargets) {
-          const page = doc.getPage(p - 1);
-          if (allZeroMargins && boxKind !== 'media') {
-            // PDFCraft BoxSpec::Remove: drop the box key so it inherits its
-            // parent box again (crop → media; trim/bleed/art → crop).
-            page.node.delete(PDFName.of(boxKind === 'trim' ? 'TrimBox' : boxKind === 'bleed' ? 'BleedBox' : boxKind === 'art' ? 'ArtBox' : 'CropBox'));
-          } else {
-            const mb = page.getMediaBox();
-            const L = Math.max(0, boxMargins.left);
-            const B = Math.max(0, boxMargins.bottom);
-            const R = Math.max(0, boxMargins.right);
-            const T = Math.max(0, boxMargins.top);
-            const x0 = mb.x + L;
-            const y0 = mb.y + B;
-            const w0 = mb.width - L - R;
-            const h0 = mb.height - B - T;
-            if (w0 < 1 || h0 < 1) {
-              throw new Error(`The margins leave page ${p} smaller than a point — lower them a little.`);
-            }
-            setBox(page, x0, y0, w0, h0);
-          }
-          appliedCount += 1;
-          setProgress(Math.round((p / total) * 90));
-        }
-      } else {
+      // Page number → the exact rect the box must have in the saved file.
+      const expected = new Map<number, { x: number; y: number; w: number; h: number }>();
       for (let i = 0; i < total; i++) {
         const p = i + 1;
         if (targetSet.has(p)) {
@@ -982,11 +951,30 @@ export default function PdfCropClient() {
             const w0 = clampNumber(minW, 1, mb.x + mb.width - x0);
             const h0 = clampNumber(minH, 1, mb.y + mb.height - y0);
             setBox(page, x0, y0, w0, h0);
+            if (boxKind === 'media') {
+              // The PDF spec nests boxes inside the MediaBox. Shrinking the
+              // MediaBox under a larger CropBox would leave an invalid state
+              // that viewers resolve unpredictably — clamp the CropBox into
+              // the new MediaBox so the display is exact and spec-clean.
+              const cb = page.node.CropBox();
+              if (cb) {
+                const c = page.getCropBox();
+                const cx = clampNumber(c.x, x0, x0 + w0 - 1);
+                const cy = clampNumber(c.y, y0, y0 + h0 - 1);
+                const cw = Math.min(c.width, x0 + w0 - cx);
+                const ch = Math.min(c.height, y0 + h0 - cy);
+                if (cx !== c.x || cy !== c.y || cw !== c.width || ch !== c.height) {
+                  page.setCropBox(cx, cy, cw, ch);
+                }
+              }
+            }
+            expected.set(p, { x: x0, y: y0, w: w0, h: h0 });
             appliedCount++;
           }
         }
-        setProgress(Math.round(((i + 1) / total) * 90));
-      }
+        if (i % 25 === 0 || i === total - 1) {
+          setProgress(15 + Math.round(((i + 1) / total) * 60));
+        }
       }
       if (appliedCount === 0) {
         setError('Draw a crop box on at least one page first — slide to a page and drag the handles.');
@@ -994,20 +982,49 @@ export default function PdfCropClient() {
         return;
       }
       setProgressLabel('Saving PDF...');
+      setProgress(80);
       const bytes = await doc.save({ useObjectStreams: true });
+      // ─── VERIFY (no silent failures): re-open the saved bytes and read the
+      // chosen box back from every target page. Each value must match the
+      // requested rect (±0.5pt float tolerance) and the raw key must exist.
+      setProgressLabel('Verifying saved PDF...');
+      setProgress(90);
+      const check = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      const failed: number[] = [];
+      for (const [p, r] of expected) {
+        const vpage = check.getPage(p - 1);
+        const leaf = vpage.node as unknown as Record<string, () => unknown>;
+        const rawKey = boxKind === 'trim' ? 'TrimBox' : boxKind === 'bleed' ? 'BleedBox' : boxKind === 'art' ? 'ArtBox' : boxKind === 'media' ? 'MediaBox' : 'CropBox';
+        let ok = false;
+        try {
+          const raw = leaf[rawKey]?.();
+          if (raw) {
+            const got = boxKind === 'trim' ? vpage.getTrimBox() : boxKind === 'bleed' ? vpage.getBleedBox() : boxKind === 'art' ? vpage.getArtBox() : boxKind === 'media' ? vpage.getMediaBox() : vpage.getCropBox();
+            ok = Math.abs(got.x - r.x) <= 0.5 && Math.abs(got.y - r.y) <= 0.5 && Math.abs(got.width - r.w) <= 0.5 && Math.abs(got.height - r.h) <= 0.5;
+          }
+        } catch {
+          ok = false;
+        }
+        if (!ok) failed.push(p);
+      }
+      if (failed.length > 0) {
+        const list = failed.slice(0, 8).join(', ') + (failed.length > 8 ? ` +${failed.length - 8} more` : '');
+        throw new Error(`Verification failed: the ${boxLabel} did not save correctly on page(s) ${list}. Please try again — the file was NOT replaced.`);
+      }
       const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
       pdfBlobUrlRef.current = url;
       setPdfBlobUrl(url);
       setPdfSize(blob.size);
+      setResultInfo({ boxLabel, applied: appliedCount });
       setProgress(100);
-      setProgressLabel('Done!');
+      setProgressLabel('Done — verified!');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong while cropping. Please try again.');
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, pageCount, applyMode, pageRange, cropFrac, pageCrops, boxKind, boxMode, boxMargins]);
+  }, [pdfFile, pageCount, applyMode, pageRange, cropFrac, pageCrops, boxKind]);
 
   const handleDownload = useCallback(() => {
     if (!pdfBlobUrl || !pdfFile) return;
@@ -1033,9 +1050,7 @@ export default function PdfCropClient() {
     setApplyMode('all');
     setPageRange('');
     setBoxKind('crop');
-    setBoxMode('drag');
-    setMarginUnit('in');
-    setBoxMargins({ left: 0, bottom: 0, right: 0, top: 0 });
+    setResultInfo(null);
     setPageDims([]);
     setPageCount(null);
     setPageNum(1);
@@ -1077,7 +1092,7 @@ export default function PdfCropClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={pdfFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
             {!pdfFile ? (
-              <div className="max-w-2xl mx-auto">
+              <div className="w-full">
                 {/* ── UPLOAD DROPZONE ── */}
                 <PdfUploadDropzone
                   fileInputRef={fileInputRef}
@@ -1107,6 +1122,16 @@ export default function PdfCropClient() {
                         <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
                           {pageCount ? `${pageCount} page${pageCount === 1 ? '' : 's'}` : ''} · {formatBytes(pdfSize)}
                         </div>
+                        {resultInfo && (
+                          <div className="text-[10px] sm:text-xs text-primary font-semibold mt-1">
+                            {resultInfo.boxLabel} set on {resultInfo.applied} page{resultInfo.applied === 1 ? '' : 's'} — verified in the saved file
+                          </div>
+                        )}
+                        {resultInfo && (boxKind === 'trim' || boxKind === 'bleed' || boxKind === 'art') && (
+                          <div className="text-[10px] sm:text-[11px] text-muted-foreground mt-1 leading-snug">
+                            {resultInfo.boxLabel} is a print-production box: it is stored in the file, but viewers display the CropBox, so the page can look unchanged on screen. Check it in Adobe Acrobat via Print Production › Set Page Boxes.
+                          </div>
+                        )}
                       </div>
                       <Button
                         onClick={handleDownload}
@@ -1282,9 +1307,10 @@ export default function PdfCropClient() {
                     }
                     rightPane={
                       <div className="w-full">
-                        {/* ─── PAGE BOX (PDFCraft Set Page Boxes): the box the tool
-                            sets — CropBox by default, plus TrimBox, BleedBox,
-                            ArtBox and MediaBox. ─── */}
+                        {/* ─── PAGE BOX: which of the five PDF page boxes receives
+                            the drawn rectangle — CropBox by default (what every
+                            viewer displays), plus TrimBox, BleedBox, ArtBox and
+                            MediaBox, each with a plain-words explainer. ─── */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Page box</span>
                           <div className="flex flex-wrap gap-1.5">
@@ -1300,80 +1326,9 @@ export default function PdfCropClient() {
                               </button>
                             ))}
                           </div>
-                          {/* Box mode: drag a rectangle (as before) or type margins
-                              inward from the media box (PDFCraft Set Page Boxes). */}
-                          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setBoxMode('drag')}
-                              aria-pressed={boxMode === 'drag'}
-                              className={`inline-flex h-8 items-center border px-2.5 text-[11px] font-bold transition-colors ${boxMode === 'drag' ? 'border-primary bg-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'}`}
-                            >
-                              Drag on page
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setBoxMode('margins')}
-                              aria-pressed={boxMode === 'margins'}
-                              className={`inline-flex h-8 items-center border px-2.5 text-[11px] font-bold transition-colors ${boxMode === 'margins' ? 'border-primary bg-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'}`}
-                            >
-                              Margins from edge
-                            </button>
-                          </div>
-                          {boxMode === 'margins' && (
-                            <div className="mt-3 space-y-2">
-                              <div className="flex items-center gap-2">
-                                <label htmlFor="crop-unit" className="text-[10px] text-muted-foreground">Units</label>
-                                <select
-                                  id="crop-unit"
-                                  value={marginUnit}
-                                  onChange={(e) => setMarginUnit(e.target.value as 'mm' | 'cm' | 'in' | 'pt')}
-                                  className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                                >
-                                  <option value="mm">mm</option>
-                                  <option value="cm">cm</option>
-                                  <option value="in">in</option>
-                                  <option value="pt">pt</option>
-                                </select>
-                                <button
-                                  type="button"
-                                  onClick={() => setBoxMargins({ left: 0, bottom: 0, right: 0, top: 0 })}
-                                  className="ml-auto inline-flex h-8 items-center border border-border/60 px-2.5 text-[11px] font-bold text-foreground hover:bg-muted"
-                                >
-                                  Set to zero
-                                </button>
-                              </div>
-                              <div className="grid grid-cols-2 gap-2">
-                                {([
-                                  { key: 'top' as const, label: 'Top' },
-                                  { key: 'bottom' as const, label: 'Bottom' },
-                                  { key: 'left' as const, label: 'Left' },
-                                  { key: 'right' as const, label: 'Right' },
-                                ]).map((side) => (
-                                  <div key={side.key}>
-                                    <label htmlFor={`crop-margin-${side.key}`} className="block text-[10px] text-muted-foreground mb-0.5">{side.label}</label>
-                                    <Input
-                                      id={`crop-margin-${side.key}`}
-                                      type="number"
-                                      min={0}
-                                      max={10000}
-                                      step={marginUnit === 'in' || marginUnit === 'cm' ? 0.01 : 0.5}
-                                      value={Number((boxMargins[side.key] * UNIT_PER_POINT[marginUnit]).toFixed(UNIT_DECIMALS[marginUnit]))}
-                                      onChange={(e) => {
-                                        const v = parseFloat(e.target.value);
-                                        const pts = isNaN(v) ? 0 : Math.max(0, Math.min(10000, v)) / UNIT_PER_POINT[marginUnit];
-                                        setBoxMargins((bm) => ({ ...bm, [side.key]: pts }));
-                                      }}
-                                      className="mt-0.5 text-sm h-9 tabular-nums"
-                                    />
-                                  </div>
-                                ))}
-                              </div>
-                              <p className="text-[10px] text-muted-foreground leading-snug">
-                                Margins are measured inward from the media box (PDFCraft Set Page Boxes). All four at zero REMOVE the box so it inherits its default again — except the MediaBox, which cannot be removed. The page range below applies here too (empty = every page).
-                              </p>
-                            </div>
-                          )}
+                          <p className="mt-2 text-[10px] text-muted-foreground leading-snug">
+                            {BOX_EXPLAINERS[boxKind]}
+                          </p>
                         </div>
 
                         {/* Crop Size W/H in points — drives the CURRENT page's crop box */}
@@ -1546,21 +1501,22 @@ export default function PdfCropClient() {
                           </div>
                         )}
 
-                        {/* Page dimensions preview — each page shows its own crop */}
+                        {/* Page dimensions preview — each page shows its own crop.
+                            Capped at DIMS_PREVIEW_MAX cards so 1000-page PDFs stay lag-free. */}
                         {pageDims.length > 0 && (
                           <div className="py-4 px-3 -mx-1">
                             <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                               <div className="flex items-center gap-2">
                                 <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider">Page Dimensions</span>
                                 <span className="text-[10px] sm:text-xs text-muted-foreground">
-                                  {pageDims.length < (pageCount ?? 0)
-                                    ? `Preview of first ${pageDims.length} of ${pageCount}`
+                                  {pageDims.length > DIMS_PREVIEW_MAX
+                                    ? `Preview of first ${DIMS_PREVIEW_MAX} of ${pageCount}`
                                     : `${pageDims.length} page${pageDims.length === 1 ? '' : 's'}`}
                                 </span>
                               </div>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
-                              {pageDims.map((d) => {
+                              {pageDims.slice(0, DIMS_PREVIEW_MAX).map((d) => {
                                 const cropped = d.willCrop;
                                 const hasOwn = isUsableCrop(pageCrops[d.pageNumber]);
                                 return (
@@ -1578,7 +1534,7 @@ export default function PdfCropClient() {
                                       </span>
                                       {cropped ? (
                                         <span className="inline-flex items-center gap-1 text-[10px] text-primary font-semibold">
-                                          <Crop className="h-3 w-3" /> Will crop
+                                          <Crop className="h-3 w-3" /> {boxKind === 'crop' ? 'Will crop' : boxKind === 'media' ? 'Will resize' : `Will set ${BOX_KINDS.find((k) => k.id === boxKind)?.label}`}
                                         </span>
                                       ) : (
                                         <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground/70 font-semibold">Unchanged</span>
@@ -1600,9 +1556,9 @@ export default function PdfCropClient() {
                                 );
                               })}
                             </div>
-                            {pageDims.length < (pageCount ?? 0) && (
+                            {(pageDims.length > DIMS_PREVIEW_MAX || pageDims.length < (pageCount ?? 0)) && (
                               <p className="mt-3 text-[10px] sm:text-[11px] text-muted-foreground">
-                                Showing the first {pageDims.length} page{pageDims.length === 1 ? '' : 's'}. The crop will be applied to all matching pages when you click "Crop PDF".
+                                Showing the first {Math.min(pageDims.length, DIMS_PREVIEW_MAX)} page{Math.min(pageDims.length, DIMS_PREVIEW_MAX) === 1 ? '' : 's'} of {pageCount}. The crop will be applied to all matching pages when you click "Crop PDF" — use Specific pages to target any page beyond the preview.
                               </p>
                             )}
                           </div>
@@ -1612,7 +1568,7 @@ export default function PdfCropClient() {
                     actionLabel="Crop PDF"
                     onAction={handleCrop}
                     isProcessing={isProcessing}
-                    actionDisabled={isReading || (boxMode === 'drag' && (applyMode === 'all' ? !hasCrop : (!hasCrop && !hasAnyOwnCrop)))}
+                    actionDisabled={isReading || (applyMode === 'all' ? !hasCrop : (!hasCrop && !hasAnyOwnCrop))}
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : 'Drag the 8 handles to crop the page you are viewing. "All pages" applies it to every page; "Specific pages" uses each page\'s own crop — slide 1-by-1 to set them.'}
                   />
@@ -1672,102 +1628,17 @@ export default function PdfCropClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Features</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Why Pick Our PDF Crop Tool
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Visual drag-to-crop with a 1-by-1 page slider, real privacy, exact points or aspect presets, works anywhere. No signup, no watermark, no limits. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='Why Pick Our PDF Crop Tool' sub='Visual drag-to-crop with a 1-by-1 page slider, real privacy, exact points or aspect presets, works anywhere. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Crop a PDF in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Crop a PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Crop PDFs for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From trimming white space to printing booklets — crop any PDF fast.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Crop PDFs for Every Job' sub='From trimming white space to printing booklets — crop any PDF fast.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: COMPLETE A-TO-Z GUIDE
@@ -1822,7 +1693,7 @@ export default function PdfCropClient() {
                   Behind the screen, the tool uses two JavaScript libraries: <strong>pdf.js</strong> to render the pages so you can see them, and <strong>pdf-lib</strong> to write the crop boxes back into the file. When you click Crop PDF, the tool does four things:
                 </p>
                 <p>
-                  First, it loads your PDF into memory and reads each page&rsquo;s size and rotation. Second, it takes each page&rsquo;s crop box (a fraction of the displayed page) and converts it into absolute PDF CropBox coordinates — accounting for page rotation so the crop lands exactly where you drew it. Third, it calls pdf-lib&rsquo;s setCropBox on each target page. Fourth, it saves the new PDF and offers it for download.
+                  First, it loads your PDF into memory and reads each page&rsquo;s size and rotation. Second, it takes each page&rsquo;s crop box (a fraction of the displayed page) and converts it into absolute PDF coordinates — accounting for page rotation so the crop lands exactly where you drew it. Third, it calls pdf-lib&rsquo;s setter for the box you picked (setCropBox, setTrimBox, setBleedBox, setArtBox or setMediaBox) on each target page. Fourth, it saves the new PDF, re-opens the saved file and verifies every box on every target page matches the requested rectangle — so the result is proven, not assumed — and offers it for download.
                 </p>
                 <p>
                   All of this happens inside your browser. The original PDF never leaves your device. That means your contracts, financial statements, medical records, or client work stay completely private — perfect for sensitive documents you cannot send to a random website.
@@ -1883,11 +1754,15 @@ export default function PdfCropClient() {
                 </ul>
 
                 <h3>PDF Cropper Glossary: Key Terms Explained</h3>
-                <p>These six words show up a lot when people talk about cropping PDFs. Here is what each one means:</p>
+                <p>These seven terms show up a lot when people talk about cropping PDFs. Here is what each one means:</p>
                 <dl>
                   <div>
                     <dt><strong>Crop Box</strong></dt>
                     <dd>The visible area of a PDF page. The crop box tells the viewer which part of the page to show. Setting a smaller crop box trims the visible content without changing the underlying data.</dd>
+                  </div>
+                  <div>
+                    <dt><strong>TrimBox, BleedBox, ArtBox and MediaBox</strong></dt>
+                    <dd>The four other standard PDF page boxes. MediaBox is the physical page size. TrimBox marks the final trim size, BleedBox marks the extra bleed area, and ArtBox marks the artwork boundary — print shops and layout apps read them. Viewers display the CropBox, so setting these three does not change what you see on screen; this tool still writes and verifies them inside the file.</dd>
                   </div>
                   <div>
                     <dt><strong>Points (pt)</strong></dt>
@@ -1977,29 +1852,7 @@ export default function PdfCropClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -2014,7 +1867,7 @@ export default function PdfCropClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Crop className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />
