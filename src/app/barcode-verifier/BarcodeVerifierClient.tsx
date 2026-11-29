@@ -8,6 +8,7 @@ import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
 import { FeatureList, HowItWorksSteps, ToolFaq } from '@/components/shared/ToolLanding';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { decodeBarcodeFromImage } from '@/lib/barcode-decode';
 import { Button } from '@/components/ui/button';
 import {
   ScanLine,
@@ -152,39 +153,8 @@ interface VerificationResult {
   };
 }
 
-// ─── Barcode format name lookup (ZXing BarcodeFormat enum) ─────────────────
-// Reference: https://github.com/zxing/zxing/blob/master/core/src/main/java/com/google/zxing/BarcodeFormat.java
-const BARCODE_FORMAT_NAMES: Record<number, string> = {
-  0: 'Aztec',
-  1: 'Codabar',
-  2: 'Code 39',
-  3: 'Code 93',
-  4: 'Code 128',
-  5: 'Data Matrix',
-  6: 'EAN-8',
-  7: 'EAN-13',
-  8: 'ITF',
-  9: 'MaxiCode',
-  10: 'PDF417',
-  11: 'QR Code',
-  12: 'GS1 DataBar',
-  13: 'GS1 DataBar Expanded',
-  14: 'UPC-A',
-  15: 'UPC-E',
-  16: 'UPC/EAN Extension',
-};
-
-function formatBarcodeName(fmt: unknown): string {
-  if (fmt === null || fmt === undefined) return 'Unknown';
-  if (typeof fmt === 'string' && fmt.length > 0) {
-    // Already a readable name like "CODE_128" or "Code 128"
-    return fmt.replace(/_/g, ' ');
-  }
-  if (typeof fmt === 'number') {
-    return BARCODE_FORMAT_NAMES[fmt] || `Format #${fmt}`;
-  }
-  return 'Unknown';
-}
+// (Barcode format naming now shared via @/lib/barcode-decode / ZX_FORMAT_NAMES
+// so the verifier, scanner and any future decoding tool report identical labels.)
 
 // ─── Grade helpers ─────────────────────────────────────────────────────────
 const GRADE_ORDER: Grade[] = ['A', 'B', 'C', 'D', 'F'];
@@ -793,11 +763,12 @@ export default function BarcodeVerifierClient() {
       let decodedText: string | null = null;
       let decodedFormat: string | null = null;
       try {
-        const { BrowserMultiFormatReader } = await import('@zxing/library');
-        const reader = new BrowserMultiFormatReader();
-        const result = await reader.decodeFromImageElement(img);
-        decodedText = result.getText();
-        decodedFormat = formatBarcodeName(result.getBarcodeFormat?.());
+        // Shared decode ladder (as-is -> quiet-zone white-border rescue ->
+        // TRY_HARDER -> PURE_BARCODE -> inverted). Tight screenshot crops and
+        // marginless renders that a single attempt rejected now decode fairly.
+        const result = await decodeBarcodeFromImage(img);
+        decodedText = result.text;
+        decodedFormat = result.format;
         decoded = !!decodedText;
       } catch {
         decoded = false;
@@ -995,7 +966,7 @@ export default function BarcodeVerifierClient() {
                 </div>
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
                 {/* ── LEFT: Upload zone + actions ── */}
                 <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
@@ -1418,7 +1389,7 @@ export default function BarcodeVerifierClient() {
 
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Gauge className="h-4 w-4" /> Open the Verifier
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

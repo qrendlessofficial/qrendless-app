@@ -265,7 +265,7 @@ export function PWAInstallCardContent() {
         onClick={handleInstallClick}
         aria-expanded={showHelp}
         aria-controls="pwa-install-help"
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold transition-all active:scale-[0.98] w-fit min-h-[32px] shadow-sm"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold transition-all active:scale-[0.98] w-fit min-h-[44px] sm:min-h-[32px] shadow-sm"
         style={{ touchAction: 'manipulation' }}
       >
         <Download className="h-3.5 w-3.5" aria-hidden="true" />

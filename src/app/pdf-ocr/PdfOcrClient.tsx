@@ -1267,7 +1267,7 @@ export default function PdfOcrClient() {
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
               Free, no signup, no watermark. Six languages, page ranges, text or PDF output. 100% browser-based.
             </p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
               <ScanLine className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />
             </a>

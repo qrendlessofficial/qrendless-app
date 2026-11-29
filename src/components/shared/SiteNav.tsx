@@ -919,7 +919,10 @@ function SiteHeaderImpl({ qrMode }: { qrMode?: QrModeNav }) {
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]">
                 <QrCode className="h-4 w-4 text-primary-foreground" />
               </div>
-              <span className="text-xs sm:text-sm font-bold tracking-[-0.03em] text-foreground leading-none">QREndless</span>
+              {/* Mobile-first: wordmark hidden below 360px so the 44px control row
+                  (Bookmarks · History · Theme · Menu) can never overflow the
+                  viewport on the smallest phones (320px). Icon logo stays. */}
+              <span className="hidden min-[360px]:inline text-xs sm:text-sm font-bold tracking-[-0.03em] text-foreground leading-none">QREndless</span>
             </a>
 
             {/* ── Desktop navigation: QR tools + category dropdowns ── */}

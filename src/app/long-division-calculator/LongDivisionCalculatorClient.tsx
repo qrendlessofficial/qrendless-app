@@ -362,7 +362,7 @@ export default function LongDivisionCalculatorClient({ faqs }: Props) {
         { icon: CheckCheck, title: '3. Trust the Proof', desc: 'The tool multiplies back and adds the remainder, showing divisor × quotient + remainder = dividend with your actual numbers, so every answer is verifiable at a glance.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* ── A — INPUTS + RESULTS ─────────────────────────────────── */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">

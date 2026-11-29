@@ -234,7 +234,7 @@ export default function DateCalculatorClient() {
             <div className="w-full">
 
               {/* Blueprint Bench tool area — pickers left, live duration bars right */}
-              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
                 {/* LEFT — date pickers + results */}
                 <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="space-y-4">
@@ -434,7 +434,7 @@ export default function DateCalculatorClient() {
 
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Calculator className="h-4 w-4" /> Open the Calculator
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

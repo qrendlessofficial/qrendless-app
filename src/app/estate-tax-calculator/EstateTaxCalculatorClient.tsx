@@ -91,7 +91,7 @@ export default function EstateTaxCalculatorClient({ faqs }: Props) {
         { icon: Landmark, title: '3. Check the Exemption', desc: 'Confirm the federal exemption (2025: $13,990,000) and read the taxable transfers above it, the 40% top-rate estimate, and the effective rate on the whole estate.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* LEFT — inputs + results */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">

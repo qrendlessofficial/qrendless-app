@@ -1,7 +1,11 @@
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
+// react-hooks rules are configured below — the plugin must be registered
+// explicitly in this flat config (Next's presets no longer register it for us).
+import reactHooks from "eslint-plugin-react-hooks";
 
 const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
+  plugins: { "react-hooks": reactHooks },
   rules: {
     // ─── TypeScript rules (SAFETY NET — catches type errors at build time) ───
     "@typescript-eslint/no-explicit-any": "error",           // any = hole in type system

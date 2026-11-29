@@ -315,7 +315,7 @@ export default function ImageToolShell({
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to try {title}?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-md mx-auto">Free, no signup, no watermark. 100% in your browser.</p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">
               <FileImage className="h-4 w-4" /> Start Now
             </a>
           </div>

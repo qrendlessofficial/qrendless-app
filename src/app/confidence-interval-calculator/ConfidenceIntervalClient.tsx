@@ -238,7 +238,7 @@ export default function ConfidenceIntervalClient({ faqs }: { faqs: { q: string; 
         { icon: Scale, title: '3. Read the Range', desc: 'The interval, margin of error, critical value, and standard error update live — e.g. 50 ± 1.96·8/√64 gives 48.04 to 51.96.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* LEFT — inputs + results */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">

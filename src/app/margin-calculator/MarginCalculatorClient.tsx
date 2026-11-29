@@ -97,7 +97,7 @@ export default function MarginCalculatorClient({ faqs }: Props) {
         { icon: Percent, title: '3. Price or Evaluate', desc: 'Use the solved price for quoting, or read margin and markup to sanity-check an existing deal.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* LEFT — inputs + results */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">

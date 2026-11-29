@@ -141,7 +141,7 @@ export default function SocialSecurityCalculatorClient({ faqs }: Props) {
       ]}
       toolArea={
         <div className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
             {/* LEFT — inputs + results */}
             <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
               <div className="space-y-4">
@@ -241,7 +241,7 @@ export default function SocialSecurityCalculatorClient({ faqs }: Props) {
           </div>
 
           {/* Comparison tables */}
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
               <ChartLabel>Every Claiming Age (62-70)</ChartLabel>
               {calc ? (

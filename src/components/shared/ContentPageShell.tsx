@@ -45,7 +45,14 @@ export default function ContentPageShell({ children }: { children: React.ReactNo
     <TooltipProvider delayDuration={300}>
       <div className="h-dvh overflow-hidden flex flex-col bg-background text-foreground" data-scroll-root>
         <ContentPageHeader />
-        <main className="flex-1 min-h-0 overflow-y-auto">
+        {/* `relative` makes main the containing block for any position:absolute
+            descendant (sr-only captions, decorative accents) that has no positioned
+            ancestor of its own. Without it those elements resolve to the document
+            and can park the html scrollHeight far below the viewport — on iOS
+            Safari (which partially ignores the html/body scroll lock) the user can
+            then scroll/rubber-band into blank dead space below the app shell.
+            Same pattern AppPageShell already uses. */}
+        <main className="relative flex-1 min-h-0 overflow-y-auto">
           {/* COVERAGE (audit: boundary coverage 3/103): every ContentPageShell tool
               now renders inside an error boundary — a crash shows a recovery UI
               (Reload / Go Home) instead of the whole-page error screen. */}

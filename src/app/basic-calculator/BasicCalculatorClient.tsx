@@ -438,7 +438,7 @@ export default function BasicCalculatorClient() {
         {/* Tool section — Blueprint Bench split: calculator LEFT, Live Tape RIGHT */}
         <section className="qre-grid scroll-mt-14 px-4 py-4" id="tool">
           <div className="w-full">
-            <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
 
             {/* LEFT — calculator card: display + keypad together, classic calculator UX (TOOL UNTOUCHED) */}
             <div className="flex flex-col relative overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] p-4 lg:p-6">
@@ -574,7 +574,7 @@ export default function BasicCalculatorClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to use the Basic Calculator?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">Free, no signup, no watermark. 100% browser-based. Your data never leaves your device.</p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">Open the tool <ArrowRight className="h-4 w-4" /></a>
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">Open the tool <ArrowRight className="h-4 w-4" /></a>
           </div>
         </section>
 

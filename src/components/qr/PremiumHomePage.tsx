@@ -1934,7 +1934,7 @@ function PWAInstallCardContent() {
         onClick={handleInstallClick}
         aria-expanded={showHelp}
         aria-controls="pwa-install-help"
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold transition-all active:scale-[0.98] w-fit min-h-[32px] shadow-sm"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-semibold transition-all active:scale-[0.98] w-fit min-h-[44px] sm:min-h-[32px] shadow-sm"
         style={{ touchAction: 'manipulation' }}
       >
         <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2795,7 +2795,7 @@ export default function PremiumHomePage() {
                   {/* Row 2: Download Buttons — FULL WIDTH (spans both columns, no blank area) */}
                   <div className="space-y-2 mt-2">
                     <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
-                    <div className="grid grid-cols-7 gap-1">
+                    <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 sm:gap-1">
                       {DOWNLOAD_FORMATS.map((fmt) => {
                         const Icon = fmt.icon;
                         const isDownloading = downloadingFormat === fmt.key;
@@ -2822,8 +2822,8 @@ export default function PremiumHomePage() {
                     <a
                       href={TOOL_HREF.customize}
                       onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
-                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
-                      style={{ touchAction: 'manipulation', minHeight: '36px' }}
+                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
+                      style={{ touchAction: 'manipulation' }}
                       aria-label="Customize & more options"
                     >
                       <Palette className="h-3 w-3" />
@@ -2926,7 +2926,7 @@ export default function PremiumHomePage() {
                   {/* Download Buttons — full width 7-col grid */}
                   <div className="space-y-2 mt-2">
                     <p className="text-[10px] text-white/50 font-semibold uppercase tracking-wider text-center">Download Free</p>
-                    <div className="grid grid-cols-7 gap-1">
+                    <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 sm:gap-1">
                       {DOWNLOAD_FORMATS.map((fmt) => {
                         const Icon = fmt.icon;
                         const isDownloading = downloadingFormat === fmt.key;
@@ -2953,8 +2953,8 @@ export default function PremiumHomePage() {
                     <a
                       href={TOOL_HREF.customize}
                       onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
-                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
-                      style={{ touchAction: 'manipulation', minHeight: '36px' }}
+                      className="w-full flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
+                      style={{ touchAction: 'manipulation' }}
                       aria-label="Customize & more options"
                     >
                       <Palette className="h-3 w-3" />
@@ -3166,7 +3166,7 @@ export default function PremiumHomePage() {
                 {POPULAR_TOOLS.slice(0, 6).map((t) => {
                   const Icon = t.icon;
                   return (
-                    <a key={t.href} href={t.href} className="flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors no-underline min-h-[26px]" style={{ touchAction: 'manipulation' }}>
+                    <a key={t.href} href={t.href} className="flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors no-underline min-h-[44px] sm:min-h-[26px]" style={{ touchAction: 'manipulation' }}>
                       <Icon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">{t.name}</span>
                     </a>
@@ -3739,7 +3739,7 @@ export default function PremiumHomePage() {
                   key={feature.mode}
                   href={TOOL_HREF[feature.mode]}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
-                  className="inline-flex items-center gap-1 hover:text-primary transition-colors no-underline text-muted-foreground"
+                  className="inline-flex items-center min-h-[44px] sm:min-h-0 gap-1 hover:text-primary transition-colors no-underline text-muted-foreground"
                 >
                   <Icon className="h-3.5 w-3.5" />
                   {feature.title}
@@ -3753,7 +3753,7 @@ export default function PremiumHomePage() {
                 key={cat.id}
                 href={TOOL_HREF.single}
                 onClick={(e) => { e.preventDefault(); handleCategoryClick(cat.id); }}
-                className="inline-flex items-center gap-1 hover:text-primary transition-colors no-underline text-muted-foreground/70"
+                className="inline-flex items-center min-h-[44px] sm:min-h-0 gap-1 hover:text-primary transition-colors no-underline text-muted-foreground/70"
               >
                 <span>{cat.icon}</span>
                 {cat.name} QR Codes
@@ -3800,7 +3800,7 @@ export default function PremiumHomePage() {
                 <a
                   key={post.slug}
                   href={`/blog/${post.slug}/`}
-                  className="group block rounded-xl border border-border/50 bg-card hover:bg-accent/5 content-visibility-auto hover:border-primary/20 hover:shadow-md transition-all overflow-hidden no-underline"
+                  className="group block min-h-[44px] sm:min-h-0 rounded-xl border border-border/50 bg-card hover:bg-accent/5 content-visibility-auto hover:border-primary/20 hover:shadow-md transition-all overflow-hidden no-underline"
                 >
                   {/* Cover image — lazy, same aspect + sizing as /blog/ */}
                   <div className="relative w-full aspect-[16/9] overflow-hidden bg-muted/30">

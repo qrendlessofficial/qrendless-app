@@ -449,7 +449,7 @@ export default function PValueCalculatorClient({ faqs }: Props) {
         { icon: PercentCircle, title: '3. Read p and the Verdict', desc: 'Compare the shaded area against your chosen alpha: the verdict cell states whether the result clears the bar for rejecting the null hypothesis.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* LEFT — inputs + results */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">

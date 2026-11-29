@@ -39,7 +39,7 @@ export default function ToolMoreNav({ tools, currentHref, family }: ToolMoreNavP
           <a
             key={t.href}
             href={t.href}
-            className="inline-flex items-center rounded-full border border-border bg-card px-3 py-1.5 text-[11.5px] font-semibold text-muted-foreground no-underline transition-all hover:-translate-y-px hover:border-foreground/50 hover:text-foreground"
+            className="inline-flex items-center min-h-[44px] sm:min-h-0 rounded-full border border-border bg-card px-3 py-1.5 text-[11.5px] font-semibold text-muted-foreground no-underline transition-all hover:-translate-y-px hover:border-foreground/50 hover:text-foreground"
           >
             {t.label}
           </a>

@@ -418,7 +418,7 @@ export default function RobotsTxtGeneratorClient() {
         },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
           {/* Left column: controls */}
           <div className="space-y-3">
             {/* datalist for user-agent suggestions — shared by all UA inputs */}

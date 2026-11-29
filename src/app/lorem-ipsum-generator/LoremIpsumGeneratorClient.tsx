@@ -342,7 +342,7 @@ export default function LoremIpsumGeneratorClient() {
         },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
           {/* ── Controls panel ── */}
           <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
             <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">

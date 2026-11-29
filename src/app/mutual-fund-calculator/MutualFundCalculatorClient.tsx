@@ -77,7 +77,7 @@ export default function MutualFundCalculatorClient({ faqs }: Props) {
         { icon: BarChart3, title: '3. Compare Net vs Gross', desc: 'Read the net future value and total gain, then check the chart to see exactly how many dollars the expense ratio consumed.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* LEFT — inputs + results */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">

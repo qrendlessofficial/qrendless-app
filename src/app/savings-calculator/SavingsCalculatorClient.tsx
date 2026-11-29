@@ -103,7 +103,7 @@ export default function SavingsCalculatorClient({ faqs }: Props) {
         { icon: TrendingUp, title: '3. Scan the Projection', desc: 'Future value, interest earned, and the yearly ledger update instantly; the bar chart snapshots your balance at years 2, 5, 8, and 10.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* LEFT — inputs + results */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">

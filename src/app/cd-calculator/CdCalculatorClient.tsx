@@ -99,7 +99,7 @@ export default function CdCalculatorClient({ faqs }: Props) {
         { icon: TrendingUp, title: '3. Read Maturity and Penalties', desc: 'See maturity value, interest earned, the 3-term rollover projection, and the early-withdrawal penalty for your chosen months-of-interest rule.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* LEFT — inputs + results */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">

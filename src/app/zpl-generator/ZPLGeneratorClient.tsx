@@ -720,7 +720,7 @@ export default function ZPLGeneratorClient() {
               </div>
 
               {/* Main grid: settings (left) | ZPL + PNG + actions (right) — equal-height columns */}
-              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
                 {/* ── LEFT: Label dimensions + Barcode config + Data + Caption ── */}
                 <div className="flex flex-col gap-4">
                   {/* Label dimensions */}

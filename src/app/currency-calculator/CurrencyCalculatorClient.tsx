@@ -166,7 +166,7 @@ export default function CurrencyCalculatorClient({ faqs }: Props) {
         { icon: Scale, title: '3. Fine-Tune the Rate', desc: 'For a real quote, paste your bank\u2019s rate into the override field; otherwise read the converted value and the six popular conversions at the reference rates.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* LEFT — inputs + results */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">

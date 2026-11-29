@@ -97,7 +97,7 @@ export default function DepreciationCalculatorClient({ faqs }: Props) {
         { icon: TrendingDown, title: '3. Read the Schedule', desc: 'The table and chart update instantly — use the yearly charges for budgets, board packs, or bookkeeping entries.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* LEFT — inputs + schedule */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">

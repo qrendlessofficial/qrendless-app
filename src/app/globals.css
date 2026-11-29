@@ -1004,3 +1004,75 @@ html {
 .qre-grid {
   background-color: var(--background);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MOBILE TOUCH FLOOR (mobile-ui-fix, FIX-1)
+   ═══════════════════════════════════════════════════════════════════════════
+   Problem (audit evidence): tool pages ship caller-level compact form
+   controls (text-xs 12px search inputs, h-8 32px native selects, h-9 36px
+   numbers). Two real harms on touch devices:
+     1. iOS Safari auto-zooms the whole page when focusing any input with
+        font-size < 16px — layout jumps, user loses context (every tool page).
+     2. Sub-44px controls miss the Apple HIG / Material 44pt (Android) touch
+        target — mis-taps on phone-native use.
+   Fix: below the md breakpoint, floor form controls at 16px font + 44px
+   min-height. min-height wins over smaller `height:` per CSS sizing rules,
+   so utility classes like h-8/h-9 are lifted without touching them. Desktop
+   (md+) is pixel-identical to production. Exempt non-text controls
+   (checkbox/radio/color/range/button-type) so swatches, toggles and inline
+   controls keep their designed size.
+   Scope: CSS-only, mobile-only. No JSX, no URL/SEO/security/tool-logic. */
+@media (max-width: 767.98px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+    min-height: 44px;
+  }
+  /* Radix SelectTrigger is a button — floor it too (it opens a form control) */
+  button[data-slot="select-trigger"],
+  button[aria-haspopup="listbox"],
+  button[aria-haspopup="dialog"][data-slot] {
+    min-height: 44px;
+  }
+}
+
+/* MI-7 (iPad zoom guard): iOS Safari on iPad also auto-zooms on focus when a
+   field's font-size < 16px — audit found fs=14px inputs at 768px (iPad Mini
+   portrait). Fix: font-size floor ONLY, applied to coarse-pointer (touch)
+   devices at tablet widths and up. The 44px height floor stays phone-only so
+   tablet/desktop layout metrics are untouched; fine-pointer desktops are
+   unaffected (media matches touch devices only — real desktop pixels kept). */
+@media (min-width: 768px) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* MI-8 (mobile audit): long unbreakable strings — URLs, codes, serials — must
+   never push a page sideways. Inside article/prose content, code and pre get
+   overflow-wrap anywhere so they wrap instead of overflowing the viewport
+   (proven offenders: GS1 Digital Link FAQ URLs at 390px). */
+article code,
+article pre,
+.prose code,
+.prose pre {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* MI-9 (mobile audit): inline "More free PDF tools — A · B · C" strips render
+   their links in ~14px rows — far too small to tap on phones. Enlarge the tap
+   area vertically via padding + negative margin (visual sentence unchanged);
+   horizontal kept tiny so neighbor targets never overlap. Phone-only. */
+@media (max-width: 767px) {
+  .text-white\/50 a {
+    display: inline-block;
+    padding: 9px 3px;
+    margin: -9px -3px;
+  }
+}

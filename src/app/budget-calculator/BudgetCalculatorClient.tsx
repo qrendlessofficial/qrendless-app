@@ -168,7 +168,7 @@ export default function BudgetCalculatorClient({ faqs }: Props) {
         { icon: PiggyBank, title: '3. Fix the Red Buckets', desc: 'Read the deviation chips: pull needs under 50%, cap wants at 30%, and lift savings toward — then past — 20%.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* LEFT — inputs + results */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">
@@ -204,7 +204,7 @@ export default function BudgetCalculatorClient({ faqs }: Props) {
               </div>
 
               {/* Big stat cards */}
-              <div className="grid grid-cols-4 gap-2.5 border-t border-border pt-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 border-t border-border pt-4">
                 <div className="rounded-lg border border-signal/50 bg-signal/5 px-3 py-3">
                   <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Saved</div>
                   <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-signal tabular-nums">{fmtPct(calc.savingsPct)}</div>

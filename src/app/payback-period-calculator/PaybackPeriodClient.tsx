@@ -93,7 +93,7 @@ export default function PaybackPeriodClient({ faqs }: Props) {
         { icon: Hourglass, title: '3. Read Both Paybacks', desc: 'Compare simple vs discounted payback in the stat cards, then use the table to see which specific year flips the balance positive.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* LEFT — inputs + results */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">

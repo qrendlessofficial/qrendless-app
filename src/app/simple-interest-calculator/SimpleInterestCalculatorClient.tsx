@@ -99,7 +99,7 @@ export default function SimpleInterestCalculatorClient({ faqs }: Props) {
         { icon: CalendarDays, title: '3. Add Term and Read the Table', desc: 'Set years and optional months. The schedule, total interest, final balance, and daily rate all update instantly.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* LEFT — inputs + results */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">

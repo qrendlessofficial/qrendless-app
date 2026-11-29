@@ -230,7 +230,7 @@ export default function MatrixCalculatorClient({ faqs }: { faqs: { q: string; a:
         { icon: Equal, title: '3. Read the Result Grid', desc: 'The right panel renders the result as a bordered matrix with up to 6-decimal precision, plus the formula used.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* LEFT — inputs */}
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="space-y-4">

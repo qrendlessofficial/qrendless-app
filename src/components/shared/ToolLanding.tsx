@@ -172,7 +172,7 @@ export function FeatureList({
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-sm font-bold text-foreground sm:text-[15px]">{f.title}</h3>
-                  <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{f.desc}</p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{f.desc}</p>
                 </div>
               </div>
             );
@@ -244,7 +244,12 @@ export function ToolFaq({
               key={i}
               className="group rounded-lg border border-border/60 bg-card p-3 transition-colors hover:border-border sm:p-4"
             >
-              <summary className="flex cursor-pointer list-none items-start justify-between gap-3">
+              {/* MI-3 (mobile audit): the visible card is ~44px (p-3 + question line) but only the
+                  inner 20px strip toggled. Fix: summary expands over the card padding (-m-3 p-3)
+                  so the whole visible row is the tap target — closed-state layout pixels unchanged
+                  (negative margin cancels padding). group-open:pb-0 keeps the exact original
+                  question→answer gap when expanded. Desktop (sm+) byte-identical. */}
+              <summary className="-m-3 flex cursor-pointer list-none items-start justify-between gap-3 p-3 group-open:pb-0 sm:m-0 sm:p-0">
                 <span className="flex-1 text-sm font-semibold text-foreground sm:text-[15px]">{item.q}</span>
                 <ChevronDown
                   className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"

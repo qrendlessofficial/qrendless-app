@@ -346,7 +346,7 @@ export default function UnitConverterClient() {
       toolArea={
         <div className="space-y-4">
           {/* ── Split: converter controls ⇄ result + reference ── */}
-          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
             {/* Converter controls panel */}
             <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
               {/* Category tabs */}
