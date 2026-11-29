@@ -16,7 +16,7 @@
  * modified by this file.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
@@ -112,6 +112,8 @@ import {
   Loader2,
   Lock,
   Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   QrCode,
   Redo2,
@@ -431,9 +433,16 @@ export default function BookCoverDesignerClient() {
   // view state: marketing landing <-> full-screen tool view (barcode-generator pattern).
   const [view, setView] = useState<'marketing' | 'tool'>('marketing');
 
+  // AI-style collapsible sidebars (desktop): the toolbar edge buttons tap-open
+  // and tap-close each panel; the grid tracks animate like modern AI apps.
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageWrapRef = useRef<HTMLDivElement>(null);
   const rightPanelRef = useRef<HTMLDivElement>(null);
+  const leftPanelRef = useRef<HTMLDivElement>(null);
+  const exportBlockRef = useRef<HTMLDivElement>(null);
   const assetsRef = useRef(createAssets());
   const pendingRef = useRef({
     qr: new Map<string, Promise<void>>(),
@@ -512,6 +521,11 @@ export default function BookCoverDesignerClient() {
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       rightPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+  }, []);
+
+  /** Mobile jump chips: bring a dashboard section under the sticky preview. */
+  const scrollToSection = useCallback((el: HTMLElement | null) => {
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
   const updateLayer = useCallback(
@@ -852,6 +866,32 @@ export default function BookCoverDesignerClient() {
     return () => window.removeEventListener('keydown', onKey);
   }, [deleteLayer, nudge, redo, selectedId, undo]);
 
+  // ── Dashboard viewport height (zero page scroll) ──────────────────────────
+  // Measured from the real header box on every resize: exactly
+  // innerHeight − headerHeight. The old hard-coded calc(100dvh − 57px) plus
+  // the min-h-dvh page wrapper left ~57px of dead scroll under the shell.
+
+  const [toolH, setToolH] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (view !== 'tool') {
+      setToolH(null);
+      return;
+    }
+    const measure = () => {
+      const hdr = document.querySelector('header');
+      const chrome = hdr?.offsetHeight || 57;
+      setToolH(Math.max(360, window.innerHeight - chrome));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+    };
+  }, [view]);
+
   // ── Asset generation (QR / barcode / images) ──────────────────────────────
 
   const ensureAssets = useCallback(() => {
@@ -1018,17 +1058,27 @@ export default function BookCoverDesignerClient() {
     };
   }, [tick, bump]);
 
-  // ── Display sizing (auto-fit) ─────────────────────────────────────────────
+  // ── Display sizing (auto-fit) ─────────────────────────────────────────
+
+  // Fit helper shared by the ResizeObserver and the draw pass: the preview
+  // derives its height from the real stage box instead of hard-coded caps, so
+  // long / tall designs always scale to fill the available space and never
+  // break the dashboard structure (nothing overflows, nothing gets cut off).
+  const computeFit = useCallback((el: HTMLElement, d: DesignDoc) => {
+    const maxW = Math.max(140, el.clientWidth - 16);
+    const maxH =
+      window.innerWidth < 640
+        ? 340 // compact sticky preview on phones — panels stay reachable below
+        : Math.max(280, el.clientHeight - 10); // fill the stage box on desktop
+    const s = Math.min(maxW / d.width, maxH / d.height, 2);
+    return { w: Math.round(d.width * s), h: Math.round(d.height * s), s };
+  }, []);
 
   useEffect(() => {
     const el = stageWrapRef.current;
     if (!el) return;
     const compute = () => {
-      const d = docRef.current;
-      const maxW = Math.max(140, el.clientWidth - 12);
-      const maxH = window.innerWidth < 640 ? 330 : 520;
-      const s = Math.min(maxW / d.width, maxH / d.height, 2);
-      setDisp({ w: Math.round(d.width * s), h: Math.round(d.height * s), s });
+      setDisp(computeFit(el, docRef.current));
     };
     compute();
     const ro = new ResizeObserver(compute);
@@ -1038,7 +1088,7 @@ export default function BookCoverDesignerClient() {
       ro.disconnect();
       window.removeEventListener('resize', compute);
     };
-  }, [tick, view]);
+  }, [tick, view, computeFit]);
 
   // ── Selection overlay ─────────────────────────────────────────────────────
 
@@ -1095,13 +1145,9 @@ export default function BookCoverDesignerClient() {
     // horizontal overflow is possible on mobile.
     const wrap = stageWrapRef.current;
     if (wrap) {
-      const maxW0 = Math.max(140, wrap.clientWidth - 12);
-      const maxH0 = window.innerWidth < 640 ? 330 : 520;
-      const s0 = Math.min(maxW0 / d.width, maxH0 / d.height, 2);
-      const w0 = Math.round(d.width * s0);
-      const h0 = Math.round(d.height * s0);
-      if (Math.abs(w0 - disp.w) > 1 || Math.abs(h0 - disp.h) > 1) {
-        setDisp({ w: w0, h: h0, s: s0 });
+      const fit0 = computeFit(wrap, d);
+      if (Math.abs(fit0.w - disp.w) > 1 || Math.abs(fit0.h - disp.h) > 1) {
+        setDisp(fit0);
         return;
       }
     }
@@ -1125,7 +1171,7 @@ export default function BookCoverDesignerClient() {
     if (sel && sel.visible && !gestureRef.current) {
       drawSelection(ctx, sel, disp.s);
     }
-  }, [tick, selectedId, disp, drawSelection, view]);
+  }, [tick, selectedId, disp, drawSelection, view, computeFit]);
 
   // ── File handlers ─────────────────────────────────────────────────────────
 
@@ -1647,7 +1693,14 @@ export default function BookCoverDesignerClient() {
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
 
-      <div className="flex min-h-dvh flex-col">
+      <div
+        className="flex flex-col"
+        style={
+          view === 'tool' && toolH
+            ? { height: toolH }
+            : { minHeight: '100dvh' }
+        }
+      >
         {view === 'marketing' && (
         <>
         {/* SECTION 1.5: HEADER (Blueprint Bench) */}
@@ -1705,25 +1758,88 @@ export default function BookCoverDesignerClient() {
             viewport edges; only the panels scroll their own content.
             Mobile: panels stack and the dashboard area scrolls naturally. */}
         {view === 'tool' && (
-        <section id="tool" className="bg-background" style={{ height: 'calc(100dvh - 57px)' }}>
-          <div className="w-full h-full overflow-y-auto lg:overflow-hidden" style={{ scrollbarWidth: 'thin' }}>
-            <div className="min-h-full lg:h-full flex flex-col">
-              <h1 className="sr-only">Book Cover &amp; Label Designer — QR + Barcode Studio</h1>
-              <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,320px)] xl:grid-cols-[minmax(0,330px)_minmax(0,1fr)_minmax(0,350px)] lg:items-stretch shrink-0 lg:shrink lg:flex-1 lg:min-h-0">
-                {/* ── LEFT PANE: insert & setup ── */}
-                <div className="order-2 flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 sm:p-5 lg:order-1 lg:min-h-0">
-                  {/* Back to the marketing overview — state-only, clean URLs */}
+        <section id="tool" className="flex h-full min-h-0 flex-col bg-background">
+          {/* Slim AI-style toolbar — pinned ABOVE the scroll area so exit,
+              panel toggles and the mobile jump chips stay reachable. */}
+          <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-background px-2 sm:px-3">
+                <div className="flex min-w-0 items-center gap-1">
                   <button
                     onClick={exitTool}
-                    className="mb-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg bg-muted/60 px-3 py-2 text-[11px] font-semibold text-foreground transition-colors hover:bg-muted sm:text-xs active:scale-95"
+                    title="Back to the tool overview"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2.5 text-[11px] font-bold text-foreground transition-colors hover:bg-muted sm:min-h-[34px] active:scale-95"
                   >
-                    <ArrowLeft className="h-3.5 w-3.5" /> Back to Overview
+                    <ArrowLeft className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Overview</span>
                   </button>
+                  <button
+                    onClick={() => setLeftOpen((v) => !v)}
+                    aria-pressed={leftOpen}
+                    aria-label={leftOpen ? 'Close insert panel' : 'Open insert panel'}
+                    title={leftOpen ? 'Close insert panel' : 'Open insert panel'}
+                    className="hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-[34px] sm:min-w-[34px] lg:inline-flex active:scale-95"
+                  >
+                    {leftOpen ? <PanelLeftClose className="h-4.5 w-4.5" /> : <PanelLeftOpen className="h-4.5 w-4.5" />}
+                  </button>
+                  <span className="hidden font-mono text-[10px] text-muted-foreground md:inline">
+                    {doc.width}×{doc.height} px · fit {disp.s.toFixed(2)}×
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {/* Mobile jump chips — Add / Edit / Export under the sticky preview */}
+                  <div className="flex items-center gap-1 lg:hidden">
+                    <button
+                      onClick={() => scrollToSection(leftPanelRef.current)}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-border bg-muted/50 px-2.5 text-[11px] font-bold text-foreground transition-colors hover:bg-primary/10 hover:text-primary active:scale-95"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Add
+                    </button>
+                    <button
+                      onClick={() => scrollToSection(rightPanelRef.current)}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-border bg-muted/50 px-2.5 text-[11px] font-bold text-foreground transition-colors hover:bg-primary/10 hover:text-primary active:scale-95"
+                    >
+                      <Settings2 className="h-3.5 w-3.5" /> Edit
+                    </button>
+                    <button
+                      onClick={() => scrollToSection(exportBlockRef.current)}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-border bg-muted/50 px-2.5 text-[11px] font-bold text-foreground transition-colors hover:bg-primary/10 hover:text-primary active:scale-95"
+                    >
+                      <Download className="h-3.5 w-3.5" /> Export
+                    </button>
+                  </div>
+                  <button
+                    onClick={() => setRightOpen((v) => !v)}
+                    aria-pressed={rightOpen}
+                    aria-label={rightOpen ? 'Close edit panel' : 'Open edit panel'}
+                    title={rightOpen ? 'Close edit panel' : 'Open edit panel'}
+                    className="hidden min-h-[34px] min-w-[34px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:inline-flex active:scale-95"
+                  >
+                    {rightOpen ? <PanelLeftClose className="h-4.5 w-4.5 rotate-180" /> : <PanelLeftOpen className="h-4.5 w-4.5 rotate-180" />}
+                  </button>
+                </div>
+              </div>
+              <div className="w-full flex-1 min-h-0 overflow-y-auto lg:overflow-hidden" style={{ scrollbarWidth: 'thin' }}>
+              <div className="min-h-full lg:h-full flex flex-col">
+              <h1 className="sr-only">Book Cover &amp; Label Designer — QR + Barcode Studio</h1>
+              <div
+                className="grid grid-cols-1 gap-2 p-2 shrink-0 lg:shrink lg:flex-1 lg:min-h-0 lg:grid-cols-[var(--gl)_minmax(0,1fr)_var(--gr)] xl:grid-cols-[var(--glx)_minmax(0,1fr)_var(--grx)] lg:items-stretch transition-[grid-template-columns] duration-300 ease-in-out"
+                style={{
+                  '--gl': leftOpen ? '252px' : '0px',
+                  '--gr': rightOpen ? '284px' : '0px',
+                  '--glx': leftOpen ? '276px' : '0px',
+                  '--grx': rightOpen ? '304px' : '0px',
+                } as CSSProperties}
+              >
+                {/* ── LEFT PANE: insert & setup (AI-style tap open/close) ── */}
+                <div
+                  ref={leftPanelRef}
+                  inert={!leftOpen || undefined}
+                  className={`order-2 flex min-w-0 scroll-mt-[452px] flex-col rounded-xl border border-border bg-card lg:order-1 lg:min-h-0 lg:overflow-hidden ${leftOpen ? '' : 'lg:border-transparent'}`}
+                >
+                  <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4 lg:min-h-0 lg:min-w-[226px]">
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                    <div className="shrink-0 whitespace-nowrap font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                       Insert &amp; setup
                     </div>
-                    <span className="font-mono text-[9px] text-muted-foreground">
+                    <span className="min-w-0 truncate text-right font-mono text-[9px] text-muted-foreground">
                       {TEMPLATES.length} templates · {CANVAS_PRESETS.length} presets
                     </span>
                   </div>
@@ -2142,30 +2258,16 @@ export default function BookCoverDesignerClient() {
                       </AccordionItem>
                     </Accordion>
                   </div>
+                  </div>
                 </div>
 
-                {/* ── CENTER: stage ── */}
-                <div className="order-1 flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 sm:p-6 lg:order-2 lg:min-h-0">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                      Stage
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Button variant="outline" size="sm" onClick={undo} disabled={!histInfo.canUndo} aria-label="Undo">
-                        <Undo2 className="h-4 w-4" />
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={redo} disabled={!histInfo.canRedo} aria-label="Redo">
-                        <Redo2 className="h-4 w-4" />
-                      </Button>
-                      <span className="ml-1 font-mono text-[10px] text-muted-foreground">
-                        {doc.width}×{doc.height} px · fit {disp.s.toFixed(2)}×
-                      </span>
-                    </div>
-                  </div>
-
+                {/* ── CENTER: stage — clean, big preview (header row removed;
+                    size readout lives in the toolbar, undo/redo in Edit & export;
+                    sticky on phones so the design stays visible while editing) ── */}
+                <div className="sticky top-0 z-20 order-1 flex min-w-0 flex-col rounded-xl border border-border bg-card shadow-sm p-3 sm:p-4 lg:static lg:z-auto lg:order-2 lg:min-h-0 lg:shadow-none">
                   <div
                     ref={stageWrapRef}
-                    className="flex min-h-[320px] flex-1 items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 p-2 sm:p-4"
+                    className="flex min-h-[220px] flex-1 items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 p-2 sm:p-3"
                   >
                     <canvas
                       ref={canvasRef}
@@ -2184,8 +2286,13 @@ export default function BookCoverDesignerClient() {
                   </div>
                 </div>
 
-                {/* ── RIGHT PANE: edit & export ── */}
-                <div ref={rightPanelRef} className="order-3 flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 sm:p-5 lg:min-h-0">
+                {/* ── RIGHT PANE: edit & export (AI-style tap open/close) ── */}
+                <div
+                  ref={rightPanelRef}
+                  inert={!rightOpen || undefined}
+                  className={`order-3 flex min-w-0 scroll-mt-[452px] flex-col rounded-xl border border-border bg-card lg:min-h-0 lg:overflow-hidden ${rightOpen ? '' : 'lg:border-transparent'}`}
+                >
+                  <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4 lg:min-h-0 lg:min-w-[258px]">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                       Edit &amp; export
@@ -2193,6 +2300,16 @@ export default function BookCoverDesignerClient() {
                     <span className="font-mono text-[9px] text-muted-foreground">
                       {selected ? `selected: ${selected.type}` : 'nothing selected'}
                     </span>
+                  </div>
+                  {/* History moved here from the stage header — right under the
+                      Edit & export header so undo/redo is always one tap away. */}
+                  <div className="mb-3 flex items-center gap-2">
+                    <Button variant="outline" size="sm" className="h-11 flex-1 sm:h-9" onClick={undo} disabled={!histInfo.canUndo} aria-label="Undo last change" title="Undo (Ctrl+Z)">
+                      <Undo2 className="h-3.5 w-3.5" /> Undo
+                    </Button>
+                    <Button variant="outline" size="sm" className="h-11 flex-1 sm:h-9" onClick={redo} disabled={!histInfo.canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
+                      <Redo2 className="h-3.5 w-3.5" /> Redo
+                    </Button>
                   </div>
                   <div className="flex-1 space-y-3 overflow-y-auto pr-1 lg:min-h-0">
                     {/* ── SELECTED LAYER ── */}
@@ -2265,10 +2382,10 @@ export default function BookCoverDesignerClient() {
                               <div className="space-y-2.5">
                                 <Textarea rows={2} value={selected.text} onChange={(e) => updateSelText({ text: e.target.value, name: e.target.value.slice(0, 24) || 'Text' })} />
                                 <div className="grid grid-cols-2 gap-2">
-                                  <div>
+                                  <div className="min-w-0">
                                     <Label className="text-[10px] font-semibold">Font ({FONTS.length})</Label>
                                     <Select value={selected.font} onValueChange={(v) => updateSelText({ font: v })}>
-                                      <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
+                                      <SelectTrigger size="sm" className="w-full"><SelectValue /></SelectTrigger>
                                       <SelectContent className="max-h-72">
                                         {FONT_CATEGORIES.map((cat) => (
                                           <SelectGroup key={cat}>
@@ -2281,10 +2398,10 @@ export default function BookCoverDesignerClient() {
                                       </SelectContent>
                                     </Select>
                                   </div>
-                                  <div>
+                                  <div className="min-w-0">
                                     <Label className="text-[10px] font-semibold">Weight</Label>
                                     <Select value={String(selected.weight)} onValueChange={(v) => updateSelText({ weight: Number(v) })}>
-                                      <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
+                                      <SelectTrigger size="sm" className="w-full"><SelectValue /></SelectTrigger>
                                       <SelectContent>{[300, 400, 500, 600, 700, 800, 900].map((w) => (
                                         <SelectItem key={w} value={String(w)}>{w}</SelectItem>
                                       ))}</SelectContent>
@@ -2610,34 +2727,37 @@ export default function BookCoverDesignerClient() {
                     </div>
 
                     {/* ── EXPORT ── */}
-                    <div className="rounded-lg border border-border p-3">
+                    <div ref={exportBlockRef} className="scroll-mt-[452px] rounded-lg border border-border p-3">
                       <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Export</div>
                       <div className="space-y-3">
                         <div className="grid grid-cols-2 gap-2">
-                          <div>
+                          <div className="min-w-0">
                             <Label className="text-[10px] font-semibold">Format</Label>
                             <Select value={fmt} onValueChange={(v) => setFmt(v as 'png' | 'jpeg' | 'webp' | 'pdf')}>
-                              <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
+                              <SelectTrigger size="sm" className="w-full"><SelectValue /></SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="png">PNG — lossless</SelectItem>
-                                <SelectItem value="jpeg">JPEG — smallest</SelectItem>
-                                <SelectItem value="webp">WebP — modern</SelectItem>
-                                <SelectItem value="pdf">PDF — print-ready</SelectItem>
+                                <SelectItem value="png">PNG</SelectItem>
+                                <SelectItem value="jpeg">JPEG</SelectItem>
+                                <SelectItem value="webp">WebP</SelectItem>
+                                <SelectItem value="pdf">PDF</SelectItem>
                               </SelectContent>
                             </Select>
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <Label className="text-[10px] font-semibold">Scale</Label>
                             <Select value={String(scale)} onValueChange={(v) => setScale(Number(v))}>
-                              <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
+                              <SelectTrigger size="sm" className="w-full"><SelectValue /></SelectTrigger>
                               <SelectContent>
                                 {[1, 2, 3, 4].map((s) => (
-                                  <SelectItem key={s} value={String(s)}>{s}× — {Math.round(doc.width * s)}×{Math.round(doc.height * s)}</SelectItem>
+                                  <SelectItem key={s} value={String(s)}>{s}×</SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
                           </div>
                         </div>
+                        <p className="font-mono text-[10px] leading-tight text-muted-foreground">
+                          scale = export size multiplier · exact output shown below
+                        </p>
                         {(fmt === 'jpeg' || fmt === 'webp') && (
                           <div>
                             <div className="mb-1 flex justify-between">
@@ -2667,6 +2787,7 @@ export default function BookCoverDesignerClient() {
                         </p>
                       </div>
                     </div>
+                  </div>
                   </div>
                 </div>
               </div>
