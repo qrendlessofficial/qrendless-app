@@ -687,7 +687,6 @@ export default function BarcodeGeneratorClient({
                 </p>
               </div>
               <div className="mt-1 flex shrink-0 items-center gap-3">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
                 <StarButton />
               </div>
             </div>
