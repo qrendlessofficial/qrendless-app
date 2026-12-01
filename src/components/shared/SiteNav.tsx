@@ -240,6 +240,7 @@ export const QR_TOOLS_NAV: ToolItem[] = [
 export const BARCODE_TOOLS_NAV: ToolItem[] = [
   { href: '/barcode-generator/', label: 'Barcode Generator', icon: Barcode, title: 'Free Barcode Generator' },
   { href: '/barcode-scanner/', label: 'Barcode Scanner', icon: ScanLine, title: 'Free Barcode Scanner' },
+  { href: '/bulk-barcode-scanner/', label: 'Bulk Barcode Scanner', icon: Boxes, title: 'Free Bulk Barcode Scanner — Upload / Camera / Paste URL / Keyboard, Scan Multiple Barcodes at Once' },
   { href: '/barcode-billing-scanner/', label: 'Billing Scanner', icon: ShoppingCart, title: 'Free Barcode Billing Scanner — POS Cart, UPI QR & Receipts' },
   { href: '/barcode-embed/', label: 'Barcode Embed', icon: Code2, title: 'Free Barcode Embed Widget' },
   { href: '/barcode-lookup/', label: 'Barcode Lookup', icon: Search, title: 'Free Barcode Lookup' },

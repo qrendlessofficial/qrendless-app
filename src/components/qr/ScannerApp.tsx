@@ -57,6 +57,7 @@ import {
 import { getScannerPool, resetScannerPoolSingleton, type DecodedResult } from '@/lib/worker-pool';
 import jsQR from 'jsqr'; // v53: Direct import — same as enhancer, no async/worker overhead
 import { rescueQrFromImageData } from '@/lib/qr-rescue-decode';
+import { startCameraRescue } from '@/lib/scan-engine'; // v92: same-to-same camera rescue pass (proven ladder)
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import BulkScanner from '@/components/qr/BulkScanner';
@@ -490,6 +491,8 @@ function CameraScanner() {
   // v51 Fix 2: Early-cancel flag — when BD finds a code, skip the worker scan
   // for that frame (saves 50-200ms of wasted worker work).
   const bdFoundThisFrameRef = useRef(false);
+  // v92: Damage-rescue camera pass handle — started/stopped with the scan loop.
+  const cameraRescueStopRef = useRef<(() => void) | null>(null);
 
   // Individual store selectors for the render path
   const cameraFacing = useScannerStore((s) => s.cameraFacing);
@@ -510,6 +513,8 @@ function CameraScanner() {
     scanLoopActive.current = false;
     bdInFlightRef.current = false;
     workerInFlightRef.current = false;
+    cameraRescueStopRef.current?.(); // v92: stop the rescue pass too
+    cameraRescueStopRef.current = null;
     if (animationRef.current) {
       cancelAnimationFrame(animationRef.current);
       animationRef.current = 0;
@@ -820,6 +825,8 @@ function CameraScanner() {
   useEffect(() => {
     if (status !== 'scanning') {
       scanLoopActive.current = false;
+      cameraRescueStopRef.current?.(); // v92: rescue pass follows scan state
+      cameraRescueStopRef.current = null;
       return;
     }
 
@@ -827,6 +834,39 @@ function CameraScanner() {
 
     // v51 Fix 3: Pre-warm BarcodeDetector on scan start (eliminates cold-start)
     preWarmBarcodeDetector();
+
+    // v92: Damage-rescue camera pass — SAME-TO-SAME engine ladder as the
+    // single upload fix (zxing-cpp wasm + jsQR + ZXing + ZBar over
+    // otsu/adaptive/color-channel/morphology/upscale/rotation/tile passes).
+    // Catches worn / low-contrast / dot-style / gradient / logo-overlay QRs
+    // the live BD+jsQR frame loop misses. 700ms interval, busy-guarded,
+    // single reused canvas — zero leak, zero stall of the instant loop.
+    cameraRescueStopRef.current?.();
+    cameraRescueStopRef.current = startCameraRescue(
+      () => videoRef.current,
+      (hit) => {
+        if (!scanLoopActive.current) return;
+        const c = canvasRef.current;
+        const fullFrame = c
+          ? [
+              { x: 0, y: 0 },
+              { x: c.width, y: 0 },
+              { x: c.width, y: c.height },
+              { x: 0, y: c.height },
+            ]
+          : [
+              { x: 0, y: 0 },
+              { x: 1, y: 0 },
+              { x: 1, y: 1 },
+              { x: 0, y: 1 },
+            ];
+        processCameraResults([{
+          content: hit.text,
+          format: hit.format === 'QRCode' ? 'QR_CODE' : hit.format,
+          bounds: fullFrame,
+        }]);
+      },
+    );
 
     // v53: jsQR is statically imported at top of file — always available, no async loading
     const tick = () => {
@@ -978,6 +1018,8 @@ function CameraScanner() {
       bdInFlightRef.current = false;
       workerInFlightRef.current = false;
       bdFoundThisFrameRef.current = false;
+      cameraRescueStopRef.current?.(); // v92: no rescue timer survives unmount
+      cameraRescueStopRef.current = null;
       document.removeEventListener('visibilitychange', handleVisibility);
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);

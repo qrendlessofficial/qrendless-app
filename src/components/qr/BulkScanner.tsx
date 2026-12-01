@@ -35,6 +35,7 @@ import {
 import { type QRContentType, detectQRType, getBarcodeFormatLabel } from '@/lib/barcode-types';
 import { getScannerPool, resetScannerPoolSingleton, type DecodedResult } from '@/lib/worker-pool';
 import jsQR from 'jsqr'; // v76: Direct import for instant QR scanning (no worker overhead)
+import { rescueQrFromImageData } from '@/lib/qr-rescue-decode'; // v85: same-to-same deep ladder as the single QR scanner fix
 import { downloadString } from '@/lib/download-utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -1292,6 +1293,17 @@ export default function BulkScanner() {
         ? bdResult
         : jsqrResult;
 
+      // v85: Private pixel copy BEFORE the worker pool — the pool transfers
+      // (detaches) the underlying buffer, and the rescue ladder below needs
+      // its own pixels. Only allocated when the fast engines missed, so easy
+      // scans keep their exact instant timing and memory profile.
+      let rescuePixels: Uint8ClampedArray | null = null;
+      if (decodedResults.length === 0 && !abortSignal.aborted) {
+        try {
+          rescuePixels = new Uint8ClampedArray(scanImageData.data);
+        } catch { rescuePixels = null; }
+      }
+
       // v80: If BD + jsQR both failed, try worker pool (ZXing) for barcodes.
       // This is the ONLY path that can decode EAN-13, Code128, UPC, etc.
       // Runs as fallback only — doesn't delay QR codes (which jsQR handles instantly).
@@ -1309,6 +1321,35 @@ export default function BulkScanner() {
           // Worker failed — leave as no-code
         }
       }
+
+      // v85: QR RESCUE ENGINE — same-to-same deep ladder as the single QR
+      // scanner's proven fix (zxing-cpp wasm + jsQR + ZXing + ZBar over
+      // otsu/adaptive/color-channel/morphology/upscale/rotation/tile passes).
+      // Runs strictly AFTER the fast 3-engine path has fully failed, so easy
+      // scans stay instant. Fixes damaged / dot-style / rounded / gradient /
+      // colored / low-quality / logo-overlay QRs that previously showed
+      // "no code" in bulk mode while the single scanner decoded them.
+      if (decodedResults.length === 0 && rescuePixels && !abortSignal.aborted) {
+        try {
+          const rescueHits = await rescueQrFromImageData({ data: rescuePixels, width, height });
+          if (!abortSignal.aborted && rescueHits.length > 0) {
+            const fullFrame = [
+              { x: 0, y: 0 },
+              { x: width, y: 0 },
+              { x: width, y: height },
+              { x: 0, y: height },
+            ];
+            decodedResults = rescueHits.map((h) => ({
+              content: h.text,
+              format: h.format === 'QRCode' ? 'QR_CODE' : h.format,
+              bounds: fullFrame,
+            }));
+          }
+        } catch {
+          // Rescue engine unavailable in this environment — keep no-code.
+        }
+      }
+      rescuePixels = null; // free the private copy immediately (large images = tens of MB)
 
       if (abortSignal.aborted) return;
 

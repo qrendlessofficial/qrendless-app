@@ -128,16 +128,15 @@
   }
   body {
     @apply bg-background text-foreground;
-    /* ─── UI Redesign 2026: ambient blueprint texture ───
-       Faint indigo drafting-grid + two soft glows. Opaque section backgrounds
-       (bg-background/bg-card) still paint over it, so it only breathes in the
-       gaps, edges and transparent zones — zero layout impact. */
+    /* ─── UI Redesign 2026: ambient glows ───
+       GRID REMOVED PER OWNER REQUEST (permanent): the drafting-grid layers
+       (2× linear-gradient, 28px tiling) that previously painted here are
+       deleted — the site background is now plain bg-background with only
+       two soft corner glows. Zero layout impact, URL/SEO/security untouched. */
     background-image:
       radial-gradient(1100px 480px at 88% -6%, color-mix(in oklab, var(--primary) 7%, transparent), transparent 62%),
-      radial-gradient(900px 460px at -8% 4%, color-mix(in oklab, var(--signal) 5%, transparent), transparent 55%),
-      linear-gradient(color-mix(in oklab, var(--primary) 4.5%, transparent) 1px, transparent 1px),
-      linear-gradient(90deg, color-mix(in oklab, var(--primary) 4.5%, transparent) 1px, transparent 1px);
-    background-size: auto, auto, 28px 28px, 28px 28px;
+      radial-gradient(900px 460px at -8% 4%, color-mix(in oklab, var(--signal) 5%, transparent), transparent 55%);
+    background-size: auto, auto;
     background-attachment: fixed;
   }
   /* ─── UI Redesign 2026: display face for all headings (biggest single upgrade) ─── */
