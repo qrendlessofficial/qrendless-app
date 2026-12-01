@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo, type DragEvent } from 'react';
 import dynamic from 'next/dynamic';
 import JSZip from 'jszip';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -49,6 +49,7 @@ import {
   Check,
   Layers,
   FileDown,
+  FolderOpen,
 } from '@/components/shared/sprite-icons';
 import { BARCODE_CATEGORIES, findBarcodeType, TOTAL_BARCODE_TYPES } from '@/lib/barcode-catalog';
 import { ZX_FORMAT_NAMES } from '@/lib/barcode-decode';
@@ -428,13 +429,13 @@ export default function BulkBarcodeClient() {
   }, [generated, selectedType]);
 
   // ─────────────────────────────────────────────────────────────────────────
-  // Scan mode — bulk barcode scanning (upload / camera / URL / keyboard HID).
+  // Scan mode — bulk barcode scanning (upload / camera / URL / keyboard HID / bulk folder).
   // Runs 100% on-device through the shared barcode-decode ladder plus this
   // tool's own damage-rescue passes (see ./scan-engine.ts). Existing generate
   // logic above is untouched.
   // ─────────────────────────────────────────────────────────────────────────
   const [toolMode, setToolMode] = useState<'generate' | 'scan'>('generate');
-  const [scanTab, setScanTab] = useState<'upload' | 'camera' | 'url' | 'keyboard'>('upload');
+  const [scanTab, setScanTab] = useState<'upload' | 'camera' | 'url' | 'keyboard' | 'bulk'>('upload');
   const [scanItems, setScanItems] = useState<ScanItem[]>([]);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -451,6 +452,8 @@ export default function BulkBarcodeClient() {
   const scanIdRef = useRef(0);
   const scanBlobMapRef = useRef<Map<string, Blob>>(new Map());
   const scanInputRef = useRef<HTMLInputElement>(null);
+  const bulkFolderRef = useRef<HTMLInputElement>(null);
+  const bulkFilesRef = useRef<HTMLInputElement>(null);
 
   // Camera live mode
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -593,6 +596,58 @@ export default function BulkBarcodeClient() {
       void runScanQueue();
     },
     [runScanQueue],
+  );
+
+  /**
+   * Recursively collect image Files from dropped folders (Bulk tab).
+   * Entries MUST be read synchronously inside the drop handler — the
+   * DataTransferItemList is neutered once the event returns — but the
+   * recursive walk itself is async and safe to await afterwards.
+   */
+  const collectDroppedEntries = useCallback(async (dt: DataTransfer): Promise<File[]> => {
+    const items = Array.from(dt.items ?? []);
+    const entries = items
+      .map((it) => (typeof it.webkitGetAsEntry === 'function' ? it.webkitGetAsEntry() : null))
+      .filter((e): e is FileSystemEntry => e != null);
+    if (entries.length === 0) return Array.from(dt.files ?? []);
+    const out: File[] = [];
+    const walk = async (entry: FileSystemEntry, depth: number): Promise<void> => {
+      if (depth > 10) return;
+      if (entry.isFile) {
+        const file = await new Promise<File | null>((resolve) =>
+          (entry as FileSystemFileEntry).file(
+            (f) => resolve(f),
+            () => resolve(null),
+          ),
+        );
+        if (file) out.push(file);
+      } else if (entry.isDirectory) {
+        const reader = (entry as FileSystemDirectoryEntry).createReader();
+        for (;;) {
+          const batch = await new Promise<FileSystemEntry[]>((resolve) =>
+            reader.readEntries(
+              (res) => resolve(res),
+              () => resolve([]),
+            ),
+          );
+          if (batch.length === 0) break;
+          for (const sub of batch) await walk(sub, depth + 1);
+        }
+      }
+    };
+    for (const e of entries) await walk(e, 0);
+    return out;
+  }, []);
+
+  /** Bulk-tab drop handler — folders or loose files, unlimited. */
+  const addBulkDrop = useCallback(
+    (e: DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      setScanDragging(false);
+      const dt = e.dataTransfer;
+      void collectDroppedEntries(dt).then((files) => addScanFiles(files));
+    },
+    [collectDroppedEntries, addScanFiles],
   );
 
   /** Queue remote image URLs (Paste URL tab). */
@@ -1185,11 +1240,12 @@ export default function BulkBarcodeClient() {
                       {/* Left: input tabs */}
                       <div className="lg:col-span-2">
                         <Tabs value={scanTab} onValueChange={(v) => setScanTab(v as typeof scanTab)}>
-                          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 bg-muted/40 p-1 sm:grid-cols-4">
+                          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 bg-muted/40 p-1 sm:grid-cols-5">
                             <TabsTrigger value="upload" className="min-h-[40px] gap-1.5 text-xs"><Upload className="h-3.5 w-3.5" /> Upload</TabsTrigger>
                             <TabsTrigger value="camera" className="min-h-[40px] gap-1.5 text-xs"><Camera className="h-3.5 w-3.5" /> Camera</TabsTrigger>
                             <TabsTrigger value="url" className="min-h-[40px] gap-1.5 text-xs"><Link2 className="h-3.5 w-3.5" /> Paste URL</TabsTrigger>
                             <TabsTrigger value="keyboard" className="min-h-[40px] gap-1.5 text-xs"><Keyboard className="h-3.5 w-3.5" /> Keyboard</TabsTrigger>
+                            <TabsTrigger value="bulk" className="min-h-[40px] gap-1.5 text-xs"><FolderOpen className="h-3.5 w-3.5" /> Bulk</TabsTrigger>
                           </TabsList>
 
                           {/* ── Upload tab ── */}
@@ -1235,6 +1291,87 @@ export default function BulkBarcodeClient() {
                               }}
                               aria-hidden="true"
                             />
+                          </TabsContent>
+
+                          {/* ── Bulk tab: whole-folder mass scanning ── */}
+                          <TabsContent value="bulk" className="mt-3">
+                            <div className="space-y-3">
+                              <div
+                                role="button"
+                                tabIndex={0}
+                                aria-label="Drop a folder of barcode images or click to choose"
+                                onClick={() => bulkFolderRef.current?.click()}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    bulkFolderRef.current?.click();
+                                  }
+                                }}
+                                onDragOver={(e) => {
+                                  e.preventDefault();
+                                  setScanDragging(true);
+                                }}
+                                onDragLeave={() => setScanDragging(false)}
+                                onDrop={addBulkDrop}
+                                className={`flex min-h-[220px] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 text-center transition-colors ${scanDragging ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50 hover:bg-muted/40'}`}
+                              >
+                                <FolderOpen className="h-7 w-7 text-muted-foreground" />
+                                <p className="text-xs font-semibold text-foreground">Drop an entire folder of barcode images — unlimited</p>
+                                <p className="max-w-md text-[10px] leading-relaxed text-muted-foreground">
+                                  Every image inside — including subfolders — is queued automatically and decoded one by one through the damage-rescue engine. Results list every code with value, format, engine pass and timing. 100% on-device, nothing uploads.
+                                </p>
+                                <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+                                  <Button type="button" size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); bulkFolderRef.current?.click(); }} className="min-h-[36px]">
+                                    <FolderOpen className="h-3.5 w-3.5 mr-1.5" /> Choose folder
+                                  </Button>
+                                  <Button type="button" size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); bulkFilesRef.current?.click(); }} className="min-h-[36px]">
+                                    <Upload className="h-3.5 w-3.5 mr-1.5" /> Choose files
+                                  </Button>
+                                </div>
+                              </div>
+                              {scanning && scanStats.total > 0 && (
+                                <div className="space-y-1">
+                                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                                    <div
+                                      className="h-full rounded-full bg-primary transition-all duration-300"
+                                      style={{ width: `${Math.round(((scanStats.total - scanStats.pending) / Math.max(scanStats.total, 1)) * 100)}%` }}
+                                    />
+                                  </div>
+                                  <p className="text-[10px] text-muted-foreground">
+                                    Scanning {scanStats.total - scanStats.pending}/{scanStats.total} — {scanStats.unique} unique code{scanStats.unique === 1 ? '' : 's'} found so far
+                                  </p>
+                                </div>
+                              )}
+                              <input
+                                ref={(el) => {
+                                  bulkFolderRef.current = el;
+                                  if (el) {
+                                    el.setAttribute('webkitdirectory', '');
+                                    el.setAttribute('directory', '');
+                                  }
+                                }}
+                                type="file"
+                                multiple
+                                className="hidden"
+                                onChange={(e) => {
+                                  addScanFiles(e.target.files);
+                                  e.target.value = '';
+                                }}
+                                aria-hidden="true"
+                              />
+                              <input
+                                ref={bulkFilesRef}
+                                type="file"
+                                accept="image/*"
+                                multiple
+                                className="hidden"
+                                onChange={(e) => {
+                                  addScanFiles(e.target.files);
+                                  e.target.value = '';
+                                }}
+                                aria-hidden="true"
+                              />
+                            </div>
                           </TabsContent>
 
                           {/* ── Camera tab ── */}
@@ -1377,9 +1514,14 @@ export default function BulkBarcodeClient() {
                             </button>
                           )}
                         </div>
-                        <div className="max-h-96 divide-y divide-border/60 overflow-y-auto rounded-lg border border-border">
+                        <div className="hidden grid-cols-[13rem_1fr_5.5rem] gap-3 border-b border-border px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground sm:grid">
+                          <span>Source</span>
+                          <span>Decoded result</span>
+                          <span className="text-right">Status</span>
+                        </div>
+                        <div className="max-h-96 divide-y divide-border/60 overflow-y-auto rounded-lg border-border sm:rounded-t-none sm:border-t-0">
                           {(showAllScan ? scanItems : scanItems.slice(0, 150)).map((item) => (
-                            <div key={item.id} className="flex items-start gap-3 px-3 py-2">
+                            <div key={item.id} className="grid grid-cols-[auto_1fr] items-start gap-3 px-3 py-2 sm:grid-cols-[13rem_1fr_5.5rem]">
                               {item.thumb ? (
                                 <img src={item.thumb} alt="" className="h-10 w-10 shrink-0 rounded border border-border/60 bg-white object-contain" />
                               ) : (
@@ -1387,7 +1529,7 @@ export default function BulkBarcodeClient() {
                                   {item.kind === 'camera' ? <Camera className="h-4 w-4" /> : item.kind === 'keyboard' ? <Keyboard className="h-4 w-4" /> : item.kind === 'url' ? <Link2 className="h-4 w-4" /> : <ImageIcon className="h-4 w-4" />}
                                 </span>
                               )}
-                              <div className="min-w-0 flex-1">
+                              <div className="min-w-0">
                                 <div className="truncate text-[11px] font-semibold text-foreground">{item.source}</div>
                                 {item.status === 'pending' && <div className="text-[10px] text-muted-foreground">Queued…</div>}
                                 {item.status === 'working' && (
@@ -1419,6 +1561,24 @@ export default function BulkBarcodeClient() {
                                     ))}
                                   </div>
                                 )}
+                              </div>
+                              <div className="hidden items-center justify-end gap-1.5 sm:flex">
+                                {item.status === 'done' && item.hits.length > 0 && (
+                                  <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400"><Check className="h-3 w-3" /> OK</span>
+                                )}
+                                {item.status === 'done' && item.hits.length === 0 && (
+                                  <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400"><AlertCircle className="h-3 w-3" /> Miss</span>
+                                )}
+                                {item.status === 'fail' && (
+                                  <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400"><AlertCircle className="h-3 w-3" /> Fail</span>
+                                )}
+                                {item.status === 'working' && (
+                                  <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> Scan</span>
+                                )}
+                                {item.status === 'pending' && (
+                                  <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Queue</span>
+                                )}
+                                {item.ms != null && <span className="font-mono text-[9px] text-muted-foreground">{item.ms}ms</span>}
                               </div>
                             </div>
                           ))}
