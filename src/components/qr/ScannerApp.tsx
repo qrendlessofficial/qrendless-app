@@ -56,6 +56,7 @@ import {
 } from '@/lib/scanner-store';
 import { getScannerPool, resetScannerPoolSingleton, type DecodedResult } from '@/lib/worker-pool';
 import jsQR from 'jsqr'; // v53: Direct import — same as enhancer, no async/worker overhead
+import { rescueQrFromImageData } from '@/lib/qr-rescue-decode';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
 import BulkScanner from '@/components/qr/BulkScanner';
@@ -1339,6 +1340,10 @@ function UploadScanner() {
       const scanH = scanResult.height;
 
       const scanImageData = scanResult.ctx.getImageData(0, 0, scanW, scanH);
+      // v91: private pixel copy for the QR rescue engine — the ZXing worker
+      // pool below transfers (detaches) the original buffer zero-copy, so the
+      // rescue stage needs its own snapshot to stay valid.
+      const rescuePixels = new Uint8ClampedArray(scanImageData.data);
       // Verify imageData has non-zero buffer before sending to worker
       if (scanImageData.data.buffer.byteLength === 0) {
         throw new Error('Canvas image data is empty — cannot scan.');
@@ -1495,6 +1500,35 @@ function UploadScanner() {
       if (decodedResults.length > 0) {
         useScannerStore.getState().addDecodedResults(decodedResults, 'upload');
         return;
+      }
+
+      // v91: QR RESCUE ENGINE — deep ladder for damaged / stylized QR codes
+      // (heavy logo overlay, dot/rounded modules, gradient & colored QRs,
+      // low quality, blur, noise, tiny renders, tight crops) that all fast
+      // engines above missed. ADD-ONLY: runs strictly AFTER the proven
+      // 3-engine path has fully failed, so easy scans keep their exact
+      // instant timing. Engines: zxing-cpp WASM + jsQR + ZXing + ZBar over
+      // otsu/adaptive/color-channel/morphology/upscale/tile passes.
+      try {
+        const rescueHits = await rescueQrFromImageData({ data: rescuePixels, width: scanW, height: scanH });
+        if (rescueHits.length > 0) {
+          const fullFrame = [
+            { x: 0, y: 0 },
+            { x: scanW, y: 0 },
+            { x: scanW, y: scanH },
+            { x: 0, y: scanH },
+          ];
+          const rescued: DecodedResult[] = rescueHits.map((h) => ({
+            content: h.text,
+            format: h.format === 'QRCode' ? 'QR_CODE' : h.format,
+            bounds: fullFrame,
+          }));
+          useScannerStore.getState().addDecodedResults(rescued, 'upload');
+          return;
+        }
+      } catch {
+        // Rescue engine unavailable in this environment — fall through to
+        // the original error message (existing behavior preserved).
       }
 
       // v90: Removed quadrant scan — bulk scanner doesn't use it.
