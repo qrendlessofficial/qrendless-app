@@ -3,10 +3,13 @@
 /**
  * BookCoverDesignerClient — Book Cover & Label Designer with QR + Barcode.
  * ─────────────────────────────────────────────────────────────────────────────
- * 100% browser-based design studio in a three-pane editor layout:
- * LEFT pane = insert & setup (templates, canvas presets, background / PDF,
- * QR + barcode + text + shapes + icons + images), CENTER = live stage,
- * RIGHT pane = edit selected layer + layers + export.
+ * 100% browser-based design studio in an app-frame layout: a premium CENTER
+ * preview stage (dot-grid backdrop, floating status chips, layered canvas
+ * card, clean empty-state) flanked on desktop by two sidebars — Insert &
+ * setup on the left, Edit & export on the right. Each sidebar shows ONE
+ * section at a time, switched by a compact icon+label tab bar pinned to the
+ * BOTTOM edge of the sidebar, and collapses to a slim rail. On mobile (< lg)
+ * the same panels become bottom drawers opened from a bottom tab bar.
  *
  * Everything runs on-device: HTML5 Canvas + local libraries only. Fonts load
  * from Google Fonts in the browser (75+ premium families with bold / italic /
@@ -16,10 +19,11 @@
  * modified by this file.
  */
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
+import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -121,11 +125,13 @@ import {
   Save,
   Settings2,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Square,
   Trash2,
   Type,
   Undo2,
+  X,
 } from '@/components/shared/sprite-icons';
 
 // Footer loads with the marketing view only (dynamic — keeps the tool bundle lean)
@@ -184,6 +190,45 @@ const TYPE_ICON: Record<Layer['type'], typeof Type> = {
   shape: Sparkles,
   icon: Layers,
 };
+
+/** Insert-panel section ids — the sidebar shows ONE section at a time. */
+type InsertTabId =
+  | 'templates'
+  | 'size'
+  | 'background'
+  | 'qr'
+  | 'barcode'
+  | 'text-shapes'
+  | 'icons'
+  | 'images'
+  | 'project';
+
+/** Edit & export panel section ids. */
+type EditTabId = 'layer' | 'layers' | 'export';
+
+/**
+ * Compact icon+label tabs pinned to the BOTTOM edge of each desktop sidebar.
+ * Labels are short forms; the full section title renders as the body header
+ * and as every tab's title tooltip, so no wording is lost.
+ */
+const INSERT_TABS: { id: InsertTabId; label: string; title: string; icon: typeof Type }[] = [
+  { id: 'templates', label: 'Templates', title: 'Start — templates', icon: Sparkles },
+  { id: 'size', label: 'Canvas', title: 'Canvas size & presets', icon: Square },
+  { id: 'background', label: 'Background', title: 'Background & PDF', icon: ImagePlus },
+  { id: 'qr', label: 'QR code', title: 'Add QR code', icon: QrCode },
+  { id: 'barcode', label: 'Barcode', title: 'Add barcode', icon: BarcodeIcon },
+  { id: 'text-shapes', label: 'Text', title: 'Add text & shapes', icon: Type },
+  { id: 'icons', label: 'Icons', title: `Add icons — ${ICON_COUNT}`, icon: Sparkles },
+  { id: 'images', label: 'Images', title: 'Add images', icon: ImagePlus },
+  { id: 'project', label: 'Project', title: 'Project file', icon: Save },
+];
+
+/** Compact bottom tab bar sections for the Edit & export sidebar. */
+const EDIT_TABS: { id: EditTabId; label: string; title: string; icon: typeof Type }[] = [
+  { id: 'layer', label: 'Layer', title: 'Selected layer', icon: Settings2 },
+  { id: 'layers', label: 'Layers', title: 'Layers', icon: Layers },
+  { id: 'export', label: 'Export', title: 'Export', icon: Download },
+];
 
 const FONT_CATEGORIES = ['Serif', 'Sans', 'Display', 'Script', 'Mono'] as const;
 
@@ -433,16 +478,27 @@ export default function BookCoverDesignerClient() {
   // view state: marketing landing <-> full-screen tool view (barcode-generator pattern).
   const [view, setView] = useState<'marketing' | 'tool'>('marketing');
 
-  // AI-style collapsible sidebars (desktop): the toolbar edge buttons tap-open
-  // and tap-close each panel; the grid tracks animate like modern AI apps.
+  // Panel system.
+  // • Mobile (< lg): the two panels are bottom drawers overlaying the stage;
+  //   exactly ONE drawer is open at a time — tapping a tab opens it, tapping
+  //   the active tab again / the X / Escape closes it.
+  // • Desktop (lg+): the same two panels are real sidebars beside the stage,
+  //   each showing ONE section at a time via a compact icon+label tab bar
+  //   pinned to the BOTTOM edge of the sidebar; either sidebar can collapse
+  //   to a slim rail for a full-bleed preview.
+  const [activeDrawer, setActiveDrawer] = useState<'insert' | 'edit' | null>(null);
+  const [insertTab, setInsertTab] = useState<InsertTabId>('templates');
+  const [editTab, setEditTab] = useState<EditTabId>('layer');
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
 
+  /** Tab behavior: open the tapped drawer, or close it if it is already open. */
+  const toggleDrawer = useCallback((which: 'insert' | 'edit') => {
+    setActiveDrawer((cur) => (cur === which ? null : which));
+  }, []);
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageWrapRef = useRef<HTMLDivElement>(null);
-  const rightPanelRef = useRef<HTMLDivElement>(null);
-  const leftPanelRef = useRef<HTMLDivElement>(null);
-  const exportBlockRef = useRef<HTMLDivElement>(null);
   const assetsRef = useRef(createAssets());
   const pendingRef = useRef({
     qr: new Map<string, Promise<void>>(),
@@ -516,16 +572,12 @@ export default function BookCoverDesignerClient() {
 
   // ── Layer operations ──────────────────────────────────────────────────────
 
-  /** Scroll the edit panel into view after inserting (mobile only). */
+  /** Reveal the edit drawer after inserting a layer (mobile thumb flow —
+   *  replaces the old "scroll the edit panel into view" behavior). */
   const focusEditPanel = useCallback(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      rightPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setActiveDrawer('edit');
     }
-  }, []);
-
-  /** Mobile jump chips: bring a dashboard section under the sticky preview. */
-  const scrollToSection = useCallback((el: HTMLElement | null) => {
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
   const updateLayer = useCallback(
@@ -866,6 +918,18 @@ export default function BookCoverDesignerClient() {
     return () => window.removeEventListener('keydown', onKey);
   }, [deleteLayer, nudge, redo, selectedId, undo]);
 
+  // Escape closes the bottom drawer — also while focus sits inside a drawer
+  // input (kept separate from the canvas shortcut handler above, which skips
+  // form fields).
+  useEffect(() => {
+    if (!activeDrawer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveDrawer(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeDrawer]);
+
   // ── Dashboard viewport height (zero page scroll) ──────────────────────────
   // Measured from the real header box on every resize: exactly
   // innerHeight − headerHeight. The old hard-coded calc(100dvh − 57px) plus
@@ -1066,10 +1130,9 @@ export default function BookCoverDesignerClient() {
   // break the dashboard structure (nothing overflows, nothing gets cut off).
   const computeFit = useCallback((el: HTMLElement, d: DesignDoc) => {
     const maxW = Math.max(140, el.clientWidth - 16);
-    const maxH =
-      window.innerWidth < 640
-        ? 340 // compact sticky preview on phones — panels stay reachable below
-        : Math.max(280, el.clientHeight - 10); // fill the stage box on desktop
+    // Bottom drawers overlay instead of pushing layout, so the stage box is
+    // the full preview area on every breakpoint — fill it (mobile included).
+    const maxH = Math.max(280, el.clientHeight - 10);
     const s = Math.min(maxW / d.width, maxH / d.height, 2);
     return { w: Math.round(d.width * s), h: Math.round(d.height * s), s };
   }, []);
@@ -1095,21 +1158,42 @@ export default function BookCoverDesignerClient() {
   const drawSelection = useCallback((ctx: CanvasRenderingContext2D, l: Layer, s: number) => {
     const corners = layerCorners(l).map((p) => ({ x: p.x * s, y: p.y * s }));
     ctx.save();
+
+    // Modern selection outline: a soft emerald halo under a crisp solid line
+    // (previously a bare dashed stroke), with rounded white handles on the
+    // corners and the rotate stem — quiet, but legible on any background.
+    const traceHull = () => {
+      ctx.beginPath();
+      ctx.moveTo(corners[0].x, corners[0].y);
+      for (let i = 1; i < 4; i++) ctx.lineTo(corners[i].x, corners[i].y);
+      ctx.closePath();
+    };
+    ctx.lineJoin = 'round';
+    traceHull();
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.22)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    traceHull();
     ctx.strokeStyle = '#10b981';
     ctx.lineWidth = 1.5;
-    ctx.setLineDash([5, 3]);
-    ctx.beginPath();
-    ctx.moveTo(corners[0].x, corners[0].y);
-    for (let i = 1; i < 4; i++) ctx.lineTo(corners[i].x, corners[i].y);
-    ctx.closePath();
     ctx.stroke();
-    ctx.setLineDash([]);
 
-    for (const c of corners) {
+    const knob = (x: number, y: number, r: number) => {
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(x - r, y - r, r * 2, r * 2, r * 0.45);
+      else ctx.rect(x - r, y - r, r * 2, r * 2);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(c.x - 4.5, c.y - 4.5, 9, 9);
-      ctx.strokeRect(c.x - 4.5, c.y - 4.5, 9, 9);
-    }
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+      ctx.shadowBlur = 2;
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    };
+
+    for (const c of corners) knob(c.x, c.y, 5);
 
     const rh = rotateHandleCss(l, s);
     const topCenter = (() => {
@@ -1124,11 +1208,19 @@ export default function BookCoverDesignerClient() {
     ctx.beginPath();
     ctx.moveTo(topCenter.x, topCenter.y);
     ctx.lineTo(rh.x, rh.y);
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.9)';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(rh.x, rh.y, 6, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+    ctx.shadowBlur = 2;
     ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.restore();
   }, [rotateHandleCss]);
@@ -1640,6 +1732,395 @@ export default function BookCoverDesignerClient() {
   const layersTopFirst = [...doc.layers].reverse();
   const printPresets = CANVAS_PRESETS.filter((p) => p.group === 'Print');
   const digitalPresets = CANVAS_PRESETS.filter((p) => p.group === 'Digital & Social');
+  // Current canvas preset label for the floating status chip on the stage.
+  const currentPreset = CANVAS_PRESETS.find((p) => p.w === doc.width && p.h === doc.height) ?? null;
+
+  // ── Panel section bodies (shared by the desktop sidebars AND the mobile
+  //    bottom drawers) ──
+  // Each sidebar / drawer mounts its own instance across breakpoints, so
+  // form-control ids carry a scope suffix ('d' = desktop, 'm' = mobile) to
+  // stay unique in the document. The JSX inside is unchanged from the former
+  // accordion sections — only the always-stacked headers are gone on desktop.
+
+  const insertSectionBody = (id: InsertTabId, scope: 'd' | 'm') => {
+    switch (id) {
+      case 'templates':
+        return (
+          <>
+            <div className="grid grid-cols-2 gap-1.5">
+              {TEMPLATES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => applyTemplate(t.id)}
+                  title={t.blurb}
+                  className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-left transition-colors hover:bg-primary/10 hover:text-primary"
+                >
+                  <span className="block text-[11px] font-semibold leading-tight">{t.label}</span>
+                  <span className="block truncate font-mono text-[9px] text-muted-foreground">{t.blurb}</span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
+              one click loads canvas + editable text, QR and barcode — undo anytime
+            </p>
+          </>
+        );
+      case 'size':
+        return (
+          <>
+            <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Print</div>
+            <div className="flex flex-wrap gap-1.5">
+              {printPresets.map((p) => {
+                const active = doc.width === p.w && doc.height === p.h;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => applyPreset(p.w, p.h)}
+                    className={`rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                      active
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted/40 text-foreground hover:bg-primary/10 hover:text-primary'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mb-2 mt-3 text-[10px] font-bold uppercase tracking-wider text-foreground">
+              Digital &amp; social — 1:1 · 4:5 · 2:3 · 9:16 · HD · 4K
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {digitalPresets.map((p) => {
+                const active = doc.width === p.w && doc.height === p.h;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => applyPreset(p.w, p.h)}
+                    className={`rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                      active
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted/40 text-foreground hover:bg-primary/10 hover:text-primary'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3 flex items-end gap-2">
+              <div className="flex-1">
+                <Label htmlFor={`bcw-${scope}`} className="text-[10px] font-semibold">Width px</Label>
+                <Input id={`bcw-${scope}`} type="number" min={50} max={6000} value={customW} onChange={(e) => setCustomW(e.target.value)} />
+              </div>
+              <div className="flex-1">
+                <Label htmlFor={`bch-${scope}`} className="text-[10px] font-semibold">Height px</Label>
+                <Input id={`bch-${scope}`} type="number" min={50} max={6000} value={customH} onChange={(e) => setCustomH(e.target.value)} />
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-11 sm:h-9"
+                onClick={() => applyPreset(clamp(num(customW, 600), 50, 6000), clamp(num(customH, 900), 50, 6000))}
+              >
+                Apply
+              </Button>
+            </div>
+          </>
+        );
+      case 'background':
+        return (
+          <>
+            <div className="mb-3 flex items-center gap-3">
+              <input
+                type="color"
+                aria-label="Background color"
+                value={doc.bgColor}
+                onChange={(e) => {
+                  docRef.current.bgColor = e.target.value;
+                  bump();
+                }}
+                onBlur={commit}
+                className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-1"
+              />
+              <span className="font-mono text-[11px] text-muted-foreground">{doc.bgColor}</span>
+              {doc.bgImageSrc && (
+                <Button size="sm" variant="outline" onClick={() => { docRef.current.bgImageSrc = null; commit(); bump(); }}>
+                  <Trash2 className="mr-1 h-3.5 w-3.5" /> Remove image
+                </Button>
+              )}
+            </div>
+            <UploadDropzone
+              accept="image/*,.pdf,application/pdf"
+              onFiles={onBackgroundFiles}
+              processing={bgBusy || pdfBusy}
+              title="Upload your design as background"
+              badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP', 'PDF']}
+              ariaLabel="Upload background design or PDF"
+            />
+            <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
+              Figma / Canva / Photoshop exports and full PDF books — cover-fitted, processed locally, never uploaded
+            </p>
+
+            {pdfPages.length > 0 && (
+              <div className="mt-3 rounded-lg border border-border p-3">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">
+                    PDF pages — {pdfName} ({pdfTotal})
+                  </span>
+                  <button
+                    type="button"
+                    className="font-mono text-[10px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                    onClick={() => { setPdfPages([]); setPdfTotal(0); setPdfName(''); pdfBufRef.current = null; }}
+                  >
+                    clear
+                  </button>
+                </div>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {pdfPages.map((p, i) => (
+                    <div key={`${p.src.slice(-24)}-${i}`} className="w-20 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => applyPdfPageAsBackground(p)}
+                        title="Set as canvas background"
+                        className="block w-full overflow-hidden rounded-md border border-border transition-colors hover:border-primary"
+                      >
+                        <img src={p.src} alt={`PDF page ${i + 1} thumbnail`} className="block h-auto w-full bg-white" />
+                      </button>
+                      <div className="mt-1 flex items-center justify-between gap-1">
+                        <span className="font-mono text-[9px] text-muted-foreground">{pdfStart + i + 1}</span>
+                        <button
+                          type="button"
+                          onClick={() => addPdfPageLayer(p)}
+                          aria-label={`Add PDF page ${pdfStart + i + 1} as layer`}
+                          className="rounded px-1 font-mono text-[9px] text-muted-foreground hover:text-primary"
+                        >
+                          + layer
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    showing {pdfStart + 1}–{Math.min(pdfStart + pdfPages.length, pdfTotal)} of {pdfTotal}
+                  </span>
+                  {pdfStart + PDF_WINDOW < pdfTotal && pdfPages.length < MAX_PDF_THUMBS && (
+                    <Button size="sm" variant="outline" onClick={() => loadMorePdfPages(pdfStart + PDF_WINDOW)} disabled={pdfBusy}>
+                      {pdfBusy ? <Loader2 className="mr-1.5 h-3 w-3 animate-spin" /> : null}
+                      Next pages
+                    </Button>
+                  )}
+                </div>
+                <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+                  click a page → background · “+ layer” → separate movable layer
+                </p>
+              </div>
+            )}
+          </>
+        );
+      case 'qr':
+        return (
+          <div className="space-y-2.5">
+            <div>
+              <Label htmlFor={`qr-data-${scope}`} className="text-[10px] font-semibold">Data (URL, text, WiFi…)</Label>
+              <Input id={`qr-data-${scope}`} value={qrData} onChange={(e) => setQrData(e.target.value)} placeholder="https://…" />
+            </div>
+            <div className="grid grid-cols-3 items-end gap-2">
+              <div>
+                <Label className="text-[10px] font-semibold">ECC</Label>
+                <Select value={qrEcc} onValueChange={(v) => setQrEcc(v as 'L' | 'M' | 'Q' | 'H')}>
+                  <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>{(['L', 'M', 'Q', 'H'] as const).map((e) => (
+                    <SelectItem key={e} value={e}>{e}</SelectItem>
+                  ))}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-[10px] font-semibold">Dark</Label>
+                <input type="color" aria-label="QR dark color" value={qrDark} onChange={(e) => setQrDark(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+              </div>
+              <div>
+                <Label className="text-[10px] font-semibold">Light</Label>
+                <input type="color" aria-label="QR light color" value={qrLight} onChange={(e) => setQrLight(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+              </div>
+            </div>
+            <Button size="sm" className="h-11 w-full sm:h-9" onClick={addQrFromForm}>
+              <Plus className="mr-1.5 h-3.5 w-3.5" /> Add QR to design
+            </Button>
+          </div>
+        );
+      case 'barcode':
+        return (
+          <div className="space-y-2.5">
+            <div>
+              <Label className="text-[10px] font-semibold">Type</Label>
+              <Select
+                value={bcType}
+                onValueChange={(v) => {
+                  setBcType(v);
+                  // Auto-fill the catalog sample so a valid barcode
+                  // renders on the first click — no cryptic errors.
+                  setBcData(barcodeSample(v) || bcData);
+                }}
+              >
+                <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
+                <SelectContent className="max-h-72">
+                  {BARCODE_GROUPS.map((g) => (
+                    <SelectGroup key={g.label}>
+                      <SelectLabel className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{g.label}</SelectLabel>
+                      {g.types.map((t) => (
+                        <SelectItem key={t.bcid} value={t.bcid}>{t.label}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="mt-1 font-mono text-[10px] text-muted-foreground">{barcodeTypeHint(bcType) || 'Any text'}</p>
+            </div>
+            <div>
+              <Label htmlFor={`bc-data-${scope}`} className="text-[10px] font-semibold">Data to encode</Label>
+              <Input id={`bc-data-${scope}`} value={bcData} onChange={(e) => setBcData(e.target.value)} />
+            </div>
+            <div className="grid grid-cols-2 items-end gap-2">
+              <div>
+                <Label className="text-[10px] font-semibold">Bar color</Label>
+                <input type="color" aria-label="Barcode bar color" value={bcBarColor} onChange={(e) => setBcBarColor(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+              </div>
+              <div>
+                <Label className="text-[10px] font-semibold">Text color</Label>
+                <input type="color" aria-label="Barcode text color" value={bcTextColor} onChange={(e) => setBcTextColor(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <Label htmlFor={`bc-showtext-${scope}`} className="text-[10px] font-semibold">Show text under bars</Label>
+              <Switch id={`bc-showtext-${scope}`} checked={bcShowText} onCheckedChange={setBcShowText} />
+            </div>
+            {!isMatrixBcid(bcType) && (
+              <div>
+                <div className="mb-1 flex justify-between">
+                  <Label htmlFor={`bc-h-${scope}`} className="text-[10px] font-semibold">Bar height (mm)</Label>
+                  <span className="font-mono text-[10px] text-muted-foreground">{bcBarHeight} mm</span>
+                </div>
+                <Slider value={[bcBarHeight]} min={4} max={30} step={1} onValueChange={(v) => setBcBarHeight(v[0] ?? 12)} />
+              </div>
+            )}
+            <Button size="sm" className="h-11 w-full sm:h-9" onClick={addBarcodeFromForm} disabled={bwipFailed}>
+              <Plus className="mr-1.5 h-3.5 w-3.5" /> Add barcode to design
+            </Button>
+            {bwipFailed && (
+              <p className="text-[11px] font-medium text-destructive">Barcode engine failed to load — check your connection and refresh.</p>
+            )}
+            <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
+              {BARCODE_TYPE_COUNT} types · sample data auto-fills per type · invalid data shows a clear message
+            </p>
+          </div>
+        );
+      case 'text-shapes':
+        return (
+          <>
+            <Button size="sm" className="mb-3 h-11 w-full sm:h-9" onClick={addText}>
+              <Plus className="mr-1.5 h-3.5 w-3.5" /> Add text
+            </Button>
+            <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-foreground">
+              {SHAPE_OPTIONS.length} shape styles
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {SHAPE_OPTIONS.map((s) => (
+                <button
+                  key={s.kind}
+                  type="button"
+                  title={`Add ${s.label.toLowerCase()}`}
+                  aria-label={`Add ${s.label.toLowerCase()}`}
+                  onClick={() => addShape(s.kind)}
+                  className="flex flex-col items-center gap-1 rounded-md border border-border bg-muted/30 px-1 py-1.5 transition-colors hover:bg-primary/10 hover:text-primary"
+                >
+                  <ShapeSwatch kind={s.kind} />
+                  <span className="w-full truncate text-center font-mono text-[8px] leading-tight text-muted-foreground">{s.label}</span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
+              text supports bold / italic / underline / strike / curve in the right panel
+            </p>
+          </>
+        );
+      case 'icons':
+        return (
+          <>
+            {ICON_CATEGORIES.map((cat) => (
+              <div key={cat} className="mb-2">
+                <div className="mb-1 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
+                  {cat}
+                </div>
+                <div className="grid grid-cols-6 gap-1">
+                  {ICON_LIBRARY.filter((i) => i.cat === cat).map((ic) => (
+                    <button
+                      key={ic.id}
+                      type="button"
+                      title={`Add ${ic.label}`}
+                      aria-label={`Add ${ic.label}`}
+                      onClick={() => addIcon(ic.id)}
+                      className="flex h-9 items-center justify-center rounded-md border border-border bg-muted/30 text-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                    >
+                      <IconSwatch d={ic.d} className="h-5 w-5" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+              outline icons — recolor stroke or fill, resize like any layer
+            </p>
+          </>
+        );
+      case 'images':
+        return (
+          <>
+            <UploadDropzone
+              accept="image/*"
+              multiple
+              onFiles={onLayerImageFiles}
+              processing={imagesBusy}
+              title="Add images as separate layers"
+              badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP']}
+              ariaLabel="Add image layers"
+            />
+            <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
+              separated uploads — each file becomes its own movable layer
+            </p>
+          </>
+        );
+      case 'project':
+        return (
+          <>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" className="h-11 sm:h-9" onClick={saveProject}>
+                <Save className="mr-1.5 h-3.5 w-3.5" /> Save project
+              </Button>
+              <Button size="sm" variant="outline" className="h-11 sm:h-9" onClick={resetDesign}>
+                <RotateCw className="mr-1.5 h-3.5 w-3.5" /> Reset design
+              </Button>
+            </div>
+            <div className="mt-3">
+              <UploadDropzone
+                accept=".json,application/json"
+                onFiles={onProjectFiles}
+                processing={projectBusy}
+                title="Load a saved project file"
+                badges={['JSON']}
+                ariaLabel="Load project file"
+              />
+            </div>
+          </>
+        );
+      default:
+        return null;
+    }
+  };
 
   const updateSelText = (patch: Partial<TextLayer>) => {
     if (selected?.type === 'text') updateLayer(selected.id, patch);
@@ -1664,6 +2145,487 @@ export default function BookCoverDesignerClient() {
     const n = Number(v);
     return Number.isFinite(n) ? n : fallback;
   };
+
+  // ── Edit & export section bodies (shared desktop sidebar + mobile drawer) ──
+
+  const layerPanelBody = (scope: 'd' | 'm') => (
+    <div className="rounded-lg border border-border p-3">
+      <div className="mb-2.5 flex items-center justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">Selected layer</span>
+        <span className="font-mono text-[10px] text-muted-foreground">
+          {selected ? `${TYPE_ICON[selected.type].name}` : '—'}
+        </span>
+      </div>
+
+      {!selected && (
+        <p className="text-center text-[12px] text-muted-foreground">
+          Select a layer on the canvas (or below) to edit its properties.
+        </p>
+      )}
+
+      {selected && (
+        <div className="space-y-4">
+          {/* Transform */}
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Transform</span>
+              <span className="max-w-[120px] truncate font-mono text-[10px] text-muted-foreground">{selected.name}</span>
+            </div>
+            <div className="grid grid-cols-4 gap-2">
+              <div>
+                <Label className="text-[10px] font-semibold">X</Label>
+                <Input type="number" value={Math.round(selected.x)} onChange={(e) => updateSelCommon({ x: num(e.target.value, selected.x) })} />
+              </div>
+              <div>
+                <Label className="text-[10px] font-semibold">Y</Label>
+                <Input type="number" value={Math.round(selected.y)} onChange={(e) => updateSelCommon({ y: num(e.target.value, selected.y) })} />
+              </div>
+              <div>
+                <Label className="text-[10px] font-semibold">W</Label>
+                <Input type="number" min={8} value={Math.round(selected.w)} onChange={(e) => updateSelCommon({ w: Math.max(8, num(e.target.value, selected.w)) })} />
+              </div>
+              <div>
+                <Label className="text-[10px] font-semibold">H</Label>
+                <Input
+                  type="number"
+                  min={8}
+                  value={Math.round(selected.type === 'text' ? measureTextLayout(selected as TextLayer).height : selected.h)}
+                  disabled={selected.type === 'text'}
+                  onChange={(e) => updateSelCommon({ h: Math.max(8, num(e.target.value, selected.h)) })}
+                />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="mb-1 flex justify-between">
+                <Label className="text-[10px] font-semibold">Rotation</Label>
+                <span className="font-mono text-[10px] text-muted-foreground">{Math.round(selected.rotation)}°</span>
+              </div>
+              <Slider value={[selected.rotation]} min={0} max={359} step={1} onValueChange={(v) => updateSelCommon({ rotation: v[0] ?? 0 })} />
+            </div>
+            <div className="mt-3">
+              <div className="mb-1 flex justify-between">
+                <Label className="text-[10px] font-semibold">Opacity</Label>
+                <span className="font-mono text-[10px] text-muted-foreground">{Math.round(selected.opacity * 100)}%</span>
+              </div>
+              <Slider value={[Math.round(selected.opacity * 100)]} min={0} max={100} step={1} onValueChange={(v) => updateSelCommon({ opacity: (v[0] ?? 100) / 100 })} />
+            </div>
+          </div>
+
+          {/* TEXT */}
+          {isTextSel && selected.type === 'text' && (
+            <div className="rounded-lg border border-border p-3">
+              <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Text</div>
+              <div className="space-y-2.5">
+                <Textarea rows={2} value={selected.text} onChange={(e) => updateSelText({ text: e.target.value, name: e.target.value.slice(0, 24) || 'Text' })} />
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="min-w-0">
+                    <Label className="text-[10px] font-semibold">Font ({FONTS.length})</Label>
+                    <Select value={selected.font} onValueChange={(v) => updateSelText({ font: v })}>
+                      <SelectTrigger size="sm" className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent className="max-h-72">
+                        {FONT_CATEGORIES.map((cat) => (
+                          <SelectGroup key={cat}>
+                            <SelectLabel className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{cat}</SelectLabel>
+                            {FONTS.filter((f) => f.category === cat).map((f) => (
+                              <SelectItem key={f.name} value={f.name}>{f.name}</SelectItem>
+                            ))}
+                          </SelectGroup>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="min-w-0">
+                    <Label className="text-[10px] font-semibold">Weight</Label>
+                    <Select value={String(selected.weight)} onValueChange={(v) => updateSelText({ weight: Number(v) })}>
+                      <SelectTrigger size="sm" className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent>{[300, 400, 500, 600, 700, 800, 900].map((w) => (
+                        <SelectItem key={w} value={String(w)}>{w}</SelectItem>
+                      ))}</SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <StyleToggle
+                    active={selected.weight >= 600}
+                    glyph="B"
+                    label="Bold"
+                    css={{ fontWeight: 800 }}
+                    onClick={() => updateSelText({ weight: selected.weight >= 600 ? 400 : 700 })}
+                  />
+                  <StyleToggle
+                    active={Boolean(selected.italic)}
+                    glyph="I"
+                    label="Italic"
+                    css={{ fontStyle: 'italic' }}
+                    onClick={() => updateSelText({ italic: !selected.italic })}
+                  />
+                  <StyleToggle
+                    active={Boolean(selected.underline)}
+                    glyph="U"
+                    label="Underline"
+                    css={{ textDecoration: 'underline' }}
+                    onClick={() => updateSelText({ underline: !selected.underline })}
+                  />
+                  <StyleToggle
+                    active={Boolean(selected.strike)}
+                    glyph="S"
+                    label="Strikethrough"
+                    css={{ textDecoration: 'line-through' }}
+                    onClick={() => updateSelText({ strike: !selected.strike })}
+                  />
+                  <div className="ml-auto flex gap-1">
+                    {(['left', 'center', 'right'] as const).map((a) => {
+                      const Icon = a === 'left' ? AlignLeft : a === 'center' ? AlignCenter : AlignRight;
+                      return (
+                        <Button key={a} size="sm" variant={selected.align === a ? 'default' : 'outline'} onClick={() => updateSelText({ align: a })} aria-label={`Align ${a}`} className="h-9 w-9 p-0">
+                          <Icon className="h-3.5 w-3.5" />
+                        </Button>
+                      );
+                    })}
+                    <input type="color" aria-label="Text color" value={selected.color} onChange={(e) => updateSelText({ color: e.target.value })} className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <Label className="text-[10px] font-semibold">Size</Label>
+                    <Input type="number" min={6} max={400} value={Math.round(selected.size)} onChange={(e) => updateSelText({ size: clamp(num(e.target.value, selected.size), 6, 400) })} />
+                  </div>
+                  <div>
+                    <Label className="text-[10px] font-semibold">Spacing</Label>
+                    <Input type="number" value={selected.letterSpacing} onChange={(e) => updateSelText({ letterSpacing: num(e.target.value, 0) })} />
+                  </div>
+                  <div>
+                    <Label className="text-[10px] font-semibold">Line H</Label>
+                    <Input type="number" step="0.05" min={0.8} max={3} value={selected.lineHeight} onChange={(e) => updateSelText({ lineHeight: clamp(num(e.target.value, 1.25), 0.8, 3) })} />
+                  </div>
+                </div>
+                <div>
+                  <div className="mb-1 flex items-center justify-between">
+                    <Label className="text-[10px] font-semibold">Curve text</Label>
+                    <span className="font-mono text-[10px] text-muted-foreground">
+                      {(selected.curve ?? 0) === 0 ? 'off' : `${selected.curve ?? 0}°`}
+                    </span>
+                  </div>
+                  <Slider
+                    value={[selected.curve ?? 0]}
+                    min={-180}
+                    max={180}
+                    step={5}
+                    onValueChange={(v) => updateSelText({ curve: v[0] ?? 0 })}
+                  />
+                  <div className="mt-1 flex items-center justify-between">
+                    <span className="font-mono text-[9px] text-muted-foreground">-180 smile ∪ · 0 straight · +180 rainbow ∩</span>
+                    <button
+                      type="button"
+                      className="font-mono text-[10px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                      onClick={() => updateSelText({ curve: 0 })}
+                    >
+                      reset
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* QR */}
+          {isQrSel && selected.type === 'qrcode' && (
+            <div className="rounded-lg border border-border p-3">
+              <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">QR code</div>
+              <div className="space-y-2.5">
+                <Textarea rows={2} value={selected.data} onChange={(e) => updateSelQr({ data: e.target.value })} />
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <Label className="text-[10px] font-semibold">ECC</Label>
+                    <Select value={selected.ecc} onValueChange={(v) => updateSelQr({ ecc: v as 'L' | 'M' | 'Q' | 'H' })}>
+                      <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
+                      <SelectContent>{(['L', 'M', 'Q', 'H'] as const).map((e) => (
+                        <SelectItem key={e} value={e}>{e}</SelectItem>
+                      ))}</SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-[10px] font-semibold">Dark</Label>
+                    <input type="color" aria-label="QR dark color" value={selected.dark} onChange={(e) => updateSelQr({ dark: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                  </div>
+                  <div>
+                    <Label className="text-[10px] font-semibold">Light</Label>
+                    <input type="color" aria-label="QR light color" value={selected.light} onChange={(e) => updateSelQr({ light: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                  </div>
+                </div>
+                {selectedError && <p className="text-[11px] font-medium text-destructive">{selectedError}</p>}
+              </div>
+            </div>
+          )}
+
+          {/* BARCODE */}
+          {isBarcodeSel && selected.type === 'barcode' && (
+            <div className="rounded-lg border border-border p-3">
+              <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Barcode</div>
+              <div className="space-y-2.5">
+                <div>
+                  <Label className="text-[10px] font-semibold">Type ({BARCODE_TYPE_COUNT} available)</Label>
+                  <Select
+                    value={selected.bcid}
+                    onValueChange={(v) => {
+                      // Swapping type invalidates the old payload —
+                      // fill the verified sample so it keeps rendering.
+                      updateSelBarcode({ bcid: v, data: barcodeSample(v) || selected.data });
+                    }}
+                  >
+                    <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      {BARCODE_GROUPS.map((g) => (
+                        <SelectGroup key={g.label}>
+                          <SelectLabel className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{g.label}</SelectLabel>
+                          {g.types.map((t) => (
+                            <SelectItem key={t.bcid} value={t.bcid}>{t.label}</SelectItem>
+                          ))}
+                        </SelectGroup>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="mt-1 font-mono text-[10px] text-muted-foreground">{barcodeTypeHint(selected.bcid) || 'Any text'}</p>
+                </div>
+                <Input value={selected.data} onChange={(e) => updateSelBarcode({ data: e.target.value })} aria-label="Barcode data" />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <Label className="text-[10px] font-semibold">Bar color</Label>
+                    <input type="color" aria-label="Barcode bar color" value={selected.barColor} onChange={(e) => updateSelBarcode({ barColor: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                  </div>
+                  <div>
+                    <Label className="text-[10px] font-semibold">Text color</Label>
+                    <input type="color" aria-label="Barcode text color" value={selected.textColor} onChange={(e) => updateSelBarcode({ textColor: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                  </div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <Label className="text-[10px] font-semibold">Show text under bars</Label>
+                  <Switch checked={selected.showText} onCheckedChange={(v) => updateSelBarcode({ showText: v })} />
+                </div>
+                {!isMatrixBcid(selected.bcid) && (
+                  <div>
+                    <div className="mb-1 flex justify-between">
+                      <Label className="text-[10px] font-semibold">Bar height (mm)</Label>
+                      <span className="font-mono text-[10px] text-muted-foreground">{selected.barHeight} mm</span>
+                    </div>
+                    <Slider value={[selected.barHeight]} min={4} max={30} step={1} onValueChange={(v) => updateSelBarcode({ barHeight: v[0] ?? 12 })} />
+                  </div>
+                )}
+                {selectedError && <p className="text-[11px] font-medium text-destructive">{selectedError}</p>}
+              </div>
+            </div>
+          )}
+
+          {/* SHAPE */}
+          {isShapeSel && (selected.type === 'rect' || selected.type === 'ellipse' || selected.type === 'shape') && (
+            <div className="rounded-lg border border-border p-3">
+              <div className="mb-2.5 flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">Shape</span>
+                <span className="font-mono text-[10px] text-muted-foreground">{shapeKindOf(selected as ShapeLayer)}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <Label className="text-[10px] font-semibold">Fill</Label>
+                  <input type="color" aria-label="Shape fill" value={selected.fill === 'transparent' || selected.fill === 'none' ? '#ffffff' : selected.fill} onChange={(e) => updateSelShape({ fill: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                </div>
+                <div>
+                  <Label className="text-[10px] font-semibold">Stroke</Label>
+                  <input type="color" aria-label="Shape stroke" value={selected.stroke === 'transparent' || selected.stroke === 'none' ? '#111111' : selected.stroke} onChange={(e) => updateSelShape({ stroke: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                </div>
+                <div>
+                  <Label className="text-[10px] font-semibold">Width</Label>
+                  <Input type="number" min={0} max={40} value={selected.strokeWidth} onChange={(e) => updateSelShape({ strokeWidth: clamp(num(e.target.value, 0), 0, 40) })} />
+                </div>
+              </div>
+              {shapeKindOf(selected as ShapeLayer) === 'rect' && (
+                <div className="mt-2.5">
+                  <Label className="text-[10px] font-semibold">Corner radius</Label>
+                  <Input type="number" min={0} max={200} value={selected.radius} onChange={(e) => updateSelShape({ radius: clamp(num(e.target.value, 0), 0, 200) })} />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ICON */}
+          {isIconSel && selected.type === 'icon' && (
+            <div className="rounded-lg border border-border p-3">
+              <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Icon</div>
+              <div className="mb-2 text-[10px] font-semibold text-foreground">Swap icon</div>
+              <div className="max-h-36 overflow-y-auto rounded-md border border-border p-1">
+                <div className="grid grid-cols-8 gap-1">
+                  {ICON_LIBRARY.map((ic) => (
+                    <button
+                      key={ic.id}
+                      type="button"
+                      title={ic.label}
+                      aria-label={`Swap to ${ic.label}`}
+                      onClick={() => updateSelIcon({ icon: ic.id, name: `${ic.label} icon` })}
+                      className={`flex h-8 items-center justify-center rounded-md border transition-colors ${
+                        selected.icon === ic.id
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border bg-muted/30 text-foreground hover:bg-primary/10 hover:text-primary'
+                      }`}
+                    >
+                      <IconSwatch d={ic.d} className="h-4 w-4" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-2.5 grid grid-cols-3 gap-2">
+                <div>
+                  <Label className="text-[10px] font-semibold">Stroke</Label>
+                  <input type="color" aria-label="Icon stroke color" value={selected.stroke} onChange={(e) => updateSelIcon({ stroke: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                </div>
+                <div>
+                  <Label className="text-[10px] font-semibold">Fill</Label>
+                  <input type="color" aria-label="Icon fill color" value={selected.fill === 'none' ? '#111111' : selected.fill} onChange={(e) => updateSelIcon({ fill: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                </div>
+                <div className="flex flex-col justify-between">
+                  <Label htmlFor={`icon-none-${scope}`} className="text-[10px] font-semibold">Outline</Label>
+                  <div className="flex h-9 items-center">
+                    <Switch id={`icon-none-${scope}`} checked={selected.fill === 'none'} onCheckedChange={(v) => updateSelIcon({ fill: v ? 'none' : selected.stroke })} />
+                  </div>
+                </div>
+              </div>
+              <div className="mt-2.5">
+                <div className="mb-1 flex justify-between">
+                  <Label className="text-[10px] font-semibold">Stroke width</Label>
+                  <span className="font-mono text-[10px] text-muted-foreground">{selected.strokeWidth}</span>
+                </div>
+                <Slider value={[selected.strokeWidth]} min={0.5} max={6} step={0.25} onValueChange={(v) => updateSelIcon({ strokeWidth: v[0] ?? 2 })} />
+              </div>
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" className="h-11 sm:h-9" onClick={() => duplicateLayer(selected.id)}><Copy className="mr-1.5 h-3.5 w-3.5" />Duplicate</Button>
+            <Button size="sm" variant="outline" className="h-11 sm:h-9" onClick={() => updateSelCommon({ locked: !selected.locked })}>
+              <Lock className={`mr-1.5 h-3.5 w-3.5 ${selected.locked ? '' : 'opacity-40'}`} />{selected.locked ? 'Unlock' : 'Lock'}
+            </Button>
+            <Button size="sm" variant="outline" className="h-11 sm:h-9" onClick={() => updateSelCommon({ visible: !selected.visible })}>
+              {selected.visible ? <Eye className="mr-1.5 h-3.5 w-3.5" /> : <EyeOff className="mr-1.5 h-3.5 w-3.5" />}{selected.visible ? 'Hide' : 'Show'}
+            </Button>
+            <Button size="sm" variant="destructive" className="h-11 sm:h-9" onClick={() => deleteLayer(selected.id)}><Trash2 className="mr-1.5 h-3.5 w-3.5" />Delete</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  const layersPanelBody = () => (
+    <div>
+      <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground">
+        <Layers className="h-3.5 w-3.5" /> Layers ({doc.layers.length}) — top first
+      </div>
+      <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
+        {layersTopFirst.map((l) => {
+          const Icon = TYPE_ICON[l.type];
+          const active = l.id === selectedId;
+          return (
+            <div
+              key={l.id}
+              className={`flex items-center gap-1.5 rounded-md border px-2 py-1.5 transition-colors ${
+                active ? 'border-primary bg-primary/5' : 'border-border bg-muted/20 hover:bg-muted/50'
+              }`}
+            >
+              <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setSelectedId(l.id)}>
+                <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <span className={`truncate text-[12px] ${l.visible ? 'text-foreground' : 'text-muted-foreground line-through'}`}>{l.name}</span>
+                {errRef.current.has(l.id) && (
+                  <span aria-label="Render error" title={errRef.current.get(l.id)} className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />
+                )}
+              </button>
+              <button type="button" aria-label={l.visible ? 'Hide layer' : 'Show layer'} className="p-1 text-muted-foreground hover:text-foreground" onClick={() => updateLayer(l.id, { visible: !l.visible })}>
+                {l.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+              </button>
+              <button type="button" aria-label={l.locked ? 'Unlock layer' : 'Lock layer'} className="p-1 text-muted-foreground hover:text-foreground" onClick={() => updateLayer(l.id, { locked: !l.locked })}>
+                <Lock className={`h-3.5 w-3.5 ${l.locked ? 'text-foreground' : 'opacity-40'}`} />
+              </button>
+              <button type="button" aria-label="Move up" className="p-1 text-muted-foreground hover:text-foreground" onClick={() => reorderLayer(l.id, 1)}>
+                <ArrowUp className="h-3.5 w-3.5" />
+              </button>
+              <button type="button" aria-label="Move down" className="p-1 text-muted-foreground hover:text-foreground" onClick={() => reorderLayer(l.id, -1)}>
+                <ArrowDown className="h-3.5 w-3.5" />
+              </button>
+              <button type="button" aria-label="Duplicate layer" className="p-1 text-muted-foreground hover:text-foreground" onClick={() => duplicateLayer(l.id)}>
+                <Copy className="h-3.5 w-3.5" />
+              </button>
+              <button type="button" aria-label="Delete layer" className="p-1 text-muted-foreground hover:text-destructive" onClick={() => deleteLayer(l.id)}>
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          );
+        })}
+        {doc.layers.length === 0 && (
+          <p className="py-3 text-center text-[12px] text-muted-foreground">No layers yet — add one from the left panel.</p>
+        )}
+      </div>
+    </div>
+  );
+
+  const exportPanelBody = () => (
+    <div className="rounded-lg border border-border p-3">
+      <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Export</div>
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-2">
+          <div className="min-w-0">
+            <Label className="text-[10px] font-semibold">Format</Label>
+            <Select value={fmt} onValueChange={(v) => setFmt(v as 'png' | 'jpeg' | 'webp' | 'pdf')}>
+              <SelectTrigger size="sm" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="png">PNG</SelectItem>
+                <SelectItem value="jpeg">JPEG</SelectItem>
+                <SelectItem value="webp">WebP</SelectItem>
+                <SelectItem value="pdf">PDF</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="min-w-0">
+            <Label className="text-[10px] font-semibold">Scale</Label>
+            <Select value={String(scale)} onValueChange={(v) => setScale(Number(v))}>
+              <SelectTrigger size="sm" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {[1, 2, 3, 4].map((s) => (
+                  <SelectItem key={s} value={String(s)}>{s}×</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <p className="font-mono text-[10px] leading-tight text-muted-foreground">
+          scale = export size multiplier · exact output shown below
+        </p>
+        {(fmt === 'jpeg' || fmt === 'webp') && (
+          <div>
+            <div className="mb-1 flex justify-between">
+              <Label className="text-[10px] font-semibold">Quality</Label>
+              <span className="font-mono text-[10px] text-muted-foreground">{quality}%</span>
+            </div>
+            <Slider value={[quality]} min={40} max={100} step={1} onValueChange={(v) => setQuality(v[0] ?? 92)} />
+          </div>
+        )}
+        <div className="rounded-lg border border-border bg-muted/20 p-3 font-mono text-[10px] leading-relaxed text-muted-foreground">
+          output: {outW} × {outH} px{fmt === 'pdf' ? ' · PDF page = exact canvas size' : ''} · rendered on-device
+          {safeExportScale < scale ? ` · capped at ${safeExportScale}× (browser canvas limit)` : ''}
+        </div>
+        <Button className="h-11 w-full sm:h-10" onClick={doExport} disabled={exporting}>
+          {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+          {exporting ? 'Rendering…' : `Download ${fmt.toUpperCase()}`}
+        </Button>
+        <Button variant="outline" className="h-11 w-full sm:h-10" onClick={doCopyPng} disabled={copying}>
+          {copying ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Copy className="mr-2 h-4 w-4" />}
+          Copy PNG to clipboard
+        </Button>
+        <Button variant="outline" className="h-11 w-full sm:h-10" onClick={saveProject}>
+          <Save className="mr-2 h-4 w-4" /> Save project (.json)
+        </Button>
+        <p className="text-center font-mono text-[10px] text-muted-foreground">
+          4× on a 6×9&quot; cover = 2400×3600 px (300 DPI print class) · no watermark · no upload
+        </p>
+      </div>
+    </div>
+  );
 
   // Scroll the inner scroll container (ContentPageShell uses overflow-y-auto) to top
   const scrollContainerToTop = useCallback(() => {
@@ -1751,99 +2713,371 @@ export default function BookCoverDesignerClient() {
         </>
         )}
 
-        {/* TOOL VIEW — full-screen flush 3-split studio (same pattern as the
-            barcode generator dashboard): chrome-free — the visible hero/title
-            row is removed when the dashboard is open (sr-only H1 below keeps
-            the document outline identical for crawlers); panels touch the
-            viewport edges; only the panels scroll their own content.
-            Mobile: panels stack and the dashboard area scrolls naturally. */}
+        {/* TOOL VIEW — full-bleed studio app-frame (fits the viewport, zero
+            page scroll on desktop and mobile): TOP toolbar (Overview exit +
+            size readout), CENTER premium preview stage, BOTTOM tab bar that
+            opens the two former side columns as overlaying drawers (Insert &
+            setup / Edit & export). The sr-only H1 keeps the document outline
+            identical for crawlers; drawers overlay the stage and never push
+            the layout. */}
         {view === 'tool' && (
-        <section id="tool" className="flex h-full min-h-0 flex-col bg-background">
-          {/* Slim AI-style toolbar — pinned ABOVE the scroll area so exit,
-              panel toggles and the mobile jump chips stay reachable. */}
-          <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-background px-2 sm:px-3">
-                <div className="flex min-w-0 items-center gap-1">
-                  <button
-                    onClick={exitTool}
-                    title="Back to the tool overview"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2.5 text-[11px] font-bold text-foreground transition-colors hover:bg-muted sm:min-h-[34px] active:scale-95"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Overview</span>
-                  </button>
-                  <button
-                    onClick={() => setLeftOpen((v) => !v)}
-                    aria-pressed={leftOpen}
-                    aria-label={leftOpen ? 'Close insert panel' : 'Open insert panel'}
-                    title={leftOpen ? 'Close insert panel' : 'Open insert panel'}
-                    className="hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:min-h-[34px] sm:min-w-[34px] lg:inline-flex active:scale-95"
-                  >
-                    {leftOpen ? <PanelLeftClose className="h-4.5 w-4.5" /> : <PanelLeftOpen className="h-4.5 w-4.5" />}
-                  </button>
-                  <span className="hidden font-mono text-[10px] text-muted-foreground md:inline">
-                    {doc.width}×{doc.height} px · fit {disp.s.toFixed(2)}×
+        <section id="tool" className="relative flex h-full min-h-0 flex-col overflow-hidden bg-background">
+          <h1 className="sr-only">Book Cover &amp; Label Designer — QR + Barcode Studio</h1>
+
+          {/* ── TOP TOOLBAR — Overview exit + size readout; the far-right
+              button hides/shows the bottom panel bar (full-bleed preview). ── */}
+          <div className="relative z-40 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-background px-2 sm:px-3">
+            <div className="flex min-w-0 items-center gap-1">
+              <button
+                onClick={exitTool}
+                title="Back to the tool overview"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2.5 text-[11px] font-bold text-foreground transition-colors hover:bg-muted sm:min-h-[34px] active:scale-95"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Overview</span>
+              </button>
+              <span className="hidden font-mono text-[10px] text-muted-foreground md:inline">
+                {doc.width}×{doc.height} px · fit {disp.s.toFixed(2)}×
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {/* desktop: collapse either sidebar for a full-bleed preview */}
+              <button
+                type="button"
+                onClick={() => setLeftOpen((v) => !v)}
+                aria-pressed={leftOpen}
+                aria-label={leftOpen ? 'Close insert panel' : 'Open insert panel'}
+                title={leftOpen ? 'Close insert panel' : 'Open insert panel'}
+                className="hidden min-h-[34px] min-w-[34px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95 lg:inline-flex"
+              >
+                {leftOpen ? <PanelLeftClose className="h-4.5 w-4.5" /> : <PanelLeftOpen className="h-4.5 w-4.5" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightOpen((v) => !v)}
+                aria-pressed={rightOpen}
+                aria-label={rightOpen ? 'Close edit panel' : 'Open edit panel'}
+                title={rightOpen ? 'Close edit panel' : 'Open edit panel'}
+                className="hidden min-h-[34px] min-w-[34px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95 lg:inline-flex"
+              >
+                {rightOpen ? <PanelLeftClose className="h-4.5 w-4.5 scale-x-[-1]" /> : <PanelLeftOpen className="h-4.5 w-4.5 scale-x-[-1]" />}
+              </button>
+            </div>
+          </div>
+
+          {/* ── MAIN ROW — desktop: [Insert sidebar | stage | Edit sidebar].
+              Each sidebar shows ONE section at a time with a compact icon+label
+              tab bar pinned to its bottom edge, and collapses to a slim rail.
+              Mobile (< lg) keeps the bottom drawer + tab bar pattern below. ── */}
+          <div className="flex min-h-0 min-w-0 flex-1">
+
+          {/* ── LEFT SIDEBAR — Insert & setup (desktop): ONE section at a time,
+              compact icon+label tab bar pinned at the sidebar's bottom edge. ── */}
+          {leftOpen ? (
+            <aside className="hidden w-[280px] shrink-0 flex-col overflow-hidden border-r border-border/60 bg-card/40 lg:flex" aria-label="Insert & setup">
+              {/* sidebar header — panel title + live meta + collapse */}
+              <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-background/60 px-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Insert &amp; setup</span>
+                  <span className="hidden truncate font-mono text-[9px] text-muted-foreground 2xl:inline">
+                    {TEMPLATES.length} templates · {CANVAS_PRESETS.length} presets
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  {/* Mobile jump chips — Add / Edit / Export under the sticky preview */}
-                  <div className="flex items-center gap-1 lg:hidden">
-                    <button
-                      onClick={() => scrollToSection(leftPanelRef.current)}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-border bg-muted/50 px-2.5 text-[11px] font-bold text-foreground transition-colors hover:bg-primary/10 hover:text-primary active:scale-95"
-                    >
-                      <Plus className="h-3.5 w-3.5" /> Add
-                    </button>
-                    <button
-                      onClick={() => scrollToSection(rightPanelRef.current)}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-border bg-muted/50 px-2.5 text-[11px] font-bold text-foreground transition-colors hover:bg-primary/10 hover:text-primary active:scale-95"
-                    >
-                      <Settings2 className="h-3.5 w-3.5" /> Edit
-                    </button>
-                    <button
-                      onClick={() => scrollToSection(exportBlockRef.current)}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-border bg-muted/50 px-2.5 text-[11px] font-bold text-foreground transition-colors hover:bg-primary/10 hover:text-primary active:scale-95"
-                    >
-                      <Download className="h-3.5 w-3.5" /> Export
-                    </button>
-                  </div>
-                  <button
-                    onClick={() => setRightOpen((v) => !v)}
-                    aria-pressed={rightOpen}
-                    aria-label={rightOpen ? 'Close edit panel' : 'Open edit panel'}
-                    title={rightOpen ? 'Close edit panel' : 'Open edit panel'}
-                    className="hidden min-h-[34px] min-w-[34px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:inline-flex active:scale-95"
-                  >
-                    {rightOpen ? <PanelLeftClose className="h-4.5 w-4.5 rotate-180" /> : <PanelLeftOpen className="h-4.5 w-4.5 rotate-180" />}
-                  </button>
-                </div>
-              </div>
-              <div className="w-full flex-1 min-h-0 overflow-y-auto lg:overflow-hidden" style={{ scrollbarWidth: 'thin' }}>
-              <div className="min-h-full lg:h-full flex flex-col">
-              <h1 className="sr-only">Book Cover &amp; Label Designer — QR + Barcode Studio</h1>
-              <div
-                className="grid grid-cols-1 gap-2 p-2 shrink-0 lg:shrink lg:flex-1 lg:min-h-0 lg:grid-cols-[var(--gl)_minmax(0,1fr)_var(--gr)] xl:grid-cols-[var(--glx)_minmax(0,1fr)_var(--grx)] lg:items-stretch transition-[grid-template-columns] duration-300 ease-in-out"
-                style={{
-                  '--gl': leftOpen ? '252px' : '0px',
-                  '--gr': rightOpen ? '284px' : '0px',
-                  '--glx': leftOpen ? '276px' : '0px',
-                  '--grx': rightOpen ? '304px' : '0px',
-                } as CSSProperties}
-              >
-                {/* ── LEFT PANE: insert & setup (AI-style tap open/close) ── */}
-                <div
-                  ref={leftPanelRef}
-                  inert={!leftOpen || undefined}
-                  className={`order-2 flex min-w-0 scroll-mt-[452px] flex-col rounded-xl border border-border bg-card lg:order-1 lg:min-h-0 lg:overflow-hidden ${leftOpen ? '' : 'lg:border-transparent'}`}
+                <button
+                  type="button"
+                  onClick={() => setLeftOpen(false)}
+                  aria-label="Close insert panel"
+                  title="Close insert panel"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95"
                 >
-                  <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4 lg:min-h-0 lg:min-w-[226px]">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <div className="shrink-0 whitespace-nowrap font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                      Insert &amp; setup
+                  <PanelLeftClose className="h-4 w-4" />
+                </button>
+              </div>
+              {/* active section body — one section at a time */}
+              <div className="custom-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-3">
+                {INSERT_TABS.map((t) => insertTab === t.id ? (
+                  <div key={t.id} role="tabpanel" id={`insert-panel-${t.id}`} aria-labelledby={`insert-tab-${t.id}`} tabIndex={-1}>
+                    <div className="mb-3 flex items-center gap-1.5 border-b border-border/60 pb-2 text-[11px] font-bold uppercase tracking-wider text-foreground">
+                      <t.icon className="h-3.5 w-3.5 shrink-0 text-primary" /> <span className="min-w-0 truncate">{t.title}</span>
                     </div>
-                    <span className="min-w-0 truncate text-right font-mono text-[9px] text-muted-foreground">
-                      {TEMPLATES.length} templates · {CANVAS_PRESETS.length} presets
+                    <div className="space-y-1">
+                      {insertSectionBody(t.id, 'd')}
+                    </div>
+                  </div>
+                ) : null)}
+              </div>
+              {/* compact tab bar — pinned to the BOTTOM edge of the sidebar */}
+              <nav className="shrink-0 border-t border-border/60 bg-background/80 p-1.5 backdrop-blur">
+                <div role="tablist" aria-label="Insert sections" className="grid grid-cols-5 gap-1">
+                  {INSERT_TABS.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      id={`insert-tab-${t.id}`}
+                      aria-selected={insertTab === t.id}
+                      aria-controls={`insert-panel-${t.id}`}
+                      onClick={() => setInsertTab(t.id)}
+                      title={t.title}
+                      className={`flex h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-0.5 transition-colors active:scale-[0.97] ${
+                        insertTab === t.id
+                          ? 'bg-primary/10 text-primary'
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                      }`}
+                    >
+                      <t.icon className="h-3.5 w-3.5 shrink-0" />
+                      <span className="w-full truncate text-center text-[8.5px] font-semibold leading-none">{t.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </nav>
+            </aside>
+          ) : (
+            <aside className="hidden w-10 shrink-0 flex-col items-center overflow-hidden border-r border-border/60 bg-card/40 py-2 lg:flex" aria-label="Insert & setup (collapsed)">
+              <button
+                type="button"
+                onClick={() => setLeftOpen(true)}
+                aria-label="Open insert panel"
+                title="Open insert panel"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </button>
+              <span className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground [writing-mode:vertical-rl]">Insert &amp; setup</span>
+            </aside>
+          )}
+
+          {/* ── STAGE — premium preview workspace. Soft neutral gradient
+              backdrop, faint dot-grid texture, ambient accent glow and a
+              subtle vignette; the artboard floats as a rounded card with a
+              layered soft shadow, floating status chips (size / layers) and a
+              clean empty-state. Mobile drawers overlay this area (never resize
+              it), so the canvas fit never jumps when panels open. ── */}
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-gradient-to-b from-muted/50 via-background to-muted/40">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                backgroundImage: 'radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0)',
+                backgroundSize: '22px 22px',
+                opacity: 0.55,
+                maskImage: 'radial-gradient(90% 80% at 50% 45%, black 35%, transparent 100%)',
+                WebkitMaskImage: 'radial-gradient(90% 80% at 50% 45%, black 35%, transparent 100%)',
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1/2 h-[72%] w-[72%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+              style={{ background: 'radial-gradient(closest-side, color-mix(in oklab, var(--primary) 9%, transparent), transparent)' }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{ background: 'radial-gradient(120% 110% at 50% 50%, transparent 62%, color-mix(in oklab, black 6%, transparent) 100%)' }}
+            />
+
+            {/* floating status chips — canvas size / type + layer count */}
+            <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-1.5 sm:left-4 sm:top-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-2.5 py-1 font-mono text-[10px] leading-none text-muted-foreground shadow-sm backdrop-blur">
+                <Square className="h-3 w-3 shrink-0 text-primary" />
+                <span className="truncate">{doc.width}×{doc.height} px{currentPreset ? ` · ${currentPreset.label}` : ' · custom'}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-2.5 py-1 font-mono text-[10px] leading-none text-muted-foreground shadow-sm backdrop-blur">
+                <Layers className="h-3 w-3 shrink-0 text-primary" />
+                <span className="truncate">{doc.layers.length} {doc.layers.length === 1 ? 'layer' : 'layers'}</span>
+              </span>
+            </div>
+
+            <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-3 pt-12 sm:p-5 sm:pt-12">
+              <div
+                ref={stageWrapRef}
+                className="relative flex min-h-[220px] w-full flex-1 items-center justify-center"
+              >
+                <canvas
+                  ref={canvasRef}
+                  role="img"
+                  aria-label="Design canvas — click to select layers, drag to move, corners resize, top handle rotates"
+                  className="rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.08),0_24px_56px_-16px_rgba(0,0,0,0.30)] ring-1 ring-black/10 dark:ring-white/10"
+                  style={{ touchAction: 'none' }}
+                  onPointerDown={onPointerDown}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={endGesture}
+                  onPointerCancel={endGesture}
+                />
+                {/* clean empty-state — only on a blank canvas */}
+                {doc.layers.length === 0 && !doc.bgImageSrc && (
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
+                    <div className="max-w-[260px] rounded-xl border border-border/70 bg-background/80 px-5 py-4 text-center shadow-sm backdrop-blur-sm">
+                      <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-lg border border-border/70 bg-muted/50 text-muted-foreground">
+                        <Sparkles className="h-4 w-4" />
+                      </div>
+                      <p className="text-[12px] font-bold text-foreground">Empty canvas</p>
+                      <p className="mt-1 font-mono text-[10px] leading-relaxed text-muted-foreground">
+                        pick a template or add QR, barcode, text &amp; images from the left panel
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+              {/* hint — floating muted pill under the artboard */}
+              <div className="relative shrink-0">
+                <span className="inline-flex max-w-full items-center justify-center rounded-full border border-border/70 bg-background/80 px-3.5 py-1.5 text-center font-mono text-[10px] leading-relaxed text-muted-foreground shadow-sm backdrop-blur">
+                  click to select · drag to move · corners resize · top handle rotates · arrow keys nudge · Del removes
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* ── RIGHT SIDEBAR — Edit & export (desktop): undo/redo pinned in the
+              header, ONE section (layer / layers / export) at a time with a
+              compact icon+label tab bar pinned at the sidebar's bottom edge. ── */}
+          {rightOpen ? (
+            <aside className="hidden w-[304px] shrink-0 flex-col overflow-hidden border-l border-border/60 bg-card/40 lg:flex" aria-label="Edit & export">
+              {/* sidebar header — panel title + live meta + collapse, with the
+                  undo / redo pair pinned underneath (never scrolls away) */}
+              <div className="shrink-0 border-b border-border/60 bg-background/60 px-3 pb-2 pt-2">
+                <div className="flex h-7 items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="truncate font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Edit &amp; export</span>
+                    <span className="hidden truncate font-mono text-[9px] text-muted-foreground xl:inline">
+                      {selected ? `selected: ${selected.type}` : `${doc.layers.length} layers`}
                     </span>
                   </div>
-                  <div className="flex-1 space-y-3 overflow-y-auto pr-1 lg:min-h-0">
+                  <button
+                    type="button"
+                    onClick={() => setRightOpen(false)}
+                    aria-label="Close edit panel"
+                    title="Close edit panel"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95"
+                  >
+                    <PanelLeftClose className="h-4 w-4 scale-x-[-1]" />
+                  </button>
+                </div>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <Button variant="outline" size="sm" className="h-9 flex-1" onClick={undo} disabled={!histInfo.canUndo} aria-label="Undo last change" title="Undo (Ctrl+Z)">
+                    <Undo2 className="h-3.5 w-3.5" /> Undo
+                  </Button>
+                  <Button variant="outline" size="sm" className="h-9 flex-1" onClick={redo} disabled={!histInfo.canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
+                    <Redo2 className="h-3.5 w-3.5" /> Redo
+                  </Button>
+                </div>
+              </div>
+              {/* active section body — one section at a time */}
+              <div className="custom-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-3">
+                {EDIT_TABS.map((t) => editTab === t.id ? (
+                  <div key={t.id} role="tabpanel" id={`edit-panel-${t.id}`} aria-labelledby={`edit-tab-${t.id}`} tabIndex={-1}>
+                    <div className="mb-3 flex items-center gap-1.5 border-b border-border/60 pb-2 text-[11px] font-bold uppercase tracking-wider text-foreground">
+                      <t.icon className="h-3.5 w-3.5 shrink-0 text-primary" /> <span className="min-w-0 truncate">{t.title}</span>
+                    </div>
+                    {t.id === 'layer' && layerPanelBody('d')}
+                    {t.id === 'layers' && layersPanelBody()}
+                    {t.id === 'export' && exportPanelBody()}
+                  </div>
+                ) : null)}
+              </div>
+              {/* compact tab bar — pinned to the BOTTOM edge of the sidebar */}
+              <nav className="shrink-0 border-t border-border/60 bg-background/80 p-1.5 backdrop-blur">
+                <div role="tablist" aria-label="Edit sections" className="grid grid-cols-3 gap-1">
+                  {EDIT_TABS.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      id={`edit-tab-${t.id}`}
+                      aria-selected={editTab === t.id}
+                      aria-controls={`edit-panel-${t.id}`}
+                      onClick={() => setEditTab(t.id)}
+                      title={t.title}
+                      className={`flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-md px-1 transition-colors active:scale-[0.97] ${
+                        editTab === t.id
+                          ? 'bg-primary/10 text-primary'
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                      }`}
+                    >
+                      <t.icon className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate text-[11px] font-semibold">{t.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </nav>
+            </aside>
+          ) : (
+            <aside className="hidden w-10 shrink-0 flex-col items-center overflow-hidden border-l border-border/60 bg-card/40 py-2 lg:flex" aria-label="Edit & export (collapsed)">
+              <button
+                type="button"
+                onClick={() => setRightOpen(true)}
+                aria-label="Open edit panel"
+                title="Open edit panel"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95"
+              >
+                <PanelLeftOpen className="h-4 w-4 scale-x-[-1]" />
+              </button>
+              <span className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground [writing-mode:vertical-rl]">Edit &amp; export</span>
+            </aside>
+          )}
+          </div>
+
+          {/* ── BOTTOM DRAWER (mobile < lg) — slides up over the stage; one
+              panel at a time, opened from the bottom tab bar. Both panel bodies
+              stay mounted (accordion / PDF / selection state survives
+              open-close cycles); the inactive body is hidden + inert and the
+              whole drawer is inert while closed. ── */}
+          <motion.div
+            initial={false}
+            animate={{ y: activeDrawer ? '0%' : '110%', opacity: activeDrawer ? 1 : 0 }}
+            transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+            inert={!activeDrawer || undefined}
+            aria-hidden={!activeDrawer || undefined}
+            className={`absolute inset-x-0 bottom-14 z-30 flex max-h-[86%] flex-col overflow-hidden rounded-t-2xl border border-b-0 border-border bg-card/95 shadow-[0_-16px_48px_-12px_rgba(0,0,0,0.35)] backdrop-blur-xl lg:hidden ${activeDrawer ? '' : 'pointer-events-none'}`}
+          >
+            {/* drag-handle visual */}
+            <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border" />
+
+            {/* drawer header — title + live meta + close */}
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/60 px-3 pb-2 pt-2.5 sm:px-4">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                  {activeDrawer === 'edit' ? 'Edit & export' : 'Insert & setup'}
+                </span>
+                <span className="min-w-0 truncate font-mono text-[9px] text-muted-foreground">
+                  {activeDrawer === 'edit'
+                    ? selected
+                      ? `selected: ${selected.type}`
+                      : 'nothing selected'
+                    : `${TEMPLATES.length} templates · ${CANVAS_PRESETS.length} presets`}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveDrawer(null)}
+                aria-label="Close panel"
+                title="Close panel (Esc)"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95 sm:h-8 sm:w-8"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* undo / redo — pinned at the top of Edit & export so it never
+                scrolls away (kept from the old right column header). */}
+            {activeDrawer === 'edit' && (
+              <div className="flex shrink-0 items-center gap-2 border-b border-border/60 px-3 py-2 sm:px-4">
+                <Button variant="outline" size="sm" className="h-11 flex-1 sm:h-9" onClick={undo} disabled={!histInfo.canUndo} aria-label="Undo last change" title="Undo (Ctrl+Z)">
+                  <Undo2 className="h-3.5 w-3.5" /> Undo
+                </Button>
+                <Button variant="outline" size="sm" className="h-11 flex-1 sm:h-9" onClick={redo} disabled={!histInfo.canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
+                  <Redo2 className="h-3.5 w-3.5" /> Redo
+                </Button>
+              </div>
+            )}
+
+            {/* scrollable drawer body — thin custom scrollbar, contained */}
+            <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
+
+              {/* ── INSERT & SETUP body (former left column, content unchanged) ── */}
+              <div className={`min-w-0 p-3 sm:p-4 ${activeDrawer === 'insert' ? '' : 'hidden'}`} inert={activeDrawer === 'insert' ? undefined : true}>
+                <div className="space-y-3">
+                    {/* Mobile keeps the familiar collapsible accordion; desktop
+                        sidebars render the same bodies without the stack. */}
                     <Accordion type="multiple" defaultValue={['templates']} className="w-full">
                       {/* TEMPLATES */}
                       <AccordionItem value="templates" className="border-b-0">
@@ -1851,23 +3085,7 @@ export default function BookCoverDesignerClient() {
                           <span className="flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5" /> Start — templates</span>
                         </AccordionTrigger>
                         <AccordionContent className="pb-2">
-                          <div className="grid grid-cols-2 gap-1.5">
-                            {TEMPLATES.map((t) => (
-                              <button
-                                key={t.id}
-                                type="button"
-                                onClick={() => applyTemplate(t.id)}
-                                title={t.blurb}
-                                className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-left transition-colors hover:bg-primary/10 hover:text-primary"
-                              >
-                                <span className="block text-[11px] font-semibold leading-tight">{t.label}</span>
-                                <span className="block truncate font-mono text-[9px] text-muted-foreground">{t.blurb}</span>
-                              </button>
-                            ))}
-                          </div>
-                          <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
-                            one click loads canvas + editable text, QR and barcode — undo anytime
-                          </p>
+                          {insertSectionBody('templates', 'm')}
                         </AccordionContent>
                       </AccordionItem>
 
@@ -1877,65 +3095,7 @@ export default function BookCoverDesignerClient() {
                           <span className="flex items-center gap-1.5"><Square className="h-3.5 w-3.5" /> Canvas size &amp; presets</span>
                         </AccordionTrigger>
                         <AccordionContent className="pb-2">
-                          <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Print</div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {printPresets.map((p) => {
-                              const active = doc.width === p.w && doc.height === p.h;
-                              return (
-                                <button
-                                  key={p.id}
-                                  type="button"
-                                  onClick={() => applyPreset(p.w, p.h)}
-                                  className={`rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors ${
-                                    active
-                                      ? 'bg-primary text-primary-foreground'
-                                      : 'bg-muted/40 text-foreground hover:bg-primary/10 hover:text-primary'
-                                  }`}
-                                >
-                                  {p.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <div className="mb-2 mt-3 text-[10px] font-bold uppercase tracking-wider text-foreground">
-                            Digital &amp; social — 1:1 · 4:5 · 2:3 · 9:16 · HD · 4K
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {digitalPresets.map((p) => {
-                              const active = doc.width === p.w && doc.height === p.h;
-                              return (
-                                <button
-                                  key={p.id}
-                                  type="button"
-                                  onClick={() => applyPreset(p.w, p.h)}
-                                  className={`rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors ${
-                                    active
-                                      ? 'bg-primary text-primary-foreground'
-                                      : 'bg-muted/40 text-foreground hover:bg-primary/10 hover:text-primary'
-                                  }`}
-                                >
-                                  {p.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <div className="mt-3 flex items-end gap-2">
-                            <div className="flex-1">
-                              <Label htmlFor="bcw" className="text-[10px] font-semibold">Width px</Label>
-                              <Input id="bcw" type="number" min={50} max={6000} value={customW} onChange={(e) => setCustomW(e.target.value)} />
-                            </div>
-                            <div className="flex-1">
-                              <Label htmlFor="bch" className="text-[10px] font-semibold">Height px</Label>
-                              <Input id="bch" type="number" min={50} max={6000} value={customH} onChange={(e) => setCustomH(e.target.value)} />
-                            </div>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => applyPreset(clamp(num(customW, 600), 50, 6000), clamp(num(customH, 900), 50, 6000))}
-                            >
-                              Apply
-                            </Button>
-                          </div>
+                          {insertSectionBody('size', 'm')}
                         </AccordionContent>
                       </AccordionItem>
 
@@ -1945,92 +3105,7 @@ export default function BookCoverDesignerClient() {
                           <span className="flex items-center gap-1.5"><ImagePlus className="h-3.5 w-3.5" /> Background &amp; PDF</span>
                         </AccordionTrigger>
                         <AccordionContent className="pb-2">
-                          <div className="mb-3 flex items-center gap-3">
-                            <input
-                              type="color"
-                              aria-label="Background color"
-                              value={doc.bgColor}
-                              onChange={(e) => {
-                                docRef.current.bgColor = e.target.value;
-                                bump();
-                              }}
-                              onBlur={commit}
-                              className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-1"
-                            />
-                            <span className="font-mono text-[11px] text-muted-foreground">{doc.bgColor}</span>
-                            {doc.bgImageSrc && (
-                              <Button size="sm" variant="outline" onClick={() => { docRef.current.bgImageSrc = null; commit(); bump(); }}>
-                                <Trash2 className="mr-1 h-3.5 w-3.5" /> Remove image
-                              </Button>
-                            )}
-                          </div>
-                          <UploadDropzone
-                            accept="image/*,.pdf,application/pdf"
-                            onFiles={onBackgroundFiles}
-                            processing={bgBusy || pdfBusy}
-                            title="Upload your design as background"
-                            badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP', 'PDF']}
-                            ariaLabel="Upload background design or PDF"
-                          />
-                          <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
-                            Figma / Canva / Photoshop exports and full PDF books — cover-fitted, processed locally, never uploaded
-                          </p>
-
-                          {pdfPages.length > 0 && (
-                            <div className="mt-3 rounded-lg border border-border p-3">
-                              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">
-                                  PDF pages — {pdfName} ({pdfTotal})
-                                </span>
-                                <button
-                                  type="button"
-                                  className="font-mono text-[10px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                                  onClick={() => { setPdfPages([]); setPdfTotal(0); setPdfName(''); pdfBufRef.current = null; }}
-                                >
-                                  clear
-                                </button>
-                              </div>
-                              <div className="flex gap-2 overflow-x-auto pb-1">
-                                {pdfPages.map((p, i) => (
-                                  <div key={`${p.src.slice(-24)}-${i}`} className="w-20 shrink-0">
-                                    <button
-                                      type="button"
-                                      onClick={() => applyPdfPageAsBackground(p)}
-                                      title="Set as canvas background"
-                                      className="block w-full overflow-hidden rounded-md border border-border transition-colors hover:border-primary"
-                                    >
-                                      <img src={p.src} alt={`PDF page ${i + 1} thumbnail`} className="block h-auto w-full bg-white" />
-                                    </button>
-                                    <div className="mt-1 flex items-center justify-between gap-1">
-                                      <span className="font-mono text-[9px] text-muted-foreground">{pdfStart + i + 1}</span>
-                                      <button
-                                        type="button"
-                                        onClick={() => addPdfPageLayer(p)}
-                                        aria-label={`Add PDF page ${pdfStart + i + 1} as layer`}
-                                        className="rounded px-1 font-mono text-[9px] text-muted-foreground hover:text-primary"
-                                      >
-                                        + layer
-                                      </button>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                              <div className="mt-2 flex items-center justify-between gap-2">
-                                <span className="font-mono text-[10px] text-muted-foreground">
-                                  showing {pdfStart + 1}–{Math.min(pdfStart + pdfPages.length, pdfTotal)} of {pdfTotal}
-                                </span>
-                                {pdfStart + PDF_WINDOW < pdfTotal && pdfPages.length < MAX_PDF_THUMBS && (
-                                  <Button size="sm" variant="outline" onClick={() => loadMorePdfPages(pdfStart + PDF_WINDOW)} disabled={pdfBusy}>
-                                    {pdfBusy ? <Loader2 className="mr-1.5 h-3 w-3 animate-spin" /> : null}
-                                    Next pages
-                                  </Button>
-                                )}
-                              </div>
-                              <p className="mt-1 font-mono text-[10px] text-muted-foreground">
-                                click a page → background · “+ layer” → separate movable layer
-                              </p>
-                            </div>
-                          )}
+                          {insertSectionBody('background', 'm')}
                         </AccordionContent>
                       </AccordionItem>
 
@@ -2040,34 +3115,7 @@ export default function BookCoverDesignerClient() {
                           <span className="flex items-center gap-1.5"><QrCode className="h-3.5 w-3.5" /> Add QR code</span>
                         </AccordionTrigger>
                         <AccordionContent className="pb-2">
-                          <div className="space-y-2.5">
-                            <div>
-                              <Label htmlFor="qr-data" className="text-[10px] font-semibold">Data (URL, text, WiFi…)</Label>
-                              <Input id="qr-data" value={qrData} onChange={(e) => setQrData(e.target.value)} placeholder="https://…" />
-                            </div>
-                            <div className="grid grid-cols-3 items-end gap-2">
-                              <div>
-                                <Label className="text-[10px] font-semibold">ECC</Label>
-                                <Select value={qrEcc} onValueChange={(v) => setQrEcc(v as 'L' | 'M' | 'Q' | 'H')}>
-                                  <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
-                                  <SelectContent>{(['L', 'M', 'Q', 'H'] as const).map((e) => (
-                                    <SelectItem key={e} value={e}>{e}</SelectItem>
-                                  ))}</SelectContent>
-                                </Select>
-                              </div>
-                              <div>
-                                <Label className="text-[10px] font-semibold">Dark</Label>
-                                <input type="color" aria-label="QR dark color" value={qrDark} onChange={(e) => setQrDark(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                              </div>
-                              <div>
-                                <Label className="text-[10px] font-semibold">Light</Label>
-                                <input type="color" aria-label="QR light color" value={qrLight} onChange={(e) => setQrLight(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                              </div>
-                            </div>
-                            <Button size="sm" className="w-full" onClick={addQrFromForm}>
-                              <Plus className="mr-1.5 h-3.5 w-3.5" /> Add QR to design
-                            </Button>
-                          </div>
+                          {insertSectionBody('qr', 'm')}
                         </AccordionContent>
                       </AccordionItem>
 
@@ -2077,69 +3125,7 @@ export default function BookCoverDesignerClient() {
                           <span className="flex items-center gap-1.5"><BarcodeIcon className="h-3.5 w-3.5" /> Add barcode</span>
                         </AccordionTrigger>
                         <AccordionContent className="pb-2">
-                          <div className="space-y-2.5">
-                            <div>
-                              <Label className="text-[10px] font-semibold">Type</Label>
-                              <Select
-                                value={bcType}
-                                onValueChange={(v) => {
-                                  setBcType(v);
-                                  // Auto-fill the catalog sample so a valid barcode
-                                  // renders on the first click — no cryptic errors.
-                                  setBcData(barcodeSample(v) || bcData);
-                                }}
-                              >
-                                <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
-                                <SelectContent className="max-h-72">
-                                  {BARCODE_GROUPS.map((g) => (
-                                    <SelectGroup key={g.label}>
-                                      <SelectLabel className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{g.label}</SelectLabel>
-                                      {g.types.map((t) => (
-                                        <SelectItem key={t.bcid} value={t.bcid}>{t.label}</SelectItem>
-                                      ))}
-                                    </SelectGroup>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                              <p className="mt-1 font-mono text-[10px] text-muted-foreground">{barcodeTypeHint(bcType) || 'Any text'}</p>
-                            </div>
-                            <div>
-                              <Label htmlFor="bc-data" className="text-[10px] font-semibold">Data to encode</Label>
-                              <Input id="bc-data" value={bcData} onChange={(e) => setBcData(e.target.value)} />
-                            </div>
-                            <div className="grid grid-cols-2 items-end gap-2">
-                              <div>
-                                <Label className="text-[10px] font-semibold">Bar color</Label>
-                                <input type="color" aria-label="Barcode bar color" value={bcBarColor} onChange={(e) => setBcBarColor(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                              </div>
-                              <div>
-                                <Label className="text-[10px] font-semibold">Text color</Label>
-                                <input type="color" aria-label="Barcode text color" value={bcTextColor} onChange={(e) => setBcTextColor(e.target.value)} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                              </div>
-                            </div>
-                            <div className="flex items-center justify-between">
-                              <Label htmlFor="bc-showtext" className="text-[10px] font-semibold">Show text under bars</Label>
-                              <Switch id="bc-showtext" checked={bcShowText} onCheckedChange={setBcShowText} />
-                            </div>
-                            {!isMatrixBcid(bcType) && (
-                              <div>
-                                <div className="mb-1 flex justify-between">
-                                  <Label htmlFor="bc-h" className="text-[10px] font-semibold">Bar height (mm)</Label>
-                                  <span className="font-mono text-[10px] text-muted-foreground">{bcBarHeight} mm</span>
-                                </div>
-                                <Slider value={[bcBarHeight]} min={4} max={30} step={1} onValueChange={(v) => setBcBarHeight(v[0] ?? 12)} />
-                              </div>
-                            )}
-                            <Button size="sm" className="w-full" onClick={addBarcodeFromForm} disabled={bwipFailed}>
-                              <Plus className="mr-1.5 h-3.5 w-3.5" /> Add barcode to design
-                            </Button>
-                            {bwipFailed && (
-                              <p className="text-[11px] font-medium text-destructive">Barcode engine failed to load — check your connection and refresh.</p>
-                            )}
-                            <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
-                              {BARCODE_TYPE_COUNT} types · sample data auto-fills per type · invalid data shows a clear message
-                            </p>
-                          </div>
+                          {insertSectionBody('barcode', 'm')}
                         </AccordionContent>
                       </AccordionItem>
 
@@ -2149,30 +3135,7 @@ export default function BookCoverDesignerClient() {
                           <span className="flex items-center gap-1.5"><Type className="h-3.5 w-3.5" /> Add text &amp; shapes</span>
                         </AccordionTrigger>
                         <AccordionContent className="pb-2">
-                          <Button size="sm" className="mb-3 w-full" onClick={addText}>
-                            <Plus className="mr-1.5 h-3.5 w-3.5" /> Add text
-                          </Button>
-                          <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-foreground">
-                            {SHAPE_OPTIONS.length} shape styles
-                          </div>
-                          <div className="grid grid-cols-4 gap-1.5">
-                            {SHAPE_OPTIONS.map((s) => (
-                              <button
-                                key={s.kind}
-                                type="button"
-                                title={`Add ${s.label.toLowerCase()}`}
-                                aria-label={`Add ${s.label.toLowerCase()}`}
-                                onClick={() => addShape(s.kind)}
-                                className="flex flex-col items-center gap-1 rounded-md border border-border bg-muted/30 px-1 py-1.5 transition-colors hover:bg-primary/10 hover:text-primary"
-                              >
-                                <ShapeSwatch kind={s.kind} />
-                                <span className="w-full truncate text-center font-mono text-[8px] leading-tight text-muted-foreground">{s.label}</span>
-                              </button>
-                            ))}
-                          </div>
-                          <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
-                            text supports bold / italic / underline / strike / curve in the right panel
-                          </p>
+                          {insertSectionBody('text-shapes', 'm')}
                         </AccordionContent>
                       </AccordionItem>
 
@@ -2182,30 +3145,7 @@ export default function BookCoverDesignerClient() {
                           <span className="flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5" /> Add icons — {ICON_COUNT}</span>
                         </AccordionTrigger>
                         <AccordionContent className="pb-2">
-                          {ICON_CATEGORIES.map((cat) => (
-                            <div key={cat} className="mb-2">
-                              <div className="mb-1 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
-                                {cat}
-                              </div>
-                              <div className="grid grid-cols-6 gap-1">
-                                {ICON_LIBRARY.filter((i) => i.cat === cat).map((ic) => (
-                                  <button
-                                    key={ic.id}
-                                    type="button"
-                                    title={`Add ${ic.label}`}
-                                    aria-label={`Add ${ic.label}`}
-                                    onClick={() => addIcon(ic.id)}
-                                    className="flex h-9 items-center justify-center rounded-md border border-border bg-muted/30 text-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-                                  >
-                                    <IconSwatch d={ic.d} className="h-5 w-5" />
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          ))}
-                          <p className="mt-1 font-mono text-[10px] text-muted-foreground">
-                            outline icons — recolor stroke or fill, resize like any layer
-                          </p>
+                          {insertSectionBody('icons', 'm')}
                         </AccordionContent>
                       </AccordionItem>
 
@@ -2215,18 +3155,7 @@ export default function BookCoverDesignerClient() {
                           <span className="flex items-center gap-1.5"><ImagePlus className="h-3.5 w-3.5" /> Add images</span>
                         </AccordionTrigger>
                         <AccordionContent className="pb-2">
-                          <UploadDropzone
-                            accept="image/*"
-                            multiple
-                            onFiles={onLayerImageFiles}
-                            processing={imagesBusy}
-                            title="Add images as separate layers"
-                            badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP']}
-                            ariaLabel="Add image layers"
-                          />
-                          <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
-                            separated uploads — each file becomes its own movable layer
-                          </p>
+                          {insertSectionBody('images', 'm')}
                         </AccordionContent>
                       </AccordionItem>
 
@@ -2236,562 +3165,59 @@ export default function BookCoverDesignerClient() {
                           <span className="flex items-center gap-1.5"><Save className="h-3.5 w-3.5" /> Project file</span>
                         </AccordionTrigger>
                         <AccordionContent className="pb-2">
-                          <div className="flex flex-wrap gap-2">
-                            <Button size="sm" variant="outline" onClick={saveProject}>
-                              <Save className="mr-1.5 h-3.5 w-3.5" /> Save project
-                            </Button>
-                            <Button size="sm" variant="outline" onClick={resetDesign}>
-                              <RotateCw className="mr-1.5 h-3.5 w-3.5" /> Reset design
-                            </Button>
-                          </div>
-                          <div className="mt-3">
-                            <UploadDropzone
-                              accept=".json,application/json"
-                              onFiles={onProjectFiles}
-                              processing={projectBusy}
-                              title="Load a saved project file"
-                              badges={['JSON']}
-                              ariaLabel="Load project file"
-                            />
-                          </div>
+                          {insertSectionBody('project', 'm')}
                         </AccordionContent>
                       </AccordionItem>
                     </Accordion>
-                  </div>
-                  </div>
                 </div>
+              </div>
 
-                {/* ── CENTER: stage — clean, big preview (header row removed;
-                    size readout lives in the toolbar, undo/redo in Edit & export;
-                    sticky on phones so the design stays visible while editing) ── */}
-                <div className="sticky top-0 z-20 order-1 flex min-w-0 flex-col rounded-xl border border-border bg-card shadow-sm p-3 sm:p-4 lg:static lg:z-auto lg:order-2 lg:min-h-0 lg:shadow-none">
-                  <div
-                    ref={stageWrapRef}
-                    className="flex min-h-[220px] flex-1 items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 p-2 sm:p-3"
-                  >
-                    <canvas
-                      ref={canvasRef}
-                      role="img"
-                      aria-label="Design canvas — click to select layers, drag to move, corners resize, top handle rotates"
-                      className="rounded-md shadow-[0_1px_3px_rgba(0,0,0,0.12)] ring-1 ring-black/5"
-                      style={{ touchAction: 'none' }}
-                      onPointerDown={onPointerDown}
-                      onPointerMove={onPointerMove}
-                      onPointerUp={endGesture}
-                      onPointerCancel={endGesture}
-                    />
-                  </div>
-                  <div className="mt-2 text-center font-mono text-[10px] leading-relaxed text-muted-foreground">
-                    click to select · drag to move · corners resize · top handle rotates · arrow keys nudge · Del removes
-                  </div>
-                </div>
+              {/* ── EDIT & EXPORT body (former right column, content unchanged;
+                  undo/redo lives pinned in the drawer chrome above this body) ── */}
+              <div className={`min-w-0 p-3 sm:p-4 ${activeDrawer === 'edit' ? '' : 'hidden'}`} inert={activeDrawer === 'edit' ? undefined : true}>
+                <div className="space-y-3">
+                    {/* Shared bodies — identical content, one source of truth. */}
+                    {layerPanelBody('m')}
 
-                {/* ── RIGHT PANE: edit & export (AI-style tap open/close) ── */}
-                <div
-                  ref={rightPanelRef}
-                  inert={!rightOpen || undefined}
-                  className={`order-3 flex min-w-0 scroll-mt-[452px] flex-col rounded-xl border border-border bg-card lg:min-h-0 lg:overflow-hidden ${rightOpen ? '' : 'lg:border-transparent'}`}
-                >
-                  <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4 lg:min-h-0 lg:min-w-[258px]">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                      Edit &amp; export
-                    </div>
-                    <span className="font-mono text-[9px] text-muted-foreground">
-                      {selected ? `selected: ${selected.type}` : 'nothing selected'}
-                    </span>
-                  </div>
-                  {/* History moved here from the stage header — right under the
-                      Edit & export header so undo/redo is always one tap away. */}
-                  <div className="mb-3 flex items-center gap-2">
-                    <Button variant="outline" size="sm" className="h-11 flex-1 sm:h-9" onClick={undo} disabled={!histInfo.canUndo} aria-label="Undo last change" title="Undo (Ctrl+Z)">
-                      <Undo2 className="h-3.5 w-3.5" /> Undo
-                    </Button>
-                    <Button variant="outline" size="sm" className="h-11 flex-1 sm:h-9" onClick={redo} disabled={!histInfo.canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
-                      <Redo2 className="h-3.5 w-3.5" /> Redo
-                    </Button>
-                  </div>
-                  <div className="flex-1 space-y-3 overflow-y-auto pr-1 lg:min-h-0">
-                    {/* ── SELECTED LAYER ── */}
-                    <div className="rounded-lg border border-border p-3">
-                      <div className="mb-2.5 flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">Selected layer</span>
-                        <span className="font-mono text-[10px] text-muted-foreground">
-                          {selected ? `${TYPE_ICON[selected.type].name}` : '—'}
-                        </span>
-                      </div>
+                    {layersPanelBody()}
 
-                      {!selected && (
-                        <p className="text-center text-[12px] text-muted-foreground">
-                          Select a layer on the canvas (or below) to edit its properties.
-                        </p>
-                      )}
-
-                      {selected && (
-                        <div className="space-y-4">
-                          {/* Transform */}
-                          <div>
-                            <div className="mb-2 flex items-center justify-between">
-                              <span className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Transform</span>
-                              <span className="max-w-[120px] truncate font-mono text-[10px] text-muted-foreground">{selected.name}</span>
-                            </div>
-                            <div className="grid grid-cols-4 gap-2">
-                              <div>
-                                <Label className="text-[10px] font-semibold">X</Label>
-                                <Input type="number" value={Math.round(selected.x)} onChange={(e) => updateSelCommon({ x: num(e.target.value, selected.x) })} />
-                              </div>
-                              <div>
-                                <Label className="text-[10px] font-semibold">Y</Label>
-                                <Input type="number" value={Math.round(selected.y)} onChange={(e) => updateSelCommon({ y: num(e.target.value, selected.y) })} />
-                              </div>
-                              <div>
-                                <Label className="text-[10px] font-semibold">W</Label>
-                                <Input type="number" min={8} value={Math.round(selected.w)} onChange={(e) => updateSelCommon({ w: Math.max(8, num(e.target.value, selected.w)) })} />
-                              </div>
-                              <div>
-                                <Label className="text-[10px] font-semibold">H</Label>
-                                <Input
-                                  type="number"
-                                  min={8}
-                                  value={Math.round(selected.type === 'text' ? measureTextLayout(selected as TextLayer).height : selected.h)}
-                                  disabled={selected.type === 'text'}
-                                  onChange={(e) => updateSelCommon({ h: Math.max(8, num(e.target.value, selected.h)) })}
-                                />
-                              </div>
-                            </div>
-                            <div className="mt-3">
-                              <div className="mb-1 flex justify-between">
-                                <Label className="text-[10px] font-semibold">Rotation</Label>
-                                <span className="font-mono text-[10px] text-muted-foreground">{Math.round(selected.rotation)}°</span>
-                              </div>
-                              <Slider value={[selected.rotation]} min={0} max={359} step={1} onValueChange={(v) => updateSelCommon({ rotation: v[0] ?? 0 })} />
-                            </div>
-                            <div className="mt-3">
-                              <div className="mb-1 flex justify-between">
-                                <Label className="text-[10px] font-semibold">Opacity</Label>
-                                <span className="font-mono text-[10px] text-muted-foreground">{Math.round(selected.opacity * 100)}%</span>
-                              </div>
-                              <Slider value={[Math.round(selected.opacity * 100)]} min={0} max={100} step={1} onValueChange={(v) => updateSelCommon({ opacity: (v[0] ?? 100) / 100 })} />
-                            </div>
-                          </div>
-
-                          {/* TEXT */}
-                          {isTextSel && selected.type === 'text' && (
-                            <div className="rounded-lg border border-border p-3">
-                              <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Text</div>
-                              <div className="space-y-2.5">
-                                <Textarea rows={2} value={selected.text} onChange={(e) => updateSelText({ text: e.target.value, name: e.target.value.slice(0, 24) || 'Text' })} />
-                                <div className="grid grid-cols-2 gap-2">
-                                  <div className="min-w-0">
-                                    <Label className="text-[10px] font-semibold">Font ({FONTS.length})</Label>
-                                    <Select value={selected.font} onValueChange={(v) => updateSelText({ font: v })}>
-                                      <SelectTrigger size="sm" className="w-full"><SelectValue /></SelectTrigger>
-                                      <SelectContent className="max-h-72">
-                                        {FONT_CATEGORIES.map((cat) => (
-                                          <SelectGroup key={cat}>
-                                            <SelectLabel className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{cat}</SelectLabel>
-                                            {FONTS.filter((f) => f.category === cat).map((f) => (
-                                              <SelectItem key={f.name} value={f.name}>{f.name}</SelectItem>
-                                            ))}
-                                          </SelectGroup>
-                                        ))}
-                                      </SelectContent>
-                                    </Select>
-                                  </div>
-                                  <div className="min-w-0">
-                                    <Label className="text-[10px] font-semibold">Weight</Label>
-                                    <Select value={String(selected.weight)} onValueChange={(v) => updateSelText({ weight: Number(v) })}>
-                                      <SelectTrigger size="sm" className="w-full"><SelectValue /></SelectTrigger>
-                                      <SelectContent>{[300, 400, 500, 600, 700, 800, 900].map((w) => (
-                                        <SelectItem key={w} value={String(w)}>{w}</SelectItem>
-                                      ))}</SelectContent>
-                                    </Select>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-1.5">
-                                  <StyleToggle
-                                    active={selected.weight >= 600}
-                                    glyph="B"
-                                    label="Bold"
-                                    css={{ fontWeight: 800 }}
-                                    onClick={() => updateSelText({ weight: selected.weight >= 600 ? 400 : 700 })}
-                                  />
-                                  <StyleToggle
-                                    active={Boolean(selected.italic)}
-                                    glyph="I"
-                                    label="Italic"
-                                    css={{ fontStyle: 'italic' }}
-                                    onClick={() => updateSelText({ italic: !selected.italic })}
-                                  />
-                                  <StyleToggle
-                                    active={Boolean(selected.underline)}
-                                    glyph="U"
-                                    label="Underline"
-                                    css={{ textDecoration: 'underline' }}
-                                    onClick={() => updateSelText({ underline: !selected.underline })}
-                                  />
-                                  <StyleToggle
-                                    active={Boolean(selected.strike)}
-                                    glyph="S"
-                                    label="Strikethrough"
-                                    css={{ textDecoration: 'line-through' }}
-                                    onClick={() => updateSelText({ strike: !selected.strike })}
-                                  />
-                                  <div className="ml-auto flex gap-1">
-                                    {(['left', 'center', 'right'] as const).map((a) => {
-                                      const Icon = a === 'left' ? AlignLeft : a === 'center' ? AlignCenter : AlignRight;
-                                      return (
-                                        <Button key={a} size="sm" variant={selected.align === a ? 'default' : 'outline'} onClick={() => updateSelText({ align: a })} aria-label={`Align ${a}`} className="h-9 w-9 p-0">
-                                          <Icon className="h-3.5 w-3.5" />
-                                        </Button>
-                                      );
-                                    })}
-                                    <input type="color" aria-label="Text color" value={selected.color} onChange={(e) => updateSelText({ color: e.target.value })} className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                                  </div>
-                                </div>
-                                <div className="grid grid-cols-3 gap-2">
-                                  <div>
-                                    <Label className="text-[10px] font-semibold">Size</Label>
-                                    <Input type="number" min={6} max={400} value={Math.round(selected.size)} onChange={(e) => updateSelText({ size: clamp(num(e.target.value, selected.size), 6, 400) })} />
-                                  </div>
-                                  <div>
-                                    <Label className="text-[10px] font-semibold">Spacing</Label>
-                                    <Input type="number" value={selected.letterSpacing} onChange={(e) => updateSelText({ letterSpacing: num(e.target.value, 0) })} />
-                                  </div>
-                                  <div>
-                                    <Label className="text-[10px] font-semibold">Line H</Label>
-                                    <Input type="number" step="0.05" min={0.8} max={3} value={selected.lineHeight} onChange={(e) => updateSelText({ lineHeight: clamp(num(e.target.value, 1.25), 0.8, 3) })} />
-                                  </div>
-                                </div>
-                                <div>
-                                  <div className="mb-1 flex items-center justify-between">
-                                    <Label className="text-[10px] font-semibold">Curve text</Label>
-                                    <span className="font-mono text-[10px] text-muted-foreground">
-                                      {(selected.curve ?? 0) === 0 ? 'off' : `${selected.curve ?? 0}°`}
-                                    </span>
-                                  </div>
-                                  <Slider
-                                    value={[selected.curve ?? 0]}
-                                    min={-180}
-                                    max={180}
-                                    step={5}
-                                    onValueChange={(v) => updateSelText({ curve: v[0] ?? 0 })}
-                                  />
-                                  <div className="mt-1 flex items-center justify-between">
-                                    <span className="font-mono text-[9px] text-muted-foreground">-180 smile ∪ · 0 straight · +180 rainbow ∩</span>
-                                    <button
-                                      type="button"
-                                      className="font-mono text-[10px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-                                      onClick={() => updateSelText({ curve: 0 })}
-                                    >
-                                      reset
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          )}
-
-                          {/* QR */}
-                          {isQrSel && selected.type === 'qrcode' && (
-                            <div className="rounded-lg border border-border p-3">
-                              <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">QR code</div>
-                              <div className="space-y-2.5">
-                                <Textarea rows={2} value={selected.data} onChange={(e) => updateSelQr({ data: e.target.value })} />
-                                <div className="grid grid-cols-3 gap-2">
-                                  <div>
-                                    <Label className="text-[10px] font-semibold">ECC</Label>
-                                    <Select value={selected.ecc} onValueChange={(v) => updateSelQr({ ecc: v as 'L' | 'M' | 'Q' | 'H' })}>
-                                      <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
-                                      <SelectContent>{(['L', 'M', 'Q', 'H'] as const).map((e) => (
-                                        <SelectItem key={e} value={e}>{e}</SelectItem>
-                                      ))}</SelectContent>
-                                    </Select>
-                                  </div>
-                                  <div>
-                                    <Label className="text-[10px] font-semibold">Dark</Label>
-                                    <input type="color" aria-label="QR dark color" value={selected.dark} onChange={(e) => updateSelQr({ dark: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                                  </div>
-                                  <div>
-                                    <Label className="text-[10px] font-semibold">Light</Label>
-                                    <input type="color" aria-label="QR light color" value={selected.light} onChange={(e) => updateSelQr({ light: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                                  </div>
-                                </div>
-                                {selectedError && <p className="text-[11px] font-medium text-destructive">{selectedError}</p>}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* BARCODE */}
-                          {isBarcodeSel && selected.type === 'barcode' && (
-                            <div className="rounded-lg border border-border p-3">
-                              <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Barcode</div>
-                              <div className="space-y-2.5">
-                                <div>
-                                  <Label className="text-[10px] font-semibold">Type ({BARCODE_TYPE_COUNT} available)</Label>
-                                  <Select
-                                    value={selected.bcid}
-                                    onValueChange={(v) => {
-                                      // Swapping type invalidates the old payload —
-                                      // fill the verified sample so it keeps rendering.
-                                      updateSelBarcode({ bcid: v, data: barcodeSample(v) || selected.data });
-                                    }}
-                                  >
-                                    <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
-                                    <SelectContent className="max-h-72">
-                                      {BARCODE_GROUPS.map((g) => (
-                                        <SelectGroup key={g.label}>
-                                          <SelectLabel className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{g.label}</SelectLabel>
-                                          {g.types.map((t) => (
-                                            <SelectItem key={t.bcid} value={t.bcid}>{t.label}</SelectItem>
-                                          ))}
-                                        </SelectGroup>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                  <p className="mt-1 font-mono text-[10px] text-muted-foreground">{barcodeTypeHint(selected.bcid) || 'Any text'}</p>
-                                </div>
-                                <Input value={selected.data} onChange={(e) => updateSelBarcode({ data: e.target.value })} aria-label="Barcode data" />
-                                <div className="grid grid-cols-2 gap-2">
-                                  <div>
-                                    <Label className="text-[10px] font-semibold">Bar color</Label>
-                                    <input type="color" aria-label="Barcode bar color" value={selected.barColor} onChange={(e) => updateSelBarcode({ barColor: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                                  </div>
-                                  <div>
-                                    <Label className="text-[10px] font-semibold">Text color</Label>
-                                    <input type="color" aria-label="Barcode text color" value={selected.textColor} onChange={(e) => updateSelBarcode({ textColor: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                                  </div>
-                                </div>
-                                <div className="flex items-center justify-between">
-                                  <Label className="text-[10px] font-semibold">Show text under bars</Label>
-                                  <Switch checked={selected.showText} onCheckedChange={(v) => updateSelBarcode({ showText: v })} />
-                                </div>
-                                {!isMatrixBcid(selected.bcid) && (
-                                  <div>
-                                    <div className="mb-1 flex justify-between">
-                                      <Label className="text-[10px] font-semibold">Bar height (mm)</Label>
-                                      <span className="font-mono text-[10px] text-muted-foreground">{selected.barHeight} mm</span>
-                                    </div>
-                                    <Slider value={[selected.barHeight]} min={4} max={30} step={1} onValueChange={(v) => updateSelBarcode({ barHeight: v[0] ?? 12 })} />
-                                  </div>
-                                )}
-                                {selectedError && <p className="text-[11px] font-medium text-destructive">{selectedError}</p>}
-                              </div>
-                            </div>
-                          )}
-
-                          {/* SHAPE */}
-                          {isShapeSel && (selected.type === 'rect' || selected.type === 'ellipse' || selected.type === 'shape') && (
-                            <div className="rounded-lg border border-border p-3">
-                              <div className="mb-2.5 flex items-center justify-between">
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">Shape</span>
-                                <span className="font-mono text-[10px] text-muted-foreground">{shapeKindOf(selected as ShapeLayer)}</span>
-                              </div>
-                              <div className="grid grid-cols-3 gap-2">
-                                <div>
-                                  <Label className="text-[10px] font-semibold">Fill</Label>
-                                  <input type="color" aria-label="Shape fill" value={selected.fill === 'transparent' || selected.fill === 'none' ? '#ffffff' : selected.fill} onChange={(e) => updateSelShape({ fill: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                                </div>
-                                <div>
-                                  <Label className="text-[10px] font-semibold">Stroke</Label>
-                                  <input type="color" aria-label="Shape stroke" value={selected.stroke === 'transparent' || selected.stroke === 'none' ? '#111111' : selected.stroke} onChange={(e) => updateSelShape({ stroke: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                                </div>
-                                <div>
-                                  <Label className="text-[10px] font-semibold">Width</Label>
-                                  <Input type="number" min={0} max={40} value={selected.strokeWidth} onChange={(e) => updateSelShape({ strokeWidth: clamp(num(e.target.value, 0), 0, 40) })} />
-                                </div>
-                              </div>
-                              {shapeKindOf(selected as ShapeLayer) === 'rect' && (
-                                <div className="mt-2.5">
-                                  <Label className="text-[10px] font-semibold">Corner radius</Label>
-                                  <Input type="number" min={0} max={200} value={selected.radius} onChange={(e) => updateSelShape({ radius: clamp(num(e.target.value, 0), 0, 200) })} />
-                                </div>
-                              )}
-                            </div>
-                          )}
-
-                          {/* ICON */}
-                          {isIconSel && selected.type === 'icon' && (
-                            <div className="rounded-lg border border-border p-3">
-                              <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Icon</div>
-                              <div className="mb-2 text-[10px] font-semibold text-foreground">Swap icon</div>
-                              <div className="max-h-36 overflow-y-auto rounded-md border border-border p-1">
-                                <div className="grid grid-cols-8 gap-1">
-                                  {ICON_LIBRARY.map((ic) => (
-                                    <button
-                                      key={ic.id}
-                                      type="button"
-                                      title={ic.label}
-                                      aria-label={`Swap to ${ic.label}`}
-                                      onClick={() => updateSelIcon({ icon: ic.id, name: `${ic.label} icon` })}
-                                      className={`flex h-8 items-center justify-center rounded-md border transition-colors ${
-                                        selected.icon === ic.id
-                                          ? 'border-primary bg-primary/10 text-primary'
-                                          : 'border-border bg-muted/30 text-foreground hover:bg-primary/10 hover:text-primary'
-                                      }`}
-                                    >
-                                      <IconSwatch d={ic.d} className="h-4 w-4" />
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
-                              <div className="mt-2.5 grid grid-cols-3 gap-2">
-                                <div>
-                                  <Label className="text-[10px] font-semibold">Stroke</Label>
-                                  <input type="color" aria-label="Icon stroke color" value={selected.stroke} onChange={(e) => updateSelIcon({ stroke: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                                </div>
-                                <div>
-                                  <Label className="text-[10px] font-semibold">Fill</Label>
-                                  <input type="color" aria-label="Icon fill color" value={selected.fill === 'none' ? '#111111' : selected.fill} onChange={(e) => updateSelIcon({ fill: e.target.value })} className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                                </div>
-                                <div className="flex flex-col justify-between">
-                                  <Label htmlFor="icon-none" className="text-[10px] font-semibold">Outline</Label>
-                                  <div className="flex h-9 items-center">
-                                    <Switch id="icon-none" checked={selected.fill === 'none'} onCheckedChange={(v) => updateSelIcon({ fill: v ? 'none' : selected.stroke })} />
-                                  </div>
-                                </div>
-                              </div>
-                              <div className="mt-2.5">
-                                <div className="mb-1 flex justify-between">
-                                  <Label className="text-[10px] font-semibold">Stroke width</Label>
-                                  <span className="font-mono text-[10px] text-muted-foreground">{selected.strokeWidth}</span>
-                                </div>
-                                <Slider value={[selected.strokeWidth]} min={0.5} max={6} step={0.25} onValueChange={(v) => updateSelIcon({ strokeWidth: v[0] ?? 2 })} />
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Actions */}
-                          <div className="flex flex-wrap gap-2">
-                            <Button size="sm" variant="outline" onClick={() => duplicateLayer(selected.id)}><Copy className="mr-1.5 h-3.5 w-3.5" />Duplicate</Button>
-                            <Button size="sm" variant="outline" onClick={() => updateSelCommon({ locked: !selected.locked })}>
-                              <Lock className={`mr-1.5 h-3.5 w-3.5 ${selected.locked ? '' : 'opacity-40'}`} />{selected.locked ? 'Unlock' : 'Lock'}
-                            </Button>
-                            <Button size="sm" variant="outline" onClick={() => updateSelCommon({ visible: !selected.visible })}>
-                              {selected.visible ? <Eye className="mr-1.5 h-3.5 w-3.5" /> : <EyeOff className="mr-1.5 h-3.5 w-3.5" />}{selected.visible ? 'Hide' : 'Show'}
-                            </Button>
-                            <Button size="sm" variant="destructive" onClick={() => deleteLayer(selected.id)}><Trash2 className="mr-1.5 h-3.5 w-3.5" />Delete</Button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* ── LAYERS ── */}
-                    <div>
-                      <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground">
-                        <Layers className="h-3.5 w-3.5" /> Layers ({doc.layers.length}) — top first
-                      </div>
-                      <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
-                        {layersTopFirst.map((l) => {
-                          const Icon = TYPE_ICON[l.type];
-                          const active = l.id === selectedId;
-                          return (
-                            <div
-                              key={l.id}
-                              className={`flex items-center gap-1.5 rounded-md border px-2 py-1.5 transition-colors ${
-                                active ? 'border-primary bg-primary/5' : 'border-border bg-muted/20 hover:bg-muted/50'
-                              }`}
-                            >
-                              <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setSelectedId(l.id)}>
-                                <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                                <span className={`truncate text-[12px] ${l.visible ? 'text-foreground' : 'text-muted-foreground line-through'}`}>{l.name}</span>
-                                {errRef.current.has(l.id) && (
-                                  <span aria-label="Render error" title={errRef.current.get(l.id)} className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />
-                                )}
-                              </button>
-                              <button type="button" aria-label={l.visible ? 'Hide layer' : 'Show layer'} className="p-1 text-muted-foreground hover:text-foreground" onClick={() => updateLayer(l.id, { visible: !l.visible })}>
-                                {l.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                              </button>
-                              <button type="button" aria-label={l.locked ? 'Unlock layer' : 'Lock layer'} className="p-1 text-muted-foreground hover:text-foreground" onClick={() => updateLayer(l.id, { locked: !l.locked })}>
-                                <Lock className={`h-3.5 w-3.5 ${l.locked ? 'text-foreground' : 'opacity-40'}`} />
-                              </button>
-                              <button type="button" aria-label="Move up" className="p-1 text-muted-foreground hover:text-foreground" onClick={() => reorderLayer(l.id, 1)}>
-                                <ArrowUp className="h-3.5 w-3.5" />
-                              </button>
-                              <button type="button" aria-label="Move down" className="p-1 text-muted-foreground hover:text-foreground" onClick={() => reorderLayer(l.id, -1)}>
-                                <ArrowDown className="h-3.5 w-3.5" />
-                              </button>
-                              <button type="button" aria-label="Duplicate layer" className="p-1 text-muted-foreground hover:text-foreground" onClick={() => duplicateLayer(l.id)}>
-                                <Copy className="h-3.5 w-3.5" />
-                              </button>
-                              <button type="button" aria-label="Delete layer" className="p-1 text-muted-foreground hover:text-destructive" onClick={() => deleteLayer(l.id)}>
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          );
-                        })}
-                        {doc.layers.length === 0 && (
-                          <p className="py-3 text-center text-[12px] text-muted-foreground">No layers yet — add one from the left panel.</p>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* ── EXPORT ── */}
-                    <div ref={exportBlockRef} className="scroll-mt-[452px] rounded-lg border border-border p-3">
-                      <div className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Export</div>
-                      <div className="space-y-3">
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="min-w-0">
-                            <Label className="text-[10px] font-semibold">Format</Label>
-                            <Select value={fmt} onValueChange={(v) => setFmt(v as 'png' | 'jpeg' | 'webp' | 'pdf')}>
-                              <SelectTrigger size="sm" className="w-full"><SelectValue /></SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="png">PNG</SelectItem>
-                                <SelectItem value="jpeg">JPEG</SelectItem>
-                                <SelectItem value="webp">WebP</SelectItem>
-                                <SelectItem value="pdf">PDF</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div className="min-w-0">
-                            <Label className="text-[10px] font-semibold">Scale</Label>
-                            <Select value={String(scale)} onValueChange={(v) => setScale(Number(v))}>
-                              <SelectTrigger size="sm" className="w-full"><SelectValue /></SelectTrigger>
-                              <SelectContent>
-                                {[1, 2, 3, 4].map((s) => (
-                                  <SelectItem key={s} value={String(s)}>{s}×</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </div>
-                        <p className="font-mono text-[10px] leading-tight text-muted-foreground">
-                          scale = export size multiplier · exact output shown below
-                        </p>
-                        {(fmt === 'jpeg' || fmt === 'webp') && (
-                          <div>
-                            <div className="mb-1 flex justify-between">
-                              <Label className="text-[10px] font-semibold">Quality</Label>
-                              <span className="font-mono text-[10px] text-muted-foreground">{quality}%</span>
-                            </div>
-                            <Slider value={[quality]} min={40} max={100} step={1} onValueChange={(v) => setQuality(v[0] ?? 92)} />
-                          </div>
-                        )}
-                        <div className="rounded-lg border border-border bg-muted/20 p-3 font-mono text-[10px] leading-relaxed text-muted-foreground">
-                          output: {outW} × {outH} px{fmt === 'pdf' ? ' · PDF page = exact canvas size' : ''} · rendered on-device
-                          {safeExportScale < scale ? ` · capped at ${safeExportScale}× (browser canvas limit)` : ''}
-                        </div>
-                        <Button className="w-full" onClick={doExport} disabled={exporting}>
-                          {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                          {exporting ? 'Rendering…' : `Download ${fmt.toUpperCase()}`}
-                        </Button>
-                        <Button variant="outline" className="w-full" onClick={doCopyPng} disabled={copying}>
-                          {copying ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Copy className="mr-2 h-4 w-4" />}
-                          Copy PNG to clipboard
-                        </Button>
-                        <Button variant="outline" className="w-full" onClick={saveProject}>
-                          <Save className="mr-2 h-4 w-4" /> Save project (.json)
-                        </Button>
-                        <p className="text-center font-mono text-[10px] text-muted-foreground">
-                          4× on a 6×9&quot; cover = 2400×3600 px (300 DPI print class) · no watermark · no upload
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  </div>
+                    {exportPanelBody()}
                 </div>
               </div>
             </div>
+          </motion.div>
+
+          {/* ── BOTTOM TAB BAR (mobile < lg) — docked panel switcher (thumb-
+              friendly, 44px+ touch targets). Tapping the active tab closes its
+              drawer; only one drawer can be open at a time. Desktop uses the
+              sidebars above instead. ── */}
+          <div className="relative z-40 flex h-14 shrink-0 items-stretch gap-1.5 border-t border-border bg-background px-2 sm:gap-2 sm:px-4 lg:hidden" role="group" aria-label="Studio panels">
+            <button
+              type="button"
+              onClick={() => toggleDrawer('insert')}
+              aria-pressed={activeDrawer === 'insert'}
+              aria-label={activeDrawer === 'insert' ? 'Close insert panel' : 'Open insert panel'}
+              title={activeDrawer === 'insert' ? 'Close insert panel' : 'Open insert panel'}
+              className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg text-[12px] font-bold transition-colors active:scale-[0.98] sm:text-[13px] ${
+                activeDrawer === 'insert' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              }`}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>Insert &amp; setup</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleDrawer('edit')}
+              aria-pressed={activeDrawer === 'edit'}
+              aria-label={activeDrawer === 'edit' ? 'Close edit panel' : 'Open edit panel'}
+              title={activeDrawer === 'edit' ? 'Close edit panel' : 'Open edit panel'}
+              className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg text-[12px] font-bold transition-colors active:scale-[0.98] sm:text-[13px] ${
+                activeDrawer === 'edit' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              }`}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              <span>Edit &amp; export</span>
+            </button>
           </div>
         </section>
         )}
