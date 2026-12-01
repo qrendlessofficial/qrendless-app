@@ -6,7 +6,6 @@ import { NumberInput } from '@/components/ui/number-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ChartLabel, CompareBars, CHART_SIGNAL, CHART_PRIMARY } from '@/components/shared/ToolCharts';
 import { Heart, FileText, Scale, Receipt } from '@/components/shared/sprite-icons';
-import { federalTax2025, STANDARD_DEDUCTION_2025 } from '@/lib/finance-math';
 
 /**
  * Marriage Tax Calculator — MFJ vs two single filers (2025 IRS brackets).
@@ -20,6 +19,25 @@ import { federalTax2025, STANDARD_DEDUCTION_2025 } from '@/lib/finance-math';
  */
 
 interface Props { faqs: { q: string; a: string }[] }
+
+// ─── 2025 IRS figures (self-contained so this page has no shared-lib dependency) ───
+const STANDARD_DEDUCTION_2025: { single: number; mfj: number } = { single: 15000, mfj: 30000 };
+
+const BRACKETS_2025: Record<'single' | 'mfj', Array<[number, number]>> = {
+  single: [[11925, 0.10], [48475, 0.12], [103350, 0.22], [197300, 0.24], [250525, 0.32], [626350, 0.35], [Infinity, 0.37]],
+  mfj: [[23850, 0.10], [96950, 0.12], [206700, 0.22], [394600, 0.24], [501050, 0.32], [751600, 0.35], [Infinity, 0.37]],
+};
+
+function federalTax2025(taxable: number, status: 'single' | 'mfj'): number {
+  let tax = 0;
+  let prev = 0;
+  for (const [limit, rate] of BRACKETS_2025[status]) {
+    if (taxable <= prev) break;
+    tax += (Math.min(taxable, limit) - prev) * rate;
+    prev = limit;
+  }
+  return tax;
+}
 
 function fmtUSD(n: number | null): string {
   if (n === null || !isFinite(n) || isNaN(n)) return '—';
