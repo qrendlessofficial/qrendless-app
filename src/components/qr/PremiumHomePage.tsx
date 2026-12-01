@@ -2333,13 +2333,6 @@ export default function PremiumHomePage() {
               adjacent sections — and so the section itself stays overflow-visible,
               preserving the lg:sticky QR card behavior. ── */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-          {/* Layer 1 — subtle grid, masked to fade at the edges (Linear/Vercel feel) */}
-          <div className="absolute inset-0 opacity-60 sm:opacity-80" style={{
-            backgroundImage: 'linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)',
-            backgroundSize: '44px 44px',
-            maskImage: 'radial-gradient(ellipse 75% 60% at 50% 38%, black 25%, transparent 80%)',
-            WebkitMaskImage: 'radial-gradient(ellipse 75% 60% at 50% 38%, black 25%, transparent 80%)',
-          }} />
           {/* Layer 2 — gradient-mesh orbs: cyan top-right (focal glow behind the QR card),
                 warm bottom-left. Slow float on the cyan orb for life. */}
           <div className="absolute -top-24 -right-16 w-[30rem] h-[30rem] rounded-full animate-[floaty_16s_ease-in-out_infinite]" style={{ background: 'radial-gradient(circle, oklch(0.66 0.16 200 / 0.22) 0%, transparent 62%)' }} />

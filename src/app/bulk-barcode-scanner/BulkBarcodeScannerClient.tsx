@@ -442,7 +442,8 @@ export default function BulkBarcodeScannerClient() {
     lastCamTimeRef.current = 0;
     try {
       const { BrowserMultiFormatReader } = await import('@zxing/library');
-      const reader = new BrowserMultiFormatReader();
+      // Instant cadence: ZXing default 500 ms -> 90 ms (5x faster first hit).
+      const reader = new BrowserMultiFormatReader(undefined, 90);
       cameraReaderRef.current = reader;
       await reader.decodeFromConstraints(
         {

@@ -750,13 +750,14 @@ export async function fetchScanUrl(url: string): Promise<HTMLImageElement> {
 export function startCameraRescue(
   getVideo: () => HTMLVideoElement | null,
   onHit: (hit: ScanHit) => void,
-  intervalMs = 700,
+  intervalMs = 100,
 ): () => void {
   let timer: ReturnType<typeof setInterval> | null = null;
   let busy = false;
   let canvas: HTMLCanvasElement | null = null;
   let lastText: string | null = null;
   let lastAt = 0;
+  let misses = 0;
 
   const tick = () => {
     if (busy) return;
@@ -777,8 +778,22 @@ export function startCameraRescue(
         if (!ctx) return;
         ctx.drawImage(video, 0, 0, cw, ch);
         const data = ctx.getImageData(0, 0, cw, ch).data;
-        const hits = await rescueDecodeRgba(data, cw, ch, false);
-        const hit = hits[0];
+        // FAST pass first — clean / visible codes decode here in ~10-40 ms for
+        // instant live detection. No ladder wait on every tick.
+        const base = toGray(data, cw, ch);
+        const c = contrastStretch(base);
+        let hit =
+          (await decodeGray(c, { tryHarder: true, pass: 'cam-fast' }))[0] ??
+          (await decodeZbarGray(c, 'cam-zbar'))[0];
+        misses += 1;
+        // Damaged / stylised codes: escalate to the FULL rescue ladder every
+        // 3rd consecutive fast miss (~300 ms). The busy-guard serialises work
+        // so the ladder never overlaps the next fast tick — no freeze, no
+        // memory leak, no main-thread stall.
+        if (!hit && misses >= 3) {
+          hit = (await rescueDecodeRgba(data, cw, ch, false))[0];
+        }
+        if (hit) misses = 0;
         if (!hit) return;
         const now = Date.now();
         // Own cooldown — same code still in frame from a previous rescue pass.
@@ -800,5 +815,6 @@ export function startCameraRescue(
     timer = null;
     canvas = null;
     busy = false;
+    misses = 0;
   };
 }

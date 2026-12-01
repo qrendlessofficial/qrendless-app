@@ -980,6 +980,72 @@ export default function BarcodeScannerClient() {
     [decodeImage, addScanResult],
   );
 
+  // ─── Bulk mode (5th tab): decode EVERY barcode in each uploaded image ───────
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const bulkInputRef = useRef<HTMLInputElement>(null);
+  const handleBulkFiles = useCallback(
+    async (files: FileList | File[]) => {
+      const arr = Array.from(files).filter(
+        (f) => f.type.startsWith('image/') && f.size <= IMAGE_MAX_FILE_BYTES,
+      );
+      if (arr.length === 0) return;
+      setBulkBusy(true);
+      for (const f of arr) {
+        try {
+          const img = new Image();
+          const url = URL.createObjectURL(f);
+          img.src = url;
+          await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error('Image could not be loaded'));
+          });
+          // multi: true → the region scan keeps going after the first hit,
+          // so every barcode in a multi-code photo is captured.
+          const hits = await decodeScanImage(img, { multi: true });
+          URL.revokeObjectURL(url);
+          if (hits.length === 0) {
+            setResults((prev) =>
+              [
+                {
+                  filename: f.name,
+                  format: '—',
+                  text: 'No barcode found in this image',
+                  status: 'error' as const,
+                  count: 1,
+                },
+                ...prev,
+              ].slice(0, MAX_CAMERA_RESULTS),
+            );
+          } else {
+            hits.forEach((h, idx) =>
+              addScanResult({
+                filename: hits.length > 1 ? `${f.name} · ${idx + 1}/${hits.length}` : f.name,
+                format: h.format,
+                text: h.text,
+                status: 'success',
+              }),
+            );
+          }
+        } catch {
+          setResults((prev) =>
+            [
+              {
+                filename: f.name,
+                format: '—',
+                text: 'Image could not be loaded',
+                status: 'error' as const,
+                count: 1,
+              },
+              ...prev,
+            ].slice(0, MAX_CAMERA_RESULTS),
+          );
+        }
+      }
+      setBulkBusy(false);
+    },
+    [addScanResult],
+  );
+
   // ─── Paste URL mode ─────────────────────────────────────────────────────────
   const handleUrls = useCallback(async () => {
     const urls = urlInput
@@ -1055,7 +1121,9 @@ export default function BarcodeScannerClient() {
     }
     try {
       const { BrowserMultiFormatReader } = await import('@zxing/library');
-      const reader = new BrowserMultiFormatReader();
+      // Instant cadence: ZXing's default is 500 ms between decode attempts —
+      // the #1 cause of "verry delay" scans. 90 ms ≈ 5x faster first hit.
+      const reader = new BrowserMultiFormatReader(undefined, 90);
       readerRef.current = reader;
       lastCameraTextRef.current = null;
       lastCameraTimeRef.current = 0;
@@ -1432,7 +1500,7 @@ export default function BarcodeScannerClient() {
                       // real scanner-sized viewport; desktop keeps 24rem.
                       className="flex flex-col gap-2 h-[30rem] sm:h-[24rem]"
                     >
-                <TabsList className="grid grid-cols-4 h-auto w-full p-1 shrink-0">
+                <TabsList className="grid grid-cols-5 h-auto w-full p-1 shrink-0">
                   <TabsTrigger
                     value="upload"
                     className="flex flex-col sm:flex-row items-center gap-1 py-2 text-[10px] sm:text-xs"
@@ -1460,6 +1528,13 @@ export default function BarcodeScannerClient() {
                   >
                     <Keyboard className="h-4 w-4" aria-hidden="true" />
                     <span>Keyboard</span>
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="bulk"
+                    className="flex flex-col sm:flex-row items-center gap-1 py-2 text-[10px] sm:text-xs"
+                  >
+                    <Layers className="h-4 w-4" aria-hidden="true" />
+                    <span>Bulk</span>
                   </TabsTrigger>
                 </TabsList>
 
@@ -1781,6 +1856,50 @@ export default function BarcodeScannerClient() {
                     />
                     <p className="text-[10px] text-muted-foreground/70 mt-1">
                       Click anywhere here to refocus if scanner input isn&apos;t captured.
+                    </p>
+                  </div>
+                </TabsContent>
+
+                {/* ─── Bulk Tab (5th mode — decode EVERY barcode in every image) ─── */}
+                <TabsContent value="bulk" className="flex-1 min-h-0 overflow-hidden">
+                  <div
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDragOver(false);
+                      if (e.dataTransfer?.files?.length) void handleBulkFiles(e.dataTransfer.files);
+                    }}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => bulkInputRef.current?.click()}
+                    className={`h-full flex flex-col items-center justify-center text-center cursor-pointer rounded-xl border-2 border-dashed p-4 transition-all ${
+                      dragOver
+                        ? 'border-primary bg-primary/10 scale-[1.01]'
+                        : 'border-primary/40 bg-primary/5 hover:border-primary hover:bg-primary/10'
+                    }`}
+                  >
+                    <input
+                      ref={bulkInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => e.target.files && handleBulkFiles(e.target.files)}
+                    />
+                    <div className="mx-auto mb-3 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10">
+                      {bulkBusy ? (
+                        <Loader2
+                          className="h-6 w-6 sm:h-7 sm:w-7 text-primary animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Layers className="h-6 w-6 sm:h-7 sm:w-7 text-primary" aria-hidden="true" />
+                      )}
+                    </div>
+                    <p className="text-sm font-semibold text-foreground mb-1">
+                      {bulkBusy ? 'Scanning every barcode…' : 'Drop images — scan ALL barcodes in each'}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground max-w-xs">
+                      Bulk mode decodes every barcode found per image, including multi-code photos. 100+ images supported.
                     </p>
                   </div>
                 </TabsContent>
