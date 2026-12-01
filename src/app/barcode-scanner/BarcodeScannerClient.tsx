@@ -2,7 +2,8 @@
 
 import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
 import { safeCopyToClipboard } from '@/lib/clipboard';
-import { decodeBarcodeFromImage, ZX_FORMAT_NAMES } from '@/lib/barcode-decode';
+import { ZX_FORMAT_NAMES } from '@/lib/barcode-decode';
+import { decodeScanImage, startCameraRescue } from '@/lib/scan-engine';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import {
@@ -784,6 +785,7 @@ export default function BarcodeScannerClient() {
   const lastCameraTextRef = useRef<string | null>(null);
   const lastCameraTimeRef = useRef<number>(0);
   const cameraScanCountRef = useRef(0);
+  const cameraRescueStopRef = useRef<(() => void) | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const keyboardInputRef = useRef<HTMLInputElement>(null);
   const keyboardBufferRef = useRef<string>('');
@@ -906,13 +908,19 @@ export default function BarcodeScannerClient() {
             img.onerror = () => reject(new Error('Image could not be loaded'));
           });
 
-          // Decode ladder (shared lib): as-is -> white-border quiet-zone rescue
-          // -> TRY_HARDER -> PURE_BARCODE -> inverted. Tight screenshot crops
-          // and marginless renders that the single attempt rejected now decode.
-          const decoded = await decodeBarcodeFromImage(img);
-          result.format = decoded.format;
-          result.text = decoded.text;
-          result.status = 'success';
+          // Decode ladder (shared lib): as-is -> quiet-zone rescue -> TRY_HARDER
+          // -> PURE_BARCODE -> inverted, then the damage-rescue escalation
+          // (contrast stretch, Otsu, inversion, upscale, rotation, second
+          // engines) for worn, low-quality, and stylized codes.
+          const hits = await decodeScanImage(img);
+          if (hits.length > 0) {
+            result.format = hits[0].format;
+            result.text = hits[0].text;
+            result.status = 'success';
+          } else {
+            result.status = 'error';
+            result.text = 'No barcode found in this image';
+          }
         } catch (e) {
           // F1.3: differentiate image-load failure from decode not-found
           result.status = 'error';
@@ -1100,6 +1108,30 @@ export default function BarcodeScannerClient() {
       );
       setCameraActive(true);
       setTorchOn(false);
+
+      // Damage-rescue camera pass — catches worn / low-contrast / stylized
+      // codes the live reader misses. Same ladder as the single QR scanner fix.
+      cameraRescueStopRef.current?.();
+      cameraRescueStopRef.current = startCameraRescue(
+        () => videoRef.current as HTMLVideoElement | null,
+        (hit) => {
+          const now = Date.now();
+          if (
+            hit.text === lastCameraTextRef.current &&
+            now - lastCameraTimeRef.current < SCAN_COOLDOWN_MS
+          )
+            return;
+          lastCameraTextRef.current = hit.text;
+          lastCameraTimeRef.current = now;
+          cameraScanCountRef.current += 1;
+          addScanResult({
+            filename: `Camera #${cameraScanCountRef.current}`,
+            format: hit.format,
+            text: hit.text,
+            status: 'success',
+          });
+        },
+      );
       // BS-2/BS-3: after permission is granted, enumerate cameras (switch UI) and
       // probe the active track's torch capability.
       try {
@@ -1138,6 +1170,8 @@ export default function BarcodeScannerClient() {
     setTorchOn(false);
     setTorchSupported(false);
     // restart synchronously after the state flip
+    cameraRescueStopRef.current?.();
+    cameraRescueStopRef.current = null;
     try {
       readerRef.current?.reset();
     } catch {
@@ -1178,6 +1212,8 @@ export default function BarcodeScannerClient() {
   }, [startCamera]);
 
   const stopCamera = useCallback(() => {
+    cameraRescueStopRef.current?.();
+    cameraRescueStopRef.current = null;
     try {
       readerRef.current?.reset();
     } catch {

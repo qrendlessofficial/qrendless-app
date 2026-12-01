@@ -737,3 +737,68 @@ export async function fetchScanUrl(url: string): Promise<HTMLImageElement> {
   if (blob.size === 0) throw new Error('Empty response — no image data.');
   return loadScanBlob(blob);
 }
+
+// ─── Camera rescue pass ─────────────────────────────────────────────────────
+/**
+ * Damage-rescue pass for live camera scanning. Runs alongside any continuous
+ * reader (ZXing / BarcodeDetector): every intervalMs it snapshots the current
+ * video frame and runs the RGBA rescue ladder on it, catching worn, faded,
+ * low-contrast, sideways, and stylized codes the live reader misses.
+ * Returns a stop function that clears the timer and releases the scratch
+ * canvas. 100% on-device.
+ */
+export function startCameraRescue(
+  getVideo: () => HTMLVideoElement | null,
+  onHit: (hit: ScanHit) => void,
+  intervalMs = 700,
+): () => void {
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let busy = false;
+  let canvas: HTMLCanvasElement | null = null;
+  let lastText: string | null = null;
+  let lastAt = 0;
+
+  const tick = () => {
+    if (busy) return;
+    const video = getVideo();
+    if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+    busy = true;
+    void (async () => {
+      try {
+        const w = video.videoWidth;
+        const h = video.videoHeight;
+        const scale = Math.min(1, 1280 / Math.max(w, h));
+        const cw = Math.max(1, Math.round(w * scale));
+        const ch = Math.max(1, Math.round(h * scale));
+        if (!canvas) canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return;
+        ctx.drawImage(video, 0, 0, cw, ch);
+        const data = ctx.getImageData(0, 0, cw, ch).data;
+        const hits = await rescueDecodeRgba(data, cw, ch, false);
+        const hit = hits[0];
+        if (!hit) return;
+        const now = Date.now();
+        // Own cooldown — same code still in frame from a previous rescue pass.
+        if (hit.text === lastText && now - lastAt < 1200) return;
+        lastText = hit.text;
+        lastAt = now;
+        onHit(hit);
+      } catch {
+        /* frame race / decode miss — next tick retries */
+      } finally {
+        busy = false;
+      }
+    })();
+  };
+
+  timer = setInterval(tick, intervalMs);
+  return () => {
+    if (timer) clearInterval(timer);
+    timer = null;
+    canvas = null;
+    busy = false;
+  };
+}

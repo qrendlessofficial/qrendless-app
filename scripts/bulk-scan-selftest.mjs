@@ -3,7 +3,7 @@
  * symbologies and 13 quality/damage variants (clean, tiny, JPEG artifacts,
  * noise, low-contrast, inverted, sideways, tight-cropped, scratched, blurred,
  * overexposed), then decodes each through the EXACT rescue ladder the
- * /bulk-barcode/ Scan mode uses (src/app/bulk-barcode/scan-engine.ts).
+ * /bulk-barcode/ Scan mode uses (src/lib/scan-engine.ts).
  *
  * Ground truth: every image is generated from a known value; a scan counts as
  * a pass only when the decoded text matches exactly.
@@ -15,7 +15,7 @@ import bwipjs from 'bwip-js';
 import { PNG } from 'pngjs';
 import jpeg from 'jpeg-js';
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { rescueDecodeRgba } from '../src/app/bulk-barcode/scan-engine.ts';
+import { rescueDecodeRgba } from '../src/lib/scan-engine.ts';
 
 // ─── Value generation (valid check digits computed, not hardcoded) ──────────
 
