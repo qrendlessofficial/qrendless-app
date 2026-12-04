@@ -2391,7 +2391,7 @@ export default function PremiumHomePage() {
                 <Button
                   asChild
                   size="lg"
-                  className="h-11 px-6 text-sm font-semibold bg-white text-primary hover:bg-white/90 hover:-translate-y-0.5 shadow-[4px_4px_0_0_rgba(0,0,0,0.4)] hover:shadow-[6px_6px_0_0_rgba(0,0,0,0.45)] rounded-lg active:scale-95 transition-all"
+                  className="h-11 px-6 text-sm font-semibold bg-white text-primary hover:bg-white/90 hover:-translate-y-0.5 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.35)] hover:shadow-[0_8px_22px_-6px_rgba(0,0,0,0.4)] rounded-lg active:scale-95 transition-all"
                 >
                   <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
                     <QrCode className="h-4.5 w-4.5 mr-2" />
@@ -2402,7 +2402,7 @@ export default function PremiumHomePage() {
                 <Button
                   asChild
                   size="lg"
-                  className="h-11 px-6 text-sm font-semibold bg-white/10 border border-white/25 text-white hover:bg-white/15 hover:border-white/40 shadow-[3px_3px_0_0_rgba(0,0,0,0.3)] rounded-lg active:scale-95 transition-all"
+                  className="h-11 px-6 text-sm font-semibold bg-white/10 border border-white/25 text-white hover:bg-white/15 hover:border-white/40 shadow-[0_4px_14px_-6px_rgba(0,0,0,0.35)] rounded-lg active:scale-95 transition-all"
                 >
                   <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
                     <Palette className="h-4 w-4 mr-2" />
@@ -2435,7 +2435,7 @@ export default function PremiumHomePage() {
             <div
               className="w-full lg:w-[500px] xl:w-[540px] shrink-0 lg:sticky lg:top-20"
             >
-              <div className="sm:bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-xl p-3 sm:p-5 ring-1 ring-white/15 sm:backdrop-blur-xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)', boxShadow: '8px 8px 0 0 rgba(0,0,0,0.35), 0 26px 60px -30px rgba(0,0,0,0.5)' }}>
+              <div className="sm:bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-xl p-3 sm:p-5 ring-1 ring-white/15 sm:backdrop-blur-xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)', boxShadow: '0 18px 44px -28px rgba(0,0,0,0.35)' }}>
                 {/* Input area */}
                 <div className="relative">
                   {/* Type selector chips - scrollable, bigger for visibility */}
@@ -2674,7 +2674,7 @@ export default function PremiumHomePage() {
                       {/* QR Code Preview - 300×300 */}
                       <div className="flex justify-center mb-2">
                         <div className="relative shrink-0">
-                          <div className="w-[300px] h-[300px] rounded-[1.25rem] bg-gradient-to-br from-white/15 to-white/5 border border-white/20 ring-1 ring-white/10 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1', boxShadow: '0 14px 44px -14px rgba(0,0,0,0.45), inset 0 1px 0 0 rgba(255,255,255,0.18)' }}>
+                          <div className="w-[300px] h-[300px] rounded-[1.25rem] bg-gradient-to-br from-white/15 to-white/5 border border-white/20 ring-1 ring-white/10 flex items-center justify-center scroll-clip shadow-xl" style={{ aspectRatio: '1/1', boxShadow: '0 10px 28px -18px rgba(0,0,0,0.3), inset 0 1px 0 0 rgba(255,255,255,0.18)' }}>
                             {/* Lag fix: keep the existing QR visible during live regeneration. */}
                             {/* Show spinner ONLY on initial load (no QR yet). Subsequent regenerations */}
                             {/* just dim the existing image briefly — no flash/spinner flicker. */}
@@ -2833,7 +2833,7 @@ export default function PremiumHomePage() {
                   {/* Row 1: QR Preview — BIGGER (240×240) for clean attention-grabbing preview */}
                   <div className="flex justify-center mb-2">
                     <div className="relative shrink-0">
-                      <div className="w-[240px] h-[240px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-lg" style={{ aspectRatio: '1/1' }}>
+                      <div className="w-[240px] h-[240px] rounded-2xl bg-white/10 border-2 border-white/25 flex items-center justify-center scroll-clip shadow-sm" style={{ aspectRatio: '1/1' }}>
                         {/* Lag fix: keep the existing QR visible during live regeneration. */}
                         {/* Show spinner ONLY on initial load (no QR yet). Subsequent regenerations */}
                         {/* just dim the existing image briefly — no flash/spinner flicker. */}
@@ -3672,7 +3672,7 @@ export default function PremiumHomePage() {
                 <Button
                   asChild
                   size="lg"
-                  className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 hover:-translate-y-0.5 shadow-[4px_4px_0_0_rgba(0,0,0,0.4)] hover:shadow-[6px_6px_0_0_rgba(0,0,0,0.45)] rounded-lg active:scale-95 transition-all w-full sm:w-auto"
+                  className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 hover:-translate-y-0.5 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.35)] hover:shadow-[0_8px_22px_-6px_rgba(0,0,0,0.4)] rounded-lg active:scale-95 transition-all w-full sm:w-auto"
                 >
                   <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }}>
                     <QrCode className="h-5 w-5 mr-2" />
@@ -3682,7 +3682,7 @@ export default function PremiumHomePage() {
                 <Button
                   asChild
                   size="lg"
-                  className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 shadow-[3px_3px_0_0_rgba(0,0,0,0.3)] rounded-lg active:scale-95 transition-all w-full sm:w-auto"
+                  className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 shadow-[0_4px_14px_-6px_rgba(0,0,0,0.35)] rounded-lg active:scale-95 transition-all w-full sm:w-auto"
                 >
                   <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }}>
                     <Layers className="h-4.5 w-4.5 mr-2" />
