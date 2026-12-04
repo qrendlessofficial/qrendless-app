@@ -209,7 +209,7 @@ export default function ImageToolShell({
                 onDragOver={onDragOver}
                 onDragLeave={onDragLeave}
                 onClick={() => fileInputRef.current?.click()}
-                className="group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-border bg-white dark:bg-card shadow-[5px_5px_0_0_rgba(25,28,35,0.16)] px-6 py-14 text-center transition-colors duration-200 hover:border-primary/60 sm:px-10 sm:py-16"
+                className="group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-border bg-white dark:bg-card shadow-sm px-6 py-14 text-center transition-colors duration-200 hover:border-primary/60 sm:px-10 sm:py-16"
                 role="button"
                 tabIndex={0}
                 aria-label="Upload image: click, drag and drop, or paste from clipboard"

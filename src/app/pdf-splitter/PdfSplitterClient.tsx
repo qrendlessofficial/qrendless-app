@@ -1501,7 +1501,7 @@ export default function PdfSplitterClient() {
                       <Button
                         type="button"
                         onClick={handleDownload}
-                        className="rounded-full px-6 py-2.5 h-auto bg-primary text-white shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)] hover:bg-primary/90 hover:shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]"
+                        className="rounded-full px-6 py-2.5 h-auto bg-primary text-white shadow-sm hover:bg-primary/90 hover:shadow-md"
                       >
                         <Download className="h-4 w-4" /> Download ZIP ({splitResults.length} file{splitResults.length === 1 ? '' : 's'})
                       </Button>
@@ -1663,7 +1663,7 @@ export default function PdfSplitterClient() {
                                     aria-label={interactive
                                       ? `Page ${t.pageNum}${selected ? ' (selected to split out)' : ''}. Click to ${selected ? 'remove this page from' : 'add this page to'} the split selection.`
                                       : `Page ${t.pageNum}${rangeHits && rangeHits.length > 0 ? ` — part of applied range ${rangeHits.join(', ')}` : ''}`}
-                                    className={`rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-md overflow-hidden border flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors ${interactive ? 'cursor-pointer' : 'cursor-default'} ${lit ? 'border-primary bg-primary/5 dark:bg-primary/10' : interactive ? 'border-border dark:border-slate-700 hover:border-primary/50' : 'border-border dark:border-slate-700'} ${pendingLit && !(rangeHits && rangeHits.length > 0) ? 'border-dashed' : ''}`}
+                                    className={`rounded-none bg-card dark:bg-slate-900 shadow-sm dark:shadow-md overflow-hidden border flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors ${interactive ? 'cursor-pointer' : 'cursor-default'} ${lit ? 'border-primary bg-primary/5 dark:bg-primary/10' : interactive ? 'border-border dark:border-slate-700 hover:border-primary/50' : 'border-border dark:border-slate-700'} ${pendingLit && !(rangeHits && rangeHits.length > 0) ? 'border-dashed' : ''}`}
                                   >
                                     <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                                       {/* Thumbnail is a JPEG rendered once at upload (same as Rotate PDF):
@@ -1722,7 +1722,7 @@ export default function PdfSplitterClient() {
                                 type="button"
                                 onClick={loadMoreThumbs}
                                 disabled={isGeneratingThumbs}
-                                className="inline-flex h-9 items-center gap-2 px-4 text-[11px] font-bold uppercase tracking-wide border border-border bg-card text-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-95 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+                                className="inline-flex h-9 items-center gap-2 px-4 text-[11px] font-bold uppercase tracking-wide border border-border bg-card text-foreground shadow-sm hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-95 transition-colors disabled:opacity-50 disabled:pointer-events-none"
                               >
                                 {isGeneratingThumbs ? (
                                   <>
@@ -2361,7 +2361,7 @@ export default function PdfSplitterClient() {
                     onClick={openSettingsNow}
                     aria-expanded={settingsOpen}
                     aria-label="Open settings panel"
-                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.5)] active:scale-95 transition-transform"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
                     Settings

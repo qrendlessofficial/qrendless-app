@@ -46,7 +46,7 @@ export function MobileDrawerHeader({
           onClick={onHomeClick}
           className={`flex items-center gap-2 w-full rounded-lg px-3 py-2.5 text-sm font-semibold no-underline transition-all ${
             homeActive
-              ? 'bg-primary text-primary-foreground shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_70%,transparent)]'
+              ? 'bg-primary text-primary-foreground '
               : 'text-muted-foreground hover:text-foreground hover:bg-accent hover:translate-x-0.5'
           }`}
         >

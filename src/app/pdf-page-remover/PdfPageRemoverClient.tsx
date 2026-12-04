@@ -883,7 +883,7 @@ export default function PdfPageRemoverClient() {
                                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePage(t.pageNum); } }}
                                   aria-pressed={marked}
                                   aria-label={`Page ${t.pageNum}${marked ? ' (marked for removal)' : ''}. Click to ${marked ? 'keep this page' : 'mark this page for removal'}.`}
-                                  className={`rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-md overflow-hidden border flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors cursor-pointer ${marked ? 'border-destructive bg-destructive/5 dark:bg-destructive/10' : pendingLit ? 'border-primary border-dashed bg-primary/5 dark:bg-primary/10' : 'border-border dark:border-slate-700 hover:border-destructive/50'}`}
+                                  className={`rounded-none bg-card dark:bg-slate-900 shadow-sm dark:shadow-md overflow-hidden border flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors cursor-pointer ${marked ? 'border-destructive bg-destructive/5 dark:bg-destructive/10' : pendingLit ? 'border-primary border-dashed bg-primary/5 dark:bg-primary/10' : 'border-border dark:border-slate-700 hover:border-destructive/50'}`}
                                 >
                                   <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                                     {/* Thumbnail is a JPEG rendered once at upload (same as the
@@ -928,7 +928,7 @@ export default function PdfPageRemoverClient() {
                               type="button"
                               onClick={loadMoreThumbs}
                               disabled={isGeneratingThumbs}
-                              className="inline-flex h-9 items-center gap-2 px-4 text-[11px] font-bold uppercase tracking-wide border border-border bg-card text-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-95 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+                              className="inline-flex h-9 items-center gap-2 px-4 text-[11px] font-bold uppercase tracking-wide border border-border bg-card text-foreground shadow-sm hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-95 transition-colors disabled:opacity-50 disabled:pointer-events-none"
                             >
                               {isGeneratingThumbs ? (
                                 <>
@@ -1154,7 +1154,7 @@ export default function PdfPageRemoverClient() {
                     onClick={openSettingsNow}
                     aria-expanded={settingsOpen}
                     aria-label="Open settings panel"
-                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.5)] active:scale-95 transition-transform"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
                     Settings

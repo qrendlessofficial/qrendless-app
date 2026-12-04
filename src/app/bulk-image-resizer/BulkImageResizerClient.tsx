@@ -677,7 +677,7 @@ export default function BulkImageResizerClient() {
                 className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 px-6 py-14 text-center transition-colors duration-200 sm:px-10 sm:py-16 ${
                   dragOver
                     ? 'border-primary bg-primary/5 scale-[1.01]'
-                    : 'border-dashed border-border bg-white dark:bg-card shadow-[5px_5px_0_0_rgba(25,28,35,0.16)] hover:border-primary/60'
+                    : 'border-dashed border-border bg-white dark:bg-card shadow-sm hover:border-primary/60'
                 }`}
                 role="button"
                 tabIndex={0}

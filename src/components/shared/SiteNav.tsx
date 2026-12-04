@@ -643,7 +643,7 @@ function CategoryDropdown({ label, icon: Icon, items, currentPath }: { label: st
       <DropdownMenuTrigger asChild>
         <button
           className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
-            isActive ? 'bg-primary text-primary-foreground shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_70%,transparent)]' : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+            isActive ? 'bg-primary text-primary-foreground ' : 'text-muted-foreground hover:text-foreground hover:bg-accent'
           }`}
         >
           <Icon className="h-3.5 w-3.5" />
@@ -695,7 +695,7 @@ function QrToolsDropdown({ qrMode, currentPath }: { qrMode?: QrModeNav; currentP
       <DropdownMenuTrigger asChild>
         <button className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
           isActive
-            ? 'bg-primary text-primary-foreground shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_70%,transparent)]'
+            ? 'bg-primary text-primary-foreground '
             : 'text-muted-foreground hover:text-foreground hover:bg-accent'
         }`}>
           <QrCode className="h-3.5 w-3.5" />
