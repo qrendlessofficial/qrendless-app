@@ -917,7 +917,7 @@ function SiteHeaderImpl({ qrMode }: { qrMode?: QrModeNav }) {
               onClick={qrMode?.onHomeClick}
               className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-[0.97] transition-transform duration-100 touch-manipulation min-h-[44px] sm:min-h-[36px] no-underline"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0">
                 <QrCode className="h-4 w-4 text-primary-foreground" />
               </div>
               {/* Mobile-first: wordmark hidden below 360px so the 44px control row

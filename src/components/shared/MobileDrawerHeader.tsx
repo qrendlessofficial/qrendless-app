@@ -33,7 +33,7 @@ export function MobileDrawerHeader({
     <>
       {/* Brand header — logo + QREndless */}
       <div className="flex items-center gap-2 px-3 py-1.5 shrink-0 h-14">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0 shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0">
           <QrCode className="h-4 w-4 text-primary-foreground" />
         </div>
         <span className="text-sm font-bold tracking-[-0.03em] text-foreground leading-none">QREndless</span>

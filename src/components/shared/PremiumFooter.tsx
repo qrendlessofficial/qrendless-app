@@ -326,7 +326,7 @@ export default function PremiumFooter() {
             {/* ── Column 1: Brand & About (spans 2) ── */}
             <div className="col-span-2 sm:col-span-2 lg:col-span-2">
               <div className="flex items-center gap-2.5 mb-4">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary shadow-[2px_2px_0_0_color-mix(in_oklab,var(--foreground)_80%,transparent)]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
                   <QrCode className="h-4 w-4 text-primary-foreground" />
                 </div>
                 <span className="text-base font-bold tracking-[-0.03em] text-foreground">QREndless</span>
