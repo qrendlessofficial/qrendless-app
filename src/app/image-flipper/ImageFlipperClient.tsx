@@ -46,7 +46,6 @@ import {
   Palette,
   BookOpen,
   Sparkles,
-  RotateCw,
   Image as ImageIcon,
 } from '@/components/shared/sprite-icons';
 import { FeatureList, HowItWorksSteps, RelatedToolGrid, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
@@ -358,21 +357,13 @@ export default function ImageFlipperClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const originalFileRef = useRef<File | null>(null);
 
-  // ── Apply a flip toggle and clear the matching flip if both are off ──
+  // ── Apply a flip toggle ──
   const handleToggleFlipH = useCallback(() => {
     setFlipH((prev) => !prev);
   }, []);
   const handleToggleFlipV = useCallback(() => {
     setFlipV((prev) => !prev);
   }, []);
-  const handleFlipBoth = useCallback(() => {
-    // Toggle BOTH at once — if either is off, turn both on; otherwise turn both off
-    setFlipH((prevH) => {
-      const nextBoth = !(prevH && flipV);
-      setFlipV(nextBoth);
-      return nextBoth;
-    });
-  }, [flipV]);
 
   // ── Set an image from a File object ──
   const setImageFromFile = useCallback(async (file: File) => {
@@ -840,7 +831,7 @@ export default function ImageFlipperClient() {
                         <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
                           Flip direction
                         </div>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-2 gap-2">
                           <button
                             type="button"
                             onClick={handleToggleFlipH}
@@ -866,19 +857,6 @@ export default function ImageFlipperClient() {
                           >
                             <FlipVertical className="h-4 w-4" aria-hidden="true" />
                             {flipV ? 'Vert. ✓' : 'Vert.'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleFlipBoth}
-                            aria-pressed={flipH && flipV}
-                            className={`flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-md text-[10px] sm:text-xs font-semibold transition-colors ${
-                              flipH && flipV
-                                ? 'bg-primary text-primary-foreground shadow-sm'
-                                : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
-                            }`}
-                          >
-                            <RotateCw className="h-4 w-4" aria-hidden="true" />
-                            {flipH && flipV ? 'Both ✓' : 'Both'}
                           </button>
                         </div>
                       </div>

@@ -7,7 +7,6 @@ import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import {
   Image as ImageIcon,
@@ -32,7 +31,6 @@ import {
   Eye,
   Camera,
   Smartphone,
-  FileArchive,
   Lock,
   Sun,
   Contrast,
@@ -236,22 +234,26 @@ export default function ImageResizerClient() {
   const originalMimeRef = useRef<string | null>(null);
   // resized state
   const [resizedUrl, setResizedUrl] = useState<string | null>(null);
-  const [resizedDims, setResizedDims] = useState<{ width: number; height: number } | null>(null);
-  const [resizedSize, setResizedSize] = useState<number>(0);
+  // resizedDims/resizedSize removed — info pills deleted (clean preview)
   // tool settings
   // selectedPreset removed — preset selection now tracked via cropAspect state
   const [targetWidth, setTargetWidth] = useState<number>(0);
   const [targetHeight, setTargetHeight] = useState<number>(0);
   const [maintainAspect, setMaintainAspect] = useState<boolean>(true);
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('original');
-  // Quality slider — only active for JPG/WebP (lossless formats ignore it)
-  const [quality, setQuality] = useState<number>(92);
+  // Quality slider — only active for JPG/WebP (lossless formats ignore it).
+  // Default 100 = no compression — the download matches the preview exactly.
+  const [quality, setQuality] = useState<number>(100);
   const showQuality = outputFormat === 'jpg' || outputFormat === 'webp';
   // Display unit for width/height inputs (internal targetWidth/targetHeight stay in PIXELS)
   const [unit, setUnit] = useState<'px' | 'cm' | 'mm' | 'in'>('px');
   const [rotation, setRotation] = useState<number>(0); // 0, 90, 180, 270
   const [flipH, setFlipH] = useState<boolean>(false);
   const [flipV, setFlipV] = useState<boolean>(false);
+  // PDF-rotator-style spin animation: each tap spins its arrow icon a further
+  // 90° in the direction it turns, so repeated-tap stacking is visible at a glance.
+  const [spinCw, setSpinCw] = useState<number>(0);
+  const [spinCcw, setSpinCcw] = useState<number>(0);
   // edit mode + crop + adjust (NEW — task 23)
   const [editMode, setEditMode] = useState<EditMode>('resize');
   const [crop, setCrop] = useState<CropRect>({ x: 0, y: 0, width: 0, height: 0 });
@@ -264,7 +266,6 @@ export default function ImageResizerClient() {
   const cropImgRef = useRef<HTMLImageElement | null>(null);
   // UI state
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [isDownloading, setIsDownloading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   // Zoom slider — 1x to 10x image zoom (view control, NOT resize). Pannable when zoomed in.
@@ -346,9 +347,9 @@ export default function ImageResizerClient() {
       URL.revokeObjectURL(originalUrlRef.current);
     }
     setResizedUrl(null);
-    setResizedDims(null);
-    setResizedSize(0);
     setRotation(0);
+    setSpinCw(0);
+    setSpinCcw(0);
     setFlipH(false);
     setFlipV(false);
     setOutputFormat('original');
@@ -461,12 +462,15 @@ export default function ImageResizerClient() {
 
   const handleRotateLeft = useCallback(() => {
     setRotation((r) => (r - 90 + 360) % 360);
+    setSpinCcw((s) => s - 90);
   }, []);
   const handleRotateRight = useCallback(() => {
     setRotation((r) => (r + 90) % 360);
+    setSpinCw((s) => s + 90);
   }, []);
   const handleRotate180 = useCallback(() => {
     setRotation((r) => (r + 180) % 360);
+    setSpinCw((s) => s + 180);
   }, []);
   const toggleFlipH = useCallback(() => setFlipH((v) => !v), []);
   const toggleFlipV = useCallback(() => setFlipV((v) => !v), []);
@@ -561,17 +565,25 @@ export default function ImageResizerClient() {
       toast.error('Could not apply crop. Please try again.');
       return;
     }
-    // Convert to PNG blob → File → load as new original
+    // Convert to a blob → File → load as the new original.
+    // Keeps the ORIGINAL format (a JPG upload stays JPG after cropping —
+    // no silent format change). GIF/unsupported → PNG fallback.
+    const wantedMime = mimeForFormat('original', originalMimeRef.current);
     canvas.toBlob((blob) => {
       if (!blob) {
         toast.error('Could not export cropped image. Please try again.');
         return;
       }
+      const type = blob.type || 'image/png';
+      const extMap: Record<string, string> = {
+        'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/bmp': 'bmp', 'image/png': 'png',
+      };
+      const ext = extMap[type] ?? 'png';
       const baseName = (originalFile?.name?.replace(/\.[^.]+$/, '') || 'image');
-      const file = new File([blob], `${baseName}-cropped.png`, { type: 'image/png' });
+      const file = new File([blob], `${baseName}-cropped.${ext}`, { type });
       toast.success('Crop applied — you can now resize or download.');
       loadFile(file);
-    }, 'image/png');
+    }, wantedMime);
   }, [imgRef, originalDims, crop, originalFile, loadFile]);
 
   // ─── Live preview: redraw resized+transformed image on every settings change ───
@@ -580,9 +592,6 @@ export default function ImageResizerClient() {
     const timer = setTimeout(() => {
       const canvas = drawToCanvas();
       if (!canvas) return;
-      const w = Math.max(1, Math.min(10000, deferredWidth || originalDims.width));
-      const h = Math.max(1, Math.min(10000, deferredHeight || originalDims.height));
-      setResizedDims({ width: w, height: h });
       // Pick a preview MIME — always a visual one (PDF can't be previewed as image)
       let previewMime: string;
       if (outputFormat === 'pdf') {
@@ -603,10 +612,6 @@ export default function ImageResizerClient() {
         dataUrl = canvas.toDataURL('image/png');
       }
       setResizedUrl(dataUrl);
-      // Rough size estimate from data URL length (base64 → bytes)
-      const base64 = dataUrl.split(',')[1] || '';
-      const bytes = Math.round((base64.length * 3) / 4);
-      setResizedSize(bytes);
     }, 150);
     return () => clearTimeout(timer);
   }, [originalDims, deferredWidth, deferredHeight, outputFormat, quality, rotation, flipH, flipV, brightness, contrast, saturation, drawToCanvas]);
@@ -707,7 +712,6 @@ export default function ImageResizerClient() {
       }
       const filename = `${baseName}-${w}x${h}.${ext}`;
       triggerDownload(blob, filename);
-      setResizedSize(blob.size);
       toast.success(`Downloaded ${filename}`);
     } catch (err) {
       console.error('Download failed', err);
@@ -724,7 +728,6 @@ export default function ImageResizerClient() {
     const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
     const q = Math.min(1, Math.max(0.5, quality / 100));
 
-    setIsDownloading(true);
     try {
       const zip = new JSZip();
       const folder = zip.folder('resized-images');
@@ -777,8 +780,6 @@ export default function ImageResizerClient() {
     } catch (err) {
       console.error('ZIP download failed', err);
       toast.error('Could not generate ZIP. Please try downloading formats individually.');
-    } finally {
-      setIsDownloading(false);
     }
   }, [drawToCanvas, originalDims, targetWidth, targetHeight, quality, originalFile, canvasToBlob, triggerDownload]);
 
@@ -792,10 +793,10 @@ export default function ImageResizerClient() {
     setOriginalDims(null);
     setOriginalSize(0);
     setResizedUrl(null);
-    setResizedDims(null);
-    setResizedSize(0);
     setError(null);
     setRotation(0);
+    setSpinCw(0);
+    setSpinCcw(0);
     setFlipH(false);
     setFlipV(false);
     // Reset edit mode + adjust + crop state (NEW — task 23)
@@ -1390,69 +1391,17 @@ export default function ImageResizerClient() {
                       <FlipVertical className="h-[17px] w-[17px] text-white" />
                     </button>
                     <div className="w-px h-5 bg-white/20" />
-                    <button type="button" onClick={() => setZoom(zoom >= 10 ? 1 : Math.floor(zoom) + 1)} className="px-2 h-7 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center gap-0.5 text-[11px] font-bold text-white transition-all" aria-label="Cycle zoom 1x to 10x">
-                      <ZoomIn className="h-3 w-3" />
-                      {zoom.toFixed(0)}x
-                    </button>
                   </div>
                 </div>
               )}
-              {/* Zoom slider — desktop only (mobile uses floating bar's tap-to-cycle) */}
-              {editMode !== 'crop' && !showCropOverlay && resizedUrl && (
-                <div className="hidden md:block shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pt-2 pb-1">
-                  <div className="mx-auto max-w-md flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1.5">
-                    <ZoomIn className="h-4 w-4 text-white/80 shrink-0" />
-                    <Slider
-                      value={[zoom]}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      onValueChange={(v) => setZoom(v[0] ?? 1)}
-                      className="flex-1"
-                    />
-                    <span className="text-xs font-semibold tabular-nums w-10 text-right text-white/90">{zoom.toFixed(1)}x</span>
-                    <button type="button" onClick={() => setZoom(1)} className="shrink-0 rounded-full bg-white/10 hover:bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white/90 transition-colors">Fit</button>
-                  </div>
-                </div>
-              )}
-              {/* Info bar — original → resized → saved (desktop only; mobile removed per user request to save vertical space) */}
-              <div className="hidden md:block shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">
-                <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs">
-                  {originalDims && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-white/85">
-                      <span className="opacity-70">Original:</span>
-                      <span className="font-bold tabular-nums">{originalDims.width}×{originalDims.height}</span>
-                      <span className="opacity-60">·</span>
-                      <span className="tabular-nums">{formatBytes(originalSize)}</span>
-                    </span>
-                  )}
-                  {resizedDims && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-white">
-                      <span className="opacity-80">Resized:</span>
-                      <span className="font-bold tabular-nums">{resizedDims.width}×{resizedDims.height}</span>
-                      <span className="opacity-60">·</span>
-                      <span className="tabular-nums">{formatBytes(resizedSize)}</span>
-                    </span>
-                  )}
-                  {originalSize > 0 && resizedSize > 0 && resizedSize < originalSize && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 px-2.5 py-1 text-emerald-50">
-                      <Zap className="h-3 w-3" />
-                      <span className="opacity-90">Saved:</span>
-                      <span className="font-bold tabular-nums">{Math.round((1 - resizedSize / originalSize) * 100)}%</span>
-                    </span>
-                  )}
-                </div>
-              </div>
             </div>
 
-            {/* ── RIGHT PANE: settings sidebar on white bg ── */}
-            <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
-              {/* Sticky header — title + Back (desktop only; mobile uses Back button integrated into floating quick-transform bar under preview) */}
-              <div className="hidden md:flex shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 items-center justify-between bg-background/95 backdrop-blur-sm">
-                <div className="flex items-center gap-2 min-w-0">
-                  <ImageIcon className="h-4 w-4 text-primary shrink-0" />
-                  <span className="text-sm font-bold text-foreground truncate">Image Resizer</span>
-                </div>
+            {/* ── RIGHT PANE: settings sidebar on white bg — same-to-same
+                width + header pattern as the PDF tools' settings sidebar ── */}
+            <div className="md:w-[clamp(340px,34vw,420px)] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
+              {/* Sticky header — big title + Back (PDF sidebar pattern; mobile uses the Back button in the floating quick-transform bar) */}
+              <div className="hidden md:flex shrink-0 border-b border-border/40 px-5 py-4 items-center justify-between bg-background/95 backdrop-blur-sm">
+                <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.03em] leading-tight text-foreground">Image Resizer</h2>
                 <button
                   onClick={handleReset}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline"
@@ -1594,39 +1543,43 @@ export default function ImageResizerClient() {
                     {/* Preset size dropdown removed completely — now in Presets mode (4th button).
                         User taps Presets button to access all size presets + crop aspect ratios. */}
 
-                    {/* ── Transform: compact rotate + flip (icon-only) — desktop only, mobile uses floating bar ── */}
+                    {/* ── Transform: PDF-rotator-style rotate arrows + flip toggles
+                        (desktop only — mobile uses the floating bar) ── */}
                     <div className="hidden md:block border-t border-border/40 pt-4 space-y-2.5">
-                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Transform</Label>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-medium text-muted-foreground w-10 shrink-0">Rotate</span>
-                        <button
-                          type="button"
-                          onClick={handleRotateLeft}
-                          title="Rotate 90° left (counterclockwise)"
-                          aria-label="Rotate 90° left"
-                          className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${rotation === 270 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                        >
-                          <RotateCcw className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleRotateRight}
-                          title="Rotate 90° right (clockwise)"
-                          aria-label="Rotate 90° right"
-                          className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${rotation === 90 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                        >
-                          <RotateCw className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleRotate180}
-                          title="Rotate 180°"
-                          aria-label="Rotate 180°"
-                          className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${rotation === 180 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                        >
-                          <RotateCw className="h-4 w-4 scale-x-[-1]" />
-                        </button>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Rotate</Label>
+                          <p className="mt-0.5 text-[10px] text-muted-foreground leading-snug">Each tap turns 90° — tap again to keep turning</p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={handleRotateLeft}
+                            className="inline-flex h-11 w-11 items-center justify-center border border-border bg-card text-foreground shadow-sm transition-all hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90"
+                            aria-label="Rotate 90 degrees left. Tap again for another 90 degrees."
+                            title="Rotate 90° left — tap again to keep turning"
+                          >
+                            <RotateCcw className="h-5 w-5" style={{ transform: `rotate(${spinCcw}deg)`, transition: 'transform 0.3s ease' }} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleRotateRight}
+                            className="inline-flex h-11 w-11 items-center justify-center border border-border bg-card text-foreground shadow-sm transition-all hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90"
+                            aria-label="Rotate 90 degrees right. Tap again for another 90 degrees."
+                            title="Rotate 90° right — tap again to keep turning"
+                          >
+                            <RotateCw className="h-5 w-5" style={{ transform: `rotate(${spinCw}deg)`, transition: 'transform 0.3s ease' }} />
+                          </button>
+                        </div>
                       </div>
+                      {/* Live status line — same pattern as the PDF Rotator */}
+                      <p className="text-xs tabular-nums" role="status" aria-live="polite">
+                        {rotation !== 0 ? (
+                          <span className="font-bold text-primary">Image now at {rotation}°</span>
+                        ) : (
+                          <span className="text-muted-foreground">No rotation yet — tap an arrow above</span>
+                        )}
+                      </p>
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] font-medium text-muted-foreground w-10 shrink-0">Flip</span>
                         <button
@@ -1892,47 +1845,44 @@ export default function ImageResizerClient() {
                       PRESETS MODE — single unified list of crop aspects.
                       Includes basic ratios + social media / web preset sizes.
                       Each sets crop aspect (+ target dimensions for presets).
-                      No auto-switching — stays in Presets mode.
+                      Clean box-type tiles — name + size only, details on hover.
                       ═══════════════════════════════════════════════════════════════════ */
                   <div className="space-y-3">
                     <div>
-                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Aspects & Presets</Label>
+                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Presets</Label>
                       <p className="text-[10px] text-muted-foreground mb-3 leading-tight">
-                        Tap to select. Crop overlay shows on preview. Switch to Crop mode to adjust.
+                        Tap a box to pick a size.
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         {CROP_ASPECTS.map((a) => {
                           const isActive = cropAspect === a.key;
                           return (
-                            <button
-                              key={a.key}
-                              type="button"
-                              onClick={() => {
-                                setCropAspect(a.key);
-                                // Initialize crop rect to default (80% centered) with new aspect
-                                if (originalDims) {
-                                  setCrop(computeDefaultCrop(originalDims, a.key));
-                                }
-                                // For preset sizes (with presetW/presetH), also set target dimensions
-                                if (a.presetW && a.presetH) {
-                                  setTargetWidth(a.presetW);
-                                  setTargetHeight(a.presetH);
-                                }
-                                // Stay in Presets mode — no auto-switch
-                              }}
-                              title={`${a.name} (${a.label}) — ${a.desc}`}
-                              className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                            >
-                              <div className="flex flex-col min-w-0">
-                                <span className="text-[11px] font-bold leading-tight">{a.name}</span>
-                                <span className={`text-[9px] leading-tight truncate ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
-                                  {a.desc}
-                                </span>
-                              </div>
-                              <span className={`text-[10px] font-bold tabular-nums shrink-0 ${isActive ? 'text-primary-foreground' : 'text-muted-foreground'}`}>
-                                {a.label}
-                              </span>
-                            </button>
+                    <div className="w-full" key={a.key}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCropAspect(a.key);
+                          // Initialize crop rect to default (80% centered) with new aspect
+                          if (originalDims) {
+                            setCrop(computeDefaultCrop(originalDims, a.key));
+                          }
+                          // For preset sizes (with presetW/presetH), also set target dimensions
+                          if (a.presetW && a.presetH) {
+                            setTargetWidth(a.presetW);
+                            setTargetHeight(a.presetH);
+                          }
+                          // Stay in Presets mode — no auto-switch
+                        }}
+                        aria-pressed={isActive}
+                        title={`${a.name} (${a.label}) — ${a.desc}`}
+                        className={`w-full px-2.5 py-2.5 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                      >
+                        <div className="text-[11px] sm:text-xs font-bold leading-tight truncate">{a.name}</div>
+                        <div className={`text-[10px] font-semibold tabular-nums mt-0.5 leading-tight ${isActive ? 'text-primary-foreground/85' : 'text-muted-foreground'}`}>
+                          {a.key === 'free' ? 'Any size' : a.desc}
+                        </div>
+                      </button>
+                    </div>
                           );
                         })}
                       </div>
@@ -1956,12 +1906,85 @@ export default function ImageResizerClient() {
                   </div>
                 )}
 
-              {/* Format + Quality section removed from settings — format is now in the sticky bottom
-                  split (Download | Format) on both mobile and desktop. Quality slider shown inline
-                  in sticky bottom when JPG/WebP is selected. */}
+                {/* ── Output: format + quality (all options live in the settings
+                    sidebar — PDF-tools pattern; the sticky bar keeps one clean
+                    Download button) ── */}
+                <div className="border-t border-border/40 pt-4 space-y-3">
+                  <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Output Format</Label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => (
+                      <button
+                        key={fmt}
+                        type="button"
+                        onClick={() => setOutputFormat(fmt)}
+                        aria-pressed={outputFormat === fmt}
+                        title={FORMAT_DESCRIPTIONS[fmt]}
+                        className={`px-2 py-2 rounded-lg text-xs font-bold text-center transition-all no-underline border ${outputFormat === fmt ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                      >
+                        {FORMAT_LABELS[fmt]}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">{FORMAT_DESCRIPTIONS[outputFormat]}</p>
+
+                  {/* Quality — only for JPG/WebP (100 = no compression) */}
+                  {showQuality && (
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</label>
+                        <span className="text-xs font-bold tabular-nums">{quality}%</span>
+                      </div>
+                      <Slider
+                        value={[quality]}
+                        min={10}
+                        max={100}
+                        step={1}
+                        onValueChange={(v) => setQuality(v[0] ?? 100)}
+                      />
+                      <div className="flex items-center justify-between text-[9px] text-muted-foreground">
+                        <span>10 (smaller file)</span>
+                        <span>100 (best quality)</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* ── Preview zoom — lives in the settings bar (moved out from
+                    under the preview for a clean preview area) ── */}
+                {!showCropOverlay && resizedUrl && (
+                  <div className="border-t border-border/40 pt-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider inline-flex items-center gap-1.5 mb-0">
+                        <ZoomIn className="h-3.5 w-3.5" /> Preview Zoom
+                      </Label>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold tabular-nums text-primary">{zoom.toFixed(1)}x</span>
+                        <button
+                          type="button"
+                          onClick={() => setZoom(1)}
+                          className="text-[10px] font-bold text-primary hover:underline"
+                        >
+                          Fit
+                        </button>
+                      </div>
+                    </div>
+                    <Slider
+                      value={[zoom]}
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      onValueChange={(v) => setZoom(v[0] ?? 1)}
+                      aria-label="Preview zoom (1x to 10x)"
+                    />
+                    <div className="mt-1 flex items-center justify-between text-[9px] text-muted-foreground">
+                      <span>1x (fit)</span>
+                      <span>10x</span>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {/* Sticky bottom — mobile: split into Download (left) + Format (right); desktop: full-width Download */}
+              {/* Sticky bottom — one clean Download button (PDF sidebar pattern) */}
               <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm">
                 {editMode === 'crop' ? (
                   <div className="grid grid-cols-3 gap-2">
@@ -1986,50 +2009,12 @@ export default function ImageResizerClient() {
                     </button>
                   </div>
                 ) : (
-                  <>
-                    {/* Split layout — left=Download button, right=Format dropdown (both mobile and desktop) */}
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        onClick={handleDownload}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
-                      >
-                        <Download className="h-4 w-4" /> Download
-                      </button>
-                      <Select value={outputFormat} onValueChange={(v) => setOutputFormat(v as OutputFormat)}>
-                        <SelectTrigger className="w-full h-auto py-3 text-sm font-semibold rounded-xl border border-border/40 bg-muted/40">
-                          <SelectValue placeholder="Format" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => (
-                            <SelectItem key={fmt} value={fmt}>
-                              {FORMAT_LABELS[fmt]} — {FORMAT_DESCRIPTIONS[fmt]}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Quality slider — only for JPG/WebP (shown inline below the split, both mobile and desktop) */}
-                    {showQuality && (
-                      <div className="mt-2 space-y-1">
-                        <div className="flex items-center justify-between">
-                          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</label>
-                          <span className="text-xs font-bold tabular-nums">{quality}%</span>
-                        </div>
-                        <Slider
-                          value={[quality]}
-                          min={10}
-                          max={100}
-                          step={1}
-                          onValueChange={(v) => setQuality(v[0] ?? 92)}
-                        />
-                        <div className="flex items-center justify-between text-[9px] text-muted-foreground">
-                          <span>10 (smaller file)</span>
-                          <span>100 (best quality)</span>
-                        </div>
-                      </div>
-                    )}
-                  </>
+                  <button
+                    onClick={handleDownload}
+                    className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base shadow-lg inline-flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                  >
+                    <Download className="h-5 w-5" /> Download
+                  </button>
                 )}
               </div>
             </div>

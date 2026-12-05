@@ -29,13 +29,11 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import {
   Download,
   Loader2,
   Shield,
-  Zap,
   Globe,
   Star,
   Layers,
@@ -154,19 +152,19 @@ const FAQ_ITEMS = [
   },
 ];
 
-const ASPECT_PRESETS: { key: AspectKey; label: string; ratio: number | null }[] = [
-  { key: 'free', label: 'Free — Custom', ratio: null },
-  { key: '1:1', label: '1:1 — Instagram, Etsy, Amazon', ratio: 1 },
-  { key: '4:5', label: '4:5 — Instagram Portrait', ratio: 4 / 5 },
-  { key: '5:4', label: '5:4 — Print 8×10', ratio: 5 / 4 },
-  { key: '4:3', label: '4:3 — Photos, eBay', ratio: 4 / 3 },
-  { key: '3:2', label: '3:2 — DSLR, Print', ratio: 3 / 2 },
-  { key: '16:9', label: '16:9 — YouTube, Web', ratio: 16 / 9 },
-  { key: '21:9', label: '21:9 — Cinematic', ratio: 21 / 9 },
-  { key: '9:16', label: '9:16 — Stories, TikTok, Reels', ratio: 9 / 16 },
-  { key: '3:4', label: '3:4 — Portrait Photo', ratio: 3 / 4 },
-  { key: '2:3', label: '2:3 — Pinterest Pin', ratio: 2 / 3 },
-  { key: '5:7', label: '5:7 — Blog Image', ratio: 5 / 7 },
+const ASPECT_PRESETS: { key: AspectKey; label: string; short: string; ratio: number | null }[] = [
+  { key: 'free', label: 'Free — any shape', short: 'Any', ratio: null },
+  { key: '1:1', label: '1:1 — Instagram, Etsy, Amazon', short: 'Instagram', ratio: 1 },
+  { key: '4:5', label: '4:5 — Instagram Portrait', short: 'IG Portrait', ratio: 4 / 5 },
+  { key: '5:4', label: '5:4 — Print 8×10', short: 'Print', ratio: 5 / 4 },
+  { key: '4:3', label: '4:3 — Photos, eBay', short: 'Photo', ratio: 4 / 3 },
+  { key: '3:2', label: '3:2 — DSLR, Print', short: 'DSLR', ratio: 3 / 2 },
+  { key: '16:9', label: '16:9 — YouTube, Web', short: 'YouTube', ratio: 16 / 9 },
+  { key: '21:9', label: '21:9 — Cinematic', short: 'Cinema', ratio: 21 / 9 },
+  { key: '9:16', label: '9:16 — Stories, TikTok, Reels', short: 'Story', ratio: 9 / 16 },
+  { key: '3:4', label: '3:4 — Portrait Photo', short: 'Portrait', ratio: 3 / 4 },
+  { key: '2:3', label: '2:3 — Pinterest Pin', short: 'Pinterest', ratio: 2 / 3 },
+  { key: '5:7', label: '5:7 — Blog Image', short: 'Blog', ratio: 5 / 7 },
 ];
 
 type AspectKey = 'free' | '1:1' | '4:5' | '5:4' | '4:3' | '3:2' | '16:9' | '21:9' | '9:16' | '3:4' | '2:3' | '5:7';
@@ -199,28 +197,41 @@ const FORMAT_DESCRIPTIONS: Record<OutputFormat, string> = {
   webp: 'Modern, small, transparent',
   pdf: 'Document — single page',
   bmp: 'Uncompressed, opaque',
-  original: 'Download the un-cropped source file',
+  original: 'Same format as your image — no format change',
 };
 
-function mimeForFormat(format: OutputFormat): string {
+function mimeForFormat(format: OutputFormat, originalMime: string | null): string {
   switch (format) {
     case 'png': return 'image/png';
     case 'jpg': return 'image/jpeg';
     case 'webp': return 'image/webp';
     case 'bmp': return 'image/bmp';
     case 'pdf': return 'image/png'; // preview only
-    case 'original': return 'image/png'; // preview only
+    case 'original': {
+      // "Original" = keep the uploaded file's own format — no format change.
+      if (originalMime === 'image/jpeg') return 'image/jpeg';
+      if (originalMime === 'image/webp') return 'image/webp';
+      if (originalMime === 'image/bmp') return 'image/bmp';
+      if (originalMime === 'image/png') return 'image/png';
+      return 'image/png'; // GIF & unknown → PNG fallback (canvas cannot encode GIF)
+    }
   }
 }
 
-function extForFormat(format: OutputFormat): string {
+function extForFormat(format: OutputFormat, originalMime: string | null): string {
   switch (format) {
     case 'png': return 'png';
     case 'jpg': return 'jpg';
     case 'webp': return 'webp';
     case 'bmp': return 'bmp';
     case 'pdf': return 'pdf';
-    case 'original': return 'original';
+    case 'original': {
+      if (originalMime === 'image/jpeg') return 'jpg';
+      if (originalMime === 'image/webp') return 'webp';
+      if (originalMime === 'image/bmp') return 'bmp';
+      if (originalMime === 'image/png') return 'png';
+      return 'png'; // GIF & unknown → PNG fallback
+    }
   }
 }
 
@@ -240,7 +251,7 @@ function cropRectangle(
   srcY: number,
   srcW: number,
   srcH: number,
-  format: OutputFormat,
+  mime: string,
   quality: number,
   maxDim?: number, // NEW — caps output canvas to prevent crash on very large images
 ): string {
@@ -259,15 +270,14 @@ function cropRectangle(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context not available in this browser.');
   // White background for JPG/BMP (no alpha) — keeps dark PNG/WebP from turning black.
-  if (format === 'jpg' || format === 'bmp') {
+  if (mime === 'image/jpeg' || mime === 'image/bmp') {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, w, h);
   }
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, w, h);
-  const mime = mimeForFormat(format);
-  const q = (format === 'jpg' || format === 'webp') ? 1 : undefined; // 100% quality — no compression
+  const q = (mime === 'image/jpeg' || mime === 'image/webp') ? 1 : undefined; // 100% quality — no compression
   try {
     return canvas.toDataURL(mime, q);
   } catch (e) {
@@ -281,7 +291,7 @@ function cropRectangle(
     }
     // Canvas too large — retry with a smaller cap (half the current max).
     if (maxDim && maxDim > 1000) {
-      return cropRectangle(img, srcX, srcY, srcW, srcH, format, quality, Math.floor(maxDim / 2));
+      return cropRectangle(img, srcX, srcY, srcW, srcH, mime, quality, Math.floor(maxDim / 2));
     }
     throw e;
   }
@@ -293,7 +303,7 @@ function cropCircle(
   srcY: number,
   srcW: number,
   srcH: number,
-  format: OutputFormat,
+  mime: string,
   quality: number,
   maxDim?: number, // NEW — caps output canvas to prevent crash on very large images
 ): string {
@@ -306,7 +316,7 @@ function cropCircle(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context not available in this browser.');
   // White background for JPG/BMP (no alpha) — keeps dark PNG/WebP from turning black.
-  if (format === 'jpg' || format === 'bmp') {
+  if (mime === 'image/jpeg' || mime === 'image/bmp') {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, side, side);
   }
@@ -323,8 +333,7 @@ function cropCircle(
   const srcOffY = srcY + (srcH - srcSide) / 2;
   ctx.drawImage(img, srcOffX, srcOffY, srcSide, srcSide, 0, 0, side, side);
   ctx.restore();
-  const mime = mimeForFormat(format);
-  const q = (format === 'jpg' || format === 'webp') ? 1 : undefined; // 100% quality — no compression
+  const q = (mime === 'image/jpeg' || mime === 'image/webp') ? 1 : undefined; // 100% quality — no compression
   try {
     return canvas.toDataURL(mime, q);
   } catch (e) {
@@ -338,7 +347,7 @@ function cropCircle(
     }
     // Canvas too large — retry with a smaller cap (half the current max).
     if (maxDim && maxDim > 1000) {
-      return cropCircle(img, srcX, srcY, srcW, srcH, format, quality, Math.floor(maxDim / 2));
+      return cropCircle(img, srcX, srcY, srcW, srcH, mime, quality, Math.floor(maxDim / 2));
     }
     throw e;
   }
@@ -479,15 +488,6 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function dataUrlBytes(dataUrl: string): number {
-  const idx = dataUrl.indexOf(',');
-  if (idx < 0) return 0;
-  // base64 → bytes length ≈ (chars * 3) / 4 minus padding
-  const b64 = dataUrl.slice(idx + 1);
-  const pad = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
-  return Math.floor((b64.length * 3) / 4) - pad;
-}
-
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function ImageCropperClient() {
   // Upload + image state
@@ -501,7 +501,10 @@ export default function ImageCropperClient() {
   // Tool state
   const [cropShape, setCropShape] = useState<CropShape>('rect');
   const [aspectKey, setAspectKey] = useState<AspectKey>('free');
-  const [outputFormat, setOutputFormat] = useState<OutputFormat>('png');
+  // Default format = "Original": a JPG upload crops to a JPG download —
+  // no silent format change. Converting happens only when the user picks
+  // another format on purpose.
+  const [outputFormat, setOutputFormat] = useState<OutputFormat>('original');
   // Quality at 100% — best quality, no visible compression. PNG/BMP are lossless.
   const QUALITY = 100;
 
@@ -533,6 +536,14 @@ export default function ImageCropperClient() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const imageUrlRef = useRef<string | null>(null);
   const originalFileRef = useRef<File | null>(null);
+  // Uploaded file's MIME type — drives the "Original" output format so the
+  // crop keeps the source format (JPG stays JPG, PNG stays PNG).
+  const originalMimeRef = useRef<string | null>(null);
+  // Effective export mime for the chosen output format (resolves 'original').
+  const effectiveMime = useCallback((): string => {
+    if (outputFormat === 'pdf') return 'image/png'; // PDF preview/encode uses PNG
+    return mimeForFormat(outputFormat, originalMimeRef.current);
+  }, [outputFormat]);
 
   // keep image URL ref in sync for cleanup on unmount
   useEffect(() => { imageUrlRef.current = imageSrc; }, [imageSrc]);
@@ -561,6 +572,7 @@ export default function ImageCropperClient() {
     setImageName(file.name || 'pasted-image');
     setImageDims(null);
     originalFileRef.current = file;
+    originalMimeRef.current = file.type || null;
     const url = URL.createObjectURL(file);
     imageUrlRef.current = url;
     setImageSrc(url);
@@ -806,10 +818,11 @@ export default function ImageCropperClient() {
         const srcY = Math.round(cf.y * imageDims.h);
         const srcW = Math.round(cf.w * imageDims.w);
         const srcH = Math.round(cf.h * imageDims.h);
+        const mime = effectiveMime();
         const dataUrl =
           cropShape === 'circle'
-            ? cropCircle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY, MAX_PREVIEW_DIM)
-            : cropRectangle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY, MAX_PREVIEW_DIM);
+            ? cropCircle(img, srcX, srcY, srcW, srcH, mime, QUALITY, MAX_PREVIEW_DIM)
+            : cropRectangle(img, srcX, srcY, srcW, srcH, mime, QUALITY, MAX_PREVIEW_DIM);
         setCroppedDataUrl(dataUrl);
         const outSide = cropShape === 'circle' ? Math.min(srcW, srcH) : null;
         setCroppedDims(outSide ? { w: outSide, h: outSide } : { w: srcW, h: srcH });
@@ -824,7 +837,7 @@ export default function ImageCropperClient() {
       }
     }, 150);
     return () => clearTimeout(timer);
-  }, [imageSrc, imageDims, deferredCropFrac, cropShape, outputFormat]);
+  }, [imageSrc, imageDims, deferredCropFrac, cropShape, outputFormat, effectiveMime]);
 
   // ── Download the cropped result (re-renders at the download cap for quality) ──
   // The live preview is capped at MAX_PREVIEW_DIM (2000px) for fast dragging.
@@ -834,34 +847,6 @@ export default function ImageCropperClient() {
   // high-res render fails (extremely large image + low memory).
   const handleDownload = useCallback(() => {
     const baseName = imageName.replace(/\.[^.]+$/, '') || 'image';
-
-    // Original format — download the actual original file bytes (no re-encode).
-    if (outputFormat === 'original') {
-      const file = originalFileRef.current;
-      if (!file) {
-        setCropError('No original file loaded.');
-        toast.error('No original file loaded.');
-        return;
-      }
-      setIsDownloading(true);
-      try {
-        const url = URL.createObjectURL(file);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = file.name;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        toast.success(`Downloaded ${file.name} (original — no re-encoding)`);
-      } catch (err) {
-        console.error('Download failed', err);
-        toast.error('Download failed. Please try again.');
-      } finally {
-        setTimeout(() => setIsDownloading(false), 300);
-      }
-      return;
-    }
 
     if (!croppedDataUrl || !imageName) {
       setCropError('Draw a crop box on the image first.');
@@ -881,9 +866,10 @@ export default function ImageCropperClient() {
           const srcY = Math.round(cropFrac.y * imageDims.h);
           const srcW = Math.round(cropFrac.w * imageDims.w);
           const srcH = Math.round(cropFrac.h * imageDims.h);
+          const mime = effectiveMime();
           downloadDataUrl = cropShape === 'circle'
-            ? cropCircle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY)
-            : cropRectangle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY);
+            ? cropCircle(img, srcX, srcY, srcW, srcH, mime, QUALITY)
+            : cropRectangle(img, srcX, srcY, srcW, srcH, mime, QUALITY);
         } catch (err) {
           console.error('High-res download render failed, using preview data URL', err);
           // downloadDataUrl stays as the preview (2000px-capped) version —
@@ -906,11 +892,13 @@ export default function ImageCropperClient() {
         return;
       }
 
-      // PNG / JPG / WebP / BMP — download the data URL directly. Detect
-      // BMP→PNG fallback (canvas.toDataURL('image/bmp') may emit PNG).
+      // PNG / JPG / WebP / BMP / Original — download the data URL directly.
+      // "Original" exports in the uploaded file's own format (JPG upload → JPG
+      // download, no format change). Detect BMP→PNG fallback
+      // (canvas.toDataURL('image/bmp') may emit PNG).
       const isBmpFallback =
         outputFormat === 'bmp' && downloadDataUrl.startsWith('data:image/png');
-      const ext = isBmpFallback ? 'png' : extForFormat(outputFormat);
+      const ext = isBmpFallback ? 'png' : extForFormat(outputFormat, originalMimeRef.current);
       const a = document.createElement('a');
       a.href = downloadDataUrl;
       a.download = `${baseName}-crop-${Date.now()}.${ext}`;
@@ -925,7 +913,7 @@ export default function ImageCropperClient() {
       // Brief delay so the spinner is visible even on instant downloads
       setTimeout(() => setIsDownloading(false), 300);
     }
-  }, [croppedDataUrl, croppedDims, imageName, outputFormat, imageDims, cropFrac, cropShape]);
+  }, [croppedDataUrl, croppedDims, imageName, outputFormat, imageDims, cropFrac, cropShape, effectiveMime]);
 
   // ── Mobile-only settings drawer — same-to-same pattern as ImageToolShell
   // (Settings pill → right drawer slides in; ✕ button or backdrop tap closes).
@@ -971,7 +959,8 @@ export default function ImageCropperClient() {
     setSettingsOpen(false);
     setCropShape('rect');
     setAspectKey('free');
-    setOutputFormat('png');
+    setOutputFormat('original');
+    originalMimeRef.current = null;
     dragModeRef.current = null;
     dragStartRef.current = null;
     dragStartCropRef.current = null;
@@ -992,7 +981,6 @@ export default function ImageCropperClient() {
   const hasImage = !!imageSrc && !!imageDims;
   const hasCrop = !!cropFrac && cropFrac.w > 0.005 && cropFrac.h > 0.005;
   const hasResult = !!croppedDataUrl;
-  const croppedBytes = croppedDataUrl ? dataUrlBytes(croppedDataUrl) : 0;
 
   return (
     <ContentPageShell>
@@ -1593,7 +1581,7 @@ export default function ImageCropperClient() {
               {/* Preview area — flexes to fill */}
               <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
                 {imageSrc && imageDims ? (
-                  <div className="relative inline-block max-w-full" style={{ lineHeight: 0 }}>
+                  <div className={`relative inline-block max-w-full ${cropShape === 'circle' ? 'overflow-hidden' : ''}`} style={{ lineHeight: 0 }}>
                     <img
                       ref={imgRef}
                       src={imageSrc}
@@ -1612,12 +1600,14 @@ export default function ImageCropperClient() {
                       className={`absolute inset-0 cursor-crosshair touch-none ${cropApplied ? 'pointer-events-none' : ''}`}
                       style={{ touchAction: 'none' }}
                     >
-                      {/* Dim overlays OUTSIDE the crop box but INSIDE the image —
-                          same-to-same as the Image Resizer's CropOverlay: four
-                          positioned divs instead of a 9999px box-shadow, so the
-                          workspace pane keeps the standard bright gradient used
-                          by every other image tool (no dark-navy spill). */}
-                      {hasCrop && cropFrac && (
+                      {/* Dim overlays OUTSIDE the crop box but INSIDE the image.
+                          RECT: four positioned divs around the rectangle.
+                          CIRCLE: the mask follows the circle — a box-shadow ring
+                          on the circular border div dims everything outside the
+                          circle (clipped to the image by the wrapper's
+                          overflow-hidden). No more "rectangle + circle" double
+                          outline — the dimmed area IS the outside of the circle. */}
+                      {hasCrop && cropFrac && cropShape === 'rect' && (
                         <>
                           <div
                             className={`absolute bg-black/50 pointer-events-none ${cropApplied ? 'opacity-60' : ''}`}
@@ -1637,7 +1627,7 @@ export default function ImageCropperClient() {
                           />
                         </>
                       )}
-                      {/* Crop rect border + guides + handles */}
+                      {/* Crop rect/circle border + guides + handles */}
                       {hasCrop && cropFrac && (
                         <div
                           className={`absolute pointer-events-none ${cropApplied ? 'opacity-60' : ''}`}
@@ -1648,15 +1638,18 @@ export default function ImageCropperClient() {
                             height: `${cropFrac.h * 100}%`,
                             border: '2px solid rgb(255,255,255)',
                             borderRadius: cropShape === 'circle' ? '50%' : '2px',
+                            boxShadow: cropShape === 'circle' ? '0 0 0 9999px rgba(0,0,0,0.5)' : undefined,
                           }}
                         >
-                          {/* Inner guide lines (rule of thirds) */}
-                          <div className="absolute inset-0 pointer-events-none">
-                            <div className="absolute left-1/3 top-0 bottom-0 w-px bg-white/40" />
-                            <div className="absolute left-2/3 top-0 bottom-0 w-px bg-white/40" />
-                            <div className="absolute top-1/3 left-0 right-0 h-px bg-white/40" />
-                            <div className="absolute top-2/3 left-0 right-0 h-px bg-white/40" />
-                          </div>
+                          {/* Inner guide lines (rule of thirds) — rectangle only */}
+                          {cropShape === 'rect' && (
+                            <div className="absolute inset-0 pointer-events-none">
+                              <div className="absolute left-1/3 top-0 bottom-0 w-px bg-white/40" />
+                              <div className="absolute left-2/3 top-0 bottom-0 w-px bg-white/40" />
+                              <div className="absolute top-1/3 left-0 right-0 h-px bg-white/40" />
+                              <div className="absolute top-2/3 left-0 right-0 h-px bg-white/40" />
+                            </div>
+                          )}
 
                           {/* 8 drag handles (4 corners + 4 edges) — match the image
                               resizer's crop mode. Each is a small white dot with a
@@ -1706,34 +1699,8 @@ export default function ImageCropperClient() {
                 )}
               </div>
 
-              {/* Info bar — Original + Cropped info */}
-              <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">
-                <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs">
-                  {imageDims && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-white/85">
-                      <span className="opacity-70">Original:</span>
-                      <span className="font-bold tabular-nums">{imageDims.w}×{imageDims.h}</span>
-                      <span className="opacity-60">·</span>
-                      <span className="tabular-nums">{formatBytes(originalSize)}</span>
-                    </span>
-                  )}
-                  {hasResult && croppedDims && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-white">
-                      <span className="opacity-80">Cropped:</span>
-                      <span className="font-bold tabular-nums">{croppedDims.w}×{croppedDims.h}</span>
-                      <span className="opacity-60">·</span>
-                      <span className="tabular-nums">{formatBytes(croppedBytes)}</span>
-                    </span>
-                  )}
-                  {hasResult && originalSize > 0 && croppedBytes > 0 && croppedBytes < originalSize && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 px-2.5 py-1 text-emerald-50">
-                      <Zap className="h-3 w-3" />
-                      <span className="opacity-90">Saved:</span>
-                      <span className="font-bold tabular-nums">{Math.round((1 - croppedBytes / originalSize) * 100)}%</span>
-                    </span>
-                  )}
-                </div>
-              </div>
+              {/* Info bar removed — clean preview area (file info lives in the
+                  sidebar header badge) */}
 
               {/* Mobile-only quick actions — bottom of the main image. Mirrors
                   the sidebar's primary flow: Apply Crop until applied, then
@@ -1777,16 +1744,13 @@ export default function ImageCropperClient() {
               </div>
             </div>
 
-            {/* ── RIGHT PANE: settings sidebar on white bg — becomes a
-                tap-to-open / tap-to-close right drawer on mobile (same-to-same
-                as ImageToolShell tools, see scoped style above) ── */}
-            <div className="img-settings-pane md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t-0 md:border-t-0 md:border-l border-border/40 rounded-none md:rounded-none shadow-2xl md:shadow-none relative z-10 md:z-auto">
-              {/* Sticky header — title + Back */}
-              <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Crop className="h-4 w-4 text-primary shrink-0" />
-                  <span className="text-sm font-bold text-foreground truncate">Image Cropper</span>
-                </div>
+            {/* ── RIGHT PANE: settings sidebar on white bg — same-to-same
+                width + header pattern as the PDF tools' settings sidebar.
+                Becomes a tap-to-open / tap-to-close right drawer on mobile. ── */}
+            <div className="img-settings-pane md:w-[clamp(340px,34vw,420px)] min-h-0 flex flex-col bg-background border-t-0 md:border-t-0 md:border-l border-border/40 rounded-none md:rounded-none shadow-2xl md:shadow-none relative z-10 md:z-auto">
+              {/* Sticky header — big title + Back (PDF sidebar pattern) */}
+              <div className="shrink-0 border-b border-border/40 px-5 py-4 flex items-center justify-between bg-background/95 backdrop-blur-sm">
+                <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.03em] leading-tight text-foreground">Image Cropper</h2>
                 <button
                   onClick={handleReset}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline"
@@ -1829,8 +1793,10 @@ export default function ImageCropperClient() {
                     <button
                       type="button"
                       onClick={() => {
+                        // ONLY switches the shape. The aspect-ratio section and
+                        // the output-format section are untouched — circle always
+                        // uses a square box internally (see aspectFor).
                         setCropShape('circle');
-                        setAspectKey('1:1'); // circle always uses 1:1; lock dropdown to it
                         setCropApplied(false);
                       }}
                       title="Circle crop — perfect round cut with transparent corners (use PNG/WebP for transparency)"
@@ -1913,24 +1879,35 @@ export default function ImageCropperClient() {
 
 
 
-                {/* ── Aspect Ratio dropdown ── */}
+                {/* ── Aspect Ratio — clean box tiles in a horizontal scroll row ── */}
                 <div>
-                  <Label htmlFor="ic-aspect" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Aspect Ratio</Label>
-                  <Select value={aspectKey} onValueChange={(v) => { setAspectKey(v as AspectKey); setCropApplied(false); }}>
-                    <SelectTrigger id="ic-aspect" className="w-full h-10 text-sm">
-                      <SelectValue placeholder="Free" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ASPECT_PRESETS.map((p) => {
-                        const disabled = cropShape === 'circle' && p.key !== '1:1' && p.key !== 'free';
-                        return (
-                          <SelectItem key={p.key} value={p.key} disabled={disabled}>
-                            {p.label}{disabled ? ' (square only)' : ''}
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Aspect Ratio</Label>
+                  <div
+                    className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1.5 -mx-1 px-1 snap-x"
+                    style={{ scrollbarWidth: 'thin' }}
+                    role="listbox"
+                    aria-label="Aspect ratio presets"
+                  >
+                    {ASPECT_PRESETS.map((p) => {
+                      const isActive = aspectKey === p.key;
+                      return (
+                        <button
+                          key={p.key}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          onClick={() => { setAspectKey(p.key); setCropApplied(false); }}
+                          title={p.label}
+                          className={`shrink-0 snap-start min-w-[68px] px-3 py-2 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                        >
+                          <div className="text-xs font-bold leading-tight">{p.key === 'free' ? 'Free' : p.key}</div>
+                          <div className={`text-[9px] leading-tight mt-0.5 truncate max-w-[92px] ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                            {p.short}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                   {cropShape === 'circle' && (
                     <p className="mt-1.5 text-xs text-muted-foreground">
                       Circle crop always uses a 1:1 square box (the inscribed circle is cropped).
@@ -1972,15 +1949,15 @@ export default function ImageCropperClient() {
                 )}
               </div>
 
-              {/* Sticky bottom — Apply Crop + Download */}
+              {/* Sticky bottom — Apply Crop → Undo + Download (PDF sidebar pattern) */}
               <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm space-y-2">
                 {!cropApplied ? (
                   <button
                     onClick={() => setCropApplied(true)}
                     disabled={!hasResult}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full h-12 inline-flex items-center justify-center gap-1.5 px-5 bg-primary text-primary-foreground hover:bg-primary/90 text-base font-bold rounded-xl active:scale-95 transition-transform shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <Check className="h-4 w-4" /> Apply Crop
+                    <Check className="h-5 w-5" /> Apply Crop
                   </button>
                 ) : (
                   <div className="flex gap-2">
@@ -1993,9 +1970,9 @@ export default function ImageCropperClient() {
                     <button
                       onClick={handleDownload}
                       disabled={isDownloading}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm disabled:opacity-50"
+                      className="flex-1 h-12 inline-flex items-center justify-center gap-1.5 px-5 bg-primary text-primary-foreground hover:bg-primary/90 text-base font-bold rounded-xl active:scale-95 transition-transform shadow-lg disabled:opacity-50"
                     >
-                      {isDownloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                      {isDownloading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
                       Download {FORMAT_LABEL[outputFormat]}
                     </button>
                   </div>

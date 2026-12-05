@@ -10,7 +10,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import {
-  Layers,
   Loader2,
   Upload,
   Settings2,
@@ -71,7 +70,22 @@ interface FailedImage {
 }
 
 type ResizeMode = 'pixels' | 'percent';
-type OutputFormat = 'png' | 'jpeg' | 'webp';
+type OutputFormat = 'original' | 'png' | 'jpeg' | 'webp';
+
+// Resolve the export mime + extension for an output format.
+// 'original' keeps each file's OWN format (JPG stays JPG, PNG stays PNG,
+// WebP stays WebP) — no format change unless the user picks one on purpose.
+// GIF/BMP/unknown → PNG fallback (the canvas cannot encode GIF/BMP).
+function mimeFor(file: File, format: OutputFormat): { mime: string; ext: string } {
+  if (format === 'png') return { mime: 'image/png', ext: 'png' };
+  if (format === 'jpeg') return { mime: 'image/jpeg', ext: 'jpg' };
+  if (format === 'webp') return { mime: 'image/webp', ext: 'webp' };
+  const t = file.type;
+  if (t === 'image/jpeg') return { mime: 'image/jpeg', ext: 'jpg' };
+  if (t === 'image/webp') return { mime: 'image/webp', ext: 'webp' };
+  if (t === 'image/png') return { mime: 'image/png', ext: 'png' };
+  return { mime: 'image/png', ext: 'png' };
+}
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const FEATURE_CARDS = [
@@ -215,9 +229,14 @@ export default function BulkImageResizerClient() {
   const [maintainAspect, setMaintainAspect] = useState<boolean>(true);
   const [lockDimension, setLockDimension] = useState<'width' | 'height'>('width');
   const [percent, setPercent] = useState<number>(50);
-  const [outputFormat, setOutputFormat] = useState<OutputFormat>('jpeg');
-  // Quality is fixed at 85% — good default for JPG/WebP. Slider removed (this is a bulk resizer, not a compressor).
-  const quality = 85;
+  // Default "Original" — every image downloads in its own format, no silent
+  // format change. PNG/JPG/WebP convert only when the user picks them.
+  const [outputFormat, setOutputFormat] = useState<OutputFormat>('original');
+  // Quality fixed at 92% for JPG/WebP — visually lossless for resizing.
+  const quality = 92;
+
+  // ── Preview selection (grid ↔ single enlarged view) ──
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // ── Processing state ──
   const [processing, setProcessing] = useState(false);
@@ -347,6 +366,7 @@ export default function BulkImageResizerClient() {
 
   // ── Remove one image from the list ──
   const removeImage = useCallback((id: string) => {
+    setSelectedId((sel) => (sel === id ? null : sel));
     setImages((prev) => {
       const target = prev.find((x) => x.id === id);
       if (target) {
@@ -359,6 +379,7 @@ export default function BulkImageResizerClient() {
 
   // ── Clear all images ──
   const clearAll = useCallback(() => {
+    setSelectedId(null);
     setImages((prev) => {
       prev.forEach((x) => {
         URL.revokeObjectURL(x.url);
@@ -476,9 +497,6 @@ export default function BulkImageResizerClient() {
     const usedNames = new Set<string>();
     const outResults: ProcessedImage[] = [];
     const outFailures: FailedImage[] = [];
-    const mime =
-      outputFormat === 'png' ? 'image/png' : outputFormat === 'jpeg' ? 'image/jpeg' : 'image/webp';
-    const ext = outputFormat === 'jpeg' ? 'jpg' : outputFormat;
 
     for (let i = 0; i < images.length; i += 1) {
       const up = images[i];
@@ -493,6 +511,9 @@ export default function BulkImageResizerClient() {
         });
       } else {
         try {
+          // Resolve the export mime per file — 'original' keeps each file's
+          // own format (no silent format change).
+          const { mime, ext } = mimeFor(up.file, outputFormat);
           const { img, url } = await loadImageFromFile(up.file);
           try {
             const canvas = document.createElement('canvas');
@@ -500,7 +521,7 @@ export default function BulkImageResizerClient() {
             canvas.height = outH;
             const ctx = canvas.getContext('2d');
             if (!ctx) throw new Error('Canvas 2D context unavailable in this browser.');
-            if (outputFormat === 'jpeg') {
+            if (mime === 'image/jpeg') {
               ctx.fillStyle = '#ffffff';
               ctx.fillRect(0, 0, outW, outH);
             }
@@ -600,6 +621,12 @@ export default function BulkImageResizerClient() {
     if (images.length === 0) return { w: 0, h: 0 };
     return computeDims(images[0]);
   }, [images, computeDims]);
+
+  // Enlarged preview target (grid ↔ single view)
+  const selectedImage = useMemo(
+    () => images.find((i) => i.id === selectedId) ?? null,
+    [images, selectedId],
+  );
 
 
   // ── Whether images have been uploaded — drives the split-view workspace layout ──
@@ -798,46 +825,103 @@ export default function BulkImageResizerClient() {
                       />
                     </div>
 
-                    {/* Thumbnail grid (scrollable inside the pane) */}
+                    {/* Preview area — adaptive grid, PDF-rotator-thumbnail style.
+                        1 image → single large preview · 2–4 → 2-col grid · 5+ →
+                        3-col grid. Tap a thumbnail to enlarge it full-size; the
+                        enlarged view has a Back-to-grid button. */}
                     <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 pt-0 relative z-10">
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
-                        {images.map((img) => (
-                          <div
-                            key={img.id}
-                            className="group relative rounded-lg border border-white/15 bg-white/5 overflow-hidden"
-                          >
-                            <div className="aspect-square bg-white/5 flex items-center justify-center overflow-hidden">
-                              <img
-                                src={img.url}
-                                alt={img.file.name}
-                                className="max-w-full max-h-full object-contain"
-                              />
-                            </div>
-                            <div className="p-1.5 sm:p-2">
-                              <p className="text-[10px] font-medium text-white/90 truncate" title={img.file.name}>
-                                {img.file.name}
-                              </p>
-                              <p className="text-[9px] text-white/60 font-mono leading-tight">
-                                {img.origWidth}×{img.origHeight}
-                              </p>
-                              <p className="text-[9px] text-white/60 font-mono leading-tight">
-                                {formatBytes(img.origSize)}
-                              </p>
-                            </div>
+                      {selectedImage ? (
+                        <div className="h-full flex flex-col items-center justify-center gap-3">
+                          <img
+                            src={selectedImage.url}
+                            alt={selectedImage.file.name}
+                            className="max-w-full max-h-[38vh] md:max-h-[48vh] object-contain rounded-lg shadow-2xl bg-white/5"
+                          />
+                          <div className="text-center">
+                            <p className="text-xs font-semibold text-white truncate max-w-[280px] mx-auto" title={selectedImage.file.name}>
+                              {selectedImage.file.name}
+                            </p>
+                            <p className="text-[10px] text-white/60 font-mono mt-0.5">
+                              {selectedImage.origWidth}×{selectedImage.origHeight} · {formatBytes(selectedImage.origSize)}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                removeImage(img.id);
-                              }}
-                              aria-label={`Remove ${img.file.name}`}
-                              className="absolute top-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 border border-border/60 text-muted-foreground hover:text-red-600 hover:border-red-400 transition-colors"
+                              onClick={() => setSelectedId(null)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-[11px] font-semibold text-white/90 bg-white/10 border border-white/20 hover:bg-white/20 transition-colors no-underline"
                             >
-                              <X className="h-3.5 w-3.5" />
+                              <ArrowLeft className="h-3 w-3" aria-hidden="true" /> Back to grid
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeImage(selectedImage.id)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-[11px] font-semibold text-white/80 hover:text-white hover:bg-white/10 transition-colors no-underline"
+                              aria-label="Remove this image"
+                            >
+                              <Trash2 className="h-3 w-3" aria-hidden="true" /> Remove
                             </button>
                           </div>
-                        ))}
-                      </div>
+                        </div>
+                      ) : (
+                        <div
+                          className={`grid gap-2 sm:gap-3 ${
+                            images.length === 1
+                              ? 'grid-cols-1'
+                              : images.length <= 4
+                                ? 'grid-cols-2'
+                                : 'grid-cols-2 sm:grid-cols-3'
+                          }`}
+                        >
+                          {images.map((img) => (
+                            <button
+                              key={img.id}
+                              type="button"
+                              onClick={() => setSelectedId(img.id)}
+                              title={`Preview ${img.file.name}`}
+                              className="group relative rounded-lg border border-white/15 bg-white/5 overflow-hidden text-left hover:border-primary/60 transition-colors"
+                            >
+                              <div className={images.length === 1 ? "aspect-[4/3] bg-white/5 flex items-center justify-center overflow-hidden" : "aspect-square bg-white/5 flex items-center justify-center overflow-hidden"}>
+                                <img
+                                  src={img.url}
+                                  alt={img.file.name}
+                                  className="max-w-full max-h-full object-contain"
+                                />
+                              </div>
+                              <div className="p-1.5 sm:p-2">
+                                <p className="text-[10px] font-medium text-white/90 truncate" title={img.file.name}>
+                                  {img.file.name}
+                                </p>
+                                <p className="text-[9px] text-white/60 font-mono leading-tight">
+                                  {img.origWidth}×{img.origHeight}
+                                </p>
+                                <p className="text-[9px] text-white/60 font-mono leading-tight">
+                                  {formatBytes(img.origSize)}
+                                </p>
+                              </div>
+                              <span
+                                role="button"
+                                tabIndex={0}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  removeImage(img.id);
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    removeImage(img.id);
+                                  }
+                                }}
+                                aria-label={`Remove ${img.file.name}`}
+                                className="absolute top-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 border border-border/60 text-muted-foreground hover:text-red-600 hover:border-red-400 transition-colors"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
                     {/* Info bar — count + total + dim range */}
@@ -919,14 +1003,12 @@ export default function BulkImageResizerClient() {
                     </div>
                   </div>
 
-                  {/* ── RIGHT PANE: settings on white bg ── */}
-                  <div className="img-settings-pane md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
-                    {/* Sticky header — title + Back */}
-                    <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Layers className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-                        <span className="text-sm font-bold text-foreground truncate">Bulk Image Resizer</span>
-                      </div>
+                  {/* ── RIGHT PANE: settings on white bg — same-to-same panel as
+                      the Image Resizer (PDF-tools sidebar pattern) ── */}
+                  <div className="img-settings-pane md:w-[clamp(340px,34vw,420px)] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
+                    {/* Sticky header — big title + Back (PDF sidebar pattern) */}
+                    <div className="shrink-0 border-b border-border/40 px-5 py-4 flex items-center justify-between bg-background/95 backdrop-blur-sm">
+                      <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.03em] leading-tight text-foreground">Bulk Image Resizer</h2>
                       <button
                         type="button"
                         onClick={clearAll}
@@ -1064,23 +1146,34 @@ export default function BulkImageResizerClient() {
                         </div>
                       )}
 
-                      {/* ── Output format ── */}
+                      {/* ── Output format — resizer-style box grid ── */}
                       <div className="border-t border-border/40 pt-4 space-y-2">
-                        <Label htmlFor="ir-format" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
                           Output Format
                         </Label>
-                        <select
-                          id="ir-format"
-                          value={outputFormat}
-                          onChange={(e) => setOutputFormat(e.target.value as OutputFormat)}
-                          className="w-full h-10 rounded-md border border-input bg-background px-3 text-xs font-medium"
-                        >
-                          <option value="jpeg">JPG — best for photos, smallest size</option>
-                          <option value="png">PNG — lossless, keeps transparency</option>
-                          <option value="webp">WebP — modern, smallest at high quality</option>
-                        </select>
+                        <div className="grid grid-cols-4 gap-2">
+                          {(['original', 'png', 'jpeg', 'webp'] as OutputFormat[]).map((fmt) => (
+                            <button
+                              key={fmt}
+                              type="button"
+                              onClick={() => setOutputFormat(fmt)}
+                              aria-pressed={outputFormat === fmt}
+                              title={
+                                fmt === 'original' ? "Keep each image's own format — no format change"
+                                : fmt === 'png' ? 'Lossless, keeps transparency'
+                                : fmt === 'jpeg' ? 'Smallest, best for photos'
+                                : 'Modern, smallest at high quality'
+                              }
+                              className={`px-2 py-2 rounded-lg text-xs font-bold text-center transition-all no-underline border ${outputFormat === fmt ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                            >
+                              {fmt === 'original' ? 'Original' : fmt === 'jpeg' ? 'JPG' : fmt === 'png' ? 'PNG' : 'WebP'}
+                            </button>
+                          ))}
+                        </div>
                         <p className="text-[10px] text-muted-foreground/70 leading-tight">
-                          Quality fixed at 85% (resizer, not compressor).
+                          {outputFormat === 'original'
+                            ? 'Each image downloads in its own format — no format change.'
+                            : `Quality fixed at 92% (resizer, not compressor).`}
                         </p>
                       </div>
 
@@ -1169,37 +1262,37 @@ export default function BulkImageResizerClient() {
                       )}
                     </div>
 
-                    {/* Sticky bottom — Process & ZIP button */}
+                    {/* Sticky bottom — Process & ZIP / Download ZIP (PDF sidebar pattern) */}
                     <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm space-y-2">
                       {results.length > 0 && !processing && zipUrl && (
                         <Button
                           type="button"
                           onClick={handleDownloadZip}
-                          className="w-full h-10 gap-1.5"
+                          className="w-full h-12 rounded-xl gap-2 font-bold text-base shadow-lg"
                           aria-label="Download the ZIP archive of resized images"
                         >
-                          <Archive className="h-4 w-4" aria-hidden="true" /> Download ZIP ({results.length} file{results.length === 1 ? '' : 's'})
+                          <Archive className="h-5 w-5" aria-hidden="true" /> Download ZIP ({results.length} file{results.length === 1 ? '' : 's'})
                         </Button>
                       )}
                       <Button
                         type="button"
                         onClick={handleProcessAndZip}
                         disabled={processing || images.length === 0}
-                        className="w-full h-11 font-semibold gap-1.5"
+                        className="w-full h-12 rounded-xl font-bold text-base gap-2 shadow-lg"
                         aria-label="Process images and bundle them into a ZIP"
                       >
                         {processing ? (
                           <>
-                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Processing…
+                            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Processing…
                           </>
                         ) : (
                           <>
-                            <Zap className="h-4 w-4" aria-hidden="true" /> Process {images.length} Image{images.length === 1 ? '' : 's'} &amp; ZIP
+                            <Zap className="h-5 w-5" aria-hidden="true" /> Process {images.length} Image{images.length === 1 ? '' : 's'} &amp; ZIP
                           </>
                         )}
                       </Button>
                       <p className="text-[10px] text-muted-foreground leading-relaxed text-center">
-                        Output: <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">{outputFormat.toUpperCase()}</code>
+                        Output: <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">{outputFormat === 'original' ? 'ORIGINAL' : outputFormat.toUpperCase()}</code>
                         {resizeMode === 'percent' ? ` · ${percent}% scale` : ` · ${targetWidth}×${targetHeight}px target`}
                       </p>
                     </div>
