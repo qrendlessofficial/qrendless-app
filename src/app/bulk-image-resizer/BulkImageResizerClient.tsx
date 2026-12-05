@@ -5,6 +5,7 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import JSZip from 'jszip';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -715,7 +716,9 @@ export default function BulkImageResizerClient() {
         </section>
         )}
         {hasImages && (
-        <section ref={drawerRootRef} className={'img-settings-root flex-1 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="bulk-tool">
+        <div className="flex w-full flex-1 min-h-0">
+        <ImageToolNavRail activeHref="/bulk-image-resizer/" />
+        <section ref={drawerRootRef} className={'img-settings-root relative flex-1 min-w-0 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="bulk-tool">
             {/* Scoped style: mobile-only right-side settings drawer — identical
                 pattern to ImageToolShell tools. Desktop (md+) ignores every
                 rule below (all scoped inside the max-width media query). */}
@@ -1232,6 +1235,7 @@ export default function BulkImageResizerClient() {
               Settings
             </button>
         </section>
+        </div>
         )}
 
         {!hasImages && (<>

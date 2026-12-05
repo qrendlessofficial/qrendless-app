@@ -14,7 +14,16 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
-import { PenTool, Calendar, Check, X, ChevronLeft, ChevronRight, Loader2, Trash2, Upload, Image, Type, Shield, MousePointerClick, Settings2, FileDown, FileText, Globe, CheckCircle2, Download, RotateCw, ArrowLeft, ArrowRight, LucideIcon } from '@/components/shared/sprite-icons';
+import { PenTool, Calendar, Check, X, ChevronLeft, ChevronRight, Loader2, Trash2, Upload, Image as ImageIcon, Type, Shield, MousePointerClick, Settings2, FileDown, FileText, Globe, CheckCircle2, Download, RotateCw, ArrowLeft, ArrowRight, Undo2, Redo2, ZoomIn, ZoomOut, Sparkles, Square, Bold, Italic, Underline, LucideIcon } from '@/components/shared/sprite-icons';
+import {
+  getFontsByCategory,
+  getFontById,
+  getStandardFontEnum,
+  FONT_FACE_CSS,
+} from '@/lib/pdf-fonts';
+import { measureTextTracked, drawTextTracked } from '@/lib/pdf-text-tracking';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
+import type { PDFName as PdfLibPDFName } from 'pdf-lib';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -22,9 +31,9 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 
 const FEATURE_CARDS = [
   { icon: PenTool, title: 'Three Ways to Sign', desc: 'Type your name in italic script, draw it with a finger or mouse, or upload a photo of your signature. Place it anywhere on any page.', color: 'from-primary-gradient-from to-primary-gradient-to' },
-  { icon: Calendar, title: 'Dates and Marks', desc: 'Stamp the date, drop check marks next to the right lines, and cross out what does not apply. Everything is flattened into the file on save.', color: 'from-amber-600 to-amber-500' },
-  { icon: Shield, title: '100% Private', desc: 'Your PDF and your signature never leave your device. pdf-lib draws them into the file inside your browser. No uploads, no server, no copies.', color: 'from-primary to-primary' },
-  { icon: MousePointerClick, title: 'Click to Place', desc: 'See a live page preview, click where the signature goes, and switch pages to sign more than one place. Remove any item before you apply.', color: 'from-teal-600 to-teal-500' },
+  { icon: Shield, title: '100% Private', desc: 'Your PDF and your signature never leave your device. All signing happens inside your browser. No upload, no server, no copies.', color: 'from-primary to-primary' },
+  { icon: Settings2, title: 'Full Control', desc: '17 fonts with bold, italic, and underline, a background box, border, letter spacing, size, color, opacity, a 3×3 position grid, Mosaic tiling, and rotation — plus dates, initials, and check or cross marks.', color: 'from-amber-600 to-amber-500' },
+  { icon: FileDown, title: 'Works Everywhere', desc: 'The signature is flattened into the PDF, so the signed file opens the same in every reader. Download instantly — no signup, no watermark.', color: 'from-teal-600 to-teal-500' },
 ];
 
 const HOW_IT_WORKS = [
@@ -38,14 +47,14 @@ const USE_CASES = [
   { icon: FileDown, name: 'Forms & Permissions', desc: 'Fill the signature box on school forms, waivers, and permission slips, then email the signed copy back the same minute.' },
   { icon: Check, name: 'Approvals & Checklists', desc: 'Check the approved items, cross out the rest, and stamp the date so the record stays clear for everyone.' },
   { icon: Globe, name: 'Remote Signing', desc: 'Sign from a phone or laptop anywhere. The signed PDF opens the same in every reader your counterparty uses.' },
-  { icon: Image, name: 'Reuse Your Signature', desc: 'Upload a photo of your handwritten signature once, then place it as many times as you need while the tab is open.' },
+  { icon: ImageIcon, name: 'Reuse Your Signature', desc: 'Upload a photo of your handwritten signature once, then place it as many times as you need while the tab is open.' },
   { icon: Shield, name: 'Private Documents', desc: 'Sensitive papers never touch a server. Everything happens in your browser, so medical or legal files stay yours.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is a typed or drawn signature legally binding?', a: 'This tool creates a visible signature — text, an image, or marks — drawn into the PDF. Whether that counts as a legal signature depends on your country and the agreement. For digital certificates and audit trails, use specialised e-signature software.' },
   { q: 'Is my document private?', a: 'Yes. Your PDF and your signature never leave your device. All signing happens inside your browser with pdf-lib. No upload, no server, no copies.' },
-  { q: 'Can I sign several pages?', a: 'Yes. Flip pages with the arrows and click to place your signature, date, or marks anywhere. The list shows every placed item with its page, and you can remove any of them before applying.' },
+  { q: 'Can I sign several pages?', a: 'Yes. Flip pages with the arrows in the sidebar and click to place your signature, date, or marks anywhere. The list shows every placed item with its page, and you can remove any of them before applying.' },
   { q: 'Does it work on scanned documents?', a: 'Yes. Scanned pages render on the preview like any other page, and your signature is drawn on top. Sign in the blank areas of the scan.' },
   { q: 'Does it work on phones and tablets?', a: 'Yes. The draw pad accepts finger and stylus input, and everything else works by tapping. Open the Settings pill on small screens to pick your signature options.' },
 ];
@@ -60,13 +69,14 @@ interface Pt {
 type PlaceKind = 'signature' | 'initials' | 'date' | 'check' | 'cross';
 type SigMode = 'type' | 'draw' | 'upload';
 type InitMode = 'type' | 'draw';
+type SignZone = 'top-left' | 'top-center' | 'top-right' | 'left-center' | 'center' | 'right-center' | 'bottom-left' | 'bottom-center' | 'bottom-right';
 
 interface SignItem {
   id: number;
   page: number;
   kind: 'typed' | 'initials-typed' | 'image' | 'initials-image' | 'date' | 'check' | 'cross';
-  x: number; // top-left anchor in PDF points
-  y: number; // top edge in PDF points
+  x: number; // left edge in VIEW-space PDF points (of the page it was placed on)
+  y: number; // typed/date/marks: top edge · images: bottom edge (PDF points)
   text: string;
   size: number;
   color: string;
@@ -74,15 +84,21 @@ interface SignItem {
   wPt: number;
   aspect: number; // natural height / width
   s: number; // check/cross box size
-  // Same-to-same with the watermark stamp: opacity + rotation on every kind,
-  // font family/bold/italic/underline for the typed kinds. Snapshot at place
-  // time so already-placed items keep their look when settings change.
+  // Style snapshot taken at place time so already-placed items keep their look
+  // when settings change. Same-to-same with the watermark stamp model.
   opacity: number; // 0.05..1
   rotation: number; // degrees, CCW in PDF space
-  family: SigFamily;
+  fontId: string;
   bold: boolean;
   italic: boolean;
   underline: boolean;
+  letterSpacing: number; // pt, -3..15 (typed text only)
+  bgEnabled: boolean; // background box behind typed text
+  bgColor: string;
+  bgPadding: number; // pt 0..40
+  borderEnabled: boolean; // outline around typed text box
+  borderColor: string;
+  borderWidth: number; // pt 0.5..10
 }
 
 interface SigImage {
@@ -93,14 +109,13 @@ interface SigImage {
 
 const MAX_ITEMS = 200;
 const CHECK_SIZE = 26;
-const DATE_SIZE = 12;
 
-const PLACE_META: { value: PlaceKind; label: string; icon: LucideIcon; hint: string }[] = [
-  { value: 'signature', label: 'Signature', icon: PenTool, hint: 'Click the page to place, then drag to fine-tune.' },
-  { value: 'initials', label: 'Initials', icon: Type, hint: 'Click the page to place, then drag to fine-tune.' },
-  { value: 'date', label: 'Date', icon: Calendar, hint: 'Click the page to place the date, then drag to fine-tune.' },
-  { value: 'check', label: 'Check mark', icon: Check, hint: 'Click the page to stamp a check mark, then drag to fine-tune.' },
-  { value: 'cross', label: 'Cross mark', icon: X, hint: 'Click the page to stamp a cross mark, then drag to fine-tune.' },
+const PLACE_META: { value: PlaceKind; label: string; icon: LucideIcon }[] = [
+  { value: 'signature', label: 'Signature', icon: PenTool },
+  { value: 'initials', label: 'Initials', icon: Type },
+  { value: 'date', label: 'Date', icon: Calendar },
+  { value: 'check', label: 'Check mark', icon: Check },
+  { value: 'cross', label: 'Cross mark', icon: X },
 ];
 
 const SIG_MODES: { value: SigMode; label: string }[] = [
@@ -117,12 +132,75 @@ const INIT_MODES: { value: InitMode; label: string }[] = [
 const ITEM_ICON: Record<SignItem['kind'], LucideIcon> = {
   typed: PenTool,
   'initials-typed': Type,
-  image: Image,
-  'initials-image': Image,
+  image: ImageIcon,
+  'initials-image': ImageIcon,
   date: Calendar,
   check: Check,
   cross: X,
 };
+
+// ─── Ink palette — same-to-same 8-color grid with the watermark tool ────────
+const PRESET_COLORS: { hex: string; name: string }[] = [
+  { name: 'Black', hex: '#000000' },
+  { name: 'Red', hex: '#FF0000' },
+  { name: 'Orange', hex: '#FF8C00' },
+  { name: 'Amber', hex: '#F59E0B' },
+  { name: 'Green', hex: '#16A34A' },
+  { name: 'Blue', hex: '#2563EB' },
+  { name: 'Purple', hex: '#7C3AED' },
+  { name: 'Gray', hex: '#6B7280' },
+];
+
+// ─── Signature style presets: one-tap curated looks (same pattern as the ────
+// watermark's style presets). Each preset sets the full typed-signature look
+// — font, style, size, ink color, opacity, rotation — using only the controls
+// below, so everything stays editable afterwards.
+type SigPresetConfig = {
+  fontId: string;
+  bold: boolean;
+  italic: boolean;
+  size: number;
+  color: string;
+  opacity: number; // 10..100
+  rotation: number; // -180..180
+};
+
+const SIG_PRESETS: { id: string; name: string; blurb: string; config: SigPresetConfig }[] = [
+  { id: 'classic-ink', name: 'Classic Ink', blurb: 'Times italic script, solid black', config: { fontId: 'times', bold: false, italic: true, size: 20, color: '#000000', opacity: 100, rotation: 0 } },
+  { id: 'pen-blue', name: 'Pen Blue', blurb: 'Script pen look in blue', config: { fontId: 'dancing', bold: false, italic: false, size: 24, color: '#2563EB', opacity: 100, rotation: 0 } },
+  { id: 'formal-slate', name: 'Formal Slate', blurb: 'Bold italic serif in slate', config: { fontId: 'times', bold: true, italic: true, size: 24, color: '#334155', opacity: 90, rotation: 0 } },
+  { id: 'bold-marker', name: 'Bold Marker', blurb: 'Clean bold Helvetica', config: { fontId: 'helvetica', bold: true, italic: false, size: 20, color: '#000000', opacity: 100, rotation: 0 } },
+  { id: 'angled-stamp', name: 'Angled Stamp', blurb: 'Courier stamp, tilted red', config: { fontId: 'courier', bold: true, italic: false, size: 18, color: '#FF0000', opacity: 85, rotation: -12 } },
+  { id: 'ghost-sign', name: 'Ghost Sign', blurb: 'Faint large script', config: { fontId: 'greatvibes', bold: false, italic: false, size: 30, color: '#6B7280', opacity: 45, rotation: -4 } },
+];
+
+// ─── Position zones (3×3 grid — same-to-same with the watermark) ─────────────
+
+const ZONE_ORDER: SignZone[] = [
+  'top-left', 'top-center', 'top-right',
+  'left-center', 'center', 'right-center',
+  'bottom-left', 'bottom-center', 'bottom-right',
+];
+
+const ZONE_LABELS: Record<SignZone, string> = {
+  'top-left': 'Top Left',
+  'top-center': 'Top Center',
+  'top-right': 'Top Right',
+  'left-center': 'Left Center',
+  center: 'Center',
+  'right-center': 'Right Center',
+  'bottom-left': 'Bottom Left',
+  'bottom-center': 'Bottom Center',
+  'bottom-right': 'Bottom Right',
+};
+
+// Center point of a zone cell in view space (y up).
+function zoneCenterFor(zone: SignZone, vw: number, vh: number): Pt {
+  const i = ZONE_ORDER.indexOf(zone);
+  const col = i % 3;
+  const row = Math.floor(i / 3); // 0 = top row
+  return { x: (vw * (col * 2 + 1)) / 6, y: (vh * (5 - row * 2)) / 6 };
+}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -168,62 +246,76 @@ function dataUrlToBytes(dataUrl: string): Uint8Array {
   return out;
 }
 
-// ─── Signature text style system (same-to-same with the watermark stamp) ─────
-type SigFamily = 'times' | 'helvetica' | 'courier';
+// ─── Page-rotation compensation (same-to-same with the watermark engine) ─────
+// pdf-lib draws in the page's UNROTATED coordinate space, while the preview
+// (pdf.js viewport) shows the ROTATED view the user sees and clicks on. All
+// placement coordinates are VIEW-space; the engine maps them into page space
+// and adds the page rotation to the item rotation so everything renders
+// upright exactly where the user placed it.
+function norm360(a: number): number {
+  return ((Math.round(a || 0) % 360) + 360) % 360;
+}
 
-// family × bold × italic → pdf-lib StandardFonts key. Same trick the watermark
-// tool uses: real Bold/Italic font variants instead of simulated styles.
-const FONT_MATRIX: Record<SigFamily, { regular: string; bold: string; italic: string; boldItalic: string }> = {
-  times: { regular: 'TimesRoman', bold: 'TimesRomanBold', italic: 'TimesRomanItalic', boldItalic: 'TimesRomanBoldItalic' },
-  helvetica: { regular: 'Helvetica', bold: 'HelveticaBold', italic: 'HelveticaOblique', boldItalic: 'HelveticaBoldOblique' },
-  courier: { regular: 'Courier', bold: 'CourierBold', italic: 'CourierOblique', boldItalic: 'CourierBoldOblique' },
-};
+function viewToPage(vx: number, vy: number, rt: number, W: number, H: number): Pt {
+  switch (rt) {
+    case 90: return { x: W - vy, y: vx };
+    case 180: return { x: W - vx, y: H - vy };
+    case 270: return { x: vy, y: H - vx };
+    default: return { x: vx, y: vy };
+  }
+}
 
-// Browser CSS font stacks for the live preview — mirror the embedded variants.
-const FONT_FAMILY_CSS: Record<SigFamily, string> = {
-  times: '"Times New Roman", Times, serif',
-  helvetica: 'Helvetica, Arial, sans-serif',
-  courier: '"Courier New", Courier, monospace',
-};
+// ─── Fit to page (same-to-same with the watermark / PDFCraft formula) ────────
+// The text size is computed so the line spans about half the page diagonal,
+// per page. `glyphsPerPt` is the text width at 1 pt (no tracking); tracking
+// is absolute pt, so it is divided by the intended size like the watermark
+// measurer does.
+function fitSizeForPt(glyphsPerPt: number, charCount: number, spacing: number, size: number, vw: number, vh: number): number {
+  const widest1 = Math.max(0.01, glyphsPerPt + (spacing * Math.max(0, charCount - 1)) / Math.max(1, size));
+  return Math.max(6, Math.min(300, (Math.hypot(vw, vh) * 0.5) / widest1));
+}
 
-const SIG_FAMILIES: { value: SigFamily; name: string; preview: string }[] = [
-  { value: 'times', name: 'Times script', preview: 'Alex Morgan' },
-  { value: 'helvetica', name: 'Helvetica clean', preview: 'Alex Morgan' },
-  { value: 'courier', name: 'Courier typed', preview: 'Alex Morgan' },
-];
-
-// Ink palette — watermark-style color grid. Black/Blue stay first so the
-// default look never changes for existing users.
-const INK_COLORS: { hex: string; name: string }[] = [
-  { hex: '#111827', name: 'Black' },
-  { hex: '#1D4ED8', name: 'Blue' },
-  { hex: '#B91C1C', name: 'Red' },
-  { hex: '#047857', name: 'Green' },
-  { hex: '#475569', name: 'Slate' },
-];
-
-// ─── Signature style presets: one-tap curated looks (same pattern as the ─────
-// watermark's style presets). Each preset sets the full typed-signature recipe
-// — font family, bold/italic, size, ink color, opacity, rotation — using only
-// the controls below, so everything stays editable afterwards.
-type SigPresetConfig = {
-  family: SigFamily;
-  bold: boolean;
-  italic: boolean;
-  size: number;
-  color: string;
-  opacity: number; // 10..100
-  rotation: number; // -180..180
-};
-
-const SIG_PRESETS: { id: string; name: string; blurb: string; config: SigPresetConfig }[] = [
-  { id: 'classic-ink', name: 'Classic Ink', blurb: 'Times italic script, solid black', config: { family: 'times', bold: false, italic: true, size: 20, color: '#111827', opacity: 100, rotation: 0 } },
-  { id: 'pen-blue', name: 'Pen Blue', blurb: 'Blue pen, slightly larger', config: { family: 'times', bold: false, italic: true, size: 22, color: '#1D4ED8', opacity: 100, rotation: 0 } },
-  { id: 'formal-slate', name: 'Formal Slate', blurb: 'Bold italic serif in slate', config: { family: 'times', bold: true, italic: true, size: 24, color: '#334155', opacity: 90, rotation: 0 } },
-  { id: 'bold-marker', name: 'Bold Marker', blurb: 'Clean bold Helvetica', config: { family: 'helvetica', bold: true, italic: false, size: 20, color: '#111827', opacity: 100, rotation: 0 } },
-  { id: 'angled-stamp', name: 'Angled Stamp', blurb: 'Courier stamp, tilted red', config: { family: 'courier', bold: true, italic: false, size: 18, color: '#B91C1C', opacity: 85, rotation: -12 } },
-  { id: 'ghost-sign', name: 'Ghost Sign', blurb: 'Faint large signature', config: { family: 'times', bold: false, italic: true, size: 26, color: '#475569', opacity: 45, rotation: -4 } },
-];
+// ─── Mosaic tiling (same-to-same with the watermark tile grid) ───────────────
+// Returns TOP-LEFT anchors (view space, y up) for a centered, overlap-free
+// tile grid of the given unrotated footprint, capped at 200 tiles.
+function mosaicAnchorsFor(w: number, h: number, rotation: number, vw: number, vh: number, cap: number): Pt[] {
+  if (w <= 0 || h <= 0 || vw <= 0 || vh <= 0 || cap <= 0) return [];
+  const rad = (rotation * Math.PI) / 180;
+  const c = Math.abs(Math.cos(rad));
+  const s = Math.abs(Math.sin(rad));
+  const rotW = w * c + h * s;
+  const rotH = w * s + h * c;
+  const gapX = Math.max(h * 0.6, rotW * 0.55);
+  const gapY = Math.max(h * 0.8, rotH * 0.55);
+  let stepX = Math.max(rotW + gapX, 12);
+  let stepY = Math.max(rotH + gapY, 12);
+  const tileCount = (span: number, step: number, tile: number) => Math.max(1, Math.floor((span - tile) / step) + 1);
+  let nX = tileCount(vw, stepX, rotW);
+  let nY = tileCount(vh, stepY, rotH);
+  const MAX_TILES = 200;
+  if (nX * nY > MAX_TILES) {
+    const k = Math.sqrt((nX * nY) / MAX_TILES);
+    stepX *= k;
+    stepY *= k;
+    nX = tileCount(vw, stepX, rotW);
+    nY = tileCount(vh, stepY, rotH);
+  }
+  const gridW = (nX - 1) * stepX + rotW;
+  const gridH = (nY - 1) * stepY + rotH;
+  const startX = Math.max(0, (vw - gridW) / 2);
+  const startY = Math.max(0, (vh - gridH) / 2);
+  const out: Pt[] = [];
+  for (let ix = 0; ix < nX; ix += 1) {
+    for (let iy = 0; iy < nY; iy += 1) {
+      out.push({
+        x: clampv(startX + ix * stepX, 0, vw),
+        y: clampv(startY + iy * stepY + rotH, 0, vh),
+      });
+      if (out.length >= cap) return out;
+    }
+  }
+  return out;
+}
 
 // Rotate a PDF-space point around a center (CCW positive — same convention as
 // pdf-lib's degrees(), so preview and engine always agree).
@@ -307,6 +399,58 @@ function itemLabel(it: SignItem): string {
   return 'Cross mark';
 }
 
+// Canvas text measurement in points (preview-side twin of the pdf-lib
+// measureTextTracked call the engine uses). Shared offscreen 2D context.
+let measCtx: CanvasRenderingContext2D | null = null;
+function measureTypedPt(text: string, cssFamily: string, bold: boolean, italic: boolean, size: number, spacing: number): number {
+  if (!text) return 0;
+  const chars = Array.from(text);
+  if (!measCtx) {
+    const c = document.createElement('canvas');
+    measCtx = c.getContext('2d');
+  }
+  if (!measCtx) return chars.length * size * 0.55 + spacing * Math.max(0, chars.length - 1);
+  measCtx.font = `${bold ? 'bold ' : ''}${italic ? 'italic ' : ''}${size}px ${cssFamily}`;
+  let w = 0;
+  for (const ch of chars) w += measCtx.measureText(ch).width;
+  return w + spacing * Math.max(0, chars.length - 1);
+}
+
+// ─── Dev-only self tests (zero cost in production builds) ────────────────────
+// Engineering guarantee: the pure geometry/encoding helpers the tool relies
+// on are checked on every dev boot. A failure is loud, never silent.
+function runDevSelfTests(): void {
+  if (process.env.NODE_ENV === 'production') return;
+  const failures: string[] = [];
+  const expect = (cond: boolean, name: string) => { if (!cond) failures.push(name); };
+  // viewToPage mapping (identity + all three quarter turns)
+  expect(viewToPage(10, 20, 0, 100, 200).x === 10 && viewToPage(10, 20, 0, 100, 200).y === 20, 'viewToPage identity');
+  expect(viewToPage(0, 0, 90, 100, 200).x === 100 && viewToPage(0, 0, 90, 100, 200).y === 0, 'viewToPage rot90 origin');
+  expect(viewToPage(100, 200, 180, 100, 200).x === 0 && viewToPage(100, 200, 180, 100, 200).y === 0, 'viewToPage rot180');
+  expect(viewToPage(0, 0, 270, 100, 200).x === 0 && viewToPage(0, 0, 270, 100, 200).y === 200, 'viewToPage rot270');
+  expect(Math.abs(viewToPage(50, 100, 90, 100, 200).x - (100 - 100)) < 1e-9, 'viewToPage rot90 center x');
+  // Fit-to-page clamp (PDFCraft formula, 6..300 pt)
+  const fit = fitSizeForPt(0.5, 5, 0, 20, 595, 842);
+  expect(fit >= 6 && fit <= 300, 'fitSize within clamp');
+  expect(fitSizeForPt(0.001, 1, 0, 20, 595, 842) === 300, 'fitSize upper clamp');
+  expect(fitSizeForPt(100, 5, 0, 20, 595, 842) === 6, 'fitSize lower clamp');
+  // Mosaic tiling: hard 200-tile valve + caller cap + inside-page anchors
+  const tiles = mosaicAnchorsFor(20, 20, 0, 595, 842, 200);
+  expect(tiles.length <= 200, 'mosaic valve cap');
+  expect(tiles.every((t) => t.x >= 0 && t.x <= 595 && t.y >= 0 && t.y <= 842), 'mosaic anchors in bounds');
+  expect(mosaicAnchorsFor(20, 20, 0, 595, 842, 5).length <= 5, 'mosaic caller cap');
+  expect(mosaicAnchorsFor(20, 20, 45, 595, 842, 200).length <= 200, 'mosaic rotated cap');
+  // Zone centers land inside the page
+  expect(ZONE_ORDER.every((z) => { const c = zoneCenterFor(z, 595, 842); return c.x > 0 && c.x < 595 && c.y > 0 && c.y < 842; }), 'zone centers in page');
+  // Colors + encoding
+  const red = hexToRgb('#FF0000');
+  expect(red.r === 1 && red.g === 0 && red.b === 0, 'hexToRgb red');
+  expect(sanitizeWinAnsi('ABé€9') === 'ABé€9', 'winansi keep safe chars');
+  expect(sanitizeWinAnsi('a★b中') === 'ab', 'winansi strip unsafe chars');
+  if (failures.length > 0) console.error('[pdf-sign] self-test FAILURES:', failures); // eslint-disable-line no-console
+  else console.info('[pdf-sign] self-tests passed'); // eslint-disable-line no-console
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfSignClient() {
   const [files, setFiles] = useState<File[]>([]);
@@ -325,13 +469,14 @@ export default function PdfSignClient() {
   const [renderTick, setRenderTick] = useState(0);
   const [fitTick, setFitTick] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [zoom, setZoom] = useState(1); // 1 = fit width; 0.5..4
 
   // What to place + options
   const [placeKind, setPlaceKind] = useState<PlaceKind>('signature');
   const [sigMode, setSigMode] = useState<SigMode>('type');
   const [typedName, setTypedName] = useState('');
-  const [inkHex, setInkHex] = useState<string>('#111827');
-  const [sigTextSize, setSigTextSize] = useState<number>(20);
+  const [inkHex, setInkHex] = useState<string>('#000000');
+  const [sigTextSize, setSigTextSize] = useState<number>(20); // signature + date (8..144)
   const [sigWidthPt, setSigWidthPt] = useState<number>(140);
   const [dateValue, setDateValue] = useState<string>(() => todayIso());
   // Signature appearance details (Acrobat-style lines drawn under the signature):
@@ -355,14 +500,24 @@ export default function PdfSignClient() {
   // same-to-same with the watermark stamp's look controls).
   const [inkOpacity, setInkOpacity] = useState<number>(100); // 10..100
   const [inkRotation, setInkRotation] = useState<number>(0); // -180..180
-  const [sigFamily, setSigFamily] = useState<SigFamily>('times');
+  const [fontId, setFontId] = useState<string>('dancing');
   const [sigBold, setSigBold] = useState<boolean>(false);
-  const [sigItalic, setSigItalic] = useState<boolean>(true);
+  const [sigItalic, setSigItalic] = useState<boolean>(false);
   const [sigUnderline, setSigUnderline] = useState<boolean>(false);
+  const [sigLetterSpacing, setSigLetterSpacing] = useState<number>(0); // -3..15 pt
+  const [sigBgEnabled, setSigBgEnabled] = useState<boolean>(false);
+  const [sigBgColor, setSigBgColor] = useState<string>('#FFFFFF');
+  const [sigBgPadding, setSigBgPadding] = useState<number>(4);
+  const [sigBorderEnabled, setSigBorderEnabled] = useState<boolean>(false);
+  const [sigBorderColor, setSigBorderColor] = useState<string>('#000000');
+  const [sigBorderWidth, setSigBorderWidth] = useState<number>(1);
+  const [sigFitToPage, setSigFitToPage] = useState<boolean>(false);
+  const [posZone, setPosZone] = useState<SignZone>('center');
+  const [mosaicOn, setMosaicOn] = useState<boolean>(false);
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
 
   // Undo / redo history: every mutation (place, remove, drag, resize) is
-  // undoable, with a redo stack. Bottom-bar buttons read histLen.
+  // undoable, with a redo stack. Sidebar buttons read histLen.
   const pastRef = useRef<SignItem[][]>([]);
   const futureRef = useRef<SignItem[][]>([]);
   const [histLen, setHistLen] = useState<{ past: number; future: number }>({ past: 0, future: 0 });
@@ -386,6 +541,10 @@ export default function PdfSignClient() {
   const pageVpRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
   const renderScaleRef = useRef<number>(0);
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
+  // Loaded pdf.js document as STATE (not a ref) — the page-render effect must
+  // re-run exactly when the document becomes available (fast multipage
+  // flipping: one parse, many cheap getPage calls).
+  const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const idRef = useRef(0);
   const padRef = useRef<HTMLCanvasElement | null>(null);
   const padActiveRef = useRef(false);
@@ -396,24 +555,24 @@ export default function PdfSignClient() {
   const initPadLastRef = useRef<Pt | null>(null);
   const initPadStrokesRef = useRef(0);
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
+  const ttfCacheRef = useRef<Map<string, ArrayBuffer>>(new Map());
 
   const originalFile = files[0] ?? null;
-  const pageItems = useMemo(() => items.filter((it) => it.page === pageNum), [items, pageNum]);
   const pagesWithItems = useMemo(() => new Set(items.map((it) => it.page)).size, [items]);
-  const activePlace = PLACE_META.find((p) => p.value === placeKind) ?? PLACE_META[0];
   // Ink applies to the typed signature, typed initials, date stamp, and marks —
   // not to the fixed-ink draw pads.
   const showInk =
     placeKind === 'signature' ? sigMode === 'type'
     : placeKind === 'initials' ? initMode === 'type'
     : true;
-  // Font + style sections apply to every kind of typed text (signature,
-  // initials, and the date stamp) — same-to-same with the watermark's global
-  // text style controls.
+  // Font + text style sections apply to every kind of typed text (signature,
+  // initials, and the date stamp) — same-to-same with the watermark's text
+  // mode sections (logo mode hides them, drawn/uploaded signatures hide them).
   const textStyleRelevant =
     (placeKind === 'signature' && sigMode === 'type') ||
     (placeKind === 'initials' && initMode === 'type') ||
     placeKind === 'date';
+  const fontDef = getFontById(fontId);
 
   const openSettingsNow = () => {
     if (drawerWsRef.current) drawerWsRef.current.classList.add('drawer-open');
@@ -423,6 +582,24 @@ export default function PdfSignClient() {
     if (drawerWsRef.current) drawerWsRef.current.classList.remove('drawer-open');
     setSettingsOpen(false);
   };
+
+  // Dev-only self tests — run once per mount, silent in production.
+  useEffect(() => {
+    runDevSelfTests();
+  }, []);
+
+  // Make sure the picked premium font is really loaded before the canvas
+  // measures/draws with it (canvas does not re-render on late font loads).
+  useEffect(() => {
+    const def = getFontById(fontId);
+    if (def.source !== 'custom' || !def.ttfFile) return;
+    let alive = true;
+    const family = def.cssFamily.split(',')[0] || def.cssFamily;
+    document.fonts.load(`16px ${family}`)
+      .then(() => { if (alive) setRenderTick((t) => t + 1); })
+      .catch(() => { /* font stays cached — next interaction re-measures */ });
+    return () => { alive = false; };
+  }, [fontId]);
 
   // ─── Undo / redo history ───────────────────────────────────────────────────
   const syncHist = useCallback(() => {
@@ -468,15 +645,19 @@ export default function PdfSignClient() {
   }, [syncHist]);
 
   // ─── Style presets (truthful highlight, same-to-same with the watermark) ───
-  const applyPreset = useCallback((preset: (typeof SIG_PRESETS)[number]) => {
+  const applyPreset = useCallback((preset: { id: string; config: SigPresetConfig }) => {
     const c = preset.config;
-    setSigFamily(c.family);
+    setFontId(c.fontId);
     setSigBold(c.bold);
     setSigItalic(c.italic);
     setSigTextSize(c.size);
     setInkHex(c.color);
     setInkOpacity(c.opacity);
     setInkRotation(c.rotation);
+    setSigLetterSpacing(0);
+    setSigBgEnabled(false);
+    setSigBorderEnabled(false);
+    setSigFitToPage(false);
     setActivePresetId(preset.id);
     setCanvasError(null);
   }, []);
@@ -491,9 +672,9 @@ export default function PdfSignClient() {
       return;
     }
     const c = preset.config;
-    const match = sigFamily === c.family && sigBold === c.bold && sigItalic === c.italic && sigTextSize === c.size && inkHex === c.color && inkOpacity === c.opacity && inkRotation === c.rotation;
+    const match = fontId === c.fontId && sigBold === c.bold && sigItalic === c.italic && sigTextSize === c.size && inkHex === c.color && inkOpacity === c.opacity && inkRotation === c.rotation && sigLetterSpacing === 0 && !sigBgEnabled && !sigBorderEnabled && !sigFitToPage;
     if (!match) setActivePresetId(null);
-  }, [activePresetId, sigFamily, sigBold, sigItalic, sigTextSize, inkHex, inkOpacity, inkRotation]);
+  }, [activePresetId, fontId, sigBold, sigItalic, sigTextSize, inkHex, inkOpacity, inkRotation, sigLetterSpacing, sigBgEnabled, sigBorderEnabled, sigFitToPage]);
 
   // ─── Upload ────────────────────────────────────────────────────────────────
   const resetResult = useCallback(() => {
@@ -527,6 +708,7 @@ export default function PdfSignClient() {
     setFiles([pdfs[0]]);
     setItems([]);
     setPageNum(1);
+    setZoom(1);
     clearHistory();
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
@@ -536,8 +718,9 @@ export default function PdfSignClient() {
         const doc = await PDFDocument.load(new Uint8Array(buf), { ignoreEncryption: true });
         if (doc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
         setNumPages(doc.getPageCount());
-      } catch {
+      } catch (err) {
         setNumPages(0);
+        setError(err instanceof Error ? err.message : 'Could not read that PDF. Try a different file.');
       }
     })();
   }, [resetResult, clearHistory]);
@@ -562,10 +745,10 @@ export default function PdfSignClient() {
 
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      for (let i = 0; i < items.length; i += 1) {
-        const it = items[i];
+      const clipItems = e.clipboardData?.items;
+      if (!clipItems) return;
+      for (let i = 0; i < clipItems.length; i += 1) {
+        const it = clipItems[i];
         if (it.kind === 'file') {
           const file = it.getAsFile();
           if (file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) {
@@ -594,12 +777,12 @@ export default function PdfSignClient() {
     setPageNum(Math.min(Math.max(1, n), numPages));
   }, [numPages]);
 
-  // ─── Render the current page with pdfjs ────────────────────────────────────
+  // ─── Load the PDF once per file (fast multipage flipping — no re-parse) ─────
   useEffect(() => {
     if (!originalFile || numPages <= 0) return;
     let cancelled = false;
+    let task: { destroy: () => Promise<void> } | null = null;
     (async () => {
-      setIsRendering(true);
       try {
         const pdfjsLib = await import('pdfjs-dist');
         if (pdfjsLib.GlobalWorkerOptions) {
@@ -607,27 +790,48 @@ export default function PdfSignClient() {
         }
         const buf = await originalFile.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
+        task = loadingTask;
         const pdf = await loadingTask.promise;
         if (cancelled) {
           try { await loadingTask.destroy(); } catch { /* ignore */ }
           return;
         }
-        const pageToRender = Math.max(1, Math.min(pageNum, pdf.numPages));
-        const page = await pdf.getPage(pageToRender);
+        setPdfDoc(pdf);
+        setRenderTick((t) => t + 1);
+      } catch (err) {
+        console.warn('[pdf-sign] preview open failed:', err); // eslint-disable-line no-console
+        if (!cancelled) setCanvasError('Preview could not open this PDF. You can still place items — Apply reads the file directly.');
+      }
+    })();
+    return () => {
+      cancelled = true;
+      setPdfDoc(null);
+      if (task) { try { void task.destroy(); } catch { /* ignore */ } }
+    };
+  }, [originalFile, numPages]);
+
+  // ─── Render the current page with pdfjs (reuses the loaded document) ────────
+  useEffect(() => {
+    if (numPages <= 0) return;
+    let cancelled = false;
+    (async () => {
+      if (!pdfDoc) return; // loader effect triggers this effect when ready
+      setIsRendering(true);
+      try {
+        const pageToRender = Math.max(1, Math.min(pageNum, pdfDoc.numPages));
+        const page = await pdfDoc.getPage(pageToRender);
         const vp1 = page.getViewport({ scale: 1 });
         pageVpRef.current = { width: vp1.width, height: vp1.height };
         const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
         const box = pageBoxRef.current;
         const cssW = Math.max(220, Math.min((box?.clientWidth ?? 640) - 24, 900));
-        const scale = Math.min(3, Math.max(0.5, (cssW * dpr) / Math.max(1, vp1.width)));
+        const baseScale = Math.min(3, Math.max(0.5, (cssW * dpr) / Math.max(1, vp1.width)));
+        const scale = Math.min(4, Math.max(0.3, baseScale * zoom));
         renderScaleRef.current = scale;
         const vp = page.getViewport({ scale });
         const canvas = canvasRef.current;
         const overlay = overlayRef.current;
-        if (!canvas || !overlay || cancelled) {
-          try { await loadingTask.destroy(); } catch { /* ignore */ }
-          return;
-        }
+        if (!canvas || !overlay || cancelled) return;
         canvas.width = Math.max(1, Math.floor(vp.width));
         canvas.height = Math.max(1, Math.floor(vp.height));
         overlay.width = canvas.width;
@@ -637,20 +841,19 @@ export default function PdfSignClient() {
         overlay.style.width = canvas.style.width;
         overlay.style.height = canvas.style.height;
         const ctx = canvas.getContext('2d');
-        if (!ctx || cancelled) {
-          try { await loadingTask.destroy(); } catch { /* ignore */ }
-          return;
-        }
+        if (!ctx || cancelled) return;
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         const task = page.render({ canvasContext: ctx, viewport: vp, canvas });
         renderTaskRef.current = task;
         await task.promise;
         renderTaskRef.current = null;
-        try { await page.cleanup(); await pdf.cleanup(); await loadingTask.destroy(); } catch { /* ignore */ }
+        try { await page.cleanup(); } catch { /* ignore */ }
         if (!cancelled) setRenderTick((t) => t + 1);
-      } catch {
-        // Preview errors are non-fatal — the user can still navigate pages.
+      } catch (err) {
+        // Preview errors are non-fatal — placement and Apply still work — but
+        // they are never silent: surface the reason in the console.
+        console.warn('[pdf-sign] page render failed:', err); // eslint-disable-line no-console
       } finally {
         if (!cancelled) setIsRendering(false);
       }
@@ -659,7 +862,7 @@ export default function PdfSignClient() {
       cancelled = true;
       try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
     };
-  }, [originalFile, numPages, pageNum, fitTick]);
+  }, [pdfDoc, numPages, pageNum, fitTick, zoom]);
 
   // Re-render on container resize (keeps fit-width correct)
   useEffect(() => {
@@ -678,10 +881,30 @@ export default function PdfSignClient() {
     return () => ro.disconnect();
   }, [originalFile]);
 
-  // ─── Image cache for overlay previews ──────────────────────────────────────
+  // Ctrl/⌘ + wheel zooms the page (buttons in the preview corner do the same)
+  useEffect(() => {
+    const box = pageBoxRef.current;
+    if (!box || !originalFile) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      setZoom((z) => clampv(Math.round((z + (e.deltaY < 0 ? 0.1 : -0.1)) * 10) / 10, 0.5, 4));
+    };
+    box.addEventListener('wheel', onWheel, { passive: false });
+    return () => box.removeEventListener('wheel', onWheel);
+  }, [originalFile]);
+
+  const zoomIn = useCallback(() => setZoom((z) => clampv(Math.round((z + 0.25) * 100) / 100, 0.5, 4)), []);
+  const zoomOut = useCallback(() => setZoom((z) => clampv(Math.round((z - 0.25) * 100) / 100, 0.5, 4)), []);
+
+  // ─── Image cache for overlay previews (capped — no unbounded memory) ────────
   const getImage = useCallback((dataUrl: string): HTMLImageElement | null => {
     const cached = imageCacheRef.current.get(dataUrl);
     if (cached) return cached.complete && cached.naturalWidth > 0 ? cached : null;
+    if (imageCacheRef.current.size >= 40) {
+      const oldest = imageCacheRef.current.keys().next().value;
+      if (oldest !== undefined) imageCacheRef.current.delete(oldest);
+    }
     const img = new Image();
     img.onload = () => setRenderTick((t) => t + 1);
     img.src = dataUrl;
@@ -727,23 +950,60 @@ export default function PdfSignClient() {
         case 'initials-typed':
         case 'date': {
           if (!item.text) break;
+          const def = getFontById(item.fontId);
           ctx.save();
-          ctx.font = `${item.bold ? 'bold ' : ''}${item.italic ? 'italic ' : ''}${Math.max(6, item.size * S)}px ${FONT_FAMILY_CSS[item.family ?? 'times']}`;
+          ctx.font = `${item.bold ? 'bold ' : ''}${item.italic ? 'italic ' : ''}${Math.max(6, item.size * S)}px ${def.cssFamily}`;
           ctx.textBaseline = 'alphabetic';
-          const textW = ctx.measureText(item.text).width / S;
+          // Measured width in points (tracking included — same twin math the
+          // pdf-lib engine runs through measureTextTracked).
+          const chars = Array.from(item.text);
+          let glyphWpx = 0;
+          if ((item.letterSpacing ?? 0) !== 0) {
+            for (const ch of chars) glyphWpx += ctx.measureText(ch).width;
+          } else {
+            glyphWpx = ctx.measureText(item.text).width;
+          }
+          const textW = glyphWpx / S + (item.letterSpacing ?? 0) * Math.max(0, chars.length - 1);
           const g = typedGeom(item, pW, pH, textW);
           // Rotated text: pivot = the baseline-left anchor, same as the engine.
           ctx.translate(g.x * S, (pH - g.baseline) * S);
           ctx.rotate(-rot);
+          // Background box + border — drawn BEFORE the text, hugging the
+          // unrotated text box (same-to-same with the watermark engine).
+          if (item.bgEnabled || item.borderEnabled) {
+            const pad = Math.max(0, item.bgPadding) * S;
+            const asc = item.size * 0.85 * S;
+            const desc = item.size * 0.20 * S;
+            const rectW = textW * S + pad * 2;
+            const rectH = asc + desc + pad * 2;
+            if (item.bgEnabled) {
+              ctx.fillStyle = item.bgColor;
+              ctx.fillRect(-pad, -(asc + pad), rectW, rectH);
+            }
+            if (item.borderEnabled) {
+              ctx.strokeStyle = item.borderColor;
+              ctx.lineWidth = Math.max(0.5, item.borderWidth) * S;
+              ctx.strokeRect(-pad, -(asc + pad), rectW, rectH);
+            }
+          }
           ctx.fillStyle = item.color;
           ctx.globalAlpha = alpha;
-          ctx.fillText(item.text, 0, 0);
+          if ((item.letterSpacing ?? 0) !== 0) {
+            // Per-character draw — mirrors drawTextTracked in the engine.
+            let cursor = 0;
+            for (const ch of chars) {
+              ctx.fillText(ch, cursor, 0);
+              cursor += ctx.measureText(ch).width + item.letterSpacing * S;
+            }
+          } else {
+            ctx.fillText(item.text, 0, 0);
+          }
           if (item.underline) {
             ctx.strokeStyle = item.color;
-            ctx.lineWidth = Math.max(1, S);
+            ctx.lineWidth = Math.max(0.5, item.size / 18) * S;
             ctx.beginPath();
-            ctx.moveTo(0, 2.5 * S);
-            ctx.lineTo(textW * S, 2.5 * S);
+            ctx.moveTo(0, item.size * 0.18 * S);
+            ctx.lineTo(textW * S, item.size * 0.18 * S);
             ctx.stroke();
           }
           ctx.restore();
@@ -838,7 +1098,7 @@ export default function PdfSignClient() {
     return { x: px * vp.width, y: vp.height - py * vp.height };
   }, []);
 
-  // ─── Hit-testing placed items (drag / pinch / wheel resize) ────────────
+  // ─── Hit-testing placed items (drag / pinch / wheel resize) ────────────────
   const itemHitBox = useCallback((item: SignItem, S: number): { x0: number; y0: number; x1: number; y1: number } | null => {
     const overlay = overlayRef.current;
     const vp = pageVpRef.current;
@@ -849,10 +1109,18 @@ export default function PdfSignClient() {
     const pW = vp.width;
     if (item.kind === 'typed' || item.kind === 'initials-typed' || item.kind === 'date') {
       if (!item.text) return null;
+      const def = getFontById(item.fontId);
       ctx.save();
-      ctx.font = `${item.bold ? 'bold ' : ''}${item.italic ? 'italic ' : ''}${Math.max(6, item.size * S)}px ${FONT_FAMILY_CSS[item.family ?? 'times']}`;
-      const textW = ctx.measureText(item.text).width / S;
+      ctx.font = `${item.bold ? 'bold ' : ''}${item.italic ? 'italic ' : ''}${Math.max(6, item.size * S)}px ${def.cssFamily}`;
+      const chars = Array.from(item.text);
+      let glyphWpx = 0;
+      if ((item.letterSpacing ?? 0) !== 0) {
+        for (const ch of chars) glyphWpx += ctx.measureText(ch).width;
+      } else {
+        glyphWpx = ctx.measureText(item.text).width;
+      }
       ctx.restore();
+      const textW = glyphWpx / S + (item.letterSpacing ?? 0) * Math.max(0, chars.length - 1);
       const g = typedGeom(item, pW, pH, textW);
       // Include the appearance detail lines in the grab area for signatures.
       const bottom = item.kind === 'typed'
@@ -885,14 +1153,140 @@ export default function PdfSignClient() {
   const resizeItemTo = useCallback((id: number, value: number) => {
     setItems((prev) => prev.map((it) => {
       if (it.id !== id) return it;
-      if (it.kind === 'typed' || it.kind === 'initials-typed') return { ...it, size: clampv(Math.round(value), 8, 72) };
-      if (it.kind === 'date') return { ...it, size: clampv(Math.round(value), 6, 36) };
+      if (it.kind === 'typed' || it.kind === 'initials-typed' || it.kind === 'date') return { ...it, size: clampv(Math.round(value), 8, 144) };
       if (it.kind === 'image' || it.kind === 'initials-image') return { ...it, wPt: clampv(Math.round(value), 30, 400) };
       return { ...it, s: clampv(Math.round(value), 12, 96) };
     }));
   }, []);
 
-  // ─── Pointer on the page: place, drag, or pinch-resize ─────────────────
+  // ─── Placement: shared builder for page clicks, zone taps, and Mosaic ──────
+  // Every path produces the same snapshot-rich items, goes through
+  // commitItems (one undo step), and reports real errors — never silently.
+  const buildAndPlace = useCallback((clickPt: Pt | null, zone: SignZone | null): boolean => {
+    const vp = pageVpRef.current;
+    if (!vp.width || !vp.height) {
+      setCanvasError('The page preview is still loading — try again in a second.');
+      return false;
+    }
+    if (items.length >= MAX_ITEMS) {
+      setCanvasError(`Item limit reached (${MAX_ITEMS}). Remove some first.`);
+      return false;
+    }
+    const style = {
+      opacity: clampv(inkOpacity, 10, 100) / 100,
+      rotation: inkRotation,
+      fontId,
+      bold: sigBold,
+      italic: sigItalic,
+      underline: sigUnderline,
+      letterSpacing: sigLetterSpacing,
+      bgEnabled: sigBgEnabled,
+      bgColor: sigBgColor,
+      bgPadding: sigBgPadding,
+      borderEnabled: sigBorderEnabled,
+      borderColor: sigBorderColor,
+      borderWidth: sigBorderWidth,
+    };
+    let newItem: Omit<SignItem, 'x' | 'y'> | null = null;
+    let footprint: { w: number; h: number } = { w: 0, h: 0 };
+
+    if (placeKind === 'signature') {
+      if (sigMode === 'type') {
+        const name = sanitizeWinAnsi(typedName).trim();
+        if (!name) {
+          setCanvasError('Type your name first, then place it.');
+          return false;
+        }
+        const chars = Array.from(name).length;
+        const size = sigFitToPage
+          ? Math.round(fitSizeForPt(measureTypedPt(name, fontDef.cssFamily, sigBold, sigItalic, 100, 0) / 100, chars, sigLetterSpacing, sigTextSize, vp.width, vp.height))
+          : sigTextSize;
+        const textW = measureTypedPt(name, fontDef.cssFamily, sigBold, sigItalic, size, sigLetterSpacing);
+        footprint = { w: textW, h: size };
+        newItem = { id: 0, page: pageNum, kind: 'typed', text: name, size, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ...style };
+      } else {
+        const sig = sigMode === 'draw' ? drawnSig : uploadedSig;
+        if (!sig) {
+          setCanvasError(sigMode === 'draw' ? 'Draw your signature on the pad first.' : 'Upload a signature image first.');
+          return false;
+        }
+        const h = sigWidthPt * (sig.h / Math.max(1, sig.w));
+        footprint = { w: sigWidthPt, h };
+        newItem = { id: 0, page: pageNum, kind: 'image', text: '', size: 0, color: inkHex, dataUrl: sig.dataUrl, wPt: sigWidthPt, aspect: sig.h / Math.max(1, sig.w), s: 0, ...style, letterSpacing: 0, bgEnabled: false, borderEnabled: false };
+      }
+    } else if (placeKind === 'initials') {
+      if (initMode === 'type') {
+        const text = sanitizeWinAnsi(initText).trim();
+        if (!text) {
+          setCanvasError('Type your initials first, then place them.');
+          return false;
+        }
+        const chars = Array.from(text).length;
+        const size = sigFitToPage
+          ? Math.round(fitSizeForPt(measureTypedPt(text, fontDef.cssFamily, sigBold, sigItalic, 100, 0) / 100, chars, sigLetterSpacing, initTextSize, vp.width, vp.height))
+          : initTextSize;
+        const textW = measureTypedPt(text, fontDef.cssFamily, sigBold, sigItalic, size, sigLetterSpacing);
+        footprint = { w: textW, h: size };
+        newItem = { id: 0, page: pageNum, kind: 'initials-typed', text, size, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ...style };
+      } else {
+        const ini = initDrawn;
+        if (!ini) {
+          setCanvasError('Draw your initials on the pad first.');
+          return false;
+        }
+        const h = initWidthPt * (ini.h / Math.max(1, ini.w));
+        footprint = { w: initWidthPt, h };
+        newItem = { id: 0, page: pageNum, kind: 'initials-image', text: '', size: 0, color: inkHex, dataUrl: ini.dataUrl, wPt: initWidthPt, aspect: ini.h / Math.max(1, ini.w), s: 0, ...style, letterSpacing: 0, bgEnabled: false, borderEnabled: false };
+      }
+    } else if (placeKind === 'date') {
+      const text = sanitizeWinAnsi(dateValue.trim() || todayIso());
+      const chars = Array.from(text).length;
+      const size = sigFitToPage
+        ? Math.round(fitSizeForPt(measureTypedPt(text, fontDef.cssFamily, sigBold, sigItalic, 100, 0) / 100, chars, sigLetterSpacing, sigTextSize, vp.width, vp.height))
+        : sigTextSize;
+      const textW = measureTypedPt(text, fontDef.cssFamily, sigBold, sigItalic, size, sigLetterSpacing);
+      footprint = { w: textW, h: size };
+      newItem = { id: 0, page: pageNum, kind: 'date', text, size, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ...style };
+    } else {
+      footprint = { w: CHECK_SIZE, h: CHECK_SIZE };
+      newItem = { id: 0, page: pageNum, kind: placeKind === 'check' ? 'check' : 'cross', text: '', size: 0, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: CHECK_SIZE, ...style, letterSpacing: 0, bgEnabled: false, borderEnabled: false };
+    }
+    if (!newItem) return false;
+    const created = newItem;
+    const anchors: Pt[] = [];
+    if (mosaicOn) {
+      const room = MAX_ITEMS - items.length;
+      const tiles = mosaicAnchorsFor(footprint.w, footprint.h, inkRotation, vp.width, vp.height, Math.min(200, room));
+      if (tiles.length === 0) {
+        setCanvasError('Not enough room for more tiles — remove some items first.');
+        return false;
+      }
+      anchors.push(...tiles);
+    } else if (zone) {
+      const c = zoneCenterFor(zone, vp.width, vp.height);
+      anchors.push({ x: c.x - footprint.w / 2, y: c.y + footprint.h / 2 });
+    } else if (clickPt) {
+      anchors.push(clickPt);
+    } else {
+      return false;
+    }
+
+    const toAdd: SignItem[] = anchors.map((a) => {
+      // Top-left mode (zone / mosaic): the anchor is the footprint's top-left
+      // corner, so image kinds get their bottom edge (the pdf-lib drawImage
+      // pivot) at anchor.y - h. Click mode passes the raw point for every kind
+      // (existing behavior: bottom edge of an image sits at the pointer).
+      const topLeftMode = mosaicOn || zone !== null;
+      const isImageKind = created.kind === 'image' || created.kind === 'initials-image';
+      const y = isImageKind && topLeftMode ? a.y - footprint.h : a.y;
+      return { ...created, id: (idRef.current += 1), x: clampv(Math.round(a.x), 0, Math.round(vp.width)), y: clampv(Math.round(y), 0, Math.round(vp.height)) };
+    });
+    setCanvasError(null);
+    commitItems((prev) => [...prev, ...toAdd]);
+    return true;
+  }, [items, commitItems, pageNum, dateValue, drawnSig, uploadedSig, fontDef.cssFamily, fontId, inkHex, inkOpacity, inkRotation, initDrawn, initMode, initText, initTextSize, initWidthPt, mosaicOn, placeKind, sigBgColor, sigBgEnabled, sigBgPadding, sigBold, sigBorderColor, sigBorderEnabled, sigBorderWidth, sigFitToPage, sigItalic, sigLetterSpacing, sigMode, sigTextSize, sigUnderline, sigWidthPt, typedName]);
+
+  // ─── Pointer on the page: place, drag, or pinch-resize ─────────────────────
   // Same-to-same with the watermark stamp model:
   //   · click / tap an empty spot → place the selected item there
   //   · pointer down on a placed item → drag it anywhere in real time
@@ -930,54 +1324,7 @@ export default function PdfSignClient() {
       setIsDraggingItem(true);
     } else if (e.isPrimary || e.pointerType === 'mouse') {
       // PLACE the selected item at the click point.
-      if (items.length >= MAX_ITEMS) {
-        setCanvasError('Too many placed items. Remove some first.');
-        return;
-      }
-      const id = ++idRef.current;
-      const style = { opacity: clampv(inkOpacity, 10, 100) / 100, rotation: inkRotation, family: sigFamily, bold: sigBold, italic: sigItalic, underline: sigUnderline };
-      let item: SignItem | null = null;
-      if (placeKind === 'signature') {
-        if (sigMode === 'type') {
-          const name = typedName.trim();
-          if (!name) {
-            setCanvasError('Type your name first, then click on the page.');
-            return;
-          }
-          item = { id, page: pageNum, kind: 'typed', x: pt.x, y: pt.y, text: name, size: sigTextSize, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ...style };
-        } else {
-          const sig = sigMode === 'draw' ? drawnSig : uploadedSig;
-          if (!sig) {
-            setCanvasError(sigMode === 'draw' ? 'Draw your signature on the pad first.' : 'Upload a signature image first.');
-            return;
-          }
-          item = { id, page: pageNum, kind: 'image', x: pt.x, y: pt.y, text: '', size: 0, color: inkHex, dataUrl: sig.dataUrl, wPt: sigWidthPt, aspect: sig.h / Math.max(1, sig.w), s: 0, ...style };
-        }
-      } else if (placeKind === 'initials') {
-        if (initMode === 'type') {
-          const text = initText.trim();
-          if (!text) {
-            setCanvasError('Type your initials first, then click on the page.');
-            return;
-          }
-          item = { id, page: pageNum, kind: 'initials-typed', x: pt.x, y: pt.y, text, size: initTextSize, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ...style };
-        } else {
-          const ini = initDrawn;
-          if (!ini) {
-            setCanvasError('Draw your initials on the pad first.');
-            return;
-          }
-          item = { id, page: pageNum, kind: 'initials-image', x: pt.x, y: pt.y, text: '', size: 0, color: inkHex, dataUrl: ini.dataUrl, wPt: initWidthPt, aspect: ini.h / Math.max(1, ini.w), s: 0, ...style };
-        }
-      } else if (placeKind === 'date') {
-        item = { id, page: pageNum, kind: 'date', x: pt.x, y: pt.y, text: dateValue.trim() || todayIso(), size: DATE_SIZE, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ...style };
-      } else if (placeKind === 'check') {
-        item = { id, page: pageNum, kind: 'check', x: pt.x, y: pt.y, text: '', size: 0, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: CHECK_SIZE, ...style };
-      } else {
-        item = { id, page: pageNum, kind: 'cross', x: pt.x, y: pt.y, text: '', size: 0, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: CHECK_SIZE, ...style };
-      }
-      setCanvasError(null);
-      commitItems((prev) => [...prev, item as SignItem]);
+      buildAndPlace(pt, null);
     }
 
     const onMove = (ev: PointerEvent) => {
@@ -1022,10 +1369,11 @@ export default function PdfSignClient() {
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
     document.addEventListener('pointercancel', onUp);
-  }, [clientToPdf, commitItems, dateValue, drawnSig, findItemAt, inkHex, inkOpacity, inkRotation, initDrawn, initMode, initText, initTextSize, initWidthPt, isDraggingItem, isProcessing, isRendering, items, pageNum, placeKind, pushHistory, resizeItemTo, sigBold, sigFamily, sigItalic, sigMode, sigTextSize, sigUnderline, sigWidthPt, typedName, uploadedSig]);
+  }, [clientToPdf, buildAndPlace, findItemAt, isDraggingItem, isProcessing, isRendering, items, pushHistory, resizeItemTo]);
 
-  // ─── Wheel resize on placed items (non-passive, watermark same-to-same) ─
+  // ─── Wheel resize on placed items (non-passive, watermark same-to-same) ────
   // Over an item → preventDefault + resize; elsewhere the page scrolls on.
+  // Ctrl/⌘ + wheel is reserved for page zoom and never resizes.
   const findItemAtRef = useRef(findItemAt);
   findItemAtRef.current = findItemAt;
   const isBusyRef = useRef(false);
@@ -1035,6 +1383,7 @@ export default function PdfSignClient() {
     if (!el || !originalFile) return;
     const onWheel = (e: WheelEvent) => {
       if (isBusyRef.current) return;
+      if (e.ctrlKey || e.metaKey) return; // page zoom wins
       const vp = pageVpRef.current;
       if (vp.width <= 0) return;
       const pt = clientToPdf(e.clientX, e.clientY);
@@ -1252,23 +1601,51 @@ export default function PdfSignClient() {
     setHasResult(false);
     setResultBytes(null);
     try {
-      const { PDFDocument, StandardFonts, rgb, LineCapStyle, degrees } = await import('pdf-lib');
+      const {
+        PDFDocument, StandardFonts, rgb, LineCapStyle, degrees,
+        pushGraphicsState, popGraphicsState, beginText, endText,
+        setFillingColor, setStrokingColor, setLineWidth, setTextRenderingMode,
+        setFontAndSize, rotateAndSkewTextRadiansAndTranslate, showText,
+        setGraphicsState, TextRenderingMode,
+      } = await import('pdf-lib');
       setProgress(12);
+      const fontkit = (await import('@pdf-lib/fontkit')).default;
       const srcBytes = new Uint8Array(await originalFile.arrayBuffer());
       const doc = await PDFDocument.load(srcBytes.slice(), { ignoreEncryption: true });
       if (doc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+      doc.registerFontkit(fontkit);
       const detailFont = await doc.embedFont(StandardFonts.Helvetica);
-      // Typed text: family × bold × italic → real pdf-lib font variants
-      // (same trick the watermark tool uses), embedded once per variant.
-      const fontCache = new Map<string, Awaited<ReturnType<typeof doc.embedFont>>>();
-      const getVariantFont = async (item: SignItem) => {
-        const key = FONT_MATRIX[item.family ?? 'times'][item.bold && item.italic ? 'boldItalic' : item.bold ? 'bold' : item.italic ? 'italic' : 'regular'];
-        let f = fontCache.get(key);
-        if (!f) {
-          f = await doc.embedFont((StandardFonts as unknown as Record<string, StandardFonts>)[key]);
-          fontCache.set(key, f);
+      // Font embedding: standard fonts resolve to real Bold/Italic pdf-lib
+      // variants; premium TTFs are fetched (cached per font) and embedded via
+      // fontkit — bold/italic are then synthesized (Tr 2 stroke fill / 12°
+      // slant), the exact machinery the watermark engine uses.
+      type EmbeddedFont = Awaited<ReturnType<typeof doc.embedFont>>;
+      const fontCache = new Map<string, EmbeddedFont>();
+      const fontTable = StandardFonts as unknown as Record<string, Parameters<typeof doc.embedFont>[0]>;
+      const getFontFor = async (item: SignItem): Promise<{ f: EmbeddedFont; synthBold: boolean; synthItalic: boolean }> => {
+        const def = getFontById(item.fontId);
+        if (def.source === 'standard' && def.standardFont) {
+          const key = String(getStandardFontEnum(def, item.bold, item.italic) ?? 'Helvetica');
+          let f = fontCache.get(key);
+          if (!f) {
+            f = await doc.embedFont(fontTable[key]);
+            fontCache.set(key, f);
+          }
+          return { f, synthBold: false, synthItalic: false };
         }
-        return f;
+        let f = fontCache.get(def.id);
+        if (!f) {
+          let ttfBytes = ttfCacheRef.current.get(def.id);
+          if (!ttfBytes) {
+            const res = await fetch(`/fonts/${def.ttfFile}`);
+            if (!res.ok) throw new Error(`Could not load the ${def.name} font file. Check your connection and try again.`);
+            ttfBytes = await res.arrayBuffer();
+            ttfCacheRef.current.set(def.id, ttfBytes);
+          }
+          f = await doc.embedFont(ttfBytes, { subset: true });
+          fontCache.set(def.id, f);
+        }
+        return { f, synthBold: item.bold, synthItalic: item.italic };
       };
       const pages = doc.getPages();
       const embeddedCache = new Map<string, Awaited<ReturnType<typeof doc.embedPng>>>();
@@ -1280,36 +1657,141 @@ export default function PdfSignClient() {
           continue;
         }
         const { width: W, height: H } = pg.getSize();
+        const rt = norm360(pg.getRotation()?.angle ?? 0);
+        // Visible (view) page dimensions — the space every item was placed in.
+        const viewW = rt === 90 || rt === 270 ? H : W;
+        const viewH = rt === 90 || rt === 270 ? W : H;
         const ink = hexToRgb(item.color);
+        const textColor = rgb(ink.r, ink.g, ink.b);
+        const alpha = clampv(item.opacity, 0.05, 1);
         switch (item.kind) {
           case 'typed':
           case 'initials-typed':
           case 'date': {
             const text = sanitizeWinAnsi(item.text).trim();
             if (!text) break;
-            const f = await getVariantFont(item);
-            const textW = f.widthOfTextAtSize(text, item.size);
-            const g = typedGeom(item, W, H, textW);
-            const alpha = clampv(item.opacity, 0.05, 1);
-            const rad = (item.rotation ?? 0) * Math.PI / 180;
-            pg.drawText(text, { x: g.x, y: g.baseline, size: item.size, font: f, color: rgb(ink.r, ink.g, ink.b), opacity: alpha, rotate: degrees(item.rotation ?? 0) });
-            if (item.underline) {
-              // Underline rotates with the text around the baseline anchor.
-              pg.drawLine({
-                start: rotAround(g.x, g.baseline - 2, g.x, g.baseline, rad),
-                end: rotAround(g.x + textW, g.baseline - 2, g.x, g.baseline, rad),
-                thickness: 1,
-                color: rgb(ink.r, ink.g, ink.b),
-                opacity: alpha,
-                lineCap: LineCapStyle.Round,
+            const { f, synthBold, synthItalic } = await getFontFor(item);
+            const textW = measureTextTracked(text, f, item.size, item.letterSpacing ?? 0);
+            const g = typedGeom(item, viewW, viewH, textW);
+            const rotDeg = (item.rotation ?? 0) + rt;
+            // ─── 1. Background box + border (BEFORE text, same-to-same with
+            //     the watermark engine — the rect hugs the unrotated text box
+            //     around the same anchor and inherits the draw rotation). ───
+            if (item.bgEnabled || item.borderEnabled) {
+              const pad = Math.max(0, item.bgPadding);
+              const ascenderH = item.size * 0.85;
+              const descenderH = item.size * 0.20;
+              const boldStrokeW = Math.max(0.35, item.size * 0.03);
+              const boldExtraW = synthBold ? boldStrokeW * 0.66 : 0;
+              const italicExtraW = synthItalic ? item.size * 0.85 * Math.tan((12 * Math.PI) / 180) : 0;
+              const rectVX = g.x - pad;
+              const rectVY = g.baseline - descenderH - pad;
+              const rectW = textW + boldExtraW + italicExtraW + pad * 2;
+              const rectH = ascenderH + descenderH + pad * 2;
+              const rc = viewToPage(rectVX, rectVY, rt, W, H);
+              const bgRgb = hexToRgb(item.bgColor);
+              const borderRgb = hexToRgb(item.borderColor);
+              pg.drawRectangle({
+                x: rc.x,
+                y: rc.y,
+                width: rectW,
+                height: rectH,
+                color: item.bgEnabled ? rgb(bgRgb.r, bgRgb.g, bgRgb.b) : undefined,
+                opacity: item.bgEnabled ? alpha : 0,
+                borderColor: item.borderEnabled ? rgb(borderRgb.r, borderRgb.g, borderRgb.b) : undefined,
+                borderWidth: item.borderEnabled ? Math.max(0.5, item.borderWidth) : 0,
+                borderOpacity: item.borderEnabled ? alpha : 0,
+                rotate: degrees(rotDeg),
               });
             }
+            // ─── 2. The text itself — real letter spacing is drawn per
+            //     character (pdf-lib has no Tc/charSpacing support). ───
+            const anchorP = viewToPage(g.x, g.baseline, rt, W, H);
+            const skewDeg = synthItalic ? 12 : 0;
+            if (synthBold) {
+              // Premium font + Bold → fill+stroke text (Tr 2) via raw
+              // operators, uniform color/opacity at any setting.
+              const pageExt = pg as unknown as {
+                fontKey?: PdfLibPDFName;
+                maybeEmbedGraphicsState?: (o: { opacity?: number; borderOpacity?: number }) => PdfLibPDFName | undefined;
+              };
+              pg.setFont(f);
+              const fontKey = pageExt.fontKey;
+              if (!fontKey) throw new Error('Could not register the embedded font for simulated bold.');
+              const gsKey = pageExt.maybeEmbedGraphicsState?.({ opacity: alpha, borderOpacity: alpha });
+              const rotRad = (rotDeg * Math.PI) / 180;
+              const skewRad = (skewDeg * Math.PI) / 180;
+              const boldStrokeW = Math.max(0.35, item.size * 0.03);
+              const pushChunk = (chunk: string, cx: number, cy: number) => {
+                pg.pushOperators(
+                  pushGraphicsState(),
+                  ...(gsKey ? [setGraphicsState(gsKey)] : []),
+                  beginText(),
+                  setFillingColor(textColor),
+                  setStrokingColor(textColor),
+                  setLineWidth(boldStrokeW),
+                  setTextRenderingMode(TextRenderingMode.FillAndOutline),
+                  setFontAndSize(fontKey, item.size),
+                  rotateAndSkewTextRadiansAndTranslate(rotRad, skewRad, 0, anchorP.x + cx, anchorP.y + cy),
+                  showText(f.encodeText(chunk)),
+                  endText(),
+                  popGraphicsState(),
+                );
+              };
+              if ((item.letterSpacing ?? 0) === 0) {
+                pushChunk(text, 0, 0);
+              } else {
+                const dx = Math.cos(rotRad);
+                const dy = Math.sin(rotRad);
+                let cursor = 0;
+                for (const ch of Array.from(text)) {
+                  pushChunk(ch, dx * cursor, dy * cursor);
+                  let w = 0;
+                  try { w = f.widthOfTextAtSize(ch, item.size); } catch { w = ch.length * item.size * 0.55; }
+                  cursor += w + (item.letterSpacing ?? 0);
+                }
+              }
+            } else {
+              drawTextTracked(
+                (t, o) => pg.drawText(t, {
+                  ...(o as unknown as Parameters<typeof pg.drawText>[1]),
+                  ...(skewDeg ? { xSkew: degrees(skewDeg) } : {}),
+                }),
+                f,
+                text,
+                {
+                  x: anchorP.x,
+                  y: anchorP.y,
+                  size: item.size,
+                  rotateDeg: rotDeg,
+                  degreesFn: degrees,
+                  color: textColor,
+                  opacity: alpha,
+                  spacing: item.letterSpacing ?? 0,
+                },
+              );
+            }
+            // ─── 3. Underline (AFTER text; rotates with it) ───
+            if (item.underline) {
+              const sp = viewToPage(g.x, g.baseline - item.size * 0.18, rt, W, H);
+              const ep = viewToPage(g.x + textW, g.baseline - item.size * 0.18, rt, W, H);
+              pg.drawLine({
+                start: { x: sp.x, y: sp.y },
+                end: { x: ep.x, y: ep.y },
+                thickness: Math.max(0.5, item.size / 18),
+                color: textColor,
+                opacity: alpha,
+              });
+            }
+            // ─── 4. Signature appearance detail lines (typed signature only) ───
             if (item.kind === 'typed') {
-              // Signature appearance detail lines under the typed signature.
               let dy = g.baseline - item.size * 0.35 - 10;
               for (const line of signatureDetailLines()) {
                 const clean = sanitizeWinAnsi(line);
-                if (clean) pg.drawText(clean, { x: g.x, y: Math.max(6, dy), size: 7, font: detailFont, color: rgb(ink.r, ink.g, ink.b), opacity: alpha });
+                if (clean) {
+                  const p = viewToPage(g.x, Math.max(6, dy), rt, W, H);
+                  pg.drawText(clean, { x: p.x, y: p.y, size: 7, font: detailFont, color: textColor, opacity: alpha, rotate: degrees(rt) });
+                }
                 dy -= 10;
               }
             }
@@ -1325,14 +1807,18 @@ export default function PdfSignClient() {
                 : await doc.embedJpg(bytes);
               embeddedCache.set(item.dataUrl, embedded);
             }
-            const g = imageGeom(item, W, H);
-            pg.drawImage(embedded, { x: g.x, y: g.y - g.h, width: g.w, height: g.h, opacity: clampv(item.opacity, 0.05, 1), rotate: degrees(item.rotation ?? 0) });
+            const g = imageGeom(item, viewW, viewH);
+            const anchorP = viewToPage(g.x, g.y - g.h, rt, W, H);
+            pg.drawImage(embedded, { x: anchorP.x, y: anchorP.y, width: g.w, height: g.h, opacity: alpha, rotate: degrees((item.rotation ?? 0) + rt) });
             if (item.kind === 'image') {
               // Signature appearance detail lines under the signature image.
               let dy = g.y - g.h - 10;
               for (const line of signatureDetailLines()) {
                 const clean = sanitizeWinAnsi(line);
-                if (clean) pg.drawText(clean, { x: g.x, y: Math.max(6, dy), size: 7, font: detailFont, color: rgb(ink.r, ink.g, ink.b), opacity: clampv(item.opacity, 0.05, 1) });
+                if (clean) {
+                  const p = viewToPage(g.x, Math.max(6, dy), rt, W, H);
+                  pg.drawText(clean, { x: p.x, y: p.y, size: 7, font: detailFont, color: textColor, opacity: alpha, rotate: degrees(rt) });
+                }
                 dy -= 10;
               }
             }
@@ -1340,19 +1826,23 @@ export default function PdfSignClient() {
           }
           case 'check':
           case 'cross': {
-            const g = boxGeom(item, W, H);
+            const g = boxGeom(item, viewW, viewH);
             const lines = item.kind === 'check' ? checkLines(g.x, g.y, item.s) : crossLines(g.x, g.y, item.s);
             // Rotate the mark around its box center — same math as the preview.
             const cx = g.x + item.s / 2;
             const cy = g.y - item.s / 2;
             const rad = (item.rotation ?? 0) * Math.PI / 180;
             for (const seg of lines) {
+              const a = rotAround(seg.a.x, seg.a.y, cx, cy, rad);
+              const b = rotAround(seg.b.x, seg.b.y, cx, cy, rad);
+              const pa = viewToPage(a.x, a.y, rt, W, H);
+              const pb = viewToPage(b.x, b.y, rt, W, H);
               pg.drawLine({
-                start: rotAround(seg.a.x, seg.a.y, cx, cy, rad),
-                end: rotAround(seg.b.x, seg.b.y, cx, cy, rad),
+                start: { x: pa.x, y: pa.y },
+                end: { x: pb.x, y: pb.y },
                 thickness: 3,
-                color: rgb(ink.r, ink.g, ink.b),
-                opacity: clampv(item.opacity, 0.05, 1),
+                color: textColor,
+                opacity: alpha,
                 lineCap: LineCapStyle.Round,
               });
             }
@@ -1363,6 +1853,13 @@ export default function PdfSignClient() {
         setProgress(12 + Math.round((done / items.length) * 83));
       }
       const outBytes = await doc.save({ useObjectStreams: true });
+      setProgress(96);
+      // Self-check (no silent failures): re-open the signed output and confirm
+      // it parses with the same page count before offering the download.
+      const check = await PDFDocument.load(outBytes, { ignoreEncryption: true });
+      if (check.getPageCount() !== pages.length) {
+        throw new Error('Self-check failed: the signed file does not match the original page count. Please try again.');
+      }
       setProgress(98);
       setResultBytes(new Uint8Array(outBytes));
       setResultName(originalFile.name.replace(/\.pdf$/i, '') + '-signed.pdf');
@@ -1415,10 +1912,6 @@ export default function PdfSignClient() {
 
   const actionDisabled = isProcessing || !originalFile || numPages <= 0 || items.length === 0;
 
-  // ─── Toolbar button classes (match the site workspace style) ───────────────
-  const navBtnCls =
-    'inline-flex items-center gap-1 rounded-md border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-40 disabled:pointer-events-none transition-colors';
-
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -1435,7 +1928,7 @@ export default function PdfSignClient() {
             {!originalFile ? (
               <div className="w-full">
                 <PdfUploadDropzone
-                  fileInputRef={fileInputRef}
+                  fileInputRef={fileInputRef as React.RefObject<HTMLInputElement>}
                   onDrop={handleDrop}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
@@ -1521,6 +2014,8 @@ export default function PdfSignClient() {
                     }
                     @keyframes pdfBackdropIn { from { opacity: 0; } to { opacity: 1; } }
                   `}</style>
+                  {/* Premium font faces for the live canvas preview */}
+                  <style>{FONT_FACE_CSS}</style>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -1553,13 +2048,13 @@ export default function PdfSignClient() {
                     actionHint={
                       items.length > 0
                         ? `${items.length} item${items.length === 1 ? '' : 's'} on ${pagesWithItems} page${pagesWithItems === 1 ? '' : 's'} will be flattened into the PDF.`
-                        : 'Place at least one signature, date, or mark on the page.'
+                        : 'Place a signature, date, or mark on the page.'
                     }
-                    infoText="Your signature is drawn into the PDF. The signed file works in every PDF reader. Nothing leaves your device."
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0">
-                        {/* Page canvas + placement overlay — the old upper bar is
-                            gone; placement surface stays completely clean. */}
+                      <div className="relative flex flex-col h-full w-full min-h-0">
+                        {/* Clean preview — page canvas + placement overlay only.
+                            Page changer, undo/redo live in the sidebar; zoom
+                            floats in the corner; errors float as a pill. */}
                         <div ref={pageBoxRef} className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-start justify-center">
                           <div className="relative shrink-0 shadow-[0_10px_40px_rgba(0,0,0,0.25)] bg-white">
                             <canvas ref={canvasRef} className="block bg-white" aria-label={`Page ${pageNum} of the PDF`} />
@@ -1572,89 +2067,122 @@ export default function PdfSignClient() {
                             />
                           </div>
                         </div>
-                        {/* Page changer + undo/redo + hint — the bar under the preview.
-                            Same-to-same placement workflow with the watermark tool:
-                            flip pages, undo/redo any change, live hint feedback.
-                            Mobile-only bottom margin clears the workspace's floating
-                            Apply pill (fixed bottom-10) so nothing overlaps. */}
-                        <div className="shrink-0 border-t border-white/15 bg-black/10 px-3 py-2 space-y-1.5 mb-[92px] lg:mb-0">
-                          <div className="flex items-center justify-center gap-2 flex-wrap">
-                            <button
-                              type="button"
-                              onClick={() => goToPage(pageNum - 1)}
-                              disabled={pageNum <= 1}
-                              className={navBtnCls}
-                              aria-label="Previous page"
-                            >
-                              <ChevronLeft className="h-3.5 w-3.5" /> Prev
-                            </button>
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-white tabular-nums">
-                              Page
-                              <input
-                                type="number"
-                                min={1}
-                                max={numPages || 1}
-                                value={pageNum}
-                                onChange={(e) => goToPage(parseInt(e.target.value, 10) || 1)}
-                                className="w-14 h-7 rounded-md border border-white/30 bg-white/10 px-1.5 text-center text-xs text-white tabular-nums focus:outline-none focus:ring-1 focus:ring-white/50"
-                                aria-label="Go to page number"
-                              />
-                              of {numPages || '—'}
+
+                        {/* Floating status pill — placement errors / rendering.
+                            Always visible, never a permanent bar. */}
+                        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none max-w-[90%]" aria-live="polite">
+                          {canvasError ? (
+                            <span className="inline-block max-w-full truncate rounded-full bg-red-600/90 px-3 py-1 text-[11px] font-bold text-white shadow-lg">
+                              {canvasError}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => goToPage(pageNum + 1)}
-                              disabled={numPages <= 0 || pageNum >= numPages}
-                              className={navBtnCls}
-                              aria-label="Next page"
-                            >
-                              Next <ChevronRight className="h-3.5 w-3.5" />
-                            </button>
-                            <span className="w-px h-5 bg-white/25 mx-1" aria-hidden="true" />
-                            <button
-                              type="button"
-                              onClick={undoHistory}
-                              disabled={histLen.past === 0 || isProcessing}
-                              className={navBtnCls}
-                              aria-label="Undo the last change"
-                            >
-                              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" /></svg>
-                              Undo
-                            </button>
-                            <button
-                              type="button"
-                              onClick={redoHistory}
-                              disabled={histLen.future === 0 || isProcessing}
-                              className={navBtnCls}
-                              aria-label="Redo the last undone change"
-                            >
-                              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 7v6h-6" /><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" /></svg>
-                              Redo
-                            </button>
-                            {isRendering && (
-                              <span className="inline-flex items-center gap-1 text-[10px] text-white/80">
-                                <Loader2 className="h-3 w-3 animate-spin" /> Rendering…
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center justify-center min-h-[18px]">
-                            {canvasError ? (
-                              <span className="inline-flex items-center gap-1 rounded bg-red-500/80 px-2 py-0.5 text-[11px] font-semibold text-white">
-                                {canvasError}
-                              </span>
-                            ) : (
-                              <span className="text-[11px] text-white/80 text-center">
-                                {activePlace.hint} · {pageItems.length} item{pageItems.length === 1 ? '' : 's'} on this page
-                              </span>
-                            )}
-                          </div>
+                          ) : isRendering ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-black/50 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">
+                              <Loader2 className="h-3 w-3 animate-spin" /> Rendering…
+                            </span>
+                          ) : null}
+                        </div>
+
+                        {/* Floating zoom controls — zoom in / out / fit. */}
+                        <div className="absolute top-3 right-3 z-20 flex items-center gap-0.5 rounded-full bg-black/50 px-1.5 py-1 text-white shadow-lg backdrop-blur">
+                          <button
+                            type="button"
+                            onClick={zoomOut}
+                            disabled={zoom <= 0.5}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/15 disabled:opacity-40 transition-colors"
+                            aria-label="Zoom out"
+                          >
+                            <ZoomOut className="h-4 w-4" />
+                          </button>
+                          <span className="w-10 text-center text-[11px] font-bold tabular-nums" aria-label={`Zoom level ${Math.round(zoom * 100)} percent`}>
+                            {Math.round(zoom * 100)}%
+                          </span>
+                          <button
+                            type="button"
+                            onClick={zoomIn}
+                            disabled={zoom >= 4}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/15 disabled:opacity-40 transition-colors"
+                            aria-label="Zoom in"
+                          >
+                            <ZoomIn className="h-4 w-4" />
+                          </button>
+                          <span className="mx-0.5 h-4 w-px bg-white/30" aria-hidden="true" />
+                          <button
+                            type="button"
+                            onClick={() => setZoom(1)}
+                            className="px-1.5 text-[10px] font-bold uppercase tracking-wide hover:bg-white/15 rounded-full transition-colors"
+                            aria-label="Fit page to width"
+                          >
+                            Fit
+                          </button>
                         </div>
                       </div>
                     }
                     rightPane={
                       <div className="w-full">
-                        {/* ─── WHAT TO PLACE — same-to-same section style with the
-                            watermark panel (h-11 toggle buttons) ─── */}
+                        {/* ─── WORKSPACE CONTROLS — page changer + undo/redo
+                            live in the sidebar (not under the preview). ─── */}
+                        <div className="border-b border-border/70 py-3 px-3 -mx-1">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => goToPage(pageNum - 1)}
+                                disabled={pageNum <= 1}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                                aria-label="Previous page"
+                              >
+                                <ChevronLeft className="h-4 w-4" />
+                              </button>
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground tabular-nums">
+                                Page
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={numPages || 1}
+                                  value={pageNum}
+                                  onChange={(e) => goToPage(parseInt(e.target.value, 10) || 1)}
+                                  className="w-12 h-7 rounded-md border border-border/60 bg-background px-1 text-center text-xs text-foreground tabular-nums focus:outline-none focus:ring-1 focus:ring-primary/50"
+                                  aria-label="Go to page number"
+                                />
+                                of {numPages || '—'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => goToPage(pageNum + 1)}
+                                disabled={numPages <= 0 || pageNum >= numPages}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                                aria-label="Next page"
+                              >
+                                <ChevronRight className="h-4 w-4" />
+                              </button>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={undoHistory}
+                                disabled={histLen.past === 0 || isProcessing}
+                                className="inline-flex h-8 items-center gap-1 rounded-md border border-border/60 px-2 text-xs font-bold text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                                aria-label="Undo the last change"
+                              >
+                                <Undo2 className="h-3.5 w-3.5" /> Undo
+                              </button>
+                              <button
+                                type="button"
+                                onClick={redoHistory}
+                                disabled={histLen.future === 0 || isProcessing}
+                                className="inline-flex h-8 items-center gap-1 rounded-md border border-border/60 px-2 text-xs font-bold text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                                aria-label="Redo the last undone change"
+                              >
+                                <Redo2 className="h-3.5 w-3.5" /> Redo
+                              </button>
+                            </div>
+                          </div>
+                          {error && (
+                            <p className="mt-2 text-[11px] font-semibold text-red-600 dark:text-red-400">{error}</p>
+                          )}
+                        </div>
+
+                        {/* ─── WHAT TO PLACE ─── */}
                         <div className="border-b border-border/70 py-4 px-3 -mx-1">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">What to place</span>
                           <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="What to place">
@@ -1671,7 +2199,6 @@ export default function PdfSignClient() {
                               </button>
                             ))}
                           </div>
-                          <p className="mt-2 text-[10px] text-muted-foreground leading-snug">Pick what to add, then click the page preview. Drag any placed item to fine-tune it.</p>
                         </div>
 
                         {/* ─── SIGNATURE MAKER (Type / Draw / Upload) ─── */}
@@ -1706,7 +2233,6 @@ export default function PdfSignClient() {
                                   className="h-10 text-sm"
                                   autoComplete="name"
                                 />
-                                <p className="text-[11px] text-muted-foreground mt-1">Styled below — font, size, color, opacity, rotation.</p>
                               </div>
                             )}
 
@@ -1730,12 +2256,10 @@ export default function PdfSignClient() {
                                   <Button type="button" variant="outline" onClick={clearPad} className="h-9 rounded-full px-4 text-xs">
                                     <Trash2 className="h-3.5 w-3.5" /> Clear pad
                                   </Button>
-                                  {drawnSig ? (
+                                  {drawnSig && (
                                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
-                                      <Check className="h-3.5 w-3.5" /> Signature ready — click the page to place it
+                                      <Check className="h-3.5 w-3.5" /> Ready
                                     </span>
-                                  ) : (
-                                    <span className="text-[11px] text-muted-foreground">Draw above, then click the page.</span>
                                   )}
                                 </div>
                               </div>
@@ -1765,13 +2289,13 @@ export default function PdfSignClient() {
                                   >
                                     <Upload className="h-5 w-5 text-muted-foreground" />
                                     <span className="text-xs font-bold text-foreground">Upload signature</span>
-                                    <span className="text-[10px] text-muted-foreground">PNG or JPG — a photo of your signature on white paper works best</span>
+                                    <span className="text-[10px] text-muted-foreground">PNG or JPG</span>
                                   </button>
                                 ) : (
                                   <div className="flex items-center gap-3 border border-border/60 p-2">
                                     <img src={uploadedSig.dataUrl} alt="Uploaded signature preview" className="h-12 rounded border border-border bg-white object-contain px-1" />
                                     <span className="min-w-0 flex-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
-                                      <Check className="h-3.5 w-3.5 shrink-0" /> Ready — click the page to place it
+                                      <Check className="h-3.5 w-3.5 shrink-0" /> Ready
                                     </span>
                                     <button
                                       type="button"
@@ -1808,7 +2332,6 @@ export default function PdfSignClient() {
                                   <span>160 pt</span>
                                   <span>240 pt</span>
                                 </div>
-                                <p className="text-[10px] text-muted-foreground mt-1">How wide the placed signature is. Height keeps the original shape.</p>
                               </div>
                             )}
                           </div>
@@ -1869,12 +2392,10 @@ export default function PdfSignClient() {
                                   <Button type="button" variant="outline" onClick={clearInitPad} className="h-9 rounded-full px-4 text-xs">
                                     <Trash2 className="h-3.5 w-3.5" /> Clear pad
                                   </Button>
-                                  {initDrawn ? (
+                                  {initDrawn && (
                                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
-                                      <Check className="h-3.5 w-3.5" /> Initials ready — click the page to place them
+                                      <Check className="h-3.5 w-3.5" /> Ready
                                     </span>
-                                  ) : (
-                                    <span className="text-[11px] text-muted-foreground">Draw above, then click the page.</span>
                                   )}
                                 </div>
                               </div>
@@ -1889,7 +2410,7 @@ export default function PdfSignClient() {
                                 id="init-size"
                                 type="range"
                                 min={initMode === 'type' ? 8 : 40}
-                                max={initMode === 'type' ? 24 : 140}
+                                max={initMode === 'type' ? 36 : 140}
                                 step={initMode === 'type' ? 1 : 5}
                                 value={initMode === 'type' ? initTextSize : initWidthPt}
                                 onChange={(e) => (initMode === 'type' ? setInitTextSize(parseInt(e.target.value, 10)) : setInitWidthPt(parseInt(e.target.value, 10)))}
@@ -1900,8 +2421,8 @@ export default function PdfSignClient() {
                                 {initMode === 'type' ? (
                                   <>
                                     <span>8 pt</span>
-                                    <span>16 pt</span>
-                                    <span>24 pt</span>
+                                    <span>22 pt</span>
+                                    <span>36 pt</span>
                                   </>
                                 ) : (
                                   <>
@@ -1911,7 +2432,6 @@ export default function PdfSignClient() {
                                   </>
                                 )}
                               </div>
-                              <p className="text-[10px] text-muted-foreground mt-1">Initials start smaller than the signature so they fit tight margins.</p>
                             </div>
                           </div>
                         )}
@@ -1930,30 +2450,21 @@ export default function PdfSignClient() {
                               className="h-10 text-sm"
                               aria-label="Date to place on the PDF"
                             />
-                            <p className="text-[11px] text-muted-foreground mt-1">Today is pre-filled. Shown as YYYY-MM-DD on the page.</p>
                           </div>
                         )}
 
-                        {/* ─── CHECK / CROSS hint ─── */}
-                        {(placeKind === 'check' || placeKind === 'cross') && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
-                            <p className="text-[11px] text-muted-foreground leading-snug">
-                              Click the page to stamp a {placeKind === 'check' ? 'check' : 'cross'} mark, then drag it to fine-tune. The ink color below applies.
-                            </p>
-                          </div>
-                        )}
-
-                        {/* ─── STYLE PRESETS · 6 curated looks (typed text) — same-to-same
-                            chip pattern with the watermark's style presets ─── */}
+                        {/* ─── STYLE PRESETS (typed text) — same-to-same chip
+                            pattern with the watermark's style presets ─── */}
                         {textStyleRelevant && (
                           <div className="border-b border-border/70 py-4 px-3 -mx-1">
                             <div className="flex items-center gap-1.5 mb-2">
-                              <svg className="h-3 w-3 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" /></svg>
+                              <Sparkles className="h-3 w-3 text-primary" />
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Style presets · 6 looks</span>
                             </div>
                             <div className="grid grid-cols-2 gap-1.5">
                               {SIG_PRESETS.map((p) => {
                                 const active = activePresetId === p.id;
+                                const pf = getFontById(p.config.fontId);
                                 return (
                                   <button
                                     key={p.id}
@@ -1972,9 +2483,9 @@ export default function PdfSignClient() {
                                       <span
                                         className="block leading-none"
                                         style={{
-                                          fontFamily: FONT_FAMILY_CSS[p.config.family],
-                                          fontWeight: p.config.bold ? 700 : 400,
-                                          fontStyle: p.config.italic ? 'italic' : 'normal',
+                                          fontFamily: pf.cssFamily,
+                                          fontWeight: pf.supportsBold && p.config.bold ? 700 : 400,
+                                          fontStyle: pf.supportsItalic && p.config.italic ? 'italic' : 'normal',
                                           color: p.config.color,
                                           opacity: Math.max(0.3, p.config.opacity / 100),
                                           fontSize: '15px',
@@ -1997,47 +2508,54 @@ export default function PdfSignClient() {
                                 );
                               })}
                             </div>
-                            <p className="mt-2 text-[10px] text-muted-foreground leading-snug">One tap sets the full look — tweak anything afterwards; the highlight clears once you customize.</p>
                           </div>
                         )}
 
-                        {/* ─── FONT · 3 choices (typed text) — same-to-same picker
-                            pattern with the watermark font grid ─── */}
+                        {/* ─── PREMIUM FONT PICKER — 17 fonts, categorized grid,
+                            same-to-same with the watermark / Add Text tools.
+                            Standard fonts use real pdf-lib Bold/Italic variants;
+                            premium TTFs are embedded into the PDF on apply. ─── */}
                         {textStyleRelevant && (
                           <div className="border-b border-border/70 py-4 px-3 -mx-1">
                             <div className="flex items-center gap-1.5 mb-2">
                               <Type className="h-3 w-3 text-primary" />
-                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font · 3 choices</span>
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font · 17 choices</span>
                             </div>
-                            <div className="grid grid-cols-1 gap-1.5">
-                              {SIG_FAMILIES.map((f) => {
-                                const active = sigFamily === f.value;
-                                return (
-                                  <button
-                                    key={f.value}
-                                    type="button"
-                                    onClick={() => setSigFamily(f.value)}
-                                    aria-pressed={active}
-                                    title={f.name}
-                                    className={`relative flex items-center justify-between gap-2 px-2.5 py-2 text-left border transition-all ${active
-                                      ? 'border-primary bg-primary/5 ring-1 ring-primary/40'
-                                      : 'border-border/60 hover:border-primary/40 hover:bg-muted/40'}`}
-                                  >
-                                    <span
-                                      className="block text-foreground truncate"
-                                      style={{ fontFamily: FONT_FAMILY_CSS[f.value], fontStyle: 'italic', fontSize: '18px', lineHeight: 1.1 }}
-                                    >
-                                      {f.preview}
-                                    </span>
-                                    <span className="block text-[9px] text-muted-foreground uppercase tracking-wider shrink-0">{f.name}</span>
-                                    {active && (
-                                      <svg className="absolute top-1 right-1 h-3 w-3 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                                    )}
-                                  </button>
-                                );
-                              })}
+                            <div className="max-h-64 overflow-y-auto -mr-1 pr-1 space-y-3">
+                              {getFontsByCategory().map((group) => (
+                                <div key={group.label}>
+                                  <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 mb-1.5 px-0.5">{group.label}</div>
+                                  <div className="grid grid-cols-2 gap-1.5">
+                                    {group.fonts.map((f) => {
+                                      const active = fontId === f.id;
+                                      return (
+                                        <button
+                                          key={f.id}
+                                          type="button"
+                                          onClick={() => setFontId(f.id)}
+                                          className={`group relative flex flex-col items-start justify-center px-2.5 py-2 text-left border transition-all ${active
+                                            ? 'border-primary bg-primary/5 ring-1 ring-primary/40'
+                                            : 'border-border/60 hover:border-primary/40 hover:bg-muted/40'}`}
+                                          aria-pressed={active}
+                                          title={f.name}
+                                        >
+                                          <span
+                                            className="block text-foreground truncate w-full"
+                                            style={{ fontFamily: f.cssFamily, fontSize: '18px', lineHeight: 1.1, fontWeight: 400 }}
+                                          >
+                                            {f.preview}
+                                          </span>
+                                          <span className="block text-[9px] text-muted-foreground uppercase tracking-wider mt-0.5 truncate w-full">{f.name}</span>
+                                          {active && (
+                                            <svg className="absolute top-1 right-1 h-3 w-3 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                                          )}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ))}
                             </div>
-                            <p className="mt-1.5 text-[10px] text-muted-foreground">Applies to typed signatures, typed initials, and the date stamp. Real PDF font variants — no simulation.</p>
                           </div>
                         )}
 
@@ -2049,76 +2567,255 @@ export default function PdfSignClient() {
                               <button
                                 type="button"
                                 onClick={() => setSigBold(!sigBold)}
-                                className={`inline-flex items-center justify-center h-9 w-9 text-sm font-bold border transition-all cursor-pointer ${sigBold ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'}`}
+                                className={`inline-flex items-center justify-center h-9 w-9 border transition-all cursor-pointer ${sigBold ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'}`}
                                 aria-pressed={sigBold}
-                                title="Bold"
+                                title={fontDef.supportsBold ? 'Bold' : `Bold (simulated for ${fontDef.name})`}
                               >
-                                B
+                                <Bold className="h-4 w-4" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setSigItalic(!sigItalic)}
-                                className={`inline-flex items-center justify-center h-9 w-9 text-sm italic border transition-all cursor-pointer ${sigItalic ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'}`}
+                                className={`inline-flex items-center justify-center h-9 w-9 border transition-all cursor-pointer ${sigItalic ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'}`}
                                 aria-pressed={sigItalic}
-                                title="Italic"
+                                title={fontDef.supportsItalic ? 'Italic' : `Italic (simulated for ${fontDef.name})`}
                               >
-                                I
+                                <Italic className="h-4 w-4" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setSigUnderline(!sigUnderline)}
-                                className={`inline-flex items-center justify-center h-9 w-9 text-sm underline border transition-all cursor-pointer ${sigUnderline ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'}`}
+                                className={`inline-flex items-center justify-center h-9 w-9 border transition-all cursor-pointer ${sigUnderline ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60 text-foreground hover:bg-muted'}`}
                                 aria-pressed={sigUnderline}
                                 title="Underline"
                               >
-                                U
+                                <Underline className="h-4 w-4" />
                               </button>
                             </div>
-                            <p className="mt-1.5 text-[10px] text-muted-foreground">Bold and italic switch to real PDF font variants; underline draws a line under the text.</p>
                           </div>
                         )}
 
-                        {/* ─── TYPED SIGNATURE SIZE ─── */}
-                        {placeKind === 'signature' && sigMode === 'type' && (
+                        {/* ─── BACKGROUND (box behind typed text) — same-to-same
+                            section with the watermark ─── */}
+                        {textStyleRelevant && (
                           <div className="border-b border-border/70 py-4 px-3 -mx-1">
-                            <div className="flex items-center justify-between mb-1.5">
-                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Signature size</span>
-                              <span className="text-xs font-bold text-primary tabular-nums">{sigTextSize} pt</span>
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                                <Square className="h-3 w-3" /> Background
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setSigBgEnabled(!sigBgEnabled)}
+                                className="keep-rounded relative inline-flex h-5 w-9 items-center rounded-full transition-colors bg-primary"
+                                aria-pressed={sigBgEnabled}
+                                aria-label={sigBgEnabled ? 'Disable signature background' : 'Enable signature background'}
+                              >
+                                <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${sigBgEnabled ? 'translate-x-5' : 'translate-x-1'}`} />
+                              </button>
+                            </div>
+                            {sigBgEnabled && (
+                              <div className="space-y-2">
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="color"
+                                    value={sigBgColor}
+                                    onChange={(e) => setSigBgColor(e.target.value)}
+                                    className="h-9 w-12 cursor-pointer bg-background p-0.5 border border-border/60"
+                                    aria-label="Pick background color"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={sigBgColor}
+                                    onChange={(e) => setSigBgColor(e.target.value)}
+                                    className="h-9 flex-1 px-2 bg-background text-xs font-mono text-foreground border border-border/60"
+                                    maxLength={7}
+                                    spellCheck={false}
+                                    aria-label="Type hex background color"
+                                  />
+                                </div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[10px] text-muted-foreground">Padding</span>
+                                  <Input
+                                    type="number"
+                                    min={0}
+                                    max={40}
+                                    value={sigBgPadding}
+                                    onChange={(e) => {
+                                      const n = parseInt(e.target.value, 10);
+                                      if (!isNaN(n) && n >= 0 && n <= 40) setSigBgPadding(n);
+                                    }}
+                                    className="w-20 text-sm h-8"
+                                    aria-label="Background padding in points"
+                                  />
+                                </div>
+                                <div className="flex items-center gap-1 flex-wrap">
+                                  {['#FFFFFF', '#000000', '#FFD600', '#FFEB3B', '#4CAF50', '#2196F3', '#FF9800', '#F44336'].map((c) => (
+                                    <button
+                                      key={c}
+                                      type="button"
+                                      onClick={() => setSigBgColor(c)}
+                                      className="keep-rounded h-6 w-6 border border-border/60 hover:scale-110 transition-transform"
+                                      style={{ background: c }}
+                                      aria-label={`Background color ${c}`}
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* ─── BORDER (outline around typed text box) — same-to-same
+                            section with the watermark ─── */}
+                        {textStyleRelevant && (
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                                <Square className="h-3 w-3" /> Border
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setSigBorderEnabled(!sigBorderEnabled)}
+                                className="keep-rounded relative inline-flex h-5 w-9 items-center rounded-full transition-colors bg-primary"
+                                aria-pressed={sigBorderEnabled}
+                                aria-label={sigBorderEnabled ? 'Disable signature border' : 'Enable signature border'}
+                              >
+                                <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${sigBorderEnabled ? 'translate-x-5' : 'translate-x-1'}`} />
+                              </button>
+                            </div>
+                            {sigBorderEnabled && (
+                              <div className="space-y-2">
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="color"
+                                    value={sigBorderColor}
+                                    onChange={(e) => setSigBorderColor(e.target.value)}
+                                    className="h-9 w-12 cursor-pointer bg-background p-0.5 border border-border/60"
+                                    aria-label="Pick border color"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={sigBorderColor}
+                                    onChange={(e) => setSigBorderColor(e.target.value)}
+                                    className="h-9 flex-1 px-2 bg-background text-xs font-mono text-foreground border border-border/60"
+                                    maxLength={7}
+                                    spellCheck={false}
+                                    aria-label="Type hex border color"
+                                  />
+                                </div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[10px] text-muted-foreground">Width</span>
+                                  <Input
+                                    type="number"
+                                    min={0.5}
+                                    max={10}
+                                    step={0.5}
+                                    value={sigBorderWidth}
+                                    onChange={(e) => {
+                                      const n = parseFloat(e.target.value);
+                                      if (!isNaN(n) && n >= 0.5 && n <= 10) setSigBorderWidth(n);
+                                    }}
+                                    className="w-20 text-sm h-8"
+                                    aria-label="Border width in points"
+                                  />
+                                </div>
+                                <div className="flex items-center gap-1 flex-wrap">
+                                  {['#000000', '#525252', '#DC2626', '#16A34A', '#2563EB', '#CA8A04', '#7C3AED', '#FFFFFF'].map((c) => (
+                                    <button
+                                      key={c}
+                                      type="button"
+                                      onClick={() => setSigBorderColor(c)}
+                                      className={`keep-rounded h-6 w-6 border ${c === '#FFFFFF' ? 'border-border' : 'border-border/60'} hover:scale-110 transition-transform`}
+                                      style={{ background: c }}
+                                      aria-label={`Border color ${c}`}
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* ─── LETTER SPACING slider — same-to-same with the
+                            watermark (-3pt tight … 15pt loose) ─── */}
+                        {textStyleRelevant && (
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Letter spacing</span>
+                              <span className="text-xs font-bold text-primary tabular-nums">{sigLetterSpacing > 0 ? '+' : ''}{sigLetterSpacing} pt</span>
+                            </div>
+                            <input
+                              type="range"
+                              min={-3}
+                              max={15}
+                              step={0.5}
+                              value={sigLetterSpacing}
+                              onChange={(e) => setSigLetterSpacing(Number(e.target.value))}
+                              className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
+                              aria-label="Letter spacing"
+                            />
+                            <div className="flex justify-between text-[9px] text-muted-foreground mt-1 tabular-nums">
+                              <span>-3pt (tight)</span>
+                              <span>15pt (loose)</span>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* ─── FONT SIZE (8–144 pt) + FIT TO PAGE — same-to-same
+                            section with the watermark ─── */}
+                        {textStyleRelevant && (
+                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font size</span>
+                              <span className="text-xs font-bold text-primary tabular-nums">{placeKind === 'initials' && initMode === 'type' ? initTextSize : sigTextSize} pt</span>
                             </div>
                             <input
                               id="sign-size"
                               type="range"
-                              min={12}
-                              max={36}
+                              min={8}
+                              max={144}
                               step={1}
-                              value={sigTextSize}
-                              onChange={(e) => setSigTextSize(parseInt(e.target.value, 10))}
+                              value={placeKind === 'initials' && initMode === 'type' ? initTextSize : sigTextSize}
+                              onChange={(e) => (placeKind === 'initials' && initMode === 'type' ? setInitTextSize(parseInt(e.target.value, 10)) : setSigTextSize(parseInt(e.target.value, 10)))}
                               className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
-                              aria-label="Typed signature size in points"
+                              aria-label="Font size in points"
                             />
                             <div className="flex justify-between text-[9px] text-muted-foreground mt-1 tabular-nums">
-                              <span>12 pt</span>
-                              <span>24 pt</span>
-                              <span>36 pt</span>
+                              <span>8 pt</span>
+                              <span>72 pt</span>
+                              <span>144 pt</span>
                             </div>
-                            <p className="text-[10px] text-muted-foreground mt-1">Bigger looks like a confident signature; smaller fits tight lines.</p>
+                            <div className="mt-2.5 flex items-center gap-2">
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={sigFitToPage}
+                                onClick={() => setSigFitToPage(!sigFitToPage)}
+                                className="keep-rounded relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors bg-primary"
+                                aria-label={sigFitToPage ? 'Disable fit to page size' : 'Enable fit to page size'}
+                              >
+                                <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${sigFitToPage ? 'translate-x-5' : 'translate-x-1'}`} />
+                              </button>
+                              <span className="text-sm font-bold text-foreground">Fit to page</span>
+                              <span className="text-[10px] text-muted-foreground">Size the text to about half the page diagonal, per page</span>
+                            </div>
                           </div>
                         )}
 
-                        {/* ─── INK COLOR — same-to-same color grid with the watermark ─── */}
+                        {/* ─── COLOR — same-to-same 8-color grid with the
+                            watermark + custom hex ─── */}
                         {showInk && (
                           <div className="border-b border-border/70 py-4 px-3 -mx-1">
-                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Ink color</span>
-                            <p className="text-[10px] text-muted-foreground mb-2">Used for the typed signature, initials, date stamp, and marks.</p>
-                            <div className="grid grid-cols-5 gap-1.5">
-                              {INK_COLORS.map((c) => {
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Color</span>
+                            <div className="grid grid-cols-4 gap-1.5">
+                              {PRESET_COLORS.map((c) => {
                                 const active = inkHex.toUpperCase() === c.hex.toUpperCase();
                                 return (
                                   <button
                                     key={c.hex}
                                     type="button"
                                     onClick={() => setInkHex(c.hex)}
-                                    aria-label={`${c.name} ink`}
+                                    aria-label={`${c.name} color`}
                                     aria-pressed={active}
                                     className={`flex flex-col items-center gap-1 p-1.5 border-2 transition-all ${active ? 'border-primary bg-primary/5' : 'border-transparent hover:border-border/60 hover:bg-muted/30'}`}
                                   >
@@ -2172,7 +2869,62 @@ export default function PdfSignClient() {
                             <span>55%</span>
                             <span>100% (solid)</span>
                           </div>
-                          <p className="text-[10px] text-muted-foreground mt-1">Applies to every newly placed item.</p>
+                        </div>
+
+                        {/* ─── POSITION — 3×3 grid + Mosaic + free drag placement,
+                            same-to-same section with the watermark. Tap a zone
+                            to place the item there on the current page; click
+                            the page to place it anywhere; Mosaic repeats it
+                            across the whole page. ─── */}
+                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2.5">Position</span>
+                          <div className="flex items-center gap-4 sm:gap-5">
+                            <div
+                              role="radiogroup"
+                              aria-label="Position zone on the page"
+                              className={`grid shrink-0 grid-cols-3 border border-border/70 transition-opacity ${mosaicOn ? 'pointer-events-none opacity-35' : ''}`}
+                            >
+                              {ZONE_ORDER.map((zone) => {
+                                const active = !mosaicOn && posZone === zone;
+                                return (
+                                  <button
+                                    key={zone}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={active}
+                                    aria-label={ZONE_LABELS[zone]}
+                                    onClick={() => { setPosZone(zone); buildAndPlace(null, zone); }}
+                                    className={`flex h-11 w-11 items-center justify-center border-[0.5px] border-border/40 transition-colors ${active ? 'bg-primary/10' : 'hover:bg-muted/60'}`}
+                                  >
+                                    {active && <span className="block h-4 w-4 rounded-full bg-primary" aria-hidden="true" />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={mosaicOn}
+                                  onClick={() => setMosaicOn(!mosaicOn)}
+                                  className="keep-rounded relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors bg-primary"
+                                  aria-label={mosaicOn ? 'Disable mosaic tiling' : 'Enable mosaic tiling'}
+                                >
+                                  <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${mosaicOn ? 'translate-x-5' : 'translate-x-1'}`} />
+                                </button>
+                                <span className="text-sm font-bold text-foreground">Mosaic</span>
+                              </div>
+                              <p className="mt-1 text-[10px] text-muted-foreground leading-snug">
+                                {mosaicOn
+                                  ? 'Repeats the item across the whole page — position is ignored.'
+                                  : 'Repeat the item all over the page.'}
+                              </p>
+                              <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
+                                Tap a zone to place it there · click the page to place it anywhere.
+                              </p>
+                            </div>
+                          </div>
                         </div>
 
                         {/* ─── ROTATION — same-to-same slider + degree chips ─── */}
@@ -2220,7 +2972,6 @@ export default function PdfSignClient() {
                         {placeKind === 'signature' && (
                           <div className="border-b border-border/70 py-4 px-3 -mx-1">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Signature details</span>
-                            <p className="text-[11px] text-muted-foreground leading-snug mb-2">Optional lines drawn under every signature you place, like Acrobat's signature appearance.</p>
                             <div>
                               <label htmlFor="sig-reason" className="block text-[10px] text-muted-foreground mb-0.5">Reason</label>
                               <Input
@@ -2259,7 +3010,7 @@ export default function PdfSignClient() {
                             </div>
                             <label className="flex items-center gap-2 cursor-pointer">
                               <Checkbox checked={showSigLabels} onCheckedChange={(v) => setShowSigLabels(v === true)} aria-label="Show labels before the reason, location, and contact lines" />
-                              <span className="text-xs font-medium text-foreground">Show labels (Reason:, Location:, Contact:)</span>
+                              <span className="text-xs font-medium text-foreground">Show labels</span>
                             </label>
                           </div>
                         )}
@@ -2271,7 +3022,7 @@ export default function PdfSignClient() {
                             <span className="text-xs font-bold text-primary tabular-nums">{items.length}</span>
                           </div>
                           {items.length === 0 ? (
-                            <p className="text-[11px] text-muted-foreground mt-1">Nothing placed yet. Click the page preview to place the selected item — drag any placed item to fine-tune it.</p>
+                            <p className="text-[11px] text-muted-foreground mt-1">Nothing placed yet.</p>
                           ) : (
                             <ul className="mt-2 space-y-1.5 max-h-48 overflow-y-auto pr-1">
                               {items.map((it) => {

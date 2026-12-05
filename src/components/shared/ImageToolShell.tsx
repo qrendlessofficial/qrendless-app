@@ -45,6 +45,7 @@ import {
   Contrast, ZoomIn, Brush, FileText, Layers, Eye, Lock, Shield, Camera,
 } from '@/components/shared/sprite-icons';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import {
   FeatureList,
   HowItWorksSteps,
@@ -144,8 +145,11 @@ export default function ImageToolShell({
   demoImage,
 }: ImageToolShellProps) {
   // Current path — used to exclude this tool from the unified "More Free
-  // Image Tools" grid and to derive prev/next neighbours.
+  // Image Tools" grid, to derive prev/next neighbours, and to highlight the
+  // active tool in the image tools sidebar rail (PDF-workspace parity).
   const pathname = usePathname();
+  // Trailing-slash href for the nav rail (routes are defined with slashes).
+  const activeHref = pathname.endsWith('/') ? pathname : `${pathname}/`;
   // ── Mobile-only settings drawer (same tap-to-open / tap-to-close pattern
   // as PDF Watermark) ──
   // Below md: the preview owns the screen and a "Settings" pill (bottom
@@ -324,9 +328,15 @@ export default function ImageToolShell({
         <PremiumFooter />
         </>)}
 
-        {/* POST-UPLOAD: SPLIT-VIEW (section IS the split-view directly — no extra wrappers!) */}
+        {/* POST-UPLOAD: SPLIT-VIEW (section IS the split-view directly — no extra wrappers!
+            Wrapped in a flex row with the image tools nav rail — same-to-same
+            "all tools access sidebar + main preview + main settings" workspace
+            layout as the PDF tools. Desktop: the rail pushes the workspace;
+            mobile: the rail becomes a drawer. */}
         {hasImage && (
-          <section ref={rootRef} className={'img-settings-root flex-1 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="tool">
+          <div className="flex w-full flex-1 min-h-0">
+            <ImageToolNavRail activeHref={activeHref} />
+            <section ref={rootRef} className={'img-settings-root relative flex-1 min-w-0 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="tool">
             {/* Scoped style: mobile-only right-side settings drawer — identical
                 pattern to the PDF Watermark tool. Desktop (md+) ignores every
                 rule below (all scoped inside the max-width media query). */}
@@ -462,7 +472,8 @@ export default function ImageToolShell({
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
               Settings
             </button>
-          </section>
+            </section>
+          </div>
         )}
       </div>
     </ContentPageShell>

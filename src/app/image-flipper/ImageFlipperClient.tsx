@@ -21,6 +21,7 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { type OutputFormat, FORMAT_LABELS, ALL_FORMATS, downloadCanvasAsFormat, formatNeedsBg } from '@/lib/image-formats';
 import { toast } from 'sonner';
@@ -678,7 +679,9 @@ export default function ImageFlipperClient() {
           />
         )}
         {hasImage && (
-        <section ref={drawerRootRef} className={'img-settings-root flex-1 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="flip-tool">
+        <div className="flex w-full flex-1 min-h-0">
+        <ImageToolNavRail activeHref="/image-flipper/" />
+        <section ref={drawerRootRef} className={'img-settings-root relative flex-1 min-w-0 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="flip-tool">
             {/* Scoped style: mobile-only right-side settings drawer — identical
                 pattern to ImageToolShell tools. Desktop (md+) ignores every
                 rule below (all scoped inside the max-width media query). */}
@@ -981,6 +984,7 @@ export default function ImageFlipperClient() {
               Settings
             </button>
         </section>
+        </div>
         )}
 
         {!hasImage && (<>

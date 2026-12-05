@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect, useDeferredValue } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -1308,7 +1309,9 @@ export default function ImageResizerClient() {
               Left pane (~60%) — full-screen preview on indigo gradient
               Right pane (~40%) — settings sidebar on white bg
               ═══════════════════════════════════════════════════════════════════ */
-          <section id="tool" className="flex-1 min-h-0 flex flex-col md:flex-row bg-background">
+          <div className="flex w-full flex-1 min-h-0">
+          <ImageToolNavRail activeHref="/image-resizer/" />
+          <section id="tool" className="relative flex-1 min-w-0 min-h-0 flex flex-col md:flex-row bg-background">
             {/* ── LEFT PANE: preview on gradient bg ── */}
             {/* Mobile: 55vh min; Desktop: 60vh (unchanged) */}
             <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to min-h-[55vh] md:min-h-[60vh]">
@@ -2031,6 +2034,7 @@ export default function ImageResizerClient() {
               </div>
             </div>
           </section>
+          </div>
         )}
       </div>
     </ContentPageShell>

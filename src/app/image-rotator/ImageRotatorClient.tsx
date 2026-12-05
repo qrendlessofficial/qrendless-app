@@ -4,6 +4,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -723,7 +724,9 @@ export default function ImageRotatorClient() {
             Right pane (~40%) — settings sidebar on white bg.
             ═══════════════════════════════════════════════════════════════════ */}
         {hasImage && (
-          <section ref={drawerRootRef} className={'img-settings-root flex-1 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="rotator-tool">
+          <div className="flex w-full flex-1 min-h-0">
+          <ImageToolNavRail activeHref="/image-rotator/" />
+          <section ref={drawerRootRef} className={'img-settings-root relative flex-1 min-w-0 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="rotator-tool">
             {/* Scoped style: mobile-only right-side settings drawer — identical
                 pattern to ImageToolShell tools. Desktop (md+) ignores every
                 rule below (all scoped inside the max-width media query). */}
@@ -1070,6 +1073,7 @@ export default function ImageRotatorClient() {
               Settings
             </button>
                 </section>
+          </div>
         )}
 
         {!hasImage && (<>

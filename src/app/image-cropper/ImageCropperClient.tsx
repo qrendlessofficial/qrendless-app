@@ -26,6 +26,7 @@
 import { useState, useCallback, useRef, useEffect, useDeferredValue, type PointerEvent as ReactPointerEvent } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -1544,8 +1545,12 @@ export default function ImageCropperClient() {
               SECTION 3B: SPLIT-VIEW WORKSPACE (after image is loaded)
               Left pane (~60%) — full-screen preview on indigo gradient
               Right pane (~40%) — settings sidebar on white bg
+              Wrapped with the image tools nav rail — same-to-same workspace
+              layout as the PDF tools (all-tools sidebar + preview + settings).
               ═══════════════════════════════════════════════════════════════════ */
-          <section ref={drawerRootRef} id="tool" className={'img-settings-root flex-1 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')}>
+          <div className="flex w-full flex-1 min-h-0">
+          <ImageToolNavRail activeHref="/image-cropper/" />
+          <section ref={drawerRootRef} id="tool" className={'img-settings-root relative flex-1 min-w-0 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')}>
             {/* Scoped style: mobile-only right-side settings drawer — identical
                 pattern to ImageToolShell tools. Desktop (md+) ignores every
                 rule below (all scoped inside the max-width media query). */}
@@ -2033,6 +2038,7 @@ export default function ImageCropperClient() {
               Settings
             </button>
           </section>
+          </div>
         )}
       </div>
     </ContentPageShell>
