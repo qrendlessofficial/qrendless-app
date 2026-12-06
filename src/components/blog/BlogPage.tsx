@@ -5,13 +5,18 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * Displays a grid of blog articles with a two-level category filtering system:
  *
- * Level 1: All Posts | QR Blog | Barcode Blog
+ * Level 1: All Posts | QR Blog | Barcode Blog | Calculator Blog | Generator
+ *          Blog | Image Blog | PDF Blog
  * Level 2 (QR): Fundamentals, Business, Technical, Design, Tools
- * Level 2 (Barcode): Barcode Basics, Barcode Business, Barcode Technical, Barcode Design, Barcode Tools
+ * Level 2 (Barcode): Barcode Basics, Barcode Business, Barcode Technical,
+ *          Barcode Design, Barcode Tools
+ * Level 2 (Calculator): Finance, Home & Property, Health, Math & Study
+ * Level 2 (Generator): Password & Security, Developer, Design, Text & Web, SEO
+ * Level 2 (Image): Resize & Crop, Enhance, Privacy, Convert
+ * Level 2 (PDF): Merge & Split, Convert, Sign & Edit, Protect, Optimize
  *
- * When user clicks "QR Blog", the 5 QR sub-category tags appear.
- * When user clicks "Barcode Blog", the 5 Barcode sub-category tags appear.
- * When user clicks "All Posts", no sub-categories are shown (all 50 posts visible).
+ * When user clicks a blog type, its sub-category tags appear below.
+ * When user clicks "All Posts", no sub-categories are shown (all posts visible).
  *
  * Renders within the main SPA shell via the /blog route.
  */
@@ -21,13 +26,21 @@ import Image from 'next/image';
 import Link from 'next/link';
 // PERF (audit H-3): import the meta-only module — the listing never touches
 // article HTML, so it must not ship ~233 KB gz of content to the browser.
-import { BLOG_POSTS_META as BLOG_POSTS, QR_CATEGORIES, BARCODE_CATEGORIES } from '@/lib/blog-data-meta';
+import {
+  BLOG_POSTS_META as BLOG_POSTS,
+  QR_CATEGORIES,
+  BARCODE_CATEGORIES,
+  CALCULATOR_CATEGORIES,
+  GENERATOR_CATEGORIES,
+  IMAGE_CATEGORIES,
+  PDF_CATEGORIES,
+} from '@/lib/blog-data-meta';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, ArrowRight, Clock, Calendar, Tag } from '@/components/shared/sprite-icons';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 
-type BlogType = 'all' | 'qr' | 'barcode';
+type BlogType = 'all' | 'qr' | 'barcode' | 'calculator' | 'generator' | 'image' | 'pdf';
 
 // Featured article for the upper section — newest post, sorted once at module
 // level (same ordering rule as the homepage "From the Blog" strip). The lower
@@ -51,6 +64,14 @@ export default function BlogPage() {
     filteredPosts = filteredPosts.filter((p) => (QR_CATEGORIES as readonly string[]).includes(p.category));
   } else if (blogType === 'barcode') {
     filteredPosts = filteredPosts.filter((p) => (BARCODE_CATEGORIES as readonly string[]).includes(p.category));
+  } else if (blogType === 'calculator') {
+    filteredPosts = filteredPosts.filter((p) => (CALCULATOR_CATEGORIES as readonly string[]).includes(p.category));
+  } else if (blogType === 'generator') {
+    filteredPosts = filteredPosts.filter((p) => (GENERATOR_CATEGORIES as readonly string[]).includes(p.category));
+  } else if (blogType === 'image') {
+    filteredPosts = filteredPosts.filter((p) => (IMAGE_CATEGORIES as readonly string[]).includes(p.category));
+  } else if (blogType === 'pdf') {
+    filteredPosts = filteredPosts.filter((p) => (PDF_CATEGORIES as readonly string[]).includes(p.category));
   }
   if (activeCategory) {
     filteredPosts = filteredPosts.filter((p) => p.category === activeCategory);
@@ -62,7 +83,15 @@ export default function BlogPage() {
       ? (QR_CATEGORIES as readonly string[])
       : blogType === 'barcode'
         ? (BARCODE_CATEGORIES as readonly string[])
-        : [];
+        : blogType === 'calculator'
+          ? (CALCULATOR_CATEGORIES as readonly string[])
+          : blogType === 'generator'
+            ? (GENERATOR_CATEGORIES as readonly string[])
+            : blogType === 'image'
+              ? (IMAGE_CATEGORIES as readonly string[])
+              : blogType === 'pdf'
+                ? (PDF_CATEGORIES as readonly string[])
+                : [];
 
   // Button style helper
   const btnClass = (active: boolean) =>
@@ -92,7 +121,7 @@ export default function BlogPage() {
               Blog & Resources
             </h1>
             <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-              Guides, tutorials, and best practices for QR codes and barcodes — from fundamentals to advanced tools and techniques.
+              Guides, tutorials, and best practices for QR codes, barcodes, calculators, generators, image tools, and PDF tools — from fundamentals to advanced techniques.
             </p>
           </div>
         </div>
@@ -112,6 +141,7 @@ export default function BlogPage() {
               alt={FEATURED_POST.coverImageAlt}
               fill
               sizes="(max-width: 768px) 100vw, 50vw"
+              priority
               className="object-cover transition-transform duration-300 group-hover:opacity-90"
             />
           </div>
@@ -134,7 +164,7 @@ export default function BlogPage() {
           </div>
         </Link>
 
-        {/* ─── Level 1: Blog type filter (All Posts | QR Blog | Barcode Blog) ─── */}
+        {/* ─── Level 1: Blog type filter (All Posts | QR | Barcode | Calculator | Generator | Image | PDF) ─── */}
         <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
           <button
             onClick={() => handleTypeChange('all')}
@@ -154,6 +184,30 @@ export default function BlogPage() {
           >
             Barcode Blog
           </button>
+          <button
+            onClick={() => handleTypeChange('calculator')}
+            className={btnClass(blogType === 'calculator')}
+          >
+            Calculator Blog
+          </button>
+          <button
+            onClick={() => handleTypeChange('generator')}
+            className={btnClass(blogType === 'generator')}
+          >
+            Generator Blog
+          </button>
+          <button
+            onClick={() => handleTypeChange('image')}
+            className={btnClass(blogType === 'image')}
+          >
+            Image Blog
+          </button>
+          <button
+            onClick={() => handleTypeChange('pdf')}
+            className={btnClass(blogType === 'pdf')}
+          >
+            PDF Blog
+          </button>
         </div>
 
         {/* ─── Level 2: Sub-category filter (conditional — only when QR or Barcode is selected) ─── */}
@@ -163,7 +217,7 @@ export default function BlogPage() {
               onClick={() => setActiveCategory(null)}
               className={btnClass(activeCategory === null)}
             >
-              All {blogType === 'qr' ? 'QR' : 'Barcode'}
+              All {blogType === 'qr' ? 'QR' : blogType === 'barcode' ? 'Barcode' : blogType === 'calculator' ? 'Calculator' : blogType === 'generator' ? 'Generator' : blogType === 'image' ? 'Image' : 'PDF'}
             </button>
             {subCategories.map((cat) => (
               <button
