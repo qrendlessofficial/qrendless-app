@@ -24,7 +24,6 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
-import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -66,6 +65,7 @@ import {
   createAssets,
   defaultDoc,
   drawScene,
+  type EngineAssets,
   drawShapePreview,
   effectiveHeight,
   friendlyBarcodeError,
@@ -170,6 +170,128 @@ function collectFontSpecs(doc: DesignDoc): { font: string; weight: number; itali
     }
   }
   return Array.from(out.values());
+}
+
+// ─── Template thumbnails — true mini renders so every template design is
+//     understood at a glance (box-type preview cards in the Templates panel) ──
+
+/** Shared lazy bwip-js loader for thumbnails (module-cached — loads once). */
+let bwipSharedPromise: Promise<{
+  toCanvas: (c: HTMLCanvasElement, opts: Record<string, unknown>) => void;
+}> | null = null;
+function getBwipShared() {
+  if (!bwipSharedPromise) {
+    bwipSharedPromise = import('bwip-js').then(
+      (mod) =>
+        ((mod as { default?: unknown }).default ?? mod) as {
+          toCanvas: (c: HTMLCanvasElement, opts: Record<string, unknown>) => void;
+        },
+    );
+  }
+  return bwipSharedPromise;
+}
+
+const THUMB_W = 132;
+const THUMB_H = 96;
+
+/**
+ * Draws a true-to-scale mini render of a template into a small canvas using
+ * the SAME drawScene engine as the stage — identical output, just scaled.
+ * QR/barcode layers render into a thumb-local asset map; fonts are awaited
+ * first. Never throws: a failed asset simply skips that layer's bitmap.
+ */
+function TemplateThumb({ tid }: { tid: string }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let dead = false;
+    const c = ref.current;
+    const doc = makeTemplateDoc(tid);
+    if (!c || !doc) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const fit = Math.min(THUMB_W / doc.width, THUMB_H / doc.height);
+    const scale = fit * dpr;
+    c.width = Math.max(1, Math.round(doc.width * scale));
+    c.height = Math.max(1, Math.round(doc.height * scale));
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+
+    const assets: EngineAssets = createAssets();
+    const layout = new Map<string, { lines: string[]; height: number }>();
+    const jobs: Promise<void>[] = [];
+
+    for (const l of doc.layers) {
+      if (l.type === 'qrcode') {
+        const q = l as QrLayer;
+        const id = l.id;
+        jobs.push(
+          QRCodeMod.toDataURL(q.data, {
+            errorCorrectionLevel: q.ecc,
+            margin: q.margin,
+            width: 240,
+            color: { dark: q.dark, light: q.light },
+          })
+            .then((dataUrl) => loadImage(dataUrl))
+            .then((img) => {
+              assets.qr.set(id, { key: `thumb-${id}`, bitmap: img, w: img.naturalWidth, h: img.naturalHeight });
+            })
+            .catch(() => undefined),
+        );
+      } else if (l.type === 'barcode') {
+        const b = l as BarcodeLayer;
+        const id = l.id;
+        jobs.push(
+          getBwipShared()
+            .then((bwip) => {
+              const cc = document.createElement('canvas');
+              const opts: Record<string, unknown> = {
+                bcid: b.bcid,
+                text: b.data,
+                scale: 4,
+                includetext: b.showText,
+                textxalign: 'center',
+                paddingwidth: 4,
+                paddingheight: 4,
+              };
+              const okHex = (v: string) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : undefined);
+              const bar = okHex(b.barColor);
+              if (bar) opts.barcolor = bar;
+              const tc = okHex(b.textColor);
+              if (tc) opts.textcolor = tc;
+              if (!isMatrixBcid(b.bcid)) opts.height = clamp(b.barHeight, 4, 30);
+              bwip.toCanvas(cc, opts);
+              assets.barcode.set(id, { key: `thumb-${id}`, canvas: cc });
+            })
+            .catch(() => undefined),
+        );
+      }
+    }
+
+    const paint = () => {
+      if (dead) return;
+      try {
+        drawScene(ctx, doc, assets, scale, layout);
+        setReady(true);
+      } catch {
+        // thumbnail rendering must never break the panel
+      }
+    };
+
+    Promise.all([...jobs, ensureFontsNow(collectFontSpecs(doc)).catch(() => false)]).then(paint);
+    return () => {
+      dead = true;
+    };
+  }, [tid]);
+
+  return (
+    <canvas
+      ref={ref}
+      aria-hidden="true"
+      style={{ width: THUMB_W, height: THUMB_H }}
+      className={`rounded-md ring-1 ring-black/10 transition-opacity duration-300 dark:ring-white/15 ${ready ? 'opacity-100' : 'opacity-0'}`}
+    />
+  );
 }
 
 const TYPE_ICON: Record<Layer['type'], typeof Type> = {
@@ -1746,77 +1868,84 @@ export default function BookCoverDesignerClient() {
   // accordion sections — only the always-stacked headers are gone on desktop.
 
   const insertSectionBody = (id: InsertTabId, scope: 'd' | 'm') => {
+    /** Box-type canvas preset cards — the mini shape shows the true size. */
+    const presetGrid = (list: typeof CANVAS_PRESETS) => (
+      <div className="grid grid-cols-2 gap-2">
+        {list.map((p) => {
+          const active = doc.width === p.w && doc.height === p.h;
+          const BOX = 38;
+          const ar = p.w / p.h;
+          const pw = ar >= 1 ? BOX : Math.max(10, Math.round(BOX * ar));
+          const ph = ar >= 1 ? Math.max(10, Math.round(BOX / ar)) : BOX;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => applyPreset(p.w, p.h)}
+              aria-pressed={active}
+              title={`${p.label} — ${p.w}×${p.h} px`}
+              className={`flex flex-col items-center gap-1 rounded-xl border p-2 text-center transition-all active:scale-[0.98] ${
+                active
+                  ? 'border-primary bg-primary/10 shadow-sm'
+                  : 'border-border bg-card hover:border-primary/50 hover:bg-primary/5'
+              }`}
+            >
+              <span className="flex h-[44px] w-full items-center justify-center">
+                <span
+                  aria-hidden="true"
+                  style={{ width: pw, height: ph }}
+                  className={`rounded-[3px] border-2 ${active ? 'border-primary bg-primary/20' : 'border-muted-foreground/40 bg-muted/60'}`}
+                />
+              </span>
+              <span className={`w-full truncate text-[10.5px] font-bold leading-tight ${active ? 'text-primary' : 'text-foreground'}`}>
+                {p.label}
+              </span>
+              <span className={`block font-mono text-[9px] leading-none ${active ? 'text-primary/80' : 'text-muted-foreground'}`}>
+                {p.w}×{p.h}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+
     switch (id) {
       case 'templates':
         return (
-          <div className="grid grid-cols-2 gap-1.5">
-            {TEMPLATES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => applyTemplate(t.id)}
-                title={t.blurb}
-                className="rounded-lg border border-border bg-card px-2.5 py-2.5 text-center transition-all hover:border-primary/50 hover:bg-primary/10 hover:text-primary"
-              >
-                <span className="block text-[11px] font-bold leading-tight">{t.label}</span>
-                <span className="block truncate font-mono text-[9px] text-muted-foreground">{t.blurb}</span>
-              </button>
-            ))}
+          <div>
+            <p className="mb-2.5 text-[11px] leading-snug text-muted-foreground">
+              Tap a design — the card shows the real layout before you open it.
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {TEMPLATES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => applyTemplate(t.id)}
+                  title={`${t.label} — ${t.blurb}`}
+                  className="group flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card p-2 text-center transition-all hover:border-primary/60 hover:bg-primary/5 hover:shadow-sm active:scale-[0.98]"
+                >
+                  <span className="flex h-[104px] w-full items-center justify-center overflow-hidden rounded-lg bg-muted/40 p-1.5">
+                    <TemplateThumb tid={t.id} />
+                  </span>
+                  <span className="line-clamp-2 w-full text-[10.5px] font-bold leading-tight text-foreground group-hover:text-primary">
+                    {t.label}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         );
       case 'size':
         return (
           <>
+            <p className="mb-2.5 text-[11px] leading-snug text-muted-foreground">
+              Tap a box — the mini shape shows the real size.
+            </p>
             <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Print</div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {printPresets.map((p) => {
-                const active = doc.width === p.w && doc.height === p.h;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => applyPreset(p.w, p.h)}
-                    aria-pressed={active}
-                    title={`${p.label} — ${p.w}×${p.h} px`}
-                    className={`rounded-lg border px-2.5 py-2.5 text-center transition-all ${
-                      active
-                        ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                        : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-primary/10 hover:text-primary'
-                    }`}
-                  >
-                    <span className="block text-[11px] font-bold leading-tight">{p.label}</span>
-                    <span className={`block font-mono text-[9px] leading-tight ${active ? 'text-primary-foreground/85' : 'text-muted-foreground'}`}>
-                      {p.w}×{p.h}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            {presetGrid(printPresets)}
             <div className="mb-2 mt-3 text-[10px] font-bold uppercase tracking-wider text-foreground">Digital &amp; social</div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {digitalPresets.map((p) => {
-                const active = doc.width === p.w && doc.height === p.h;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => applyPreset(p.w, p.h)}
-                    aria-pressed={active}
-                    title={`${p.label} — ${p.w}×${p.h} px`}
-                    className={`rounded-lg border px-2.5 py-2.5 text-center transition-all ${
-                      active
-                        ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                        : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-primary/10 hover:text-primary'
-                    }`}
-                  >
-                    <span className="block text-[11px] font-bold leading-tight">{p.label}</span>
-                    <span className={`block font-mono text-[9px] leading-tight ${active ? 'text-primary-foreground/85' : 'text-muted-foreground'}`}>
-                      {p.w}×{p.h}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            {presetGrid(digitalPresets)}
             <div className="mt-3 flex items-end gap-2">
               <div className="flex-1">
                 <Label htmlFor={`bcw-${scope}`} className="text-[10px] font-semibold">Width px</Label>
@@ -2701,16 +2830,55 @@ export default function BookCoverDesignerClient() {
         </>
         )}
 
-        {/* TOOL VIEW — full-bleed studio app-frame (fits the viewport, zero
-            page scroll on desktop and mobile): CENTER premium preview stage
-            with floating back / undo / redo controls and status chips, ONE
-            unified bottom bar holding every section button, and ONE bottom
-            drawer that opens the tapped section's settings (scrollable).
-            The sr-only H1 keeps the document outline identical for crawlers;
-            the drawer overlays the stage and never pushes the layout. */}
+        {/* TOOL VIEW — 3-split studio app-frame (fits the viewport, zero page
+            scroll on desktop and mobile): LEFT vertical rail with every
+            section button stacked top-to-bottom (never horizontal), a settings
+            panel that opens right BESIDE the rail when a button is tapped, and
+            the CENTER premium stage with floating back / undo / redo controls
+            and status chips. The sr-only H1 keeps the document outline
+            identical for crawlers. */}
         {view === 'tool' && (
-        <section id="tool" className="relative flex h-full min-h-0 flex-col overflow-hidden bg-background">
+        <section id="tool" className="relative flex h-full min-h-0 flex-row overflow-hidden bg-background">
           <h1 className="sr-only">Book Cover &amp; Label Designer — QR + Barcode Studio</h1>
+
+          {/* ── LEFT RAIL — every section button stacked vertically, one
+              column: Templates · Canvas · Background · QR code · Barcode ·
+              Text · Icons · Images · Project | Layer · Layers · Export.
+              Tapping a button opens its settings beside the rail; tapping it
+              again closes it. Rail scrolls vertically on short screens. ── */}
+          <nav className="custom-scrollbar relative z-40 flex w-[64px] shrink-0 flex-col overflow-y-auto overflow-x-hidden border-r border-border bg-background py-1.5 sm:w-[84px]" aria-label="Studio sections">
+            <div role="tablist" aria-label="Studio sections" className="flex min-h-0 flex-col items-stretch gap-0.5 px-1 sm:px-1.5">
+              {ALL_PANELS.map((t, i) => (
+                <Fragment key={t.id}>
+                  {t.group === 'edit' && i === INSERT_TABS.length && (
+                    <div aria-hidden="true" className="mx-auto my-1.5 h-px w-7 shrink-0 bg-border sm:w-8" />
+                  )}
+                  <button
+                    type="button"
+                    role="tab"
+                    id={`bar-${t.id}`}
+                    aria-selected={activePanel === t.id}
+                    aria-controls={`panel-${t.id}`}
+                    onClick={() => togglePanel(t.id)}
+                    title={t.title}
+                    className={`inline-flex h-[52px] w-full shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 transition-colors active:scale-[0.97] ${
+                      activePanel === t.id
+                        ? t.id === 'export'
+                          ? 'bg-primary text-primary-foreground shadow-sm'
+                          : 'bg-primary/10 text-primary'
+                        : t.id === 'export'
+                          ? 'text-primary hover:bg-primary/10'
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    }`}
+                  >
+                    <t.icon className="h-[18px] w-[18px] shrink-0" />
+                    <span className="w-full truncate text-center text-[8.5px] font-semibold leading-none">{t.label}</span>
+                  </button>
+                </Fragment>
+              ))}
+            </div>
+          </nav>
+
 
           {/* ── STAGE — premium preview workspace (full-bleed, no top toolbar).
               Soft neutral gradient backdrop, faint dot-grid texture, ambient
@@ -2811,7 +2979,7 @@ export default function BookCoverDesignerClient() {
                       </div>
                       <p className="text-[12px] font-bold text-foreground">Empty canvas</p>
                       <p className="mt-1 font-mono text-[10px] leading-relaxed text-muted-foreground">
-                        tap Templates, Canvas, QR, Text or Images in the bar below
+                        tap Templates, Canvas, QR, Text or Images in the left rail
                       </p>
                     </div>
                   </div>
@@ -2820,22 +2988,20 @@ export default function BookCoverDesignerClient() {
             </div>
           </div>
 
-          {/* ── BOTTOM DRAWER — slides up over the stage; ONE panel at a time,
-              opened from the unified bottom bar. The active body alone is
-              mounted; form state lives in React state, so switching panels
-              never loses input values. ── */}
-          <motion.div
-            initial={false}
-            animate={{ y: activePanel ? '0%' : '110%', opacity: activePanel ? 1 : 0 }}
-            transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+          {/* ── SETTINGS PANEL — opens on the OPPOSITE side (right of the
+              stage, rail stays left: rail | stage | settings). ONE panel at a
+              time; the active body alone is mounted, and form state lives in
+              React state, so switching panels never loses input values. On
+              small screens the panel slides over the stage from the right; on
+              desktop it is a real column so the stage re-fits around it. ── */}
+          <aside
             inert={!activePanel || undefined}
             aria-hidden={!activePanel || undefined}
-            className={`absolute inset-x-0 bottom-14 z-30 mx-auto flex max-h-[72%] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-b-0 border-border bg-card/95 shadow-[0_-16px_48px_-12px_rgba(0,0,0,0.35)] backdrop-blur-xl ${activePanel ? '' : 'pointer-events-none'}`}
+            className={`absolute inset-y-0 right-0 z-30 flex w-[min(88vw,340px)] flex-col overflow-hidden border-l border-border bg-card shadow-[-8px_0_32px_-16px_rgba(0,0,0,0.25)] transition-[transform,opacity] duration-300 ease-out md:static md:z-auto md:w-[340px] md:shrink-0 md:shadow-none ${
+              activePanel ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-full opacity-0 md:hidden'
+            }`}
           >
-            {/* drag-handle visual */}
-            <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border" />
-
-            {/* drawer header — section icon + title + close (clean, no meta) */}
+            {/* panel header — section icon + title + close (clean, no meta) */}
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/60 px-3 pb-2 pt-2.5 sm:px-4">
               <div className="flex min-w-0 items-center gap-2">
                 {activePanelDef && <activePanelDef.icon className="h-4 w-4 shrink-0 text-primary" />}
@@ -2854,15 +3020,15 @@ export default function BookCoverDesignerClient() {
               </button>
             </div>
 
-            {/* scrollable drawer body — thin custom scrollbar, contained */}
+            {/* scrollable panel body — thin custom scrollbar, contained */}
             <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {ALL_PANELS.map((t) => activePanel === t.id ? (
                 <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`bar-${t.id}`} tabIndex={-1} className="min-w-0 p-3 sm:p-4">
                   {t.group === 'insert' ? (
-                    insertSectionBody(t.id, 'm')
+                    insertSectionBody(t.id, 'd')
                   ) : (
                     <>
-                      {t.id === 'layer' && layerPanelBody('m')}
+                      {t.id === 'layer' && layerPanelBody('d')}
                       {t.id === 'layers' && layersPanelBody()}
                       {t.id === 'export' && exportPanelBody()}
                     </>
@@ -2870,49 +3036,8 @@ export default function BookCoverDesignerClient() {
                 </div>
               ) : null)}
             </div>
-          </motion.div>
+          </aside>
 
-          {/* ── UNIFIED BOTTOM BAR (every breakpoint) — one icon+label button
-              per section: Templates · Canvas · Background · QR code · Barcode
-              · Text · Icons · Images · Project | Layer · Layers · Export.
-              Tapping a button opens its drawer; tapping it again closes.
-              Horizontally scrollable on narrow screens. ── */}
-          <nav className="relative z-40 flex h-14 shrink-0 items-stretch border-t border-border bg-background" aria-label="Studio sections">
-            <div
-              role="tablist"
-              aria-label="Studio sections"
-              className="flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto px-1.5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-1 sm:px-2"
-            >
-              {ALL_PANELS.map((t, i) => (
-                <Fragment key={t.id}>
-                  {t.group === 'edit' && i === INSERT_TABS.length && (
-                    <div aria-hidden="true" className="mx-1 my-auto h-8 w-px shrink-0 bg-border sm:mx-1.5" />
-                  )}
-                  <button
-                    type="button"
-                    role="tab"
-                    id={`bar-${t.id}`}
-                    aria-selected={activePanel === t.id}
-                    aria-controls={`panel-${t.id}`}
-                    onClick={() => togglePanel(t.id)}
-                    title={t.title}
-                    className={`inline-flex h-full min-w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 transition-colors active:scale-[0.97] sm:min-w-[60px] ${
-                      activePanel === t.id
-                        ? t.id === 'export'
-                          ? 'bg-primary text-primary-foreground shadow-sm'
-                          : 'bg-primary/10 text-primary'
-                        : t.id === 'export'
-                          ? 'text-primary hover:bg-primary/10'
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                    }`}
-                  >
-                    <t.icon className="h-4 w-4 shrink-0" />
-                    <span className="w-full truncate text-center text-[8.5px] font-semibold leading-none">{t.label}</span>
-                  </button>
-                </Fragment>
-              ))}
-            </div>
-          </nav>
         </section>
         )}
         {/* MARKETING SECTIONS — landing view only (footer restored on this page) */}
