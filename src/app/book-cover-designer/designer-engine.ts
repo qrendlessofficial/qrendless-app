@@ -1027,28 +1027,33 @@ export function drawShapePreview(ctx: CanvasRenderingContext2D, kind: ShapeKind,
 // ─── Starter document ────────────────────────────────────────────────────────
 
 export function defaultDoc(): DesignDoc {
+  // Starter design — a fully-graphic, ready-to-edit cover (same visual class
+  // as the premium templates), so the very first screen already looks designed.
   return {
     width: 600,
     height: 900,
-    bgColor: '#ffffff',
+    bgColor: '#f4efe4',
     bgImageSrc: null,
     bgImageW: 0,
     bgImageH: 0,
     layers: [
+      makeShapeLayer('ellipse', { x: 300, y: 40, w: 780, h: 540, fill: '#0f766e', name: 'Dome' }),
       makeTextLayer({
-        text: 'YOUR BOOK TITLE', font: 'Playfair Display', size: 46, weight: 700,
-        color: '#111111', x: 300, y: 240, w: 480, lineHeight: 1.15, name: 'Title',
+        text: 'YOUR BOOK TITLE', font: 'Bebas Neue', size: 72, weight: 400,
+        color: '#f8f5ec', x: 300, y: 196, w: 540, name: 'Title',
       }),
       makeTextLayer({
-        text: 'A subtitle line for your book', font: 'Lora', size: 22, weight: 400,
-        color: '#444444', x: 300, y: 320, w: 440, name: 'Subtitle',
+        text: 'REPLACE WITH YOUR SUBTITLE', font: 'Inter', size: 14, weight: 600,
+        color: '#a7e8df', letterSpacing: 6, x: 300, y: 256, w: 440, name: 'Subtitle',
       }),
-      makeQrLayer({ x: 300, y: 500, w: 180, h: 180 }),
-      makeBarcodeLayer({ x: 300, y: 680, w: 280, h: 100, data: '9783161484100', bcid: 'ean13', barHeight: 12 }),
+      makeShapeLayer('ellipse', { x: 300, y: 328, w: 70, h: 70, fill: '#f5b942', name: 'Sun' }),
+      makeQrLayer({ x: 300, y: 470, w: 150, h: 150, dark: '#1c1917', light: '#f4efe4' }),
       makeTextLayer({
-        text: 'Author Name', font: 'Montserrat', size: 28, weight: 700,
-        color: '#111111', x: 300, y: 810, w: 420, name: 'Author',
+        text: 'AUTHOR NAME', font: 'Anton', size: 32, weight: 400,
+        color: '#1c1917', x: 300, y: 630, w: 440, name: 'Author',
       }),
+      makeShapeLayer('line', { x: 300, y: 684, w: 90, h: 2, fill: 'transparent', stroke: '#0f766e', strokeWidth: 2, name: 'Rule' }),
+      makeBarcodeLayer({ x: 300, y: 780, w: 270, h: 90, data: '9783161484100', bcid: 'ean13', barHeight: 12 }),
     ],
   };
 }
@@ -1173,6 +1178,8 @@ export interface TemplateDef {
   id: string;
   label: string;
   blurb: string;
+  /** Category chip shown in the Templates panel. */
+  cat: 'Book covers' | 'Labels & tags' | 'Business' | 'Posters & social';
   make: () => DesignDoc;
 }
 
@@ -1180,144 +1187,281 @@ function tplText(p: Partial<TextLayer> & { y: number; text: string; size: number
   return makeTextLayer(p);
 }
 
-function tplDoc(width: number, height: number, layers: Layer[]): DesignDoc {
-  return { width, height, bgColor: '#ffffff', bgImageSrc: null, bgImageW: 0, bgImageH: 0, layers };
+function tplShape(shape: ShapeKind, p: Partial<ShapeLayer> & { x: number; y: number }): ShapeLayer {
+  return makeShapeLayer(shape, p);
 }
 
+function tplIcon(icon: string, p: Partial<IconLayer> & { x: number; y: number; w: number; h: number }): IconLayer {
+  return makeIconLayer({ icon, ...p });
+}
+
+function tplDoc(bgColor: string, width: number, height: number, layers: Layer[]): DesignDoc {
+  return { width, height, bgColor, bgImageSrc: null, bgImageW: 0, bgImageH: 0, layers };
+}
+
+/**
+ * 15 premium, fully-graphic starter designs — every one composes real
+ * graphic elements (color fields, frames, rings, domes, ornaments, curved
+ * type, icons) on top of a designed background color, not a bare white
+ * sheet. QR/barcode layers ride the same engines as the dedicated tools.
+ */
 export const TEMPLATES: TemplateDef[] = [
+  // ── Book covers ──────────────────────────────────────────────────────────
   {
-    id: 'book-cover',
-    label: 'Book Cover 6\u00d79"',
-    blurb: 'Title \u00b7 subtitle \u00b7 author \u00b7 ISBN \u00b7 QR',
-    make: () => tplDoc(600, 900, [
-      tplText({ text: 'YOUR BOOK TITLE', font: 'Playfair Display', size: 46, weight: 700, x: 300, y: 230, w: 480, name: 'Title' }),
-      tplText({ text: 'A subtitle line for your book', font: 'Lora', size: 22, weight: 400, color: '#444444', x: 300, y: 310, w: 440, name: 'Subtitle' }),
-      makeQrLayer({ x: 300, y: 480, w: 170, h: 170 }),
-      makeBarcodeLayer({ x: 300, y: 670, w: 280, h: 100, bcid: 'isbn', data: '978-1-23456-789-7', barHeight: 12 }),
-      tplText({ text: 'Author Name', font: 'Montserrat', size: 28, weight: 700, x: 300, y: 810, w: 420, name: 'Author' }),
+    id: 'noir-book',
+    label: 'Noir Classic',
+    blurb: 'Ink & gold novel cover',
+    cat: 'Book covers',
+    make: () => tplDoc('#15141a', 600, 900, [
+      tplShape('rect', { x: 300, y: 450, w: 524, h: 824, fill: 'transparent', stroke: '#c9a227', strokeWidth: 1.5, name: 'Frame' }),
+      tplShape('rect', { x: 300, y: 450, w: 506, h: 806, fill: 'transparent', stroke: '#c9a227', strokeWidth: 0.75, name: 'Frame hairline' }),
+      tplShape('diamond', { x: 300, y: 96, w: 14, h: 14, fill: '#c9a227', name: 'Ornament' }),
+      tplShape('line', { x: 258, y: 96, w: 64, h: 2, fill: 'transparent', stroke: '#c9a227', strokeWidth: 1, name: 'Ornament line' }),
+      tplShape('line', { x: 342, y: 96, w: 64, h: 2, fill: 'transparent', stroke: '#c9a227', strokeWidth: 1, name: 'Ornament line' }),
+      tplText({ text: 'A NOVEL', font: 'Marcellus', size: 15, weight: 400, color: '#8a8577', letterSpacing: 9, x: 300, y: 134, w: 440, name: 'Series' }),
+      tplText({ text: 'THE SILENT DEEP', font: 'Cinzel', size: 44, weight: 700, color: '#e0b64f', letterSpacing: 4, x: 300, y: 210, w: 490, name: 'Title' }),
+      tplShape('line', { x: 300, y: 260, w: 150, h: 1.5, fill: 'transparent', stroke: '#8a8577', strokeWidth: 1, name: 'Rule' }),
+      tplText({ text: 'Beneath the waves, a light no map can name', font: 'Cormorant Garamond', size: 21, weight: 400, italic: true, color: '#b9b3a4', x: 300, y: 300, w: 430, name: 'Tagline' }),
+      tplShape('ring', { x: 300, y: 440, w: 132, h: 132, fill: 'transparent', stroke: '#c9a227', strokeWidth: 1.5, name: 'Emblem ring' }),
+      tplIcon('sparkle', { x: 300, y: 440, w: 54, h: 54, stroke: '#c9a227', strokeWidth: 1.5, name: 'Emblem' }),
+      tplText({ text: 'A. M. BLACKWOOD', font: 'Montserrat', size: 19, weight: 600, color: '#efe9d8', letterSpacing: 6, x: 300, y: 744, w: 480, name: 'Author' }),
+      tplText({ text: 'INTERNATIONAL BESTSELLING AUTHOR', font: 'Inter', size: 10, weight: 400, color: '#8a8577', letterSpacing: 3, x: 300, y: 782, w: 480, name: 'Author note' }),
     ]),
   },
   {
-    id: 'product-label',
+    id: 'pop-book',
+    label: 'Pop Modern',
+    blurb: 'Bold dome travel memoir',
+    cat: 'Book covers',
+    make: () => tplDoc('#f4efe4', 600, 900, [
+      tplShape('ellipse', { x: 300, y: 40, w: 780, h: 540, fill: '#0f766e', name: 'Dome' }),
+      tplText({ text: 'WILD COAST', font: 'Bebas Neue', size: 92, weight: 400, color: '#f8f5ec', x: 300, y: 205, w: 540, name: 'Title' }),
+      tplText({ text: 'A TRAVEL MEMOIR', font: 'Inter', size: 15, weight: 600, color: '#a7e8df', letterSpacing: 7, x: 300, y: 264, w: 420, name: 'Series' }),
+      tplShape('ellipse', { x: 300, y: 342, w: 76, h: 76, fill: '#f5b942', name: 'Sun' }),
+      tplText({ text: 'Three hundred miles of shoreline, one small boat, and every kind of weather.', font: 'Lora', size: 21, weight: 400, color: '#37342c', x: 300, y: 484, w: 430, name: 'Blurb' }),
+      tplShape('line', { x: 300, y: 568, w: 96, h: 2, fill: 'transparent', stroke: '#0f766e', strokeWidth: 2, name: 'Rule' }),
+      tplText({ text: 'MARINA VOSS', font: 'Anton', size: 34, weight: 400, color: '#1c1917', x: 300, y: 638, w: 460, name: 'Author' }),
+      tplShape('rect', { x: 300, y: 872, w: 600, h: 56, fill: '#0f766e', name: 'Footer band' }),
+      makeQrLayer({ x: 536, y: 872, w: 44, h: 44, dark: '#f4efe4', light: '#0f766e' }),
+    ]),
+  },
+  {
+    id: 'sunrise-book',
+    label: 'Sunrise Arc',
+    blurb: 'Desert sunrise literary cover',
+    cat: 'Book covers',
+    make: () => tplDoc('#fdf6ea', 600, 900, [
+      tplText({ text: 'A NOVEL OF THE HIGH DESERT', font: 'Inter', size: 12, weight: 600, color: '#a16207', letterSpacing: 5, x: 300, y: 122, w: 480, name: 'Series' }),
+      tplText({ text: 'GOLDEN HOUR', font: 'Fraunces', size: 58, weight: 600, color: '#3d2314', x: 300, y: 198, w: 520, name: 'Title' }),
+      tplShape('line', { x: 300, y: 254, w: 130, h: 2, fill: 'transparent', stroke: '#c2502e', strokeWidth: 2, name: 'Rule' }),
+      tplText({ text: 'Where the rain forgot to fall and the light remembered everything', font: 'Cormorant Garamond', size: 22, weight: 400, italic: true, color: '#7c5a3a', x: 300, y: 316, w: 440, name: 'Tagline' }),
+      tplShape('ellipse', { x: 300, y: 640, w: 210, h: 210, fill: '#e9a13b', name: 'Sun' }),
+      // Canvas 'semi' traces a lower bowl (arc direction) — a bottom-anchored
+      // ellipse gives the rising-dune look instead (lower half clips off-canvas).
+      tplShape('ellipse', { x: 300, y: 900, w: 560, h: 290, fill: '#c2502e', name: 'Dune' }),
+      tplText({ text: 'ROSANNA VEGA', font: 'Oswald', size: 24, weight: 500, color: '#fdf6ea', letterSpacing: 8, x: 300, y: 782, w: 480, name: 'Author' }),
+      makeQrLayer({ x: 300, y: 852, w: 62, h: 62, dark: '#fdf6ea', light: '#c2502e' }),
+    ]),
+  },
+  {
+    id: 'minimal-book',
+    label: 'Minimal Serif',
+    blurb: 'Quiet ivory poetry cover',
+    cat: 'Book covers',
+    make: () => tplDoc('#faf8f3', 600, 900, [
+      tplShape('rect', { x: 300, y: 450, w: 536, h: 836, fill: 'transparent', stroke: '#1c1917', strokeWidth: 1, name: 'Frame' }),
+      tplShape('rect', { x: 300, y: 450, w: 516, h: 816, fill: 'transparent', stroke: '#1c1917', strokeWidth: 0.5, name: 'Frame hairline' }),
+      tplText({ text: 'POEMS', font: 'Inter', size: 12, weight: 500, color: '#78716c', letterSpacing: 10, x: 300, y: 202, w: 400, name: 'Series' }),
+      tplText({ text: 'Neruda\u2019s Garden', font: 'Prata', size: 46, weight: 400, color: '#1c1917', x: 300, y: 284, w: 460, name: 'Title' }),
+      tplShape('diamond', { x: 300, y: 344, w: 9, h: 9, fill: '#1c1917', name: 'Ornament' }),
+      tplText({ text: '1994 \u2014 2004', font: 'Cormorant Garamond', size: 20, weight: 400, italic: true, color: '#57534e', x: 300, y: 386, w: 400, name: 'Years' }),
+      tplText({ text: 'PABLO MIRANDA', font: 'Montserrat', size: 14, weight: 600, color: '#1c1917', letterSpacing: 7, x: 300, y: 762, w: 420, name: 'Author' }),
+    ]),
+  },
+  {
+    id: 'kids-book',
+    label: 'Kids Adventure',
+    blurb: 'Playful illustrated cover',
+    cat: 'Book covers',
+    make: () => tplDoc('#e7f6f2', 600, 900, [
+      tplShape('ellipse', { x: 470, y: 150, w: 160, h: 160, fill: '#fbbf24', name: 'Sun' }),
+      tplShape('ellipse', { x: 120, y: 148, w: 180, h: 92, fill: '#ffffff', name: 'Cloud' }),
+      tplShape('ellipse', { x: 196, y: 158, w: 140, h: 76, fill: '#ffffff', name: 'Cloud puff' }),
+      tplShape('ellipse', { x: 150, y: 1010, w: 720, h: 420, fill: '#8fce6e', name: 'Hill far' }),
+      tplShape('ellipse', { x: 480, y: 1040, w: 640, h: 380, fill: '#63b253', name: 'Hill near' }),
+      tplShape('star5', { x: 96, y: 300, w: 30, h: 30, fill: '#f59e0b', name: 'Star' }),
+      tplShape('star5', { x: 520, y: 430, w: 22, h: 22, fill: '#f59e0b', name: 'Star small' }),
+      tplText({ text: 'PIPPA THE BRAVE', font: 'Titan One', size: 56, weight: 400, color: '#0f766e', x: 300, y: 462, w: 540, name: 'Title' }),
+      tplText({ text: 'a tiny knight with a very big heart', font: 'Quicksand', size: 22, weight: 500, color: '#44403c', x: 300, y: 532, w: 460, name: 'Tagline' }),
+      tplIcon('shield', { x: 300, y: 648, w: 110, h: 110, stroke: '#0f766e', strokeWidth: 1.6, name: 'Shield' }),
+      tplText({ text: 'by L. Holloway', font: 'Caveat', size: 34, weight: 600, color: '#b45309', x: 300, y: 796, w: 400, name: 'Author' }),
+    ]),
+  },
+
+  // ── Labels & tags ────────────────────────────────────────────────────────
+  {
+    id: 'coffee-label',
+    label: 'Coffee Round Label',
+    blurb: 'Dark roast craft roastery',
+    cat: 'Labels & tags',
+    make: () => tplDoc('#f6f1e7', 420, 420, [
+      tplShape('ellipse', { x: 210, y: 210, w: 402, h: 402, fill: '#3f2a1d', name: 'Disc' }),
+      tplShape('ring', { x: 210, y: 210, w: 352, h: 352, fill: 'transparent', stroke: '#d4a24e', strokeWidth: 1.5, name: 'Ring' }),
+      tplText({ text: 'SMALL BATCH ROASTERY', font: 'Bebas Neue', size: 22, weight: 400, color: '#f2e5cf', curve: 100, x: 210, y: 96, w: 330, name: 'Arc top' }),
+      tplText({ text: 'MIDNIGHT OIL', font: 'Playfair Display', size: 32, weight: 700, color: '#f2e5cf', x: 210, y: 200, w: 300, name: 'Brand' }),
+      tplShape('line', { x: 210, y: 236, w: 90, h: 1.5, fill: 'transparent', stroke: '#d4a24e', strokeWidth: 1, name: 'Rule' }),
+      tplText({ text: 'DARK ROAST \u00b7 250 g', font: 'Inter', size: 12, weight: 500, color: '#d4a24e', letterSpacing: 3, x: 210, y: 258, w: 260, name: 'Detail' }),
+      tplText({ text: 'FRESHLY ROASTED EVERY WEEK', font: 'Bebas Neue', size: 17, weight: 400, color: '#f2e5cf', curve: -100, x: 210, y: 330, w: 330, name: 'Arc bottom' }),
+    ]),
+  },
+  {
+    id: 'oil-label',
     label: 'Product Label 4\u00d72"',
-    blurb: 'Brand \u00b7 product \u00b7 Code 128 \u00b7 QR',
-    make: () => tplDoc(400, 200, [
-      tplText({ text: 'BRAND NAME', font: 'Anton', size: 30, weight: 700, x: 200, y: 42, w: 340, name: 'Brand' }),
-      tplText({ text: 'Product name \u00b7 250 ml', font: 'Inter', size: 14, weight: 400, color: '#444444', x: 200, y: 76, w: 340, name: 'Product' }),
-      makeBarcodeLayer({ x: 120, y: 138, w: 180, h: 62, bcid: 'code128', data: 'ABC-1234', barHeight: 8 }),
-      makeQrLayer({ x: 300, y: 138, w: 54, h: 54 }),
-    ]),
-  },
-  {
-    id: 'jar-label',
-    label: 'Jar / Bottle Label',
-    blurb: 'Round label \u00b7 brand \u00b7 EAN-13 \u00b7 QR',
-    make: () => tplDoc(400, 400, [
-      tplText({ text: 'BRAND', font: 'Cinzel', size: 34, weight: 700, x: 200, y: 110, w: 320, name: 'Brand' }),
-      tplText({ text: 'Artisan Honey \u00b7 Net 500 g', font: 'Lora', size: 16, weight: 400, color: '#444444', x: 200, y: 150, w: 320, name: 'Product' }),
-      makeBarcodeLayer({ x: 200, y: 262, w: 200, h: 76, bcid: 'ean13', data: '123456789012', barHeight: 10 }),
-      makeQrLayer({ x: 200, y: 340, w: 44, h: 44 }),
+    blurb: 'Bottle label + Code 128',
+    cat: 'Labels & tags',
+    make: () => tplDoc('#ffffff', 400, 200, [
+      tplShape('rect', { x: 70, y: 100, w: 140, h: 200, fill: '#0f766e', name: 'Brand block' }),
+      tplText({ text: 'VERDE', font: 'Anton', size: 30, weight: 400, color: '#ffffff', x: 70, y: 72, w: 130, name: 'Brand' }),
+      tplText({ text: 'OLIVE OIL', font: 'Josefin Sans', size: 15, weight: 600, color: '#a7e8df', letterSpacing: 4, x: 70, y: 106, w: 130, name: 'Product' }),
+      tplText({ text: 'EXTRA VIRGIN', font: 'Inter', size: 10, weight: 500, color: '#cfe9e4', letterSpacing: 3, x: 70, y: 132, w: 130, name: 'Grade' }),
+      tplText({ text: 'Cold pressed \u00b7 first harvest\nNet 250 ml', font: 'Inter', size: 11, weight: 400, color: '#374151', align: 'left', x: 270, y: 52, w: 230, name: 'Notes' }),
+      tplShape('line', { x: 270, y: 88, w: 230, h: 1, fill: 'transparent', stroke: '#d6d3d1', strokeWidth: 1, name: 'Divider' }),
+      makeBarcodeLayer({ x: 262, y: 142, w: 170, h: 66, bcid: 'code128', data: 'ABC-1234', barHeight: 8 }),
+      makeQrLayer({ x: 352, y: 46, w: 44, h: 44 }),
     ]),
   },
   {
     id: 'shipping-label',
     label: 'Shipping Label 4\u00d76"',
-    blurb: 'Address block \u00b7 Code 128 \u00b7 QR',
-    make: () => tplDoc(400, 600, [
-      tplText({ text: 'SHIP TO', font: 'Oswald', size: 18, weight: 700, x: 200, y: 60, w: 320, name: 'Heading' }),
-      tplText({ text: 'John Doe\n123 Market Street\nSpringfield, IL 62704\nUnited States', font: 'Inter', size: 16, weight: 400, x: 200, y: 160, w: 320, align: 'left', name: 'Address' }),
-      makeBarcodeLayer({ x: 200, y: 330, w: 300, h: 90, bcid: 'code128', data: 'ABC-1234', barHeight: 12 }),
-      makeQrLayer({ x: 200, y: 470, w: 120, h: 120 }),
-      tplText({ text: 'HANDLE WITH CARE', font: 'Oswald', size: 14, weight: 700, x: 200, y: 560, w: 320, name: 'Notice' }),
+    blurb: 'Priority ship-to + Code 128',
+    cat: 'Labels & tags',
+    make: () => tplDoc('#ffffff', 400, 600, [
+      tplShape('rect', { x: 200, y: 44, w: 400, h: 76, fill: '#111827', name: 'Header band' }),
+      tplText({ text: 'PRIORITY SHIPPING', font: 'Oswald', size: 22, weight: 500, color: '#ffffff', letterSpacing: 5, x: 200, y: 44, w: 380, name: 'Header' }),
+      tplText({ text: 'SHIP TO', font: 'Oswald', size: 15, weight: 600, color: '#111827', letterSpacing: 3, align: 'left', x: 200, y: 152, w: 340, name: 'Ship to' }),
+      tplText({ text: 'John Doe\n123 Market Street\nSpringfield, IL 62704\nUnited States', font: 'Lora', size: 17, weight: 400, color: '#1f2937', align: 'left', x: 200, y: 226, w: 340, lineHeight: 1.5, name: 'Address' }),
+      tplShape('line', { x: 200, y: 320, w: 340, h: 1, fill: 'transparent', stroke: '#9ca3af', strokeWidth: 1, name: 'Divider' }),
+      makeBarcodeLayer({ x: 200, y: 404, w: 330, h: 92, bcid: 'code128', data: 'SHIP-2024-00187', barHeight: 12 }),
+      makeQrLayer({ x: 200, y: 514, w: 106, h: 106 }),
+      tplText({ text: 'FRAGILE \u2014 HANDLE WITH CARE', font: 'Inter', size: 11, weight: 700, color: '#dc2626', letterSpacing: 2, x: 200, y: 586, w: 340, name: 'Notice' }),
     ]),
   },
   {
-    id: 'business-card',
-    label: 'Business Card',
-    blurb: 'Name \u00b7 title \u00b7 contact \u00b7 QR',
-    make: () => tplDoc(350, 200, [
-      tplText({ text: 'Jane Doe', font: 'Playfair Display', size: 24, weight: 700, x: 105, y: 62, w: 180, align: 'left', name: 'Name' }),
-      tplText({ text: 'Founder \u00b7 jane@example.com\n+1 555 010 2030', font: 'Inter', size: 11, weight: 400, color: '#444444', x: 105, y: 120, w: 180, align: 'left', name: 'Contact' }),
-      makeQrLayer({ x: 272, y: 100, w: 96, h: 96 }),
+    id: 'candle-label',
+    label: 'Botanical Round',
+    blurb: 'Sage soy candle label',
+    cat: 'Labels & tags',
+    make: () => tplDoc('#f4f2ec', 420, 420, [
+      tplShape('ellipse', { x: 210, y: 210, w: 396, h: 396, fill: '#8a9b7c', name: 'Disc' }),
+      tplShape('ring', { x: 210, y: 210, w: 344, h: 344, fill: 'transparent', stroke: '#f4f2ec', strokeWidth: 1, name: 'Ring' }),
+      tplText({ text: 'BOTANICALS & WAX', font: 'Josefin Sans', size: 18, weight: 600, color: '#f4f2ec', letterSpacing: 2, curve: 100, x: 210, y: 98, w: 300, name: 'Arc top' }),
+      tplIcon('leaf', { x: 210, y: 188, w: 40, h: 40, stroke: '#f4f2ec', strokeWidth: 1.5, name: 'Leaf' }),
+      tplText({ text: 'FERN & FIG', font: 'Marcellus', size: 30, weight: 400, color: '#f4f2ec', letterSpacing: 3, x: 210, y: 248, w: 280, name: 'Brand' }),
+      tplText({ text: 'SOY CANDLE \u00b7 180 g', font: 'Josefin Sans', size: 12, weight: 500, color: '#e3e7db', letterSpacing: 3, x: 210, y: 280, w: 260, name: 'Detail' }),
+      tplText({ text: 'HAND POURED IN KENT', font: 'Josefin Sans', size: 13, weight: 500, color: '#f4f2ec', curve: -100, x: 210, y: 344, w: 300, name: 'Arc bottom' }),
     ]),
   },
   {
     id: 'price-tag',
     label: 'Price Tag 2\u00d71.25"',
-    blurb: 'Item \u00b7 price \u00b7 EAN-13',
-    make: () => tplDoc(200, 125, [
-      tplText({ text: 'Item name', font: 'Inter', size: 12, weight: 600, x: 100, y: 26, w: 170, name: 'Item' }),
-      tplText({ text: '$ 9.99', font: 'Archivo Black', size: 26, weight: 700, x: 100, y: 62, w: 170, name: 'Price' }),
-      makeBarcodeLayer({ x: 100, y: 100, w: 150, h: 40, bcid: 'ean13', data: '123456789012', barHeight: 6, showText: false }),
+    blurb: 'Red retail tag + EAN-13',
+    cat: 'Labels & tags',
+    make: () => tplDoc('#b91c1c', 200, 125, [
+      tplShape('ring', { x: 16, y: 18, w: 16, h: 16, fill: 'transparent', stroke: '#fecaca', strokeWidth: 3, name: 'Hole' }),
+      tplText({ text: 'HANDMADE SOAP', font: 'Inter', size: 11, weight: 600, color: '#fecaca', letterSpacing: 2, x: 110, y: 26, w: 160, name: 'Item' }),
+      tplText({ text: '$4.99', font: 'Archivo Black', size: 30, weight: 400, color: '#ffffff', x: 110, y: 62, w: 160, name: 'Price' }),
+      tplShape('rect', { x: 110, y: 97, w: 160, h: 44, fill: '#ffffff', radius: 6, name: 'Barcode patch' }),
+      makeBarcodeLayer({ x: 110, y: 97, w: 140, h: 38, bcid: 'ean13', data: '123456789012', barHeight: 5, showText: false }),
+    ]),
+  },
+
+  // ── Business ─────────────────────────────────────────────────────────────
+  {
+    id: 'biz-card',
+    label: 'Business Card',
+    blurb: 'Charcoal + gold accent',
+    cat: 'Business',
+    make: () => tplDoc('#1c2025', 350, 200, [
+      tplShape('rect', { x: 26, y: 100, w: 7, h: 200, fill: '#c9a227', name: 'Accent' }),
+      tplText({ text: 'JANE DOE', font: 'Playfair Display', size: 26, weight: 600, color: '#f5f2ea', align: 'left', x: 156, y: 58, w: 220, name: 'Name' }),
+      tplText({ text: 'FOUNDER & CREATIVE DIRECTOR', font: 'Inter', size: 9, weight: 600, color: '#c9a227', letterSpacing: 2, align: 'left', x: 156, y: 96, w: 220, name: 'Title' }),
+      tplText({ text: 'jane@studio.co\n+1 555 010 2030 \u00b7 studio.co', font: 'Inter', size: 11, weight: 400, color: '#b7c0c9', align: 'left', x: 156, y: 142, w: 220, lineHeight: 1.5, name: 'Contact' }),
+      tplShape('rect', { x: 298, y: 64, w: 66, h: 66, fill: '#f5f2ea', radius: 8, name: 'QR patch' }),
+      makeQrLayer({ x: 298, y: 64, w: 54, h: 54, dark: '#1c2025', light: '#f5f2ea' }),
     ]),
   },
   {
-    id: 'event-flyer',
-    label: 'Event Flyer A4',
-    blurb: 'Title \u00b7 date \u00b7 venue \u00b7 QR',
-    make: () => tplDoc(794, 1123, [
-      tplText({ text: 'LIVE EVENT', font: 'Anton', size: 84, weight: 700, x: 397, y: 260, w: 640, name: 'Title' }),
-      tplText({ text: 'Friday 8 PM \u00b7 City Hall', font: 'Montserrat', size: 28, weight: 400, color: '#444444', x: 397, y: 360, w: 560, name: 'Details' }),
-      makeQrLayer({ x: 397, y: 560, w: 200, h: 200 }),
-      tplText({ text: 'Scan for tickets', font: 'Inter', size: 16, weight: 400, color: '#666666', x: 397, y: 690, w: 400, name: 'Hint' }),
+    id: 'bookmark',
+    label: 'Bookmark 2\u00d77"',
+    blurb: 'Forest green reader marker',
+    cat: 'Business',
+    make: () => tplDoc('#14532d', 200, 700, [
+      tplShape('ring', { x: 100, y: 104, w: 120, h: 120, fill: 'transparent', stroke: '#fef3c7', strokeWidth: 1.5, name: 'Emblem ring' }),
+      tplIcon('leaf', { x: 100, y: 104, w: 58, h: 58, stroke: '#fef3c7', strokeWidth: 1.5, name: 'Leaf' }),
+      tplText({ text: 'READ MORE', font: 'Bebas Neue', size: 38, weight: 400, color: '#fef3c7', x: 100, y: 264, w: 170, name: 'Title' }),
+      tplText({ text: 'One chapter\na day keeps\nthe mind wild.', font: 'Caveat', size: 27, weight: 500, color: '#d9f99d', x: 100, y: 376, w: 160, lineHeight: 1.3, name: 'Quote' }),
+      tplShape('line', { x: 100, y: 470, w: 64, h: 1.5, fill: 'transparent', stroke: '#fef3c7', strokeWidth: 1.5, name: 'Rule' }),
+      tplShape('rect', { x: 100, y: 548, w: 132, h: 132, fill: '#fef3c7', radius: 10, name: 'QR patch' }),
+      makeQrLayer({ x: 100, y: 548, w: 108, h: 108, dark: '#14532d', light: '#fef3c7' }),
+      tplText({ text: 'qrendless.pro', font: 'Inter', size: 11, weight: 500, color: '#a7f3d0', letterSpacing: 2, x: 100, y: 666, w: 170, name: 'Site' }),
+    ]),
+  },
+
+  // ── Posters & social ─────────────────────────────────────────────────────
+  {
+    id: 'sale-poster',
+    label: 'Sale Poster A4',
+    blurb: 'Mega sale with QR',
+    cat: 'Posters & social',
+    make: () => tplDoc('#111111', 794, 1123, [
+      tplShape('rect', { x: 397, y: 150, w: 794, h: 96, fill: '#facc15', name: 'Top band' }),
+      tplText({ text: 'MEGA SALE', font: 'Anton', size: 72, weight: 400, color: '#111111', x: 397, y: 150, w: 740, name: 'Title' }),
+      tplText({ text: 'EVERYTHING MUST GO', font: 'Oswald', size: 26, weight: 500, color: '#ffffff', letterSpacing: 6, x: 397, y: 292, w: 700, name: 'Sub' }),
+      tplText({ text: 'UP TO 70% OFF', font: 'Anton', size: 104, weight: 400, color: '#facc15', x: 397, y: 424, w: 740, name: 'Offer' }),
+      tplShape('star5', { x: 96, y: 252, w: 110, h: 110, fill: '#facc15', name: 'Star left' }),
+      tplShape('star5', { x: 700, y: 252, w: 110, h: 110, fill: '#facc15', name: 'Star right' }),
+      tplShape('rect', { x: 397, y: 642, w: 290, h: 290, fill: '#ffffff', radius: 16, name: 'QR patch' }),
+      makeQrLayer({ x: 397, y: 642, w: 230, h: 230, dark: '#111111', light: '#ffffff' }),
+      tplText({ text: 'SCAN FOR TODAY\u2019S DEALS', font: 'Space Grotesk', size: 22, weight: 600, color: '#facc15', letterSpacing: 4, x: 397, y: 794, w: 620, name: 'Scan hint' }),
+      tplText({ text: 'JUNE 1 \u2014 JUNE 30 \u00b7 STOREWIDE', font: 'DM Sans', size: 22, weight: 500, color: '#e5e5e5', letterSpacing: 2, x: 397, y: 922, w: 700, name: 'Dates' }),
+      tplShape('rect', { x: 397, y: 1088, w: 794, h: 70, fill: '#facc15', name: 'Bottom band' }),
+      tplText({ text: '123 MARKET STREET \u00b7 OPEN 7 DAYS', font: 'Inter', size: 15, weight: 600, color: '#111111', letterSpacing: 2, x: 397, y: 1088, w: 740, name: 'Address' }),
     ]),
   },
   {
-    id: 'cosmetic-label',
-    label: 'Cosmetic Label 3\u00d72"',
-    blurb: 'Brand \u00b7 Data Matrix \u00b7 QR',
-    make: () => tplDoc(300, 200, [
-      tplText({ text: 'GLOW', font: 'Josefin Sans', size: 30, weight: 700, x: 150, y: 48, w: 260, name: 'Brand' }),
-      tplText({ text: 'Vitamin C Serum \u00b7 30 ml', font: 'Quicksand', size: 12, weight: 400, color: '#444444', x: 150, y: 82, w: 260, name: 'Product' }),
-      makeBarcodeLayer({ x: 105, y: 148, w: 110, h: 66, bcid: 'datamatrix', data: 'ABC-1234' }),
-      makeQrLayer({ x: 230, y: 148, w: 62, h: 62 }),
+    id: 'launch-story',
+    label: 'Launch Story 9:16',
+    blurb: 'Tech product drop story',
+    cat: 'Posters & social',
+    make: () => tplDoc('#0b0a09', 1080, 1920, [
+      tplShape('ring', { x: 540, y: 640, w: 700, h: 700, fill: 'transparent', stroke: '#173f38', strokeWidth: 1.5, name: 'Halo outer' }),
+      tplShape('ring', { x: 540, y: 640, w: 540, h: 540, fill: 'transparent', stroke: '#10b981', strokeWidth: 1, name: 'Halo' }),
+      tplShape('rect', { x: 540, y: 520, w: 300, h: 64, fill: '#10b981', radius: 32, name: 'Chip' }),
+      tplText({ text: 'INTRODUCING', font: 'Space Grotesk', size: 24, weight: 700, color: '#052e26', letterSpacing: 6, x: 540, y: 520, w: 280, name: 'Chip label' }),
+      tplText({ text: 'AURA ONE', font: 'Bebas Neue', size: 180, weight: 400, color: '#fafaf9', x: 540, y: 742, w: 920, name: 'Title' }),
+      tplText({ text: 'Silence, engineered. 40-hour battery, adaptive ANC, USB-C.', font: 'Space Grotesk', size: 38, weight: 400, color: '#a8a29e', x: 540, y: 954, w: 840, name: 'Blurb' }),
+      tplText({ text: '40h BATTERY \u00b7 ADAPTIVE ANC \u00b7 USB-C', font: 'Space Grotesk', size: 24, weight: 500, color: '#10b981', letterSpacing: 2, x: 540, y: 1082, w: 880, name: 'Specs' }),
+      tplShape('rect', { x: 540, y: 1330, w: 300, h: 300, fill: '#ffffff', radius: 28, name: 'QR patch' }),
+      makeQrLayer({ x: 540, y: 1330, w: 236, h: 236, dark: '#0b0a09', light: '#ffffff' }),
+      tplText({ text: 'SCAN TO PRE-ORDER', font: 'Space Grotesk', size: 26, weight: 600, color: '#fafaf9', letterSpacing: 6, x: 540, y: 1564, w: 700, name: 'Scan hint' }),
+      tplText({ text: '$129 \u2014 SHIPS OCTOBER', font: 'Anton', size: 54, weight: 400, color: '#10b981', x: 540, y: 1742, w: 800, name: 'Price' }),
     ]),
   },
   {
-    id: 'social-post',
-    label: 'Social Post 1:1',
-    blurb: 'Square promo \u00b7 QR \u00b7 sparkle',
-    make: () => tplDoc(1080, 1080, [
-      makeIconLayer({ icon: 'sparkle', x: 540, y: 150, w: 120, h: 120, stroke: '#111111', strokeWidth: 1.6 }),
-      tplText({ text: 'NEW DROP', font: 'Anton', size: 120, weight: 700, x: 540, y: 360, w: 920, name: 'Title' }),
-      tplText({ text: 'Premium quality \u00b7 free shipping', font: 'Inter', size: 34, weight: 400, color: '#444444', x: 540, y: 470, w: 760, name: 'Subtitle' }),
-      makeQrLayer({ x: 540, y: 720, w: 300, h: 300 }),
-      tplText({ text: 'Scan to shop', font: 'DM Sans', size: 30, weight: 400, color: '#666666', x: 540, y: 930, w: 500, name: 'Hint' }),
-    ]),
-  },
-  {
-    id: 'story-promo',
-    label: 'Story Promo 9:16',
-    blurb: 'Full-height promo \u00b7 QR',
-    make: () => tplDoc(1080, 1920, [
-      tplText({ text: 'GRAND\nOPENING', font: 'Bebas Neue', size: 150, weight: 700, x: 540, y: 450, w: 880, name: 'Title' }),
-      tplText({ text: 'This weekend only \u00b7 downtown', font: 'Montserrat', size: 44, weight: 400, color: '#444444', x: 540, y: 720, w: 860, name: 'Details' }),
-      makeShapeLayer('rect', { x: 540, y: 1000, w: 360, h: 8, fill: '#111111', name: 'Divider' }),
-      makeQrLayer({ x: 540, y: 1300, w: 380, h: 380 }),
-      tplText({ text: '@yourbrand', font: 'Inter', size: 40, weight: 700, x: 540, y: 1650, w: 600, name: 'Handle' }),
-    ]),
-  },
-  {
-    id: 'sticker',
-    label: 'Die-Cut Sticker',
-    blurb: 'Circle \u00b7 curved text \u00b7 star',
-    make: () => tplDoc(420, 420, [
-      makeShapeLayer('ellipse', { x: 210, y: 210, w: 400, h: 400, fill: 'transparent', stroke: '#111111', strokeWidth: 3, name: 'Outline' }),
-      makeShapeLayer('star5', { x: 210, y: 160, w: 90, h: 90, fill: '#111111', name: 'Star' }),
-      tplText({ text: 'PREMIUM QUALITY', font: 'Bebas Neue', size: 30, weight: 700, x: 210, y: 300, w: 340, curve: 60, name: 'Curved text' }),
-      tplText({ text: 'handmade', font: 'Caveat', size: 26, weight: 400, color: '#444444', x: 210, y: 330, w: 260, name: 'Tagline' }),
-    ]),
-  },
-  {
-    id: 'box-front',
-    label: 'Product Box Front',
-    blurb: 'Brand \u00b7 truck icon \u00b7 Code 128',
-    make: () => tplDoc(600, 600, [
-      tplText({ text: 'BRAND', font: 'Archivo Black', size: 52, weight: 700, x: 300, y: 110, w: 520, name: 'Brand' }),
-      makeIconLayer({ icon: 'box', x: 300, y: 210, w: 110, h: 110, stroke: '#111111', strokeWidth: 1.6 }),
-      tplText({ text: 'Product name \u00b7 1 kg', font: 'Inter', size: 20, weight: 400, color: '#444444', x: 300, y: 290, w: 420, name: 'Product' }),
-      makeBarcodeLayer({ x: 300, y: 400, w: 300, h: 90, bcid: 'code128', data: 'BOX-2024-001', barHeight: 10 }),
-      makeQrLayer({ x: 300, y: 510, w: 120, h: 120 }),
+    id: 'cafe-post',
+    label: 'Caf\u00e9 Promo 1:1',
+    blurb: 'Grand opening circular promo',
+    cat: 'Posters & social',
+    make: () => tplDoc('#201a16', 1080, 1080, [
+      tplText({ text: 'GRAND OPENING', font: 'Oswald', size: 30, weight: 500, color: '#e9dcc3', letterSpacing: 9, x: 540, y: 76, w: 760, name: 'Eyebrow' }),
+      tplShape('ellipse', { x: 540, y: 520, w: 790, h: 790, fill: '#f2e7d5', name: 'Disc' }),
+      tplShape('ring', { x: 540, y: 520, w: 860, h: 860, fill: 'transparent', stroke: '#b45309', strokeWidth: 3, name: 'Ring' }),
+      tplText({ text: 'BREW & BITE', font: 'Playfair Display', size: 76, weight: 700, color: '#3b2314', x: 540, y: 400, w: 720, name: 'Title' }),
+      tplShape('line', { x: 540, y: 472, w: 140, h: 2.5, fill: 'transparent', stroke: '#b45309', strokeWidth: 2.5, name: 'Rule' }),
+      tplText({ text: 'coffee \u00b7 pastry \u00b7 brunch', font: 'Lora', size: 31, weight: 400, italic: true, color: '#6b4a2e', x: 540, y: 540, w: 660, name: 'Menu' }),
+      makeQrLayer({ x: 540, y: 700, w: 190, h: 190, dark: '#3b2314', light: '#f2e7d5' }),
+      tplText({ text: 'SCAN FOR THE MENU', font: 'Space Grotesk', size: 20, weight: 600, color: '#6b4a2e', letterSpacing: 4, x: 540, y: 842, w: 600, name: 'Scan hint' }),
+      tplText({ text: 'SAT 8 AM \u2014 6 PM \u00b7 12 ELM STREET', font: 'Inter', size: 24, weight: 600, color: '#e9dcc3', letterSpacing: 2, x: 540, y: 1012, w: 860, name: 'Details' }),
     ]),
   },
 ];

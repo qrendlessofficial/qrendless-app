@@ -362,6 +362,9 @@ const ALL_PANELS: PanelDef[] = [
   ...EDIT_TABS.map((t) => ({ ...t, group: 'edit' as const })),
 ];
 
+/** Category chips for the Templates gallery (derived from the catalog). */
+const TEMPLATE_CATS = ['All', ...Array.from(new Set(TEMPLATES.map((t) => t.cat)))];
+
 const FONT_CATEGORIES = ['Serif', 'Sans', 'Display', 'Script', 'Mono'] as const;
 
 /** Browser canvas safety cap — exports beyond this are downscaled with a note. */
@@ -615,6 +618,9 @@ export default function BookCoverDesignerClient() {
   // opens its section, tapping the active button again / the X / Escape
   // closes it. The drawer overlays the stage, so the canvas fit never jumps.
   const [activePanel, setActivePanel] = useState<PanelId | null>(null);
+  // Template gallery category filter + direct on-canvas text editing.
+  const [tplCat, setTplCat] = useState<string>('All');
+  const [editingTextId, setEditingTextId] = useState<string | null>(null);
 
   /** Bar behavior: open the tapped panel, or close it if it is already open. */
   const togglePanel = useCallback((which: PanelId) => {
@@ -629,6 +635,12 @@ export default function BookCoverDesignerClient() {
     barcode: new Map<string, Promise<void>>(),
     img: new Map<string, Promise<void>>(),
   });
+  // Failure memory — last failed render key per layer/src. A failed render
+  // must never be retried in a tight loop (that caused a Maximum-update-depth
+  // crash); it retries only when its key changes (new data / new colors).
+  const qrFailRef = useRef(new Map<string, string>());
+  const barcodeFailRef = useRef(new Map<string, string>());
+  const imgFailRef = useRef(new Map<string, string>());
   const errRef = useRef(new Map<string, string>()); // layer id → last render error
   const pdfBufRef = useRef<ArrayBuffer | null>(null); // last uploaded PDF (client-only)
   const bwipRef = useRef<{ toCanvas: (c: HTMLCanvasElement, opts: Record<string, unknown>) => void } | null>(null);
@@ -639,6 +651,12 @@ export default function BookCoverDesignerClient() {
   const selected = selectedId
     ? doc.layers.find((l) => l.id === selectedId) ?? null
     : null;
+
+  // Layer being edited inline on the canvas (text only — the overlay textarea
+  // mirrors the live text styles; curved text falls back to the Layer panel).
+  const editingLayer = editingTextId
+    ? doc.layers.find((l) => l.id === editingTextId && l.type === 'text') as TextLayer | undefined
+    : undefined;
 
   // ── History ────────────────────────────────────────────────────────────────
 
@@ -684,6 +702,8 @@ export default function BookCoverDesignerClient() {
         bwipRef.current = ((mod as { default?: unknown }).default ?? mod) as {
           toCanvas: (c: HTMLCanvasElement, opts: Record<string, unknown>) => void;
         };
+        // Engine ready — earlier "still loading" failures may retry now.
+        barcodeFailRef.current.clear();
         bump();
       })
       .catch(() => {
@@ -1005,6 +1025,24 @@ export default function BookCoverDesignerClient() {
     [bump, commit],
   );
 
+  /** Double-click behavior: text layers open the WYSIWYG on-canvas editor;
+   *  every other layer type opens its Layer settings panel. */
+  const onCanvasDoubleClick = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const docP = { x: (e.clientX - rect.left) / disp.s, y: (e.clientY - rect.top) / disp.s };
+      const hit = hitTest(docRef.current, docP.x, docP.y);
+      if (!hit) return;
+      setSelectedId(hit.id);
+      if (hit.type === 'text' && !(hit as TextLayer).curve) {
+        setEditingTextId(hit.id);
+      } else {
+        setActivePanel('layer');
+      }
+    },
+    [disp.s],
+  );
+
   // ── Keyboard shortcuts ────────────────────────────────────────────────────
 
   useEffect(() => {
@@ -1091,7 +1129,7 @@ export default function BookCoverDesignerClient() {
         const q = l as QrLayer;
         const key = `${q.data}|${q.ecc}|${q.dark}|${q.light}|${q.margin}`;
         const cur = assetsRef.current.qr.get(l.id);
-        if ((!cur || cur.key !== key) && !pendingRef.current.qr.has(l.id)) {
+        if ((!cur || cur.key !== key) && qrFailRef.current.get(l.id) !== key && !pendingRef.current.qr.has(l.id)) {
           const id = l.id;
           const p = QRCodeMod.toDataURL(q.data, {
             errorCorrectionLevel: q.ecc,
@@ -1110,6 +1148,7 @@ export default function BookCoverDesignerClient() {
               errRef.current.delete(id);
             })
             .catch((err: unknown) => {
+              qrFailRef.current.set(id, key);
               errRef.current.set(id, err instanceof Error ? err.message : 'QR render failed');
             })
             .finally(() => {
@@ -1123,7 +1162,7 @@ export default function BookCoverDesignerClient() {
         usedIds.add(l.id);
         const key = `${b.bcid}|${b.data}|${b.barColor}|${b.textColor}|${b.showText}|${b.barHeight}`;
         const cur = assetsRef.current.barcode.get(l.id);
-        if ((!cur || cur.key !== key) && !pendingRef.current.barcode.has(l.id)) {
+        if ((!cur || cur.key !== key) && barcodeFailRef.current.get(l.id) !== key && !pendingRef.current.barcode.has(l.id)) {
           const id = l.id;
           const label = barcodeTypeLabel(b.bcid);
           // bwip-js rejects malformed hex with a cryptic throw — fall back to
@@ -1171,6 +1210,7 @@ export default function BookCoverDesignerClient() {
               }
             })
             .catch((err: unknown) => {
+              barcodeFailRef.current.set(id, key);
               errRef.current.set(id, `Invalid data for ${label} — ${friendlyBarcodeError(b.bcid, err)}`);
             })
             .finally(() => {
@@ -1183,10 +1223,14 @@ export default function BookCoverDesignerClient() {
         const im = l as ImageLayer;
         if (im.src) {
           usedSrcs.add(im.src);
-          if (!assetsRef.current.images.has(im.src) && !pendingRef.current.img.has(im.src)) {
+          if (!assetsRef.current.images.has(im.src) && imgFailRef.current.get(im.src) !== im.src && !pendingRef.current.img.has(im.src)) {
             const p = loadImage(im.src)
               .then((img) => {
                 assetsRef.current.images.set(im.src, img);
+                imgFailRef.current.delete(im.src);
+              })
+              .catch(() => {
+                imgFailRef.current.set(im.src, im.src);
               })
               .finally(() => {
                 pendingRef.current.img.delete(im.src);
@@ -1200,11 +1244,15 @@ export default function BookCoverDesignerClient() {
 
     if (d.bgImageSrc) {
       usedSrcs.add(d.bgImageSrc);
-      if (!assetsRef.current.images.has(d.bgImageSrc) && !pendingRef.current.img.has(d.bgImageSrc)) {
+      if (!assetsRef.current.images.has(d.bgImageSrc) && imgFailRef.current.get(d.bgImageSrc) !== d.bgImageSrc && !pendingRef.current.img.has(d.bgImageSrc)) {
         const src = d.bgImageSrc;
         const p = loadImage(src)
           .then((img) => {
             assetsRef.current.images.set(src, img);
+            imgFailRef.current.delete(src);
+          })
+          .catch(() => {
+            imgFailRef.current.set(src, src);
           })
           .finally(() => {
             pendingRef.current.img.delete(src);
@@ -1223,6 +1271,15 @@ export default function BookCoverDesignerClient() {
     }
     for (const src of Array.from(assetsRef.current.images.keys())) {
       if (!usedSrcs.has(src)) assetsRef.current.images.delete(src);
+    }
+    for (const id of Array.from(qrFailRef.current.keys())) {
+      if (!usedIds.has(id)) qrFailRef.current.delete(id);
+    }
+    for (const id of Array.from(barcodeFailRef.current.keys())) {
+      if (!usedIds.has(id)) barcodeFailRef.current.delete(id);
+    }
+    for (const src of Array.from(imgFailRef.current.keys())) {
+      if (!usedSrcs.has(src)) imgFailRef.current.delete(src);
     }
   }, [bump]);
 
@@ -1914,10 +1971,27 @@ export default function BookCoverDesignerClient() {
         return (
           <div>
             <p className="mb-2.5 text-[11px] leading-snug text-muted-foreground">
-              Tap a design — the card shows the real layout before you open it.
+              Tap a design — the card is a real preview. Filter by category:
             </p>
+            <div className="mb-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Template categories">
+              {TEMPLATE_CATS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setTplCat(c)}
+                  aria-pressed={tplCat === c}
+                  className={`h-7 rounded-full border px-3 text-[10.5px] font-bold transition-colors active:scale-[0.97] ${
+                    tplCat === c
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground'
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
             <div className="grid grid-cols-2 gap-2">
-              {TEMPLATES.map((t) => (
+              {TEMPLATES.filter((t) => tplCat === 'All' || t.cat === tplCat).map((t) => (
                 <button
                   key={t.id}
                   type="button"
@@ -1930,6 +2004,9 @@ export default function BookCoverDesignerClient() {
                   </span>
                   <span className="line-clamp-2 w-full text-[10.5px] font-bold leading-tight text-foreground group-hover:text-primary">
                     {t.label}
+                  </span>
+                  <span className="w-full truncate font-mono text-[8.5px] uppercase tracking-wide text-muted-foreground">
+                    {t.cat}
                   </span>
                 </button>
               ))}
@@ -2258,6 +2335,12 @@ export default function BookCoverDesignerClient() {
     if (selected) updateLayer(selected.id, patch);
   };
 
+  /** Live (non-committing) update for the inline editors — history commits
+   *  once on blur, so one typing session is one undo step. */
+  const updateSelLive = (patch: Partial<Layer>) => {
+    if (selected) updateLayer(selected.id, patch, false);
+  };
+
   const num = (v: string, fallback: number) => {
     const n = Number(v);
     return Number.isFinite(n) ? n : fallback;
@@ -2390,17 +2473,17 @@ export default function BookCoverDesignerClient() {
                     css={{ textDecoration: 'line-through' }}
                     onClick={() => updateSelText({ strike: !selected.strike })}
                   />
-                  <div className="ml-auto flex gap-1">
-                    {(['left', 'center', 'right'] as const).map((a) => {
-                      const Icon = a === 'left' ? AlignLeft : a === 'center' ? AlignCenter : AlignRight;
-                      return (
-                        <Button key={a} size="sm" variant={selected.align === a ? 'default' : 'outline'} onClick={() => updateSelText({ align: a })} aria-label={`Align ${a}`} className="h-9 w-9 p-0">
-                          <Icon className="h-3.5 w-3.5" />
-                        </Button>
-                      );
-                    })}
-                    <input type="color" aria-label="Text color" value={selected.color} onChange={(e) => updateSelText({ color: e.target.value })} className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-1" />
-                  </div>
+                  <input type="color" aria-label="Text color" value={selected.color} onChange={(e) => updateSelText({ color: e.target.value })} className="ml-auto h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-1" />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {(['left', 'center', 'right'] as const).map((a) => {
+                    const Icon = a === 'left' ? AlignLeft : a === 'center' ? AlignCenter : AlignRight;
+                    return (
+                      <Button key={a} size="sm" variant={selected.align === a ? 'default' : 'outline'} onClick={() => updateSelText({ align: a })} aria-label={`Align ${a}`} title={`Align ${a}`} className="h-9 w-9 p-0">
+                        <Icon className="h-3.5 w-3.5" />
+                      </Button>
+                    );
+                  })}
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
@@ -2846,7 +2929,7 @@ export default function BookCoverDesignerClient() {
               Text · Icons · Images · Project | Layer · Layers · Export.
               Tapping a button opens its settings beside the rail; tapping it
               again closes it. Rail scrolls vertically on short screens. ── */}
-          <nav className="custom-scrollbar relative z-40 flex w-[64px] shrink-0 flex-col overflow-y-auto overflow-x-hidden border-r border-border bg-background py-1.5 sm:w-[84px]" aria-label="Studio sections">
+          <nav className="custom-scrollbar relative z-40 flex w-[72px] shrink-0 flex-col overflow-y-auto overflow-x-hidden border-r border-border bg-background py-1.5 sm:w-[84px]" aria-label="Studio sections">
             <div role="tablist" aria-label="Studio sections" className="flex min-h-0 flex-col items-stretch gap-0.5 px-1 sm:px-1.5">
               {ALL_PANELS.map((t, i) => (
                 <Fragment key={t.id}>
@@ -2872,7 +2955,7 @@ export default function BookCoverDesignerClient() {
                     }`}
                   >
                     <t.icon className="h-[18px] w-[18px] shrink-0" />
-                    <span className="w-full truncate text-center text-[8.5px] font-semibold leading-none">{t.label}</span>
+                    <span className="w-full truncate text-center text-[8px] font-semibold leading-none tracking-tight sm:text-[8.5px]">{t.label}</span>
                   </button>
                 </Fragment>
               ))}
@@ -2959,32 +3042,146 @@ export default function BookCoverDesignerClient() {
                 ref={stageWrapRef}
                 className="relative flex min-h-[220px] w-full flex-1 items-center justify-center"
               >
-                <canvas
-                  ref={canvasRef}
-                  role="img"
-                  aria-label="Design canvas — click to select layers, drag to move, corners resize, top handle rotates"
-                  className="rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.08),0_24px_56px_-16px_rgba(0,0,0,0.30)] ring-1 ring-black/10 dark:ring-white/10"
-                  style={{ touchAction: 'none' }}
-                  onPointerDown={onPointerDown}
-                  onPointerMove={onPointerMove}
-                  onPointerUp={endGesture}
-                  onPointerCancel={endGesture}
-                />
-                {/* clean empty-state — only on a blank canvas */}
-                {doc.layers.length === 0 && !doc.bgImageSrc && (
-                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
-                    <div className="max-w-[240px] rounded-xl border border-border/70 bg-background/80 px-5 py-4 text-center shadow-sm backdrop-blur-sm">
-                      <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-lg border border-border/70 bg-muted/50 text-muted-foreground">
-                        <Sparkles className="h-4 w-4" />
+                {/* canvas box — exact display size, so every overlay anchors to the art */}
+                <div className="relative" style={{ width: disp.w, height: disp.h }}>
+                  <canvas
+                    ref={canvasRef}
+                    role="img"
+                    aria-label="Design canvas — click to select, drag to move, corners resize, top handle rotates, double-click text to edit it in place"
+                    className="rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.08),0_24px_56px_-16px_rgba(0,0,0,0.30)] ring-1 ring-black/10 dark:ring-white/10"
+                    style={{ touchAction: 'none' }}
+                    onPointerDown={onPointerDown}
+                    onPointerMove={onPointerMove}
+                    onPointerUp={endGesture}
+                    onPointerCancel={endGesture}
+                    onDoubleClick={onCanvasDoubleClick}
+                  />
+                  {/* clean empty-state — only on a blank canvas */}
+                  {doc.layers.length === 0 && !doc.bgImageSrc && (
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
+                      <div className="max-w-[240px] rounded-xl border border-border/70 bg-background/80 px-5 py-4 text-center shadow-sm backdrop-blur-sm">
+                        <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-lg border border-border/70 bg-muted/50 text-muted-foreground">
+                          <Sparkles className="h-4 w-4" />
+                        </div>
+                        <p className="text-[12px] font-bold text-foreground">Empty canvas</p>
+                        <p className="mt-1 font-mono text-[10px] leading-relaxed text-muted-foreground">
+                          tap Templates, Canvas, QR, Text or Images in the left rail
+                        </p>
                       </div>
-                      <p className="text-[12px] font-bold text-foreground">Empty canvas</p>
-                      <p className="mt-1 font-mono text-[10px] leading-relaxed text-muted-foreground">
-                        tap Templates, Canvas, QR, Text or Images in the left rail
-                      </p>
                     </div>
-                  </div>
-                )}
+                  )}
+
+                  {/* direct text editor — double-click a text layer and type
+                      right on the design; the box mirrors the live font, size,
+                      color and rotation, and commits as ONE undo step on blur */}
+                  {editingLayer && (() => {
+                    const s = disp.s;
+                    const hDoc = measureTextLayout(editingLayer).height;
+                    return (
+                      <textarea
+                        key={editingLayer.id}
+                        autoFocus
+                        value={editingLayer.text}
+                        onChange={(e) => updateLayer(editingLayer.id, { text: e.target.value, name: e.target.value.slice(0, 24) || 'Text' }, false)}
+                        onBlur={() => { commit(); setEditingTextId(null); }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') {
+                            e.preventDefault();
+                            commit();
+                            setEditingTextId(null);
+                          }
+                          e.stopPropagation();
+                        }}
+                        aria-label="Edit text directly on the design"
+                        className="absolute z-20 resize-none overflow-hidden rounded-md border-2 border-dashed border-emerald-500 bg-white/10 p-0 shadow-lg outline-none"
+                        style={{
+                          left: (editingLayer.x - editingLayer.w / 2) * s,
+                          top: (editingLayer.y - hDoc / 2) * s,
+                          width: editingLayer.w * s,
+                          height: hDoc * s,
+                          transform: `rotate(${editingLayer.rotation}deg)`,
+                          transformOrigin: 'center center',
+                          font: `${editingLayer.italic ? 'italic ' : ''}${editingLayer.weight} ${Math.max(8, editingLayer.size * s)}px "${editingLayer.font}", sans-serif`,
+                          letterSpacing: `${editingLayer.letterSpacing * s}px`,
+                          lineHeight: `${editingLayer.size * editingLayer.lineHeight * s}px`,
+                          color: editingLayer.color,
+                          textAlign: editingLayer.align,
+                          caretColor: '#10b981',
+                        }}
+                      />
+                    );
+                  })()}
+
+                </div>
               </div>
+                  {/* quick-edit bar — sits UNDER the preview (never covers
+                      the art): edit the text / QR / barcode data inline, then
+                      duplicate, stack, lock or delete without leaving the
+                      canvas. Wraps on small screens. */}
+                  {selected && !editingLayer && (() => {
+                    const sel = selected;
+                    const iconBtn =
+                      'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95';
+                    return (
+                      <div className="relative z-20 -mt-1 flex w-full justify-center pb-1.5">
+                        <div className="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl border border-border/70 bg-background/95 px-2 py-1.5 shadow-lg backdrop-blur">
+                          {sel.type === 'text' && (
+                            <Input
+                              value={sel.text}
+                              onChange={(e) => updateSelLive({ text: e.target.value, name: e.target.value.slice(0, 24) || 'Text' })}
+                              onBlur={commit}
+                              onKeyDown={(e) => e.stopPropagation()}
+                              aria-label="Selected text — edit inline"
+                              placeholder="Text"
+                              className="h-8 w-36 shrink rounded-full border-none bg-muted/40 text-[12px] shadow-none focus-visible:ring-1 sm:w-44"
+                            />
+                          )}
+                          {(sel.type === 'qrcode' || sel.type === 'barcode') && (
+                            <Input
+                              value={sel.data}
+                              onChange={(e) => updateSelLive({ data: e.target.value })}
+                              onBlur={commit}
+                              onKeyDown={(e) => e.stopPropagation()}
+                              aria-label="Selected code data — edit inline"
+                              placeholder="Data"
+                              className="h-8 w-32 shrink rounded-full border-none bg-muted/40 font-mono text-[12px] shadow-none focus-visible:ring-1 sm:w-40"
+                            />
+                          )}
+                          <button type="button" onClick={() => setActivePanel('layer')} aria-label="Layer settings" title="Layer settings" className={iconBtn}>
+                            <Settings2 className="h-4 w-4" />
+                          </button>
+                          <button type="button" onClick={() => duplicateLayer(sel.id)} aria-label="Duplicate layer" title="Duplicate" className={iconBtn}>
+                            <Copy className="h-4 w-4" />
+                          </button>
+                          <button type="button" onClick={() => reorderLayer(sel.id, 1)} aria-label="Bring forward" title="Bring forward" className={iconBtn}>
+                            <ArrowUp className="h-4 w-4" />
+                          </button>
+                          <button type="button" onClick={() => reorderLayer(sel.id, -1)} aria-label="Send backward" title="Send back" className={iconBtn}>
+                            <ArrowDown className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateSelCommon({ locked: !sel.locked })}
+                            aria-label={sel.locked ? 'Unlock layer' : 'Lock layer'}
+                            title={sel.locked ? 'Unlock' : 'Lock'}
+                            className={iconBtn}
+                          >
+                            <Lock className={`h-4 w-4 ${sel.locked ? 'text-primary' : ''}`} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteLayer(sel.id)}
+                            aria-label="Delete layer"
+                            title="Delete"
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-destructive transition-colors hover:bg-destructive/10 active:scale-95"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
             </div>
           </div>
 
