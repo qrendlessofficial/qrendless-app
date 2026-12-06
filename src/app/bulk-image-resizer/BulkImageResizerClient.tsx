@@ -4,11 +4,14 @@ import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import JSZip from 'jszip';
+import { jsPDF } from 'jspdf';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Slider } from '@/components/ui/slider';
 import {
   Loader2,
   Upload,
@@ -28,11 +31,23 @@ import {
   AlertCircle,
   X,
   Trash2,
-  Percent,
   Globe,
   FileImage,
   Maximize,
   ClipboardPaste,
+  Crop,
+  SlidersHorizontal,
+  Grid3x3,
+  Sun,
+  Contrast,
+  Droplets,
+  RefreshCw,
+  Lock,
+  FlipHorizontal,
+  FlipVertical,
+  RotateCcw,
+  RotateCw,
+  ZoomIn,
 } from '@/components/shared/sprite-icons';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList, RelatedToolGrid } from '@/components/shared/ToolLanding';
 import { DEFAULT_RELATED_TOOLS } from '@/components/shared/ImageToolShell';
@@ -69,22 +84,107 @@ interface FailedImage {
   message: string;
 }
 
-type ResizeMode = 'pixels' | 'percent';
-type OutputFormat = 'original' | 'png' | 'jpeg' | 'webp';
+type EditMode = 'resize' | 'crop' | 'adjust' | 'presets';
+type OutputFormat = 'original' | 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp';
+
+interface CropRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+// ─── Output format maps — same-to-same as the Image Resizer sidebar ─────────
+const FORMAT_LABELS: Record<OutputFormat, string> = {
+  png: 'PNG',
+  jpg: 'JPG',
+  webp: 'WebP',
+  pdf: 'PDF',
+  bmp: 'BMP',
+  original: 'Original',
+};
+
+const FORMAT_DESCRIPTIONS: Record<OutputFormat, string> = {
+  png: 'Lossless + transparency',
+  jpg: 'Best for photos · smallest size',
+  webp: 'Modern · smallest file',
+  pdf: 'Document',
+  bmp: 'Uncompressed',
+  original: 'Keep original format',
+};
 
 // Resolve the export mime + extension for an output format.
 // 'original' keeps each file's OWN format (JPG stays JPG, PNG stays PNG,
 // WebP stays WebP) — no format change unless the user picks one on purpose.
-// GIF/BMP/unknown → PNG fallback (the canvas cannot encode GIF/BMP).
+// GIF/BMP/unknown → PNG fallback (the canvas cannot encode GIF).
 function mimeFor(file: File, format: OutputFormat): { mime: string; ext: string } {
-  if (format === 'png') return { mime: 'image/png', ext: 'png' };
-  if (format === 'jpeg') return { mime: 'image/jpeg', ext: 'jpg' };
-  if (format === 'webp') return { mime: 'image/webp', ext: 'webp' };
-  const t = file.type;
-  if (t === 'image/jpeg') return { mime: 'image/jpeg', ext: 'jpg' };
-  if (t === 'image/webp') return { mime: 'image/webp', ext: 'webp' };
-  if (t === 'image/png') return { mime: 'image/png', ext: 'png' };
-  return { mime: 'image/png', ext: 'png' };
+  switch (format) {
+    case 'png': return { mime: 'image/png', ext: 'png' };
+    case 'jpg': return { mime: 'image/jpeg', ext: 'jpg' };
+    case 'webp': return { mime: 'image/webp', ext: 'webp' };
+    case 'bmp': return { mime: 'image/bmp', ext: 'bmp' };
+    case 'pdf': return { mime: 'application/pdf', ext: 'pdf' };
+    case 'original': {
+      const t = file.type;
+      if (t === 'image/jpeg') return { mime: 'image/jpeg', ext: 'jpg' };
+      if (t === 'image/webp') return { mime: 'image/webp', ext: 'webp' };
+      if (t === 'image/png') return { mime: 'image/png', ext: 'png' };
+      return { mime: 'image/png', ext: 'png' };
+    }
+  }
+}
+
+// ─── Unit conversion (px ↔ cm / mm / inch) — same-to-same as Image Resizer ──
+// Internal targetWidth/targetHeight always stay in PIXELS; only the displayed
+// values in the width/height inputs change based on the selected unit.
+const PX_PER_INCH = 96; // CSS standard at 96 DPI
+const PX_PER_CM = PX_PER_INCH / 2.54; // ≈37.8
+const PX_PER_MM = PX_PER_INCH / 25.4; // ≈3.78
+
+function toPixels(value: number, unit: string): number {
+  switch (unit) {
+    case 'cm': return Math.round(value * PX_PER_CM);
+    case 'mm': return Math.round(value * PX_PER_MM);
+    case 'in': return Math.round(value * PX_PER_INCH);
+    default: return Math.round(value); // px
+  }
+}
+
+function fromPixels(px: number, unit: string): number {
+  switch (unit) {
+    case 'cm': return Math.round((px / PX_PER_CM) * 100) / 100;
+    case 'mm': return Math.round((px / PX_PER_MM) * 100) / 100;
+    case 'in': return Math.round((px / PX_PER_INCH) * 100) / 100;
+    default: return Math.round(px); // px
+  }
+}
+
+// ─── Preset sizes — same-to-same list as the Image Resizer Presets mode ──────
+// Basic ratios + social media / web preset sizes. Each preset size carries
+// presetW/presetH so one tap sets both target dimensions for every image.
+const CROP_ASPECTS: { key: string; label: string; name: string; desc: string; ratio: number | null; presetW?: number; presetH?: number }[] = [
+  // ── Basic ratios (not covered by presets) ──
+  { key: 'free', label: 'Free', name: 'Free', desc: 'Any size', ratio: null },
+  { key: '4-3', label: '4:3', name: '4:3 Classic', desc: '4:3 ratio', ratio: 4 / 3 },
+  { key: '2-3', label: '2:3', name: '2:3 Portrait', desc: '2:3 ratio', ratio: 2 / 3 },
+  // ── Social media / web preset sizes (each sets aspect + target dimensions) ──
+  { key: 'ig-post', label: '1:1', name: 'Instagram Post', desc: '1080×1080', ratio: 1, presetW: 1080, presetH: 1080 },
+  { key: 'ig-story', label: '9:16', name: 'Instagram Story', desc: '1080×1920', ratio: 9 / 16, presetW: 1080, presetH: 1920 },
+  { key: 'avatar', label: '1:1', name: 'Avatar', desc: '400×400', ratio: 1, presetW: 400, presetH: 400 },
+  { key: 'fb-post', label: '1.9:1', name: 'Facebook Post', desc: '1200×630', ratio: 1200 / 630, presetW: 1200, presetH: 630 },
+  { key: 'fb-cover', label: '2.6:1', name: 'Facebook Cover', desc: '828×315', ratio: 828 / 315, presetW: 828, presetH: 315 },
+  { key: 'tw-post', label: '16:9', name: 'Twitter Post', desc: '1200×675', ratio: 16 / 9, presetW: 1200, presetH: 675 },
+  { key: 'tw-header', label: '3:1', name: 'Twitter Header', desc: '1500×500', ratio: 1500 / 500, presetW: 1500, presetH: 500 },
+  { key: 'li-post', label: '1.9:1', name: 'LinkedIn Post', desc: '1200×627', ratio: 1200 / 627, presetW: 1200, presetH: 627 },
+  { key: 'li-cover', label: '4:1', name: 'LinkedIn Cover', desc: '1584×396', ratio: 1584 / 396, presetW: 1584, presetH: 396 },
+  { key: 'web-hero', label: '16:9', name: 'Web Hero', desc: '1920×1080', ratio: 16 / 9, presetW: 1920, presetH: 1080 },
+  { key: 'web-thumb', label: '16:9', name: 'Web Thumbnail', desc: '640×360', ratio: 16 / 9, presetW: 640, presetH: 360 },
+  { key: 'email', label: '3:2', name: 'Email', desc: '600×400', ratio: 3 / 2, presetW: 600, presetH: 400 },
+];
+
+function aspectRatioFor(key: string): number | null {
+  const entry = CROP_ASPECTS.find((a) => a.key === key);
+  return entry ? entry.ratio : null;
 }
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
@@ -103,8 +203,8 @@ const FEATURE_CARDS = [
   },
   {
     icon: Settings2,
-    title: 'Pixels or Percentage',
-    desc: 'Resize by exact width and height in pixels, or drag a percentage slider from 10% to 200%. Maintain aspect ratio to scale proportionally, or stretch to exact dims.',
+    title: 'Exact Sizes & Presets',
+    desc: 'Resize by exact width and height in pixels (or cm / mm / inch), or tap a preset box — Instagram, Facebook, web hero and more. Maintain aspect ratio to scale proportionally.',
     color: 'from-amber-600 to-amber-500',
   },
   {
@@ -124,7 +224,7 @@ const HOW_IT_WORKS = [
   {
     icon: Settings2,
     title: '2. Set Resize Options',
-    desc: 'Pick pixels or percentage. Enter a target width (and height, or keep aspect ratio). Choose PNG, JPG, or WebP output. Drag the quality slider for JPG / WebP.',
+    desc: 'Pick the Tool Mode, enter a target width (or keep aspect ratio), and tap a preset box for instant sizes. Choose Original, PNG, JPG, WebP, PDF, or BMP output. Drag the quality slider for JPG / WebP.',
   },
   {
     icon: Archive,
@@ -137,7 +237,7 @@ const USE_CASES = [
   { icon: ShoppingCart, name: 'E-commerce Catalogs', desc: 'Resize 100 product photos to 800×800 for your shop. Drop the whole folder, set 800px width, Process & ZIP — every photo ready for upload.' },
   { icon: Package, name: 'Blog & CMS Images', desc: 'Bulk-resize article images to 1200px wide before publishing. Keeps page weight low, layout consistent, and Core Web Vitals fast.' },
   { icon: Building2, name: 'Real Estate Listings', desc: 'Resize 50 listing photos to a uniform 1600×1200 for the MLS. Maintain aspect ratio, output as quality-85 JPG, download one ZIP.' },
-  { icon: Smartphone, name: 'App & Web Thumbnails', desc: 'Generate thumbnails at 200×200 from full-size photos. Percentage mode at 25% gives a quick preview set without doing the math.' },
+  { icon: Smartphone, name: 'App & Web Thumbnails', desc: 'Generate thumbnails at 200×200 from full-size photos. The Avatar preset box gives a quick 400×400 set without doing the math.' },
   { icon: Users, name: 'School & Event Photos', desc: 'Batch resize class photos or event galleries to 1024px before uploading to a shared drive — saves bandwidth and storage space.' },
   { icon: Boxes, name: 'Email & Messaging', desc: 'Shrink oversized camera photos to a friendly size before emailing or sharing. Quality-70 WebP keeps them sharp but small enough to send.' },
 ];
@@ -153,11 +253,11 @@ const FAQ_ITEMS = [
   },
   {
     q: 'What image formats can I resize in bulk?',
-    a: 'You can upload JPG, PNG, WebP, GIF, and BMP files. For output, pick PNG, JPG, or WebP. The tool resizes every image to the same settings and bundles them into one ZIP archive.',
+    a: 'You can upload JPG, PNG, WebP, GIF, and BMP files. For output, pick Original (keeps each image\'s own format), PNG, JPG, WebP, PDF, or BMP. The tool resizes every image to the same settings and bundles them into one ZIP archive.',
   },
   {
-    q: 'Can I resize by percentage instead of pixels?',
-    a: 'Yes. Switch the resize mode to Percentage and drag the slider from 10% to 200%. Each image is resized by that percent of its own original size, so a 4000px image becomes 800px at 20% while a 2000px image becomes 400px — each keeps its own aspect ratio.',
+    q: 'Are there preset sizes for social media?',
+    a: 'Yes. Open the Presets mode and tap any box to instantly set the size for every image: Instagram Post (1080×1080), Instagram Story (1080×1920), Facebook Post (1200×630), Facebook Cover (828×315), Twitter Post (1200×675), Twitter Header (1500×500), LinkedIn Post, LinkedIn Cover, Web Hero (1920×1080), Web Thumbnail (640×360), Email (600×400), or Avatar (400×400).',
   },
   {
     q: 'Does the tool maintain aspect ratio?',
@@ -222,18 +322,36 @@ export default function BulkImageResizerClient() {
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // ── Resize settings ──
-  const [resizeMode, setResizeMode] = useState<ResizeMode>('pixels');
+  // ── Resize settings (sidebar copied A-to-Z from the Image Resizer) ──
+  // 4-way tool mode: Resize (dimensions) / Crop / Adjust / Presets.
+  const [editMode, setEditMode] = useState<EditMode>('resize');
   const [targetWidth, setTargetWidth] = useState<number>(800);
   const [targetHeight, setTargetHeight] = useState<number>(600);
+  // Display unit for width/height inputs (internal targets stay in PIXELS)
+  const [unit, setUnit] = useState<'px' | 'cm' | 'mm' | 'in'>('px');
   const [maintainAspect, setMaintainAspect] = useState<boolean>(true);
   const [lockDimension, setLockDimension] = useState<'width' | 'height'>('width');
-  const [percent, setPercent] = useState<number>(50);
+  // Transform (all images): rotate in 90° steps + mirror toggles
+  const [rotation, setRotation] = useState<number>(0);
+  const [spinCw, setSpinCw] = useState<number>(0);
+  const [spinCcw, setSpinCcw] = useState<number>(0);
+  const [flipH, setFlipH] = useState<boolean>(false);
+  const [flipV, setFlipV] = useState<boolean>(false);
+  // Adjust (all images): CSS-filter equivalents applied on export
+  const [brightness, setBrightness] = useState<number>(0);
+  const [contrast, setContrast] = useState<number>(0);
+  const [saturation, setSaturation] = useState<number>(0);
+  // Crop: one rect (px, first-image coordinates) applied to every image,
+  // clamped per image; 'free' = no ratio lock.
+  const [cropAspect, setCropAspect] = useState<string>('free');
+  const [crop, setCrop] = useState<CropRect>({ x: 0, y: 0, width: 0, height: 0 });
   // Default "Original" — every image downloads in its own format, no silent
-  // format change. PNG/JPG/WebP convert only when the user picks them.
+  // format change. PNG/JPG/WebP/PDF/BMP convert only when the user picks them.
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('original');
-  // Quality fixed at 92% for JPG/WebP — visually lossless for resizing.
-  const quality = 92;
+  // Quality slider — JPG/WebP only (default 92 = visually lossless resizing).
+  const [quality, setQuality] = useState<number>(92);
+  // Preview zoom (1x–10x) — zooms the enlarged single-image view.
+  const [zoom, setZoom] = useState<number>(1);
 
   // ── Preview selection (grid ↔ single enlarged view) ──
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -420,10 +538,47 @@ export default function BulkImageResizerClient() {
     [maintainAspect],
   );
 
-  // ── Toggle maintain aspect ──
-  const toggleMaintainAspect = useCallback(() => {
-    setMaintainAspect((prev) => !prev);
+  // ── Transform handlers — PDF-rotator-style stacked 90° turns + mirrors ──
+  const handleRotateLeft = useCallback(() => {
+    setRotation((r) => (r - 90 + 360) % 360);
+    setSpinCcw((s) => s - 90);
   }, []);
+  const handleRotateRight = useCallback(() => {
+    setRotation((r) => (r + 90) % 360);
+    setSpinCw((s) => s + 90);
+  }, []);
+  const toggleFlipH = useCallback(() => setFlipH((v) => !v), []);
+  const toggleFlipV = useCallback(() => setFlipV((v) => !v), []);
+
+  // ── Crop helpers — centered default rect at 80% of the FIRST image,
+  //    same-to-same math as the Image Resizer's computeDefaultCrop ──
+  const computeDefaultCrop = useCallback((dims: { width: number; height: number }, aspectKey: string): CropRect => {
+    let w = Math.round(dims.width * 0.8);
+    let h = Math.round(dims.height * 0.8);
+    const ratio = aspectRatioFor(aspectKey);
+    if (ratio) {
+      if (w / h > ratio) w = Math.round(h * ratio);
+      else h = Math.round(w / ratio);
+    }
+    w = Math.max(10, Math.min(dims.width, w));
+    h = Math.max(10, Math.min(dims.height, h));
+    const x = Math.max(0, Math.round((dims.width - w) / 2));
+    const y = Math.max(0, Math.round((dims.height - h) / 2));
+    return { x, y, width: w, height: h };
+  }, []);
+
+  const resetCrop = useCallback(() => {
+    if (images.length === 0) return;
+    setCrop(computeDefaultCrop({ width: images[0].origWidth, height: images[0].origHeight }, cropAspect));
+  }, [images, cropAspect, computeDefaultCrop]);
+
+  // Initialize the crop rect when entering Crop mode or changing its ratio
+  useEffect(() => {
+    if (editMode !== 'crop') return;
+    if (images.length === 0) return;
+    if (crop.width > 0) return; // keep the user's existing rect
+    setCrop(computeDefaultCrop({ width: images[0].origWidth, height: images[0].origHeight }, cropAspect));
+  }, [editMode, images, cropAspect, computeDefaultCrop, crop.width]);
 
   // ── Total uploaded bytes & dimensions ──
   const totals = useMemo(() => {
@@ -443,30 +598,46 @@ export default function BulkImageResizerClient() {
   }, [results]);
 
   // ── Compute target dims for a given image (for display + processing) ──
+  // Crop-aware: when a crop rect is active the aspect comes from the CLAMPED
+  // crop region; rotation then swaps the output sides for 90°/270° turns.
   const computeDims = useCallback(
     (img: { origWidth: number; origHeight: number }): { w: number; h: number } => {
       const { origWidth: ow, origHeight: oh } = img;
-      if (resizeMode === 'percent') {
-        return {
-          w: Math.max(1, Math.round((ow * percent) / 100)),
-          h: Math.max(1, Math.round((oh * percent) / 100)),
-        };
+      // Source region = clamped crop (or the full image when no crop).
+      let sw = ow;
+      let sh = oh;
+      if (crop.width >= 10 && crop.height >= 10) {
+        const cx = Math.max(0, Math.min(crop.x, ow - 10));
+        const cy = Math.max(0, Math.min(crop.y, oh - 10));
+        const cw = Math.max(10, Math.min(crop.width, ow - cx));
+        const ch = Math.max(10, Math.min(crop.height, oh - cy));
+        sw = cw;
+        sh = ch;
       }
-      // pixels mode
+      let w: number;
+      let h: number;
       if (maintainAspect) {
         if (lockDimension === 'width' && targetWidth > 0) {
-          return { w: targetWidth, h: Math.max(1, Math.round((targetWidth * oh) / ow)) };
+          w = targetWidth;
+          h = Math.max(1, Math.round((targetWidth * sh) / sw));
+        } else if (lockDimension === 'height' && targetHeight > 0) {
+          h = targetHeight;
+          w = Math.max(1, Math.round((targetHeight * sw) / sh));
+        } else {
+          w = targetWidth > 0 ? targetWidth : sw;
+          h = targetHeight > 0 ? targetHeight : sh;
         }
-        if (lockDimension === 'height' && targetHeight > 0) {
-          return { h: targetHeight, w: Math.max(1, Math.round((targetHeight * ow) / oh)) };
-        }
+      } else {
+        w = targetWidth > 0 ? targetWidth : sw;
+        h = targetHeight > 0 ? targetHeight : sh;
       }
-      return {
-        w: targetWidth > 0 ? targetWidth : ow,
-        h: targetHeight > 0 ? targetHeight : oh,
-      };
+      // 90°/270° rotation swaps the output sides.
+      if (rotation === 90 || rotation === 270) {
+        return { w: h, h: w };
+      }
+      return { w, h };
     },
-    [resizeMode, percent, maintainAspect, lockDimension, targetWidth, targetHeight],
+    [maintainAspect, lockDimension, targetWidth, targetHeight, rotation, crop],
   );
 
   // ── The big one: process + zip ──
@@ -516,18 +687,84 @@ export default function BulkImageResizerClient() {
           const { mime, ext } = mimeFor(up.file, outputFormat);
           const { img, url } = await loadImageFromFile(up.file);
           try {
+            // Source region = clamped crop (or the full image when no crop).
+            // The crop rect is defined in FIRST-image pixels and clamped to
+            // each image's own bounds — real crop, no silent stretching.
+            let sx = 0;
+            let sy = 0;
+            let sw = img.naturalWidth;
+            let sh = img.naturalHeight;
+            if (crop.width >= 10 && crop.height >= 10) {
+              sx = Math.max(0, Math.min(crop.x, sw - 10));
+              sy = Math.max(0, Math.min(crop.y, sh - 10));
+              sw = Math.max(10, Math.min(crop.width, img.naturalWidth - sx));
+              sh = Math.max(10, Math.min(crop.height, img.naturalHeight - sy));
+            }
             const canvas = document.createElement('canvas');
             canvas.width = outW;
             canvas.height = outH;
             const ctx = canvas.getContext('2d');
             if (!ctx) throw new Error('Canvas 2D context unavailable in this browser.');
-            if (mime === 'image/jpeg') {
+            // JPG/BMP/PDF data needs a solid background (no transparency).
+            const needsBg = mime === 'image/jpeg' || mime === 'image/bmp' || mime === 'application/pdf' ||
+              (outputFormat === 'original' && (up.file.type === 'image/jpeg' || up.file.type === 'image/bmp'));
+            if (needsBg) {
               ctx.fillStyle = '#ffffff';
               ctx.fillRect(0, 0, outW, outH);
             }
-            ctx.drawImage(img, 0, 0, outW, outH);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            // Adjustments — same CSS-filter math as the Image Resizer.
+            const filterStr = (brightness !== 0 || contrast !== 0 || saturation !== 0)
+              ? `brightness(${1 + brightness / 100}) contrast(${1 + contrast / 100}) saturate(${1 + saturation / 100})`
+              : 'none';
+            // Transform: translate to canvas center, rotate, mirror, draw the
+            // (cropped) source scaled to the target box.
+            ctx.save();
+            ctx.translate(outW / 2, outH / 2);
+            ctx.rotate((rotation * Math.PI) / 180);
+            if (flipH) ctx.scale(-1, 1);
+            if (flipV) ctx.scale(1, -1);
+            if (filterStr !== 'none') ctx.filter = filterStr;
+            // Pre-rotation draw box: swap target sides for 90°/270° turns.
+            const drawW = rotation === 90 || rotation === 270 ? outH : outW;
+            const drawH = rotation === 90 || rotation === 270 ? outW : outH;
+            ctx.drawImage(img, sx, sy, sw, sh, -drawW / 2, -drawH / 2, drawW, drawH);
+            ctx.restore();
+            ctx.filter = 'none';
 
-            const blob = await canvasToBlob(canvas, mime, quality / 100);
+            let blob: Blob;
+            if (mime === 'application/pdf') {
+              // PDF output — one page per image, page sized to the image
+              // (same-to-same as the Image Resizer's PDF export).
+              const dataMime = 'image/jpeg';
+              const dataUrl = canvas.toDataURL(dataMime, Math.min(1, Math.max(0.5, quality / 100)));
+              const orientation = outW >= outH ? 'landscape' : 'portrait';
+              const pdf = new jsPDF({ orientation, unit: 'px', format: [outW, outH], compress: true });
+              pdf.addImage(dataUrl, 'JPEG', 0, 0, outW, outH, undefined, 'FAST');
+              blob = pdf.output('blob');
+            } else {
+              try {
+                blob = await canvasToBlob(canvas, mime, quality / 100);
+              } catch {
+                // BMP fallback — some browsers cannot encode image/bmp.
+                if (mime === 'image/bmp') {
+                  blob = await canvasToBlob(canvas, 'image/png');
+                  const pngName = `${up.file.name.replace(/\.[^/.]+$/, '') || `image-${i + 1}`}_${outW}x${outH}.png`;
+                  outFailures.push({
+                    id: `${up.id}-bmp`,
+                    name: up.file.name,
+                    message: 'Browser cannot encode BMP — this image was saved as PNG instead.',
+                  });
+                  objectUrlsRef.current.add(URL.createObjectURL(blob));
+                  zip.file(pngName, blob);
+                  setProgress({ current: i + 1, total: images.length });
+                  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+                  continue;
+                }
+                throw new Error('Conversion failed');
+              }
+            }
             const resultUrl = URL.createObjectURL(blob);
             objectUrlsRef.current.add(resultUrl);
 
@@ -603,7 +840,7 @@ export default function BulkImageResizerClient() {
     }
 
     setProcessing(false);
-  }, [images, outputFormat, quality, computeDims, zipUrl]);
+  }, [images, outputFormat, quality, computeDims, zipUrl, crop, rotation, flipH, flipV, brightness, contrast, saturation]);
 
   // ── Download the ZIP (trigger a click on an <a>) ──
   const handleDownloadZip = useCallback(() => {
@@ -615,12 +852,6 @@ export default function BulkImageResizerClient() {
     a.click();
     document.body.removeChild(a);
   }, [zipUrl]);
-
-  // ── Derived: preview of first image's target dims (for display when maintainAspect) ──
-  const previewFirstDims = useMemo(() => {
-    if (images.length === 0) return { w: 0, h: 0 };
-    return computeDims(images[0]);
-  }, [images, computeDims]);
 
   // Enlarged preview target (grid ↔ single view)
   const selectedImage = useMemo(
@@ -825,18 +1056,27 @@ export default function BulkImageResizerClient() {
                       />
                     </div>
 
-                    {/* Preview area — adaptive grid, PDF-rotator-thumbnail style.
-                        1 image → single large preview · 2–4 → 2-col grid · 5+ →
-                        3-col grid. Tap a thumbnail to enlarge it full-size; the
-                        enlarged view has a Back-to-grid button. */}
-                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 pt-0 relative z-10">
+                    {/* Preview area — SAME-TO-SAME thumbnail grid as the PDF
+                        Rotator: square white-card boxes (grid-cols-2/3/4),
+                        per-image index badge + remove button, "Image N" label
+                        under each box. Tap a box to enlarge it; the enlarged
+                        view supports the sidebar's Preview Zoom slider. */}
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4 pt-0 relative z-10">
                       {selectedImage ? (
                         <div className="h-full flex flex-col items-center justify-center gap-3">
-                          <img
-                            src={selectedImage.url}
-                            alt={selectedImage.file.name}
-                            className="max-w-full max-h-[38vh] md:max-h-[48vh] object-contain rounded-lg shadow-2xl bg-white/5"
-                          />
+                          <div className="max-h-[42vh] md:max-h-[52vh] w-full flex items-center justify-center overflow-auto overscroll-contain rounded-md">
+                            <img
+                              src={selectedImage.url}
+                              alt={selectedImage.file.name}
+                              className="max-w-full max-h-[42vh] md:max-h-[52vh] object-contain shadow-2xl bg-white border border-slate-200 dark:border-slate-600"
+                              style={{
+                                transform: `scale(${zoom})`,
+                                transition: 'transform 0.15s ease',
+                                transformOrigin: 'center center',
+                              }}
+                              draggable={false}
+                            />
+                          </div>
                           <div className="text-center">
                             <p className="text-xs font-semibold text-white truncate max-w-[280px] mx-auto" title={selectedImage.file.name}>
                               {selectedImage.file.name}
@@ -848,7 +1088,7 @@ export default function BulkImageResizerClient() {
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => setSelectedId(null)}
+                              onClick={() => { setSelectedId(null); setZoom(1); }}
                               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-[11px] font-semibold text-white/90 bg-white/10 border border-white/20 hover:bg-white/20 transition-colors no-underline"
                             >
                               <ArrowLeft className="h-3 w-3" aria-hidden="true" /> Back to grid
@@ -864,60 +1104,56 @@ export default function BulkImageResizerClient() {
                           </div>
                         </div>
                       ) : (
-                        <div
-                          className={`grid gap-2 sm:gap-3 ${
-                            images.length === 1
-                              ? 'grid-cols-1'
-                              : images.length <= 4
-                                ? 'grid-cols-2'
-                                : 'grid-cols-2 sm:grid-cols-3'
-                          }`}
-                        >
-                          {images.map((img) => (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 flex-1 content-start">
+                          {images.map((img, idx) => (
                             <button
                               key={img.id}
                               type="button"
-                              onClick={() => setSelectedId(img.id)}
+                              onClick={() => { setSelectedId(img.id); setZoom(1); }}
                               title={`Preview ${img.file.name}`}
-                              className="group relative rounded-lg border border-white/15 bg-white/5 overflow-hidden text-left hover:border-primary/60 transition-colors"
+                              className="rounded-none bg-card dark:bg-slate-900 shadow-sm dark:shadow-md overflow-hidden border border-border dark:border-slate-700 flex flex-col text-left hover:border-primary/60 transition-colors"
                             >
-                              <div className={images.length === 1 ? "aspect-[4/3] bg-white/5 flex items-center justify-center overflow-hidden" : "aspect-square bg-white/5 flex items-center justify-center overflow-hidden"}>
+                              <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                                 <img
                                   src={img.url}
                                   alt={img.file.name}
-                                  className="max-w-full max-h-full object-contain"
+                                  className="max-w-full max-h-full object-contain pointer-events-none bg-white border border-slate-200 dark:border-slate-600 shadow-sm"
+                                  draggable={false}
                                 />
-                              </div>
-                              <div className="p-1.5 sm:p-2">
-                                <p className="text-[10px] font-medium text-white/90 truncate" title={img.file.name}>
-                                  {img.file.name}
-                                </p>
-                                <p className="text-[9px] text-white/60 font-mono leading-tight">
-                                  {img.origWidth}×{img.origHeight}
-                                </p>
-                                <p className="text-[9px] text-white/60 font-mono leading-tight">
-                                  {formatBytes(img.origSize)}
-                                </p>
-                              </div>
-                              <span
-                                role="button"
-                                tabIndex={0}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  removeImage(img.id);
-                                }}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter' || e.key === ' ') {
-                                    e.preventDefault();
+                                {/* Top-left: image number badge — same spot and
+                                    style as the PDF Rotator's rotation badge. */}
+                                <span className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums shadow-sm">
+                                  {idx + 1}
+                                </span>
+                                {/* Top-right: remove button */}
+                                <span
+                                  role="button"
+                                  tabIndex={0}
+                                  onClick={(e) => {
                                     e.stopPropagation();
                                     removeImage(img.id);
-                                  }
-                                }}
-                                aria-label={`Remove ${img.file.name}`}
-                                className="absolute top-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-background/90 border border-border/60 text-muted-foreground hover:text-red-600 hover:border-red-400 transition-colors"
-                              >
-                                <X className="h-3.5 w-3.5" />
-                              </span>
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      removeImage(img.id);
+                                    }
+                                  }}
+                                  aria-label={`Remove ${img.file.name}`}
+                                  className="absolute top-1 right-1 z-10 inline-flex h-6 w-6 items-center justify-center rounded-full bg-card/90 dark:bg-slate-800/90 border border-border dark:border-slate-700 text-muted-foreground hover:text-red-600 hover:border-red-400 transition-colors"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </span>
+                              </div>
+                              <div className="px-2 pt-1 pb-1.5 text-center">
+                                <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={img.file.name}>
+                                  {img.file.name}
+                                </p>
+                                <p className="text-[9px] text-slate-500 dark:text-slate-400 font-mono leading-tight">
+                                  {img.origWidth}×{img.origHeight} · {formatBytes(img.origSize)}
+                                </p>
+                              </div>
                             </button>
                           ))}
                         </div>
@@ -1031,151 +1267,564 @@ export default function BulkImageResizerClient() {
                       </div>
                     </div>
 
-                    {/* Scrollable settings area */}
-                    <div className="img-settings-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
-                      {/* ── Resize Mode toggle ── */}
+                    {/* Scrollable settings area — sidebar copied A-TO-Z from the
+                        Image Resizer: 4-way Tool Mode (Resize / Crop / Adjust /
+                        Presets), unit selector, aspect lock, rotate + flip,
+                        adjust sliders, preset boxes, 6-format output, quality
+                        and preview zoom. */}
+                    <div className="img-settings-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-3 sm:space-y-5">
+                      {/* ── 4-way edit mode toggle: Resize / Crop / Adjust / Presets ── */}
                       <div>
-                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-                          Resize Mode
-                        </Label>
-                        <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-muted/60">
+                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Tool Mode</Label>
+                        <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
                           <button
                             type="button"
-                            onClick={() => setResizeMode('pixels')}
-                            className={`h-8 rounded-md text-xs font-semibold transition-colors ${
-                              resizeMode === 'pixels'
-                                ? 'bg-background text-foreground shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground'
-                            }`}
+                            onClick={() => setEditMode('resize')}
+                            title="Resize — change image dimensions by pixels"
+                            className={`inline-flex items-center justify-center gap-1 px-1 sm:px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-semibold transition-all no-underline ${editMode === 'resize' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
                           >
-                            Pixels
+                            <ImageIcon className="h-3.5 w-3.5" /> Resize
                           </button>
                           <button
                             type="button"
-                            onClick={() => setResizeMode('percent')}
-                            className={`h-8 rounded-md text-xs font-semibold transition-colors ${
-                              resizeMode === 'percent'
-                                ? 'bg-background text-foreground shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground'
-                            }`}
+                            onClick={() => setEditMode('crop')}
+                            title="Crop — cut a region out of every image"
+                            className={`inline-flex items-center justify-center gap-1 px-1 sm:px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-semibold transition-all no-underline ${editMode === 'crop' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
                           >
-                            <Percent className="h-3 w-3 inline mr-1" /> Percentage
+                            <Crop className="h-3.5 w-3.5" /> Crop
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditMode('adjust')}
+                            title="Adjust — brightness, contrast, saturation"
+                            className={`inline-flex items-center justify-center gap-1 px-1 sm:px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-semibold transition-all no-underline ${editMode === 'adjust' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                          >
+                            <SlidersHorizontal className="h-3.5 w-3.5" /> Adjust
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditMode('presets')}
+                            title="Presets — pick a social media or standard size"
+                            className={`inline-flex items-center justify-center gap-1 px-1 sm:px-2 py-2 rounded-lg text-[10px] sm:text-[11px] font-semibold transition-all no-underline ${editMode === 'presets' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted'}`}
+                          >
+                            <Grid3x3 className="h-3.5 w-3.5" /> Presets
                           </button>
                         </div>
                       </div>
 
-                      {/* ── Pixels mode: width / height inputs ── */}
-                      {resizeMode === 'pixels' && (
-                        <div className="border-t border-border/40 pt-4 space-y-3">
-                          <div>
-                            <Label htmlFor="ir-width" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-                              Target Width (px)
-                            </Label>
-                            <Input
-                              id="ir-width"
-                              type="number"
-                              min={1}
-                              max={20000}
-                              value={targetWidth || ''}
-                              onChange={(e) => onWidthChange(parseInt(e.target.value || '0', 10) || 0)}
-                              disabled={maintainAspect && lockDimension === 'height'}
-                              className="h-10 text-sm"
-                              placeholder="800"
-                            />
+                      {/* ═══════════ MODE-SPECIFIC CONTROLS (A-to-Z copy) ═══════════ */}
+                      {editMode === 'resize' ? (
+                        <>
+                          {/* ── Dimensions (width + height + aspect lock) ── */}
+                          <div className="space-y-3">
+                            <div>
+                              <div className="flex items-center justify-between mb-2">
+                                <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Dimensions</Label>
+                                {/* Unit selector (px / cm / mm / in) — display unit only;
+                                    internal state stays in pixels */}
+                                <div className="flex gap-1">
+                                  {(['px', 'cm', 'mm', 'in'] as const).map((u) => (
+                                    <button
+                                      key={u}
+                                      type="button"
+                                      onClick={() => setUnit(u)}
+                                      title={u === 'px' ? 'Pixels' : u === 'cm' ? 'Centimeters' : u === 'mm' ? 'Millimeters' : 'Inches'}
+                                      aria-pressed={unit === u}
+                                      className={`px-2 py-1 rounded text-xs font-semibold transition-all no-underline ${unit === u ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/40 text-foreground hover:bg-muted border border-border/40'}`}
+                                    >
+                                      {u === 'in' ? 'in' : u}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                  <Label htmlFor="ir-width" className="text-[10px] font-semibold">Width ({unit})</Label>
+                                  <Input
+                                    id="ir-width"
+                                    type="number"
+                                    min={unit === 'px' || unit === 'mm' ? 1 : 0.1}
+                                    step={unit === 'px' || unit === 'mm' ? 1 : 0.1}
+                                    value={unit === 'px' ? targetWidth : fromPixels(targetWidth, unit)}
+                                    onChange={(e) => {
+                                      const v = parseFloat(e.target.value || '0') || 0;
+                                      onWidthChange(toPixels(v, unit));
+                                    }}
+                                    disabled={maintainAspect && lockDimension === 'height'}
+                                    className="mt-1 text-sm h-10 tabular-nums"
+                                    placeholder="800"
+                                  />
+                                </div>
+                                <div>
+                                  <Label htmlFor="ir-height" className="text-[10px] font-semibold">Height ({unit})</Label>
+                                  <Input
+                                    id="ir-height"
+                                    type="number"
+                                    min={unit === 'px' || unit === 'mm' ? 1 : 0.1}
+                                    step={unit === 'px' || unit === 'mm' ? 1 : 0.1}
+                                    value={unit === 'px' ? targetHeight : fromPixels(targetHeight, unit)}
+                                    onChange={(e) => {
+                                      const v = parseFloat(e.target.value || '0') || 0;
+                                      onHeightChange(toPixels(v, unit));
+                                    }}
+                                    disabled={maintainAspect && lockDimension === 'width'}
+                                    className="mt-1 text-sm h-10 tabular-nums"
+                                    placeholder="600"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <Checkbox checked={maintainAspect} onCheckedChange={(v) => setMaintainAspect(Boolean(v))} />
+                              <span className="text-xs sm:text-sm font-medium text-foreground inline-flex items-center gap-1.5">
+                                <Lock className="h-3 w-3 text-muted-foreground" /> Maintain aspect ratio
+                              </span>
+                            </label>
+                            {images.length > 0 && (
+                              <p className="text-[11px] text-muted-foreground">
+                                Original: <span className="font-semibold text-foreground tabular-nums">{images[0].origWidth} × {images[0].origHeight}</span> px{images.length > 1 ? ' (first image — each image keeps its own ratio)' : ''}
+                              </p>
+                            )}
                           </div>
-                          <div>
-                            <Label htmlFor="ir-height" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-                              Target Height (px)
-                            </Label>
-                            <Input
-                              id="ir-height"
-                              type="number"
-                              min={1}
-                              max={20000}
-                              value={targetHeight || ''}
-                              onChange={(e) => onHeightChange(parseInt(e.target.value || '0', 10) || 0)}
-                              disabled={maintainAspect && lockDimension === 'width'}
-                              className="h-10 text-sm"
-                              placeholder="600"
-                            />
-                          </div>
-                          <label className="flex items-center gap-2 cursor-pointer select-none">
-                            <input
-                              type="checkbox"
-                              checked={maintainAspect}
-                              onChange={toggleMaintainAspect}
-                              className="h-4 w-4 rounded border-border accent-primary"
-                            />
-                            <span className="text-xs font-medium text-foreground">Maintain aspect ratio</span>
-                          </label>
-                          {maintainAspect && images.length > 0 && (
-                            <p className="text-[10px] text-muted-foreground/70 leading-tight">
-                              Preview (first image): <span className="font-mono font-semibold text-foreground">{previewFirstDims.w}×{previewFirstDims.h}px</span>.
-                              Each image is scaled by its own aspect ratio.
-                            </p>
-                          )}
-                        </div>
-                      )}
 
-                      {/* ── Percent mode: slider ── */}
-                      {resizeMode === 'percent' && (
-                        <div className="border-t border-border/40 pt-4 space-y-2">
-                          <Label htmlFor="ir-percent" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                            Scale: <span className="font-mono text-primary">{percent}%</span>
-                          </Label>
-                          <input
-                            id="ir-percent"
-                            type="range"
-                            min={10}
-                            max={200}
-                            step={5}
-                            value={percent}
-                            onChange={(e) => setPercent(parseInt(e.target.value, 10))}
-                            className="w-full h-2 cursor-pointer accent-primary"
-                          />
-                          <div className="flex justify-between text-[10px] text-muted-foreground/70 mt-1">
-                            <span>10%</span>
-                            <span>100%</span>
-                            <span>200%</span>
+                          {/* ── Transform: PDF-rotator-style rotate arrows + flip toggles ── */}
+                          <div className="border-t border-border/40 pt-4 space-y-2.5">
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="min-w-0">
+                                <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Rotate</Label>
+                                <p className="mt-0.5 text-[10px] text-muted-foreground leading-snug">Each tap turns 90° — tap again to keep turning</p>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={handleRotateLeft}
+                                  className="inline-flex h-11 w-11 items-center justify-center border border-border bg-card text-foreground shadow-sm transition-all hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90"
+                                  aria-label="Rotate all images 90 degrees left. Tap again for another 90 degrees."
+                                  title="Rotate 90° left — tap again to keep turning"
+                                >
+                                  <RotateCcw className="h-5 w-5" style={{ transform: `rotate(${spinCcw}deg)`, transition: 'transform 0.3s ease' }} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleRotateRight}
+                                  className="inline-flex h-11 w-11 items-center justify-center border border-border bg-card text-foreground shadow-sm transition-all hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90"
+                                  aria-label="Rotate all images 90 degrees right. Tap again for another 90 degrees."
+                                  title="Rotate 90° right — tap again to keep turning"
+                                >
+                                  <RotateCw className="h-5 w-5" style={{ transform: `rotate(${spinCw}deg)`, transition: 'transform 0.3s ease' }} />
+                                </button>
+                              </div>
+                            </div>
+                            {/* Live status line — same pattern as the PDF Rotator */}
+                            <p className="text-xs tabular-nums" role="status" aria-live="polite">
+                              {rotation !== 0 ? (
+                                <span className="font-bold text-primary">Every image now at {rotation}°</span>
+                              ) : (
+                                <span className="text-muted-foreground">No rotation yet — tap an arrow above</span>
+                              )}
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] font-medium text-muted-foreground w-10 shrink-0">Flip</span>
+                              <button
+                                type="button"
+                                onClick={toggleFlipH}
+                                title="Flip horizontal (mirror left-right)"
+                                aria-label="Flip all images horizontal"
+                                aria-pressed={flipH}
+                                className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${flipH ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                              >
+                                <FlipHorizontal className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={toggleFlipV}
+                                title="Flip vertical (mirror top-bottom)"
+                                aria-label="Flip all images vertical"
+                                aria-pressed={flipV}
+                                className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${flipV ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                              >
+                                <FlipVertical className="h-4 w-4" />
+                              </button>
+                            </div>
                           </div>
+                        </>
+                      ) : editMode === 'crop' ? (
+                        /* ═══════════ CROP MODE — X / Y / Width / Height, applied
+                            to every image (clamped to each image's own bounds) ═══════════ */
+                        <div className="space-y-4">
+                          <div>
+                            <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Area (px)</Label>
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <Label htmlFor="ir-cx" className="text-[10px] font-semibold">X position</Label>
+                                <Input
+                                  id="ir-cx"
+                                  type="number"
+                                  min={0}
+                                  value={Math.round(crop.x)}
+                                  onChange={(e) => setCrop((c) => ({ ...c, x: Math.max(0, parseInt(e.target.value || '0', 10) || 0) }))}
+                                  className="mt-1 text-sm h-10 tabular-nums"
+                                />
+                              </div>
+                              <div>
+                                <Label htmlFor="ir-cy" className="text-[10px] font-semibold">Y position</Label>
+                                <Input
+                                  id="ir-cy"
+                                  type="number"
+                                  min={0}
+                                  value={Math.round(crop.y)}
+                                  onChange={(e) => setCrop((c) => ({ ...c, y: Math.max(0, parseInt(e.target.value || '0', 10) || 0) }))}
+                                  className="mt-1 text-sm h-10 tabular-nums"
+                                />
+                              </div>
+                              <div>
+                                <Label htmlFor="ir-cw" className="text-[10px] font-semibold">Width</Label>
+                                <Input
+                                  id="ir-cw"
+                                  type="number"
+                                  min={10}
+                                  value={Math.round(crop.width)}
+                                  onChange={(e) => {
+                                    const ratio = aspectRatioFor(cropAspect);
+                                    const newW = Math.max(10, parseInt(e.target.value || '0', 10) || 10);
+                                    let newH = crop.height;
+                                    if (ratio) newH = Math.max(10, Math.round(newW / ratio));
+                                    setCrop((c) => ({ ...c, width: newW, height: newH }));
+                                  }}
+                                  className="mt-1 text-sm h-10 tabular-nums"
+                                />
+                              </div>
+                              <div>
+                                <Label htmlFor="ir-ch" className="text-[10px] font-semibold">Height</Label>
+                                <Input
+                                  id="ir-ch"
+                                  type="number"
+                                  min={10}
+                                  value={Math.round(crop.height)}
+                                  onChange={(e) => {
+                                    const ratio = aspectRatioFor(cropAspect);
+                                    const newH = Math.max(10, parseInt(e.target.value || '0', 10) || 10);
+                                    let newW = crop.width;
+                                    if (ratio) newW = Math.max(10, Math.round(newH * ratio));
+                                    setCrop((c) => ({ ...c, width: newW, height: newH }));
+                                  }}
+                                  className="mt-1 text-sm h-10 tabular-nums"
+                                />
+                              </div>
+                            </div>
+                            {images.length > 1 && (
+                              <p className="mt-2 text-[10px] text-muted-foreground leading-tight">
+                                The crop is clamped to each image's own bounds — smaller images crop less.
+                              </p>
+                            )}
+                          </div>
+                          {/* Aspect ratio — clean box grid (Free / 4:3 / 2:3) */}
+                          <div>
+                            <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Aspect Ratio</Label>
+                            <div className="grid grid-cols-3 gap-2">
+                              {CROP_ASPECTS.slice(0, 3).map((a) => (
+                                <button
+                                  key={a.key}
+                                  type="button"
+                                  onClick={() => {
+                                    setCropAspect(a.key);
+                                    if (images.length > 0) {
+                                      setCrop(computeDefaultCrop({ width: images[0].origWidth, height: images[0].origHeight }, a.key));
+                                    }
+                                  }}
+                                  aria-pressed={cropAspect === a.key}
+                                  title={a.name}
+                                  className={`px-2 py-2 rounded-lg text-xs font-bold text-center transition-all no-underline border ${cropAspect === a.key ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                                >
+                                  {a.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={resetCrop}
+                            disabled={images.length === 0}
+                            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-semibold transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" /> Reset crop
+                          </button>
+                          <p className="text-[10px] text-muted-foreground leading-tight">
+                            Clear the crop: set Mode back to Resize, or press Reset crop then pick Free.
+                          </p>
+                        </div>
+                      ) : editMode === 'adjust' ? (
+                        /* ═══════════ ADJUST MODE — brightness / contrast /
+                            saturation, same-to-same sliders as Image Resizer ═══════════ */
+                        <div className="space-y-5">
+                          {/* Brightness */}
+                          <div>
+                            <div className="flex items-center justify-between mb-1.5">
+                              <Label htmlFor="ir-bright" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider inline-flex items-center gap-1.5 mb-0">
+                                <Sun className="h-3.5 w-3.5" /> Brightness
+                              </Label>
+                              <div className="flex items-center gap-2">
+                                <span className={`text-xs font-bold tabular-nums ${brightness !== 0 ? 'text-foreground' : 'text-muted-foreground/60'}`}>
+                                  {brightness > 0 ? `+${brightness}` : brightness}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setBrightness(0)}
+                                  disabled={brightness === 0}
+                                  title="Reset brightness to 0"
+                                  className="text-[10px] font-semibold text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1"
+                                >
+                                  <RotateCcw className="h-3 w-3" /> Reset
+                                </button>
+                              </div>
+                            </div>
+                            <Slider
+                              id="ir-bright"
+                              value={[brightness]}
+                              min={-100}
+                              max={100}
+                              step={1}
+                              onValueChange={(v) => setBrightness(v[0] ?? 0)}
+                              className="mt-2"
+                            />
+                            <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground">
+                              <span>−100 (darker)</span>
+                              <span>0 (no change)</span>
+                              <span>+100 (brighter)</span>
+                            </div>
+                          </div>
+
+                          {/* Contrast */}
+                          <div>
+                            <div className="flex items-center justify-between mb-1.5">
+                              <Label htmlFor="ir-contrast" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider inline-flex items-center gap-1.5 mb-0">
+                                <Contrast className="h-3.5 w-3.5" /> Contrast
+                              </Label>
+                              <div className="flex items-center gap-2">
+                                <span className={`text-xs font-bold tabular-nums ${contrast !== 0 ? 'text-foreground' : 'text-muted-foreground/60'}`}>
+                                  {contrast > 0 ? `+${contrast}` : contrast}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setContrast(0)}
+                                  disabled={contrast === 0}
+                                  title="Reset contrast to 0"
+                                  className="text-[10px] font-semibold text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1"
+                                >
+                                  <RotateCcw className="h-3 w-3" /> Reset
+                                </button>
+                              </div>
+                            </div>
+                            <Slider
+                              id="ir-contrast"
+                              value={[contrast]}
+                              min={-100}
+                              max={100}
+                              step={1}
+                              onValueChange={(v) => setContrast(v[0] ?? 0)}
+                              className="mt-2"
+                            />
+                            <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground">
+                              <span>−100 (less)</span>
+                              <span>0 (no change)</span>
+                              <span>+100 (more)</span>
+                            </div>
+                          </div>
+
+                          {/* Saturation */}
+                          <div>
+                            <div className="flex items-center justify-between mb-1.5">
+                              <Label htmlFor="ir-sat" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider inline-flex items-center gap-1.5 mb-0">
+                                <Droplets className="h-3.5 w-3.5" /> Saturation
+                              </Label>
+                              <div className="flex items-center gap-2">
+                                <span className={`text-xs font-bold tabular-nums ${saturation !== 0 ? 'text-foreground' : 'text-muted-foreground/60'}`}>
+                                  {saturation > 0 ? `+${saturation}` : saturation}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setSaturation(0)}
+                                  disabled={saturation === 0}
+                                  title="Reset saturation to 0"
+                                  className="text-[10px] font-semibold text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1"
+                                >
+                                  <RotateCcw className="h-3 w-3" /> Reset
+                                </button>
+                              </div>
+                            </div>
+                            <Slider
+                              id="ir-sat"
+                              value={[saturation]}
+                              min={-100}
+                              max={100}
+                              step={1}
+                              onValueChange={(v) => setSaturation(v[0] ?? 0)}
+                              className="mt-2"
+                            />
+                            <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground">
+                              <span>−100 (gray)</span>
+                              <span>0 (no change)</span>
+                              <span>+100 (vivid)</span>
+                            </div>
+                          </div>
+
+                          {/* Reset All */}
+                          <button
+                            type="button"
+                            onClick={() => { setBrightness(0); setContrast(0); setSaturation(0); }}
+                            disabled={brightness === 0 && contrast === 0 && saturation === 0}
+                            title="Reset brightness, contrast, and saturation to 0"
+                            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-semibold transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" /> Reset All Adjustments
+                          </button>
+                        </div>
+                      ) : (
+                        /* ═══════════ PRESETS MODE — same-to-same box tiles as the
+                            Image Resizer: name + size, one tap sets both target
+                            dimensions for EVERY image ═══════════ */
+                        <div className="space-y-3">
+                          <div>
+                            <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Presets</Label>
+                            <p className="text-[10px] text-muted-foreground mb-3 leading-tight">
+                              Tap a box to pick a size.
+                            </p>
+                            <div className="grid grid-cols-2 gap-2">
+                              {CROP_ASPECTS.map((a) => {
+                                const isActive = a.presetW === targetWidth && a.presetH === targetHeight;
+                                return (
+                                  <div className="w-full" key={a.key}>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (a.presetW && a.presetH) {
+                                          // Preset size: set both dims; lock the LONGER
+                                          // side so every image scales closest to the
+                                          // preset with its own aspect kept (no stretch).
+                                          setTargetWidth(a.presetW);
+                                          setTargetHeight(a.presetH);
+                                          setMaintainAspect(true);
+                                          setLockDimension(a.presetW >= a.presetH ? 'height' : 'width');
+                                        } else if (a.key !== 'free' && images.length > 0) {
+                                          // Basic ratio: apply to the first image's dims
+                                          const ow = images[0].origWidth;
+                                          const oh = images[0].origHeight;
+                                          const ratio = a.ratio ?? 1;
+                                          let w = ow;
+                                          let h = Math.round(ow / ratio);
+                                          if (h > oh) { h = oh; w = Math.round(oh * ratio); }
+                                          setTargetWidth(w);
+                                          setTargetHeight(h);
+                                          setMaintainAspect(false);
+                                        }
+                                      }}
+                                      aria-pressed={isActive}
+                                      title={`${a.name} (${a.label}) — ${a.desc}`}
+                                      className={`w-full px-2.5 py-2.5 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                                    >
+                                      <div className="text-[11px] sm:text-xs font-bold leading-tight truncate">{a.name}</div>
+                                      <div className={`text-[10px] font-semibold tabular-nums mt-0.5 leading-tight ${isActive ? 'text-primary-foreground/85' : 'text-muted-foreground'}`}>
+                                        {a.key === 'free' ? 'Any size' : a.desc}
+                                      </div>
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {/* ── Reset to Original ── */}
                           {images.length > 0 && (
-                            <p className="mt-2 text-[10px] text-muted-foreground/70 leading-tight">
-                              Preview (first image): <span className="font-mono font-semibold text-foreground">{previewFirstDims.w}×{previewFirstDims.h}px</span>.
-                            </p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTargetWidth(images[0].origWidth);
+                                setTargetHeight(images[0].origHeight);
+                                setMaintainAspect(true);
+                                setLockDimension('width');
+                              }}
+                              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-muted/60 hover:bg-muted border border-border text-foreground text-xs font-semibold transition-colors active:scale-95 no-underline"
+                            >
+                              <RefreshCw className="h-3.5 w-3.5" /> Reset to Original ({images[0].origWidth}×{images[0].origHeight})
+                            </button>
                           )}
                         </div>
                       )}
 
-                      {/* ── Output format — resizer-style box grid ── */}
-                      <div className="border-t border-border/40 pt-4 space-y-2">
-                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
-                          Output Format
-                        </Label>
-                        <div className="grid grid-cols-4 gap-2">
-                          {(['original', 'png', 'jpeg', 'webp'] as OutputFormat[]).map((fmt) => (
+                      {/* ── Output: format + quality (A-to-Z from Image Resizer) ── */}
+                      <div className="border-t border-border/40 pt-4 space-y-3">
+                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Output Format</Label>
+                        <div className="grid grid-cols-3 gap-2">
+                          {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => (
                             <button
                               key={fmt}
                               type="button"
                               onClick={() => setOutputFormat(fmt)}
                               aria-pressed={outputFormat === fmt}
-                              title={
-                                fmt === 'original' ? "Keep each image's own format — no format change"
-                                : fmt === 'png' ? 'Lossless, keeps transparency'
-                                : fmt === 'jpeg' ? 'Smallest, best for photos'
-                                : 'Modern, smallest at high quality'
-                              }
+                              title={FORMAT_DESCRIPTIONS[fmt]}
                               className={`px-2 py-2 rounded-lg text-xs font-bold text-center transition-all no-underline border ${outputFormat === fmt ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
                             >
-                              {fmt === 'original' ? 'Original' : fmt === 'jpeg' ? 'JPG' : fmt === 'png' ? 'PNG' : 'WebP'}
+                              {FORMAT_LABELS[fmt]}
                             </button>
                           ))}
                         </div>
-                        <p className="text-[10px] text-muted-foreground/70 leading-tight">
-                          {outputFormat === 'original'
-                            ? 'Each image downloads in its own format — no format change.'
-                            : `Quality fixed at 92% (resizer, not compressor).`}
-                        </p>
+                        <p className="text-[10px] text-muted-foreground">{FORMAT_DESCRIPTIONS[outputFormat]}</p>
+
+                        {/* Quality — only for JPG/WebP */}
+                        {(outputFormat === 'jpg' || outputFormat === 'webp') && (
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between">
+                              <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</label>
+                              <span className="text-xs font-bold tabular-nums">{quality}%</span>
+                            </div>
+                            <Slider
+                              value={[quality]}
+                              min={10}
+                              max={100}
+                              step={1}
+                              onValueChange={(v) => setQuality(v[0] ?? 100)}
+                            />
+                            <div className="flex items-center justify-between text-[9px] text-muted-foreground">
+                              <span>10 (smaller file)</span>
+                              <span>100 (best quality)</span>
+                            </div>
+                          </div>
+                        )}
                       </div>
+
+                      {/* ── Preview zoom — lives in the settings bar; zooms the
+                          enlarged single-image view in the preview pane ── */}
+                      {selectedImage && (
+                        <div className="border-t border-border/40 pt-4">
+                          <div className="flex items-center justify-between mb-2">
+                            <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider inline-flex items-center gap-1.5 mb-0">
+                              <ZoomIn className="h-3.5 w-3.5" /> Preview Zoom
+                            </Label>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold tabular-nums text-primary">{zoom.toFixed(1)}x</span>
+                              <button
+                                type="button"
+                                onClick={() => setZoom(1)}
+                                className="text-[10px] font-bold text-primary hover:underline"
+                              >
+                                Fit
+                              </button>
+                            </div>
+                          </div>
+                          <Slider
+                            value={[zoom]}
+                            min={1}
+                            max={10}
+                            step={0.5}
+                            onValueChange={(v) => setZoom(v[0] ?? 1)}
+                            aria-label="Preview zoom (1x to 10x)"
+                          />
+                          <div className="mt-1 flex items-center justify-between text-[9px] text-muted-foreground">
+                            <span>1x (fit)</span>
+                            <span>10x</span>
+                          </div>
+                        </div>
+                      )}
 
                       {/* ── Results table (before/after) ── */}
                       {results.length > 0 && !processing && (
@@ -1293,7 +1942,7 @@ export default function BulkImageResizerClient() {
                       </Button>
                       <p className="text-[10px] text-muted-foreground leading-relaxed text-center">
                         Output: <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">{outputFormat === 'original' ? 'ORIGINAL' : outputFormat.toUpperCase()}</code>
-                        {resizeMode === 'percent' ? ` · ${percent}% scale` : ` · ${targetWidth}×${targetHeight}px target`}
+                        {` · ${targetWidth}×${targetHeight}px target`}
                       </p>
                     </div>
                   </div>
@@ -1346,7 +1995,7 @@ export default function BulkImageResizerClient() {
             ═══════════════════════════════════════════════════════════════════ */}
         <FeatureList
           title="The Best Free Bulk Image Resizer"
-          sub="Pixels or percentage, three output formats, ZIP download — all in your browser. Free forever."
+          sub="Exact pixels, presets, crop, adjust, rotate and flip — six output formats, ZIP download, all in your browser. Free forever."
           features={FEATURE_CARDS.map((f) => ({ icon: f.icon, title: f.title, desc: f.desc }))}
           band="light"
         />

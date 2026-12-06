@@ -3,13 +3,14 @@
 /**
  * BookCoverDesignerClient — Book Cover & Label Designer with QR + Barcode.
  * ─────────────────────────────────────────────────────────────────────────────
- * 100% browser-based design studio in an app-frame layout: a premium CENTER
- * preview stage (dot-grid backdrop, floating status chips, layered canvas
- * card, clean empty-state) flanked on desktop by two sidebars — Insert &
- * setup on the left, Edit & export on the right. Each sidebar shows ONE
- * section at a time, switched by a compact icon+label tab bar pinned to the
- * BOTTOM edge of the sidebar, and collapses to a slim rail. On mobile (< lg)
- * the same panels become bottom drawers opened from a bottom tab bar.
+ * 100% browser-based design studio in a FULL-SCREEN app-frame layout: one
+ * premium CENTER preview stage (dot-grid backdrop, floating status chips,
+ * floating undo/redo + back buttons, layered canvas card, clean empty-state)
+ * over ONE unified bottom bar. The bar holds every section as an icon+label
+ * button — Templates · Canvas · Background · QR code · Barcode · Text · Icons
+ * · Images · Project, plus Layer · Layers · Export. Tapping a button opens
+ * that section's settings in a single bottom drawer (scrollable); tapping the
+ * same button again closes it. Same behaviour on every breakpoint.
  *
  * Everything runs on-device: HTML5 Canvas + local libraries only. Fonts load
  * from Google Fonts in the browser (75+ premium families with bold / italic /
@@ -19,7 +20,7 @@
  * modified by this file.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
@@ -39,12 +40,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList, RelatedToolGrid } from '@/components/shared/ToolLanding';
@@ -116,8 +111,6 @@ import {
   Loader2,
   Lock,
   Palette,
-  PanelLeftClose,
-  PanelLeftOpen,
   Plus,
   QrCode,
   Redo2,
@@ -125,7 +118,6 @@ import {
   Save,
   Settings2,
   ShieldCheck,
-  SlidersHorizontal,
   Sparkles,
   Square,
   Trash2,
@@ -191,7 +183,7 @@ const TYPE_ICON: Record<Layer['type'], typeof Type> = {
   icon: Layers,
 };
 
-/** Insert-panel section ids — the sidebar shows ONE section at a time. */
+/** Insert-panel section ids — the bottom bar shows ONE section at a time. */
 type InsertTabId =
   | 'templates'
   | 'size'
@@ -206,10 +198,13 @@ type InsertTabId =
 /** Edit & export panel section ids. */
 type EditTabId = 'layer' | 'layers' | 'export';
 
+/** Every panel id the unified bottom bar can open. */
+type PanelId = InsertTabId | EditTabId;
+
 /**
- * Compact icon+label tabs pinned to the BOTTOM edge of each desktop sidebar.
- * Labels are short forms; the full section title renders as the body header
- * and as every tab's title tooltip, so no wording is lost.
+ * Compact icon+label buttons that live in the ONE unified bottom bar.
+ * Labels are short forms; the full section title renders as the drawer header
+ * and as every button's title tooltip, so no wording is lost.
  */
 const INSERT_TABS: { id: InsertTabId; label: string; title: string; icon: typeof Type }[] = [
   { id: 'templates', label: 'Templates', title: 'Start — templates', icon: Sparkles },
@@ -223,11 +218,26 @@ const INSERT_TABS: { id: InsertTabId; label: string; title: string; icon: typeof
   { id: 'project', label: 'Project', title: 'Project file', icon: Save },
 ];
 
-/** Compact bottom tab bar sections for the Edit & export sidebar. */
+/** Edit & export buttons in the unified bottom bar. */
 const EDIT_TABS: { id: EditTabId; label: string; title: string; icon: typeof Type }[] = [
   { id: 'layer', label: 'Layer', title: 'Selected layer', icon: Settings2 },
   { id: 'layers', label: 'Layers', title: 'Layers', icon: Layers },
   { id: 'export', label: 'Export', title: 'Export', icon: Download },
+];
+
+/** One bottom-bar button — every panel shares this shape. */
+interface PanelDef {
+  id: PanelId;
+  label: string;
+  title: string;
+  icon: typeof Type;
+  group: 'insert' | 'edit';
+}
+
+/** All bar buttons in order — insert sections, then the edit & export group. */
+const ALL_PANELS: PanelDef[] = [
+  ...INSERT_TABS.map((t) => ({ ...t, group: 'insert' as const })),
+  ...EDIT_TABS.map((t) => ({ ...t, group: 'edit' as const })),
 ];
 
 const FONT_CATEGORIES = ['Serif', 'Sans', 'Display', 'Script', 'Mono'] as const;
@@ -478,23 +488,15 @@ export default function BookCoverDesignerClient() {
   // view state: marketing landing <-> full-screen tool view (barcode-generator pattern).
   const [view, setView] = useState<'marketing' | 'tool'>('marketing');
 
-  // Panel system.
-  // • Mobile (< lg): the two panels are bottom drawers overlaying the stage;
-  //   exactly ONE drawer is open at a time — tapping a tab opens it, tapping
-  //   the active tab again / the X / Escape closes it.
-  // • Desktop (lg+): the same two panels are real sidebars beside the stage,
-  //   each showing ONE section at a time via a compact icon+label tab bar
-  //   pinned to the BOTTOM edge of the sidebar; either sidebar can collapse
-  //   to a slim rail for a full-bleed preview.
-  const [activeDrawer, setActiveDrawer] = useState<'insert' | 'edit' | null>(null);
-  const [insertTab, setInsertTab] = useState<InsertTabId>('templates');
-  const [editTab, setEditTab] = useState<EditTabId>('layer');
-  const [leftOpen, setLeftOpen] = useState(true);
-  const [rightOpen, setRightOpen] = useState(true);
+  // Panel system — ONE unified bottom bar + ONE bottom drawer on EVERY
+  // breakpoint. Exactly ONE panel is open at a time: tapping a bar button
+  // opens its section, tapping the active button again / the X / Escape
+  // closes it. The drawer overlays the stage, so the canvas fit never jumps.
+  const [activePanel, setActivePanel] = useState<PanelId | null>(null);
 
-  /** Tab behavior: open the tapped drawer, or close it if it is already open. */
-  const toggleDrawer = useCallback((which: 'insert' | 'edit') => {
-    setActiveDrawer((cur) => (cur === which ? null : which));
+  /** Bar behavior: open the tapped panel, or close it if it is already open. */
+  const togglePanel = useCallback((which: PanelId) => {
+    setActivePanel((cur) => (cur === which ? null : which));
   }, []);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -572,12 +574,10 @@ export default function BookCoverDesignerClient() {
 
   // ── Layer operations ──────────────────────────────────────────────────────
 
-  /** Reveal the edit drawer after inserting a layer (mobile thumb flow —
-   *  replaces the old "scroll the edit panel into view" behavior). */
+  /** Open the Layer panel after inserting a layer so its settings are
+   *  immediately visible (works identically on every breakpoint). */
   const focusEditPanel = useCallback(() => {
-    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      setActiveDrawer('edit');
-    }
+    setActivePanel('layer');
   }, []);
 
   const updateLayer = useCallback(
@@ -922,13 +922,13 @@ export default function BookCoverDesignerClient() {
   // input (kept separate from the canvas shortcut handler above, which skips
   // form fields).
   useEffect(() => {
-    if (!activeDrawer) return;
+    if (!activePanel) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setActiveDrawer(null);
+      if (e.key === 'Escape') setActivePanel(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activeDrawer]);
+  }, [activePanel]);
 
   // ── Dashboard viewport height (zero page scroll) ──────────────────────────
   // Measured from the real header box on every resize: exactly
@@ -1734,6 +1734,9 @@ export default function BookCoverDesignerClient() {
   const digitalPresets = CANVAS_PRESETS.filter((p) => p.group === 'Digital & Social');
   // Current canvas preset label for the floating status chip on the stage.
   const currentPreset = CANVAS_PRESETS.find((p) => p.w === doc.width && p.h === doc.height) ?? null;
+  // The panel definition matching the open drawer (null when closed) — used
+  // for the drawer header icon + title.
+  const activePanelDef = ALL_PANELS.find((t) => t.id === activePanel) ?? null;
 
   // ── Panel section bodies (shared by the desktop sidebars AND the mobile
   //    bottom drawers) ──
@@ -1746,31 +1749,26 @@ export default function BookCoverDesignerClient() {
     switch (id) {
       case 'templates':
         return (
-          <>
-            <div className="grid grid-cols-2 gap-1.5">
-              {TEMPLATES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => applyTemplate(t.id)}
-                  title={t.blurb}
-                  className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-left transition-colors hover:bg-primary/10 hover:text-primary"
-                >
-                  <span className="block text-[11px] font-semibold leading-tight">{t.label}</span>
-                  <span className="block truncate font-mono text-[9px] text-muted-foreground">{t.blurb}</span>
-                </button>
-              ))}
-            </div>
-            <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
-              one click loads canvas + editable text, QR and barcode — undo anytime
-            </p>
-          </>
+          <div className="grid grid-cols-2 gap-1.5">
+            {TEMPLATES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => applyTemplate(t.id)}
+                title={t.blurb}
+                className="rounded-lg border border-border bg-card px-2.5 py-2.5 text-center transition-all hover:border-primary/50 hover:bg-primary/10 hover:text-primary"
+              >
+                <span className="block text-[11px] font-bold leading-tight">{t.label}</span>
+                <span className="block truncate font-mono text-[9px] text-muted-foreground">{t.blurb}</span>
+              </button>
+            ))}
+          </div>
         );
       case 'size':
         return (
           <>
             <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Print</div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
               {printPresets.map((p) => {
                 const active = doc.width === p.w && doc.height === p.h;
                 return (
@@ -1778,21 +1776,24 @@ export default function BookCoverDesignerClient() {
                     key={p.id}
                     type="button"
                     onClick={() => applyPreset(p.w, p.h)}
-                    className={`rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                    aria-pressed={active}
+                    title={`${p.label} — ${p.w}×${p.h} px`}
+                    className={`rounded-lg border px-2.5 py-2.5 text-center transition-all ${
                       active
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted/40 text-foreground hover:bg-primary/10 hover:text-primary'
+                        ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                        : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-primary/10 hover:text-primary'
                     }`}
                   >
-                    {p.label}
+                    <span className="block text-[11px] font-bold leading-tight">{p.label}</span>
+                    <span className={`block font-mono text-[9px] leading-tight ${active ? 'text-primary-foreground/85' : 'text-muted-foreground'}`}>
+                      {p.w}×{p.h}
+                    </span>
                   </button>
                 );
               })}
             </div>
-            <div className="mb-2 mt-3 text-[10px] font-bold uppercase tracking-wider text-foreground">
-              Digital &amp; social — 1:1 · 4:5 · 2:3 · 9:16 · HD · 4K
-            </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="mb-2 mt-3 text-[10px] font-bold uppercase tracking-wider text-foreground">Digital &amp; social</div>
+            <div className="grid grid-cols-2 gap-1.5">
               {digitalPresets.map((p) => {
                 const active = doc.width === p.w && doc.height === p.h;
                 return (
@@ -1800,13 +1801,18 @@ export default function BookCoverDesignerClient() {
                     key={p.id}
                     type="button"
                     onClick={() => applyPreset(p.w, p.h)}
-                    className={`rounded-md px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                    aria-pressed={active}
+                    title={`${p.label} — ${p.w}×${p.h} px`}
+                    className={`rounded-lg border px-2.5 py-2.5 text-center transition-all ${
                       active
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted/40 text-foreground hover:bg-primary/10 hover:text-primary'
+                        ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                        : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-primary/10 hover:text-primary'
                     }`}
                   >
-                    {p.label}
+                    <span className="block text-[11px] font-bold leading-tight">{p.label}</span>
+                    <span className={`block font-mono text-[9px] leading-tight ${active ? 'text-primary-foreground/85' : 'text-muted-foreground'}`}>
+                      {p.w}×{p.h}
+                    </span>
                   </button>
                 );
               })}
@@ -1861,9 +1867,6 @@ export default function BookCoverDesignerClient() {
               badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP', 'PDF']}
               ariaLabel="Upload background design or PDF"
             />
-            <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
-              Figma / Canva / Photoshop exports and full PDF books — cover-fitted, processed locally, never uploaded
-            </p>
 
             {pdfPages.length > 0 && (
               <div className="mt-3 rounded-lg border border-border p-3">
@@ -1915,9 +1918,6 @@ export default function BookCoverDesignerClient() {
                     </Button>
                   )}
                 </div>
-                <p className="mt-1 font-mono text-[10px] text-muted-foreground">
-                  click a page → background · “+ layer” → separate movable layer
-                </p>
               </div>
             )}
           </>
@@ -2014,9 +2014,6 @@ export default function BookCoverDesignerClient() {
             {bwipFailed && (
               <p className="text-[11px] font-medium text-destructive">Barcode engine failed to load — check your connection and refresh.</p>
             )}
-            <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
-              {BARCODE_TYPE_COUNT} types · sample data auto-fills per type · invalid data shows a clear message
-            </p>
           </div>
         );
       case 'text-shapes':
@@ -2043,9 +2040,6 @@ export default function BookCoverDesignerClient() {
                 </button>
               ))}
             </div>
-            <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
-              text supports bold / italic / underline / strike / curve in the right panel
-            </p>
           </>
         );
       case 'icons':
@@ -2072,9 +2066,6 @@ export default function BookCoverDesignerClient() {
                 </div>
               </div>
             ))}
-            <p className="mt-1 font-mono text-[10px] text-muted-foreground">
-              outline icons — recolor stroke or fill, resize like any layer
-            </p>
           </>
         );
       case 'images':
@@ -2089,9 +2080,6 @@ export default function BookCoverDesignerClient() {
               badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP']}
               ariaLabel="Add image layers"
             />
-            <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
-              separated uploads — each file becomes its own movable layer
-            </p>
           </>
         );
       case 'project':
@@ -2714,144 +2702,23 @@ export default function BookCoverDesignerClient() {
         )}
 
         {/* TOOL VIEW — full-bleed studio app-frame (fits the viewport, zero
-            page scroll on desktop and mobile): TOP toolbar (Overview exit +
-            size readout), CENTER premium preview stage, BOTTOM tab bar that
-            opens the two former side columns as overlaying drawers (Insert &
-            setup / Edit & export). The sr-only H1 keeps the document outline
-            identical for crawlers; drawers overlay the stage and never push
-            the layout. */}
+            page scroll on desktop and mobile): CENTER premium preview stage
+            with floating back / undo / redo controls and status chips, ONE
+            unified bottom bar holding every section button, and ONE bottom
+            drawer that opens the tapped section's settings (scrollable).
+            The sr-only H1 keeps the document outline identical for crawlers;
+            the drawer overlays the stage and never pushes the layout. */}
         {view === 'tool' && (
         <section id="tool" className="relative flex h-full min-h-0 flex-col overflow-hidden bg-background">
           <h1 className="sr-only">Book Cover &amp; Label Designer — QR + Barcode Studio</h1>
 
-          {/* ── TOP TOOLBAR — Overview exit + size readout; the far-right
-              button hides/shows the bottom panel bar (full-bleed preview). ── */}
-          <div className="relative z-40 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-background px-2 sm:px-3">
-            <div className="flex min-w-0 items-center gap-1">
-              <button
-                onClick={exitTool}
-                title="Back to the tool overview"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2.5 text-[11px] font-bold text-foreground transition-colors hover:bg-muted sm:min-h-[34px] active:scale-95"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Overview</span>
-              </button>
-              <span className="hidden font-mono text-[10px] text-muted-foreground md:inline">
-                {doc.width}×{doc.height} px · fit {disp.s.toFixed(2)}×
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {/* desktop: collapse either sidebar for a full-bleed preview */}
-              <button
-                type="button"
-                onClick={() => setLeftOpen((v) => !v)}
-                aria-pressed={leftOpen}
-                aria-label={leftOpen ? 'Close insert panel' : 'Open insert panel'}
-                title={leftOpen ? 'Close insert panel' : 'Open insert panel'}
-                className="hidden min-h-[34px] min-w-[34px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95 lg:inline-flex"
-              >
-                {leftOpen ? <PanelLeftClose className="h-4.5 w-4.5" /> : <PanelLeftOpen className="h-4.5 w-4.5" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setRightOpen((v) => !v)}
-                aria-pressed={rightOpen}
-                aria-label={rightOpen ? 'Close edit panel' : 'Open edit panel'}
-                title={rightOpen ? 'Close edit panel' : 'Open edit panel'}
-                className="hidden min-h-[34px] min-w-[34px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95 lg:inline-flex"
-              >
-                {rightOpen ? <PanelLeftClose className="h-4.5 w-4.5 scale-x-[-1]" /> : <PanelLeftOpen className="h-4.5 w-4.5 scale-x-[-1]" />}
-              </button>
-            </div>
-          </div>
-
-          {/* ── MAIN ROW — desktop: [Insert sidebar | stage | Edit sidebar].
-              Each sidebar shows ONE section at a time with a compact icon+label
-              tab bar pinned to its bottom edge, and collapses to a slim rail.
-              Mobile (< lg) keeps the bottom drawer + tab bar pattern below. ── */}
-          <div className="flex min-h-0 min-w-0 flex-1">
-
-          {/* ── LEFT SIDEBAR — Insert & setup (desktop): ONE section at a time,
-              compact icon+label tab bar pinned at the sidebar's bottom edge. ── */}
-          {leftOpen ? (
-            <aside className="hidden w-[280px] shrink-0 flex-col overflow-hidden border-r border-border/60 bg-card/40 lg:flex" aria-label="Insert & setup">
-              {/* sidebar header — panel title + live meta + collapse */}
-              <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-background/60 px-3">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="truncate font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Insert &amp; setup</span>
-                  <span className="hidden truncate font-mono text-[9px] text-muted-foreground 2xl:inline">
-                    {TEMPLATES.length} templates · {CANVAS_PRESETS.length} presets
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setLeftOpen(false)}
-                  aria-label="Close insert panel"
-                  title="Close insert panel"
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95"
-                >
-                  <PanelLeftClose className="h-4 w-4" />
-                </button>
-              </div>
-              {/* active section body — one section at a time */}
-              <div className="custom-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-3">
-                {INSERT_TABS.map((t) => insertTab === t.id ? (
-                  <div key={t.id} role="tabpanel" id={`insert-panel-${t.id}`} aria-labelledby={`insert-tab-${t.id}`} tabIndex={-1}>
-                    <div className="mb-3 flex items-center gap-1.5 border-b border-border/60 pb-2 text-[11px] font-bold uppercase tracking-wider text-foreground">
-                      <t.icon className="h-3.5 w-3.5 shrink-0 text-primary" /> <span className="min-w-0 truncate">{t.title}</span>
-                    </div>
-                    <div className="space-y-1">
-                      {insertSectionBody(t.id, 'd')}
-                    </div>
-                  </div>
-                ) : null)}
-              </div>
-              {/* compact tab bar — pinned to the BOTTOM edge of the sidebar */}
-              <nav className="shrink-0 border-t border-border/60 bg-background/80 p-1.5 backdrop-blur">
-                <div role="tablist" aria-label="Insert sections" className="grid grid-cols-5 gap-1">
-                  {INSERT_TABS.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      role="tab"
-                      id={`insert-tab-${t.id}`}
-                      aria-selected={insertTab === t.id}
-                      aria-controls={`insert-panel-${t.id}`}
-                      onClick={() => setInsertTab(t.id)}
-                      title={t.title}
-                      className={`flex h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-0.5 transition-colors active:scale-[0.97] ${
-                        insertTab === t.id
-                          ? 'bg-primary/10 text-primary'
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                      }`}
-                    >
-                      <t.icon className="h-3.5 w-3.5 shrink-0" />
-                      <span className="w-full truncate text-center text-[8.5px] font-semibold leading-none">{t.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </nav>
-            </aside>
-          ) : (
-            <aside className="hidden w-10 shrink-0 flex-col items-center overflow-hidden border-r border-border/60 bg-card/40 py-2 lg:flex" aria-label="Insert & setup (collapsed)">
-              <button
-                type="button"
-                onClick={() => setLeftOpen(true)}
-                aria-label="Open insert panel"
-                title="Open insert panel"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95"
-              >
-                <PanelLeftOpen className="h-4 w-4" />
-              </button>
-              <span className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground [writing-mode:vertical-rl]">Insert &amp; setup</span>
-            </aside>
-          )}
-
-          {/* ── STAGE — premium preview workspace. Soft neutral gradient
-              backdrop, faint dot-grid texture, ambient accent glow and a
-              subtle vignette; the artboard floats as a rounded card with a
-              layered soft shadow, floating status chips (size / layers) and a
-              clean empty-state. Mobile drawers overlay this area (never resize
-              it), so the canvas fit never jumps when panels open. ── */}
+          {/* ── STAGE — premium preview workspace (full-bleed, no top toolbar).
+              Soft neutral gradient backdrop, faint dot-grid texture, ambient
+              accent glow and a subtle vignette; the artboard floats as a
+              rounded card with a layered soft shadow, floating back/undo/redo
+              buttons + status chips, and a clean empty-state. The drawer
+              overlays this area (never resizes it), so the canvas fit never
+              jumps when a panel opens. ── */}
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-gradient-to-b from-muted/50 via-background to-muted/40">
             <div
               aria-hidden="true"
@@ -2875,16 +2742,48 @@ export default function BookCoverDesignerClient() {
               style={{ background: 'radial-gradient(120% 110% at 50% 50%, transparent 62%, color-mix(in oklab, black 6%, transparent) 100%)' }}
             />
 
-            {/* floating status chips — canvas size / type + layer count */}
-            <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-1.5 sm:left-4 sm:top-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-2.5 py-1 font-mono text-[10px] leading-none text-muted-foreground shadow-sm backdrop-blur">
+            {/* floating controls — back button + status chips (top-left),
+                undo / redo (top-right). Icon-only, clean, always reachable. */}
+            <div className="pointer-events-none absolute left-3 top-3 z-20 flex max-w-[calc(100%-5.5rem)] flex-wrap items-center gap-1.5 sm:left-4 sm:top-4">
+              <button
+                type="button"
+                onClick={exitTool}
+                aria-label="Back"
+                title="Back"
+                className="pointer-events-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-background/80 text-foreground shadow-sm backdrop-blur transition-colors hover:bg-background active:scale-95"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-2.5 py-1 font-mono text-[10px] leading-none text-muted-foreground shadow-sm backdrop-blur">
                 <Square className="h-3 w-3 shrink-0 text-primary" />
-                <span className="truncate">{doc.width}×{doc.height} px{currentPreset ? ` · ${currentPreset.label}` : ' · custom'}</span>
+                <span className="truncate">{doc.width}×{doc.height} px{currentPreset ? ` · ${currentPreset.label}` : ''}</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-2.5 py-1 font-mono text-[10px] leading-none text-muted-foreground shadow-sm backdrop-blur">
+              <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-2.5 py-1 font-mono text-[10px] leading-none text-muted-foreground shadow-sm backdrop-blur">
                 <Layers className="h-3 w-3 shrink-0 text-primary" />
                 <span className="truncate">{doc.layers.length} {doc.layers.length === 1 ? 'layer' : 'layers'}</span>
               </span>
+            </div>
+            <div className="pointer-events-none absolute right-3 top-3 z-20 flex items-center gap-1.5 sm:right-4 sm:top-4">
+              <button
+                type="button"
+                onClick={undo}
+                disabled={!histInfo.canUndo}
+                aria-label="Undo last change"
+                title="Undo (Ctrl+Z)"
+                className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-border/70 bg-background/80 text-foreground shadow-sm backdrop-blur transition-colors hover:bg-background active:scale-95 disabled:opacity-40 disabled:pointer-events-none"
+              >
+                <Undo2 className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={redo}
+                disabled={!histInfo.canRedo}
+                aria-label="Redo"
+                title="Redo (Ctrl+Shift+Z)"
+                className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-border/70 bg-background/80 text-foreground shadow-sm backdrop-blur transition-colors hover:bg-background active:scale-95 disabled:opacity-40 disabled:pointer-events-none"
+              >
+                <Redo2 className="h-4 w-4" />
+              </button>
             </div>
 
             <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-3 pt-12 sm:p-5 sm:pt-12">
@@ -2906,149 +2805,47 @@ export default function BookCoverDesignerClient() {
                 {/* clean empty-state — only on a blank canvas */}
                 {doc.layers.length === 0 && !doc.bgImageSrc && (
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
-                    <div className="max-w-[260px] rounded-xl border border-border/70 bg-background/80 px-5 py-4 text-center shadow-sm backdrop-blur-sm">
+                    <div className="max-w-[240px] rounded-xl border border-border/70 bg-background/80 px-5 py-4 text-center shadow-sm backdrop-blur-sm">
                       <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-lg border border-border/70 bg-muted/50 text-muted-foreground">
                         <Sparkles className="h-4 w-4" />
                       </div>
                       <p className="text-[12px] font-bold text-foreground">Empty canvas</p>
                       <p className="mt-1 font-mono text-[10px] leading-relaxed text-muted-foreground">
-                        pick a template or add QR, barcode, text &amp; images from the left panel
+                        tap Templates, Canvas, QR, Text or Images in the bar below
                       </p>
                     </div>
                   </div>
                 )}
               </div>
-              {/* hint — floating muted pill under the artboard */}
-              <div className="relative shrink-0">
-                <span className="inline-flex max-w-full items-center justify-center rounded-full border border-border/70 bg-background/80 px-3.5 py-1.5 text-center font-mono text-[10px] leading-relaxed text-muted-foreground shadow-sm backdrop-blur">
-                  click to select · drag to move · corners resize · top handle rotates · arrow keys nudge · Del removes
-                </span>
-              </div>
             </div>
           </div>
 
-          {/* ── RIGHT SIDEBAR — Edit & export (desktop): undo/redo pinned in the
-              header, ONE section (layer / layers / export) at a time with a
-              compact icon+label tab bar pinned at the sidebar's bottom edge. ── */}
-          {rightOpen ? (
-            <aside className="hidden w-[304px] shrink-0 flex-col overflow-hidden border-l border-border/60 bg-card/40 lg:flex" aria-label="Edit & export">
-              {/* sidebar header — panel title + live meta + collapse, with the
-                  undo / redo pair pinned underneath (never scrolls away) */}
-              <div className="shrink-0 border-b border-border/60 bg-background/60 px-3 pb-2 pt-2">
-                <div className="flex h-7 items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Edit &amp; export</span>
-                    <span className="hidden truncate font-mono text-[9px] text-muted-foreground xl:inline">
-                      {selected ? `selected: ${selected.type}` : `${doc.layers.length} layers`}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setRightOpen(false)}
-                    aria-label="Close edit panel"
-                    title="Close edit panel"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95"
-                  >
-                    <PanelLeftClose className="h-4 w-4 scale-x-[-1]" />
-                  </button>
-                </div>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <Button variant="outline" size="sm" className="h-9 flex-1" onClick={undo} disabled={!histInfo.canUndo} aria-label="Undo last change" title="Undo (Ctrl+Z)">
-                    <Undo2 className="h-3.5 w-3.5" /> Undo
-                  </Button>
-                  <Button variant="outline" size="sm" className="h-9 flex-1" onClick={redo} disabled={!histInfo.canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
-                    <Redo2 className="h-3.5 w-3.5" /> Redo
-                  </Button>
-                </div>
-              </div>
-              {/* active section body — one section at a time */}
-              <div className="custom-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-3">
-                {EDIT_TABS.map((t) => editTab === t.id ? (
-                  <div key={t.id} role="tabpanel" id={`edit-panel-${t.id}`} aria-labelledby={`edit-tab-${t.id}`} tabIndex={-1}>
-                    <div className="mb-3 flex items-center gap-1.5 border-b border-border/60 pb-2 text-[11px] font-bold uppercase tracking-wider text-foreground">
-                      <t.icon className="h-3.5 w-3.5 shrink-0 text-primary" /> <span className="min-w-0 truncate">{t.title}</span>
-                    </div>
-                    {t.id === 'layer' && layerPanelBody('d')}
-                    {t.id === 'layers' && layersPanelBody()}
-                    {t.id === 'export' && exportPanelBody()}
-                  </div>
-                ) : null)}
-              </div>
-              {/* compact tab bar — pinned to the BOTTOM edge of the sidebar */}
-              <nav className="shrink-0 border-t border-border/60 bg-background/80 p-1.5 backdrop-blur">
-                <div role="tablist" aria-label="Edit sections" className="grid grid-cols-3 gap-1">
-                  {EDIT_TABS.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      role="tab"
-                      id={`edit-tab-${t.id}`}
-                      aria-selected={editTab === t.id}
-                      aria-controls={`edit-panel-${t.id}`}
-                      onClick={() => setEditTab(t.id)}
-                      title={t.title}
-                      className={`flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-md px-1 transition-colors active:scale-[0.97] ${
-                        editTab === t.id
-                          ? 'bg-primary/10 text-primary'
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                      }`}
-                    >
-                      <t.icon className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate text-[11px] font-semibold">{t.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </nav>
-            </aside>
-          ) : (
-            <aside className="hidden w-10 shrink-0 flex-col items-center overflow-hidden border-l border-border/60 bg-card/40 py-2 lg:flex" aria-label="Edit & export (collapsed)">
-              <button
-                type="button"
-                onClick={() => setRightOpen(true)}
-                aria-label="Open edit panel"
-                title="Open edit panel"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95"
-              >
-                <PanelLeftOpen className="h-4 w-4 scale-x-[-1]" />
-              </button>
-              <span className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground [writing-mode:vertical-rl]">Edit &amp; export</span>
-            </aside>
-          )}
-          </div>
-
-          {/* ── BOTTOM DRAWER (mobile < lg) — slides up over the stage; one
-              panel at a time, opened from the bottom tab bar. Both panel bodies
-              stay mounted (accordion / PDF / selection state survives
-              open-close cycles); the inactive body is hidden + inert and the
-              whole drawer is inert while closed. ── */}
+          {/* ── BOTTOM DRAWER — slides up over the stage; ONE panel at a time,
+              opened from the unified bottom bar. The active body alone is
+              mounted; form state lives in React state, so switching panels
+              never loses input values. ── */}
           <motion.div
             initial={false}
-            animate={{ y: activeDrawer ? '0%' : '110%', opacity: activeDrawer ? 1 : 0 }}
+            animate={{ y: activePanel ? '0%' : '110%', opacity: activePanel ? 1 : 0 }}
             transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
-            inert={!activeDrawer || undefined}
-            aria-hidden={!activeDrawer || undefined}
-            className={`absolute inset-x-0 bottom-14 z-30 flex max-h-[86%] flex-col overflow-hidden rounded-t-2xl border border-b-0 border-border bg-card/95 shadow-[0_-16px_48px_-12px_rgba(0,0,0,0.35)] backdrop-blur-xl lg:hidden ${activeDrawer ? '' : 'pointer-events-none'}`}
+            inert={!activePanel || undefined}
+            aria-hidden={!activePanel || undefined}
+            className={`absolute inset-x-0 bottom-14 z-30 mx-auto flex max-h-[72%] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-b-0 border-border bg-card/95 shadow-[0_-16px_48px_-12px_rgba(0,0,0,0.35)] backdrop-blur-xl ${activePanel ? '' : 'pointer-events-none'}`}
           >
             {/* drag-handle visual */}
             <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border" />
 
-            {/* drawer header — title + live meta + close */}
+            {/* drawer header — section icon + title + close (clean, no meta) */}
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border/60 px-3 pb-2 pt-2.5 sm:px-4">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                  {activeDrawer === 'edit' ? 'Edit & export' : 'Insert & setup'}
-                </span>
-                <span className="min-w-0 truncate font-mono text-[9px] text-muted-foreground">
-                  {activeDrawer === 'edit'
-                    ? selected
-                      ? `selected: ${selected.type}`
-                      : 'nothing selected'
-                    : `${TEMPLATES.length} templates · ${CANVAS_PRESETS.length} presets`}
+                {activePanelDef && <activePanelDef.icon className="h-4 w-4 shrink-0 text-primary" />}
+                <span className="min-w-0 truncate text-[11px] font-bold uppercase tracking-wider text-foreground">
+                  {activePanelDef?.title ?? ''}
                 </span>
               </div>
               <button
                 type="button"
-                onClick={() => setActiveDrawer(null)}
+                onClick={() => setActivePanel(null)}
                 aria-label="Close panel"
                 title="Close panel (Esc)"
                 className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95 sm:h-8 sm:w-8"
@@ -3057,171 +2854,67 @@ export default function BookCoverDesignerClient() {
               </button>
             </div>
 
-            {/* undo / redo — pinned at the top of Edit & export so it never
-                scrolls away (kept from the old right column header). */}
-            {activeDrawer === 'edit' && (
-              <div className="flex shrink-0 items-center gap-2 border-b border-border/60 px-3 py-2 sm:px-4">
-                <Button variant="outline" size="sm" className="h-11 flex-1 sm:h-9" onClick={undo} disabled={!histInfo.canUndo} aria-label="Undo last change" title="Undo (Ctrl+Z)">
-                  <Undo2 className="h-3.5 w-3.5" /> Undo
-                </Button>
-                <Button variant="outline" size="sm" className="h-11 flex-1 sm:h-9" onClick={redo} disabled={!histInfo.canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
-                  <Redo2 className="h-3.5 w-3.5" /> Redo
-                </Button>
-              </div>
-            )}
-
             {/* scrollable drawer body — thin custom scrollbar, contained */}
             <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
-
-              {/* ── INSERT & SETUP body (former left column, content unchanged) ── */}
-              <div className={`min-w-0 p-3 sm:p-4 ${activeDrawer === 'insert' ? '' : 'hidden'}`} inert={activeDrawer === 'insert' ? undefined : true}>
-                <div className="space-y-3">
-                    {/* Mobile keeps the familiar collapsible accordion; desktop
-                        sidebars render the same bodies without the stack. */}
-                    <Accordion type="multiple" defaultValue={['templates']} className="w-full">
-                      {/* TEMPLATES */}
-                      <AccordionItem value="templates" className="border-b-0">
-                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
-                          <span className="flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5" /> Start — templates</span>
-                        </AccordionTrigger>
-                        <AccordionContent className="pb-2">
-                          {insertSectionBody('templates', 'm')}
-                        </AccordionContent>
-                      </AccordionItem>
-
-                      {/* CANVAS SIZE */}
-                      <AccordionItem value="size" className="border-b-0">
-                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
-                          <span className="flex items-center gap-1.5"><Square className="h-3.5 w-3.5" /> Canvas size &amp; presets</span>
-                        </AccordionTrigger>
-                        <AccordionContent className="pb-2">
-                          {insertSectionBody('size', 'm')}
-                        </AccordionContent>
-                      </AccordionItem>
-
-                      {/* BACKGROUND */}
-                      <AccordionItem value="background" className="border-b-0">
-                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
-                          <span className="flex items-center gap-1.5"><ImagePlus className="h-3.5 w-3.5" /> Background &amp; PDF</span>
-                        </AccordionTrigger>
-                        <AccordionContent className="pb-2">
-                          {insertSectionBody('background', 'm')}
-                        </AccordionContent>
-                      </AccordionItem>
-
-                      {/* ADD QR */}
-                      <AccordionItem value="qr" className="border-b-0">
-                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
-                          <span className="flex items-center gap-1.5"><QrCode className="h-3.5 w-3.5" /> Add QR code</span>
-                        </AccordionTrigger>
-                        <AccordionContent className="pb-2">
-                          {insertSectionBody('qr', 'm')}
-                        </AccordionContent>
-                      </AccordionItem>
-
-                      {/* ADD BARCODE */}
-                      <AccordionItem value="barcode" className="border-b-0">
-                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
-                          <span className="flex items-center gap-1.5"><BarcodeIcon className="h-3.5 w-3.5" /> Add barcode</span>
-                        </AccordionTrigger>
-                        <AccordionContent className="pb-2">
-                          {insertSectionBody('barcode', 'm')}
-                        </AccordionContent>
-                      </AccordionItem>
-
-                      {/* ADD TEXT & SHAPES */}
-                      <AccordionItem value="text-shapes" className="border-b-0">
-                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
-                          <span className="flex items-center gap-1.5"><Type className="h-3.5 w-3.5" /> Add text &amp; shapes</span>
-                        </AccordionTrigger>
-                        <AccordionContent className="pb-2">
-                          {insertSectionBody('text-shapes', 'm')}
-                        </AccordionContent>
-                      </AccordionItem>
-
-                      {/* ADD ICONS */}
-                      <AccordionItem value="icons" className="border-b-0">
-                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
-                          <span className="flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5" /> Add icons — {ICON_COUNT}</span>
-                        </AccordionTrigger>
-                        <AccordionContent className="pb-2">
-                          {insertSectionBody('icons', 'm')}
-                        </AccordionContent>
-                      </AccordionItem>
-
-                      {/* ADD IMAGES */}
-                      <AccordionItem value="images" className="border-b-0">
-                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
-                          <span className="flex items-center gap-1.5"><ImagePlus className="h-3.5 w-3.5" /> Add images</span>
-                        </AccordionTrigger>
-                        <AccordionContent className="pb-2">
-                          {insertSectionBody('images', 'm')}
-                        </AccordionContent>
-                      </AccordionItem>
-
-                      {/* PROJECT */}
-                      <AccordionItem value="project" className="border-b-0">
-                        <AccordionTrigger className="py-2 text-[11px] font-bold uppercase tracking-wider text-foreground hover:no-underline">
-                          <span className="flex items-center gap-1.5"><Save className="h-3.5 w-3.5" /> Project file</span>
-                        </AccordionTrigger>
-                        <AccordionContent className="pb-2">
-                          {insertSectionBody('project', 'm')}
-                        </AccordionContent>
-                      </AccordionItem>
-                    </Accordion>
+              {ALL_PANELS.map((t) => activePanel === t.id ? (
+                <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`bar-${t.id}`} tabIndex={-1} className="min-w-0 p-3 sm:p-4">
+                  {t.group === 'insert' ? (
+                    insertSectionBody(t.id, 'm')
+                  ) : (
+                    <>
+                      {t.id === 'layer' && layerPanelBody('m')}
+                      {t.id === 'layers' && layersPanelBody()}
+                      {t.id === 'export' && exportPanelBody()}
+                    </>
+                  )}
                 </div>
-              </div>
-
-              {/* ── EDIT & EXPORT body (former right column, content unchanged;
-                  undo/redo lives pinned in the drawer chrome above this body) ── */}
-              <div className={`min-w-0 p-3 sm:p-4 ${activeDrawer === 'edit' ? '' : 'hidden'}`} inert={activeDrawer === 'edit' ? undefined : true}>
-                <div className="space-y-3">
-                    {/* Shared bodies — identical content, one source of truth. */}
-                    {layerPanelBody('m')}
-
-                    {layersPanelBody()}
-
-                    {exportPanelBody()}
-                </div>
-              </div>
+              ) : null)}
             </div>
           </motion.div>
 
-          {/* ── BOTTOM TAB BAR (mobile < lg) — docked panel switcher (thumb-
-              friendly, 44px+ touch targets). Tapping the active tab closes its
-              drawer; only one drawer can be open at a time. Desktop uses the
-              sidebars above instead. ── */}
-          <div className="relative z-40 flex h-14 shrink-0 items-stretch gap-1.5 border-t border-border bg-background px-2 sm:gap-2 sm:px-4 lg:hidden" role="group" aria-label="Studio panels">
-            <button
-              type="button"
-              onClick={() => toggleDrawer('insert')}
-              aria-pressed={activeDrawer === 'insert'}
-              aria-label={activeDrawer === 'insert' ? 'Close insert panel' : 'Open insert panel'}
-              title={activeDrawer === 'insert' ? 'Close insert panel' : 'Open insert panel'}
-              className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg text-[12px] font-bold transition-colors active:scale-[0.98] sm:text-[13px] ${
-                activeDrawer === 'insert' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              }`}
+          {/* ── UNIFIED BOTTOM BAR (every breakpoint) — one icon+label button
+              per section: Templates · Canvas · Background · QR code · Barcode
+              · Text · Icons · Images · Project | Layer · Layers · Export.
+              Tapping a button opens its drawer; tapping it again closes.
+              Horizontally scrollable on narrow screens. ── */}
+          <nav className="relative z-40 flex h-14 shrink-0 items-stretch border-t border-border bg-background" aria-label="Studio sections">
+            <div
+              role="tablist"
+              aria-label="Studio sections"
+              className="flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto px-1.5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-1 sm:px-2"
             >
-              <Sparkles className="h-4 w-4" />
-              <span>Insert &amp; setup</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => toggleDrawer('edit')}
-              aria-pressed={activeDrawer === 'edit'}
-              aria-label={activeDrawer === 'edit' ? 'Close edit panel' : 'Open edit panel'}
-              title={activeDrawer === 'edit' ? 'Close edit panel' : 'Open edit panel'}
-              className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg text-[12px] font-bold transition-colors active:scale-[0.98] sm:text-[13px] ${
-                activeDrawer === 'edit' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              }`}
-            >
-              <SlidersHorizontal className="h-4 w-4" />
-              <span>Edit &amp; export</span>
-            </button>
-          </div>
+              {ALL_PANELS.map((t, i) => (
+                <Fragment key={t.id}>
+                  {t.group === 'edit' && i === INSERT_TABS.length && (
+                    <div aria-hidden="true" className="mx-1 my-auto h-8 w-px shrink-0 bg-border sm:mx-1.5" />
+                  )}
+                  <button
+                    type="button"
+                    role="tab"
+                    id={`bar-${t.id}`}
+                    aria-selected={activePanel === t.id}
+                    aria-controls={`panel-${t.id}`}
+                    onClick={() => togglePanel(t.id)}
+                    title={t.title}
+                    className={`inline-flex h-full min-w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 transition-colors active:scale-[0.97] sm:min-w-[60px] ${
+                      activePanel === t.id
+                        ? t.id === 'export'
+                          ? 'bg-primary text-primary-foreground shadow-sm'
+                          : 'bg-primary/10 text-primary'
+                        : t.id === 'export'
+                          ? 'text-primary hover:bg-primary/10'
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    }`}
+                  >
+                    <t.icon className="h-4 w-4 shrink-0" />
+                    <span className="w-full truncate text-center text-[8.5px] font-semibold leading-none">{t.label}</span>
+                  </button>
+                </Fragment>
+              ))}
+            </div>
+          </nav>
         </section>
         )}
-
         {/* MARKETING SECTIONS — landing view only (footer restored on this page) */}
         {view === 'marketing' && (
         <>
