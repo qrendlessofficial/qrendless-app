@@ -15,7 +15,7 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <ol>
 <li><a href="#problem">The Problem: Your Document Is Split Across Six Files</a></li>
 <li><a href="#why">What Merging Actually Does (and What It Never Damages)</a></li>
-<li><a href="#steps">How to Merge PDFs, Step by Step</a></li>
+<li><a href="#steps">How to Merge PDF Files, Step by Step</a></li>
 <li><a href="#extras">Rotate, Reorder, and Automatic Bookmarks</a></li>
 <li><a href="#limits">Honest Limits: Sizes and Locked Files</a></li>
 <li><a href="#usecases">Real Uses: Invoices, Applications, Reports, Scans</a></li>
@@ -32,7 +32,7 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 
 
 <h2 id="problem">The Problem: Your Document Is Split Across Six Files</h2>
-<p>Real paperwork never arrives as one clean file. The job application is CV plus cover letter plus certificates. The expense claim is five receipt scans. The project report is three chapters written by three people. The client sends "part 1" and "part 2" of the same contract.</p>
+<p>Real paperwork never arrives as one clean file. The job application is CV plus cover letter plus certificates. The expense claim is five receipt scans. The project report is three chapters written by three people. The client sends "part 1" and "part 2" of the same contract. The fix is to merge PDF files into one clean document before they go anywhere — the free <a href="/pdf-merger/">PDF Merger</a> does it right in your browser.</p>
 <p>Sending or storing those as separate files creates the familiar mess:</p>
 <ul>
 <li><strong>Order falls apart.</strong> Attachments arrive out of sequence, and the reader has to guess which part comes first.</li>
@@ -40,7 +40,7 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <li><strong>Printers choke.</strong> Print shops and office workflows want one document with one page count — not a folder.</li>
 <li><strong>Naming gets silly.</strong> cv-final-v2.pdf, cover-new.pdf, scan0043.pdf… nobody can navigate that later.</li>
 </ul>
-<p>Merging fixes all of it in one minute: one file, one order, one page count — and the original files stay untouched on your disk.</p>
+<p>Merging is just a simple way to combine PDF files into one — and it solves all of this in a minute: one file, one order, one page count, with the original files left untouched on your disk.</p>
 
 <h2 id="why">What Merging Actually Does (and What It Never Damages)</h2>
 <p>PDF merging copies pages from each file into a new, single PDF — in the order you choose. Because it copies page-for-page instead of re-rendering anything:</p>
@@ -49,9 +49,9 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <li><strong>Quality never degrades.</strong> No compression, no re-encoding — pages pass through untouched.</li>
 <li><strong>Links, forms, and layout survive</strong> the move.</li>
 </ul>
-<p>The <a href="/pdf-merger/">PDF Merger on QREndless</a> does all of this in your browser with the pdf-lib library. Your files are read locally and never uploaded — you can merge sensitive documents without sending them anywhere. And it adds one bonus a folder of files never had: <strong>automatic bookmarks</strong>, one per source file, so the merged PDF has a clickable outline of where each document begins.</p>
+<p>The <a href="/pdf-merger/">PDF Merger on QREndless</a> does all of this in your browser with pdf-lib — a small open-source PDF library that runs on your device. Your files are read locally and never uploaded — you can merge sensitive documents without sending them anywhere. And it adds one bonus a folder of files never had: <strong>automatic bookmarks</strong>, one per source file, so the merged PDF has a clickable outline of where each document begins.</p>
 
-<h2 id="steps">How to Merge PDFs, Step by Step</h2>
+<h2 id="steps">How to Merge PDF Files, Step by Step</h2>
 <ol>
 <li><strong>Open the <a href="/pdf-merger/">PDF Merger</a>.</strong> Click, drag, or paste your files — they load locally in your browser.</li>
 <li><strong>Add every PDF you want combined.</strong> Two files or twenty — each one appears as a card with a real thumbnail of its first page (not a generic icon).</li>
@@ -66,7 +66,7 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <ul>
 <li><strong>Per-file rotation.</strong> Phone-scanned pages often arrive sideways. Rotate each file before merging and the final document is uniform — no reader has to tilt their head or their screen.</li>
 <li><strong>Visual reordering with real previews.</strong> Every card shows the actual first page, so you can confirm "this is the invoice, this is the receipt" without opening files. Numbered cards make the final order obvious at a glance.</li>
-<li><strong>Bookmarks per source file.</strong> After merging, the PDF's outline lists each original document. A 60-page combined file stays navigable: one click jumps to the start of any section.</li>
+<li><strong>Bookmarks per source file.</strong> After merging, the PDF's outline lists each original document. A 60-page combined file stays easy to navigate: one click jumps to the start of any section.</li>
 </ul>
 
 <h2 id="limits">Honest Limits: Sizes and Locked Files</h2>
@@ -78,7 +78,7 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 
 <h2 id="usecases">Real Uses: Invoices, Applications, Reports, Scans</h2>
 <ul>
-<li><strong>Expense and reimbursement claims.</strong> Merge receipt scans in date order — one PDF, chronological, ready for the finance portal.</li>
+<li><strong>Expense and reimbursement claims.</strong> Merge receipt scans as you collect them — one PDF in date order, ready for the finance portal.</li>
 <li><strong>Job and visa applications.</strong> CV, cover letter, certificates, and portfolio in one fixed sequence, so reviewers never hunt for parts.</li>
 <li><strong>Multi-author reports.</strong> Each colleague's chapter merges into one document with bookmarks marking each contribution.</li>
 <li><strong>Scan batches.</strong> Scan day produces scan001–scan040; merge them into "project-x-complete.pdf" in minutes.</li>
@@ -97,7 +97,7 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 
 <h2 id="faq">FAQ</h2>
 <h3>Is this PDF merger free?</h3>
-<p>Yes — free, unlimited, no sign-up. Merging happens entirely in your browser.</p>
+<p>Yes — you can merge PDFs online for free, with no sign-up and no daily limit. It works as a full PDF joiner, and everything happens entirely in your browser.</p>
 <h3>Are my files uploaded to a server?</h3>
 <p>No. Files are read and combined locally with pdf-lib. Nothing leaves your device — safe for contracts, IDs, and financial documents.</p>
 <h3>Does merging reduce quality?</h3>
@@ -114,7 +114,7 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <p>Your original files are never modified — merging creates a new combined PDF and leaves the sources untouched.</p>
 
 <h2 id="start">Merge Your PDFs Now</h2>
-<p>Open the free <a href="/pdf-merger/">PDF Merger</a>, drop the scattered files, drag them into order, and download one clean document. Real thumbnails, per-file rotation, automatic bookmarks — and every byte stays on your device.</p>
+<p>Open the free <a href="/pdf-merger/">PDF Merger</a>, drop the scattered files, drag them into order, and merge PDF files into one clean document. Real thumbnails, per-file rotation, automatic bookmarks — and every byte stays on your device.</p>
 `,
   "compress-pdf-guide": `
 
@@ -122,7 +122,7 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <ol>
 <li><a href="#problem">The Problem: The PDF Is Too Big to Send</a></li>
 <li><a href="#why">Why PDFs Get Huge (It Is Almost Always Images)</a></li>
-<li><a href="#steps">How to Compress a PDF, Step by Step</a></li>
+<li><a href="#steps">How to Compress PDF Files, Step by Step</a></li>
 <li><a href="#modes">The Four Presets and Manual Mode Explained</a></li>
 <li><a href="#safety">The Never-Grows Guarantee and What Is Never Touched</a></li>
 <li><a href="#choose">Which Level for Which Job?</a></li>
@@ -139,8 +139,8 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 
 
 <h2 id="problem">The Problem: The PDF Is Too Big to Send</h2>
-<p>It is the Friday-afternoon classic: the report is finished, the upload form says "maximum 10 MB," and your file is 38 MB. Or the email bounces. Or the client's portal spins forever and dies.</p>
-<p>People waste hours on workarounds that do not work — zipping the PDF (almost no savings), screenshotting pages (destroys text and search), or deleting pages they actually need. The right fix is one step: run the file through a proper compressor that understands <em>why</em> the file is big.</p>
+<p>It is the Friday-afternoon classic: the report is finished, the upload form says "maximum 10 MB," and your file is 38 MB. Or the email bounces. Or the client's portal spins forever and dies. The fix is always the same: compress PDF files before they leave your computer — the free <a href="/pdf-compressor/">PDF Compressor</a> does it right in your browser.</p>
+<p>People waste hours on workarounds that do not work — zipping the PDF (almost no savings), screenshotting pages (destroys text and search), or deleting pages they actually need. One clean pass through a tool that understands <em>why</em> the file is big is all it takes to make the PDF smaller.</p>
 
 <h2 id="why">Why PDFs Get Huge (It Is Almost Always Images)</h2>
 <p>Text is astonishingly light. A 20-page text report weighs kilobytes. What makes PDFs heavy is almost always the images inside them — and usually in two predictable ways:</p>
@@ -148,20 +148,20 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <li><strong>Scans stored at full quality.</strong> A phone photo or scanner page saved as a huge uncompressed image can weigh megabytes per page. Twenty such pages and the PDF is over 30 MB.</li>
 <li><strong>Camera photos pasted at full resolution.</strong> A 12-megapixel photo embedded at original size is far more detail than any screen or printer page needs.</li>
 </ul>
-<p>That is also why compression is safe when done right: pages of pure text can be left completely untouched, and the image pages can be rebuilt at sensible resolution and quality — visually unchanged in normal use, dramatically smaller on disk.</p>
+<p>That is also why compression is safe when done right: pages of pure text can be left completely untouched, and the image pages can be rebuilt at sensible resolution and quality — visually unchanged in normal use, and a real way to reduce PDF file size.</p>
 
-<h2 id="steps">How to Compress a PDF, Step by Step</h2>
+<h2 id="steps">How to Compress PDF Files, Step by Step</h2>
 <ol>
 <li><strong>Open the <a href="/pdf-compressor/">PDF Compressor</a>.</strong> The file is processed locally in your browser — nothing is uploaded.</li>
 <li><strong>Drop your PDF.</strong> The tool reads it and identifies which pages actually carry images (only those need work).</li>
 <li><strong>Pick a compression level</strong> — four honest presets or Manual mode (details below).</li>
 <li><strong>Run the compression.</strong> Progress is shown while pages are processed.</li>
 <li><strong>Compare the sizes.</strong> The result card shows original vs compressed size — you see the saving before you download.</li>
-<li><strong>Download the compressed PDF.</strong> If the first level overshoots (too small for your taste) or undershoots, run it again at a different level — the original file is never modified.</li>
+<li><strong>Download the compressed PDF.</strong> If the first level shrinks the file too much — or not enough — run it again at a different level; the original file is never modified.</li>
 </ol>
 
 <h2 id="modes">The Four Presets and Manual Mode Explained</h2>
-<p>Compression is a trade between size and fidelity. The presets make the trade for you, with the actual settings shown honestly:</p>
+<p>Compression is a trade between size and quality. The presets make the trade for you, and the settings behind each one are shown up front:</p>
 <table style="width:100%;border-collapse:collapse;margin:1rem 0">
 <tr style="background:#f3f4f6"><th style="border:1px solid #e5e7eb;padding:8px;text-align:left">Level</th><th style="border:1px solid #e5e7eb;padding:8px;text-align:left">What it does</th><th style="border:1px solid #e5e7eb;padding:8px;text-align:left">Best for</th></tr>
 <tr><td style="border:1px solid #e5e7eb;padding:8px"><strong>Extreme</strong></td><td style="border:1px solid #e5e7eb;padding:8px">≈90 DPI, JPEG quality 60, strips metadata</td><td style="border:1px solid #e5e7eb;padding:8px">Web uploads, email with strict limits</td></tr>
@@ -176,7 +176,7 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <p>Two design rules make the tool trustworthy:</p>
 <ol>
 <li><strong>Your file never grows.</strong> After rebuilding, the result is compared with the original. If the rebuild would somehow be larger — rare, but possible with unusual files — the tool delivers a plain re-save instead. You never download something bigger than you started with.</li>
-<li><strong>Text pages are untouched.</strong> Only pages that actually contain images are re-rendered. Text stays selectable, searchable, and pixel-identical. Metadata (author, dates, tools) is stripped only at the Extreme level, which is a bonus privacy win for shared files.</li>
+<li><strong>Text-only pages are untouched.</strong> Only pages that actually contain images are rebuilt. One honest note: a page that mixes text and images is rebuilt as one picture, so text on those pages becomes part of the image — still easy to read at these settings, but no longer selectable there. Metadata (author, dates, tools) is stripped only at the Extreme level, which is a bonus privacy win for shared files.</li>
 </ol>
 
 <h2 id="choose">Which Level for Which Job?</h2>
@@ -195,16 +195,16 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <li><strong>Using Extreme for print jobs.</strong> 90 DPI images look soft on paper. Print-worthy files want Less or even no compression.</li>
 <li><strong>Zipping the PDF instead.</strong> PDFs are already compressed containers — zipping saves almost nothing.</li>
 <li><strong>Screenshotting pages as a workaround.</strong> It destroys selectable text, searchability, and accessibility — and often does not even shrink much.</li>
-<li><strong>Judging quality at fit-to-screen zoom.</strong> Always zoom to 100%+ on the busiest page before accepting a level — that is where compression artifacts show.</li>
+<li><strong>Judging quality at fit-to-screen zoom.</strong> Always zoom to 100%+ on the busiest page before accepting a level — that is where the quality loss shows up first.</li>
 </ol>
 
 <h2 id="faq">FAQ</h2>
 <h3>Is this PDF compressor free?</h3>
 <p>Yes — free, unlimited, no sign-up, and your file never leaves your device.</p>
 <h3>How much smaller will my PDF get?</h3>
-<p>It depends entirely on what is inside. Image-heavy scans often shrink by 70–90%; text-only PDFs barely change (they were already small — and text is never touched).</p>
+<p>It depends entirely on what is inside. Image-heavy scans often shrink by half or more — sometimes much more. Text-only PDFs barely change (they were already small — and text-only pages are never touched).</p>
 <h3>Will the text stay selectable?</h3>
-<p>Yes. Text pages are not re-rendered — they pass through untouched. Only image-bearing pages are rebuilt.</p>
+<p>On text-only pages, yes — they pass through untouched. Pages that contain images are rebuilt as one picture, so text on those pages is part of the image: easy to read, but not selectable there.</p>
 <h3>Can a compressed PDF get bigger than the original?</h3>
 <p>No. The tool compares results and falls back to a plain re-save if a rebuild would grow the file. Your output is never larger than your input.</p>
 <h3>Which level should I choose?</h3>
@@ -217,7 +217,7 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <p>The compressor works one file at a time by design — so you can verify each result before downloading. For merging many files first, use the <a href="/pdf-merger/">PDF Merger</a>, then compress the combined file once.</p>
 
 <h2 id="start">Shrink Your PDF Now</h2>
-<p>Open the free <a href="/pdf-compressor/">PDF Compressor</a>, drop the oversized file, pick Recommended, and download the smaller version — with the original-vs-compressed size shown before you commit. Text untouched, images rebuilt sensibly, and the file never leaves your device.</p>
+<p>Open the free <a href="/pdf-compressor/">PDF Compressor</a> to compress PDF files that are too big to send: drop the file, pick Recommended, and download the smaller version — with the original-vs-compressed size shown before you commit. Text-only pages untouched, images rebuilt sensibly, and the file never leaves your device.</p>
 `,
   "sign-pdf-online-guide": `
 
@@ -225,13 +225,13 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <ol>
 <li><a href="#problem">The Problem: Print, Sign, Scan, Email — a 20-Minute Loop</a></li>
 <li><a href="#honest">An Honest Note First: What This Signature Is (and Is Not)</a></li>
-<li><a href="#steps">How to Sign a PDF, Step by Step</a></li>
+<li><a href="#steps">How to Sign a PDF Online, Step by Step</a></li>
 <li><a href="#modes">Type, Draw, or Upload — Choosing Your Signature Style</a></li>
 <li><a href="#extras">Initials, Dates, Checks — and the Styling Options</a></li>
 <li><a href="#placement">Placing and Adjusting on the Page</a></li>
 <li><a href="#mistakes">5 Signing Mistakes</a></li>
 <li><a href="#faq">FAQ</a></li>
-<li><a href="#start">Sign Your PDF Now</a></li>
+<li><a href="#start">Sign PDF Online Now</a></li>
 </ol>
 
 <figure style="margin:2.5rem auto;padding:1rem 0;text-align:center;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;max-width:800px">
@@ -242,19 +242,19 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 
 
 <h2 id="problem">The Problem: Print, Sign, Scan, Email — a 20-Minute Loop</h2>
-<p>The PDF needs your signature. You have no printer. Or a printer but no scanner. Or both — but the signed page needs to go out in the next ten minutes.</p>
+<p>The PDF needs your signature. You have no printer. Or a printer but no scanner. Or both — but the signed page needs to go out in the next ten minutes. This is exactly when it makes sense to sign PDF online with the free <a href="/pdf-sign/">Sign PDF</a> tool — no paper, no scanner, no waiting.</p>
 <p>The old loop is absurd when you say it out loud: print a digital document, sign it with a pen, scan it back into a digital document, email it. Twenty minutes, three devices, one blurry gray scan. And every repeated document in your life — forms, agreements, permissions, HR paperwork — sends you through the same loop again.</p>
 <p>Signing in the browser removes the loop: open the PDF, draw or type your signature once, place it on the page, download the signed file. Two minutes, no paper, and the signed result is crisp — because it goes straight into the PDF instead of through a scanner.</p>
 
 <h2 id="honest">An Honest Note First: What This Signature Is (and Is Not)</h2>
 <p>Clarity before clicks — this matters for trust:</p>
 <ul>
-<li><strong>What you get:</strong> a <em>visible signature</em> drawn onto the page and flattened into the PDF. It looks exactly like a signed document and is accepted in countless everyday flows — HR onboarding, internal approvals, permission slips, service forms.</li>
-<li><strong>What it is not:</strong> a cryptographic digital certificate (the kind that mathematically binds a verified identity to the document, like qualified e-signature services provide). If a counterparty explicitly requires certificate-based signing, they will say so — use a certified service for those specific cases.</li>
+<li><strong>What you get:</strong> a <em>visible signature</em> drawn onto the page and flattened into the PDF — "flattened" means it is baked into the page itself, like printed ink. It looks like a signed document and is accepted in many everyday situations — HR onboarding, internal approvals, permission slips, service forms.</li>
+<li><strong>What it is not:</strong> a cryptographic digital certificate (the kind that mathematically binds a verified identity to the document, like qualified e-signature services provide). If the other person or company explicitly requires certificate-based signing, they will say so — use a certified service for those specific cases.</li>
 </ul>
-<p>For the overwhelming majority of real-world "please sign and send back" requests, a clean visible signature is exactly what is expected. Knowing the difference means you can choose the right tool per situation — and that honesty is built into the tool itself.</p>
+<p>For most real-world "please sign and send back" requests, a clean visible signature is exactly what is expected. Knowing the difference means you can choose the right tool per situation — and that honesty is built into the tool itself.</p>
 
-<h2 id="steps">How to Sign a PDF, Step by Step</h2>
+<h2 id="steps">How to Sign a PDF Online, Step by Step</h2>
 <ol>
 <li><strong>Open the <a href="/pdf-sign/">Sign PDF</a> tool.</strong> Your file stays in your browser — it is never uploaded.</li>
 <li><strong>Create your signature.</strong> Choose one of the three input modes (below), style it, and save it.</li>
@@ -271,7 +271,7 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <li><strong>Draw</strong> — sign with a mouse, finger, or stylus on the pad. This is your real hand, so it matches your paper signature most closely. Redraw as many times as you like; keep the best take.</li>
 <li><strong>Upload</strong> — already have a signature photo or scan? Drop it in and it becomes a placeable, resizable item. Ideal when you want your exact existing signature everywhere.</li>
 </ol>
-<p>Whichever mode you choose, the signature can carry a <strong>background box and border</strong> — useful when a form wants the signature "inside the box" — and there are ready-made <strong>style presets</strong> (Classic Ink, Pen Blue, Formal Slate, Bold Marker, Angled Stamp…) that set a coherent look in one click.</p>
+<p>Whichever mode you choose, the signature can carry a <strong>background box and border</strong> — useful when a form wants the signature "inside the box" — and there are ready-made <strong>style presets</strong> (Classic Ink, Pen Blue, Formal Slate, Bold Marker, Angled Stamp…) that set a matching look in one click.</p>
 
 <h2 id="extras">Initials, Dates, Checks — and the Styling Options</h2>
 <p>Forms rarely want just one thing on the signature line. The tool ships placeable items for the usual requests:</p>
@@ -311,14 +311,14 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <h3>Can I sign multiple pages in one document?</h3>
 <p>Yes — place items on as many pages as you need. Every placement is listed on the side and can be removed individually.</p>
 <h3>Is this a legally binding e-signature?</h3>
-<p>It is a visible signature — accepted in many everyday situations — but it is not a certificate-based digital signature. For transactions that legally require certified e-signatures, use a dedicated certification service. When in doubt, ask the counterparty what they require.</p>
+<p>It is a visible electronic signature — accepted in many everyday situations — but it is not a certificate-based digital signature. For transactions that legally require certified e-signatures, use a dedicated certification service. When in doubt, ask the other side what they require.</p>
 <h3>Which fonts can I use for a typed signature?</h3>
 <p>Seventeen handwriting-style fonts, with bold/italic/underline, 8 ink colors, size, and letter-spacing controls.</p>
 <h3>Can I fill form fields too, not just sign?</h3>
-<p>For filling in existing form fields, the <a href="/pdf-form-filler/">PDF Form Filler</a> is the dedicated tool; this signer places visible items anywhere on any page.</p>
+<p>Need to fill and sign in one pass? The <a href="/pdf-form-filler/">PDF Form Filler</a> is the dedicated tool for real form fields; this signer places visible items — signature, date, initials, marks — anywhere on any page.</p>
 
-<h2 id="start">Sign Your PDF Now</h2>
-<p>Open the free <a href="/pdf-sign/">Sign PDF</a> tool, draw or type your signature once, click the signature line, and download a crisp signed document — no printer, no scanner, no upload, two minutes. And for documents that need a password before you send them, the <a href="/pdf-protect/">PDF Protect</a> tool is the next step.</p>
+<h2 id="start">Sign PDF Online Now</h2>
+<p>Open the free <a href="/pdf-sign/">Sign PDF</a> tool to sign your PDF online — adding a signature to a PDF takes about two minutes: draw or type your signature once, click the signature line, and download a crisp signed document. No printer, no scanner, no upload. And for documents that need a password before you send them, the <a href="/pdf-protect/">PDF Protect</a> tool is the next step.</p>
 `,
   "password-protect-pdf-guide": `
 
@@ -326,7 +326,7 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <ol>
 <li><a href="#problem">The Problem: Email Is Not a Safe, but Documents Still Travel Through It</a></li>
 <li><a href="#what">What Password Protection Actually Does (AES-256, in Plain Words)</a></li>
-<li><a href="#steps">How to Protect a PDF, Step by Step</a></li>
+<li><a href="#steps">How to Password Protect PDF Files, Step by Step</a></li>
 <li><a href="#password">Choosing a Password That Survives Real Life</a></li>
 <li><a href="#limits">Honest Limits: What a Password Cannot Stop</a></li>
 <li><a href="#before">Before You Lock It: Redact, Then Protect</a></li>
@@ -343,28 +343,28 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 
 
 <h2 id="problem">The Problem: Email Is Not a Safe, but Documents Still Travel Through It</h2>
-<p>Every week, sensitive PDFs travel through ordinary channels: contracts through email, ID scans through chat, payroll and medical files through shared drives. Each hop is a copy that outlives the conversation — in inboxes, backups, and forwarded threads.</p>
+<p>Every week, sensitive PDFs travel through ordinary channels: contracts through email, ID scans through chat, payroll and medical files through shared drives. Each hop is a copy that outlives the conversation — in inboxes, backups, and forwarded threads. The simple fix: password protect PDF files before they travel — the free <a href="/pdf-protect/">PDF Protect</a> tool does it in your browser in about a minute.</p>
 <p>Sending sensitive documents naked (unprotected) means:</p>
 <ul>
 <li><strong>Anyone with the file can open it</strong> — today, next year, from any account it touched.</li>
 <li><strong>Forwarding is effortless.</strong> One careless forward and your document is in a stranger's inbox.</li>
 <li><strong>"I deleted the email" means nothing.</strong> Deletions do not reach other people's mailboxes and backups.</li>
 </ul>
-<p>Password-protecting the PDF changes the math: even if the file leaks, it is unreadable without the password. The document and the key travel by different roads — file by email, password by phone call or text. That simple separation is the entire trick.</p>
+<p>Locking the PDF with a password changes the math: even if the file leaks, it is unreadable without the password. The document and the key travel by different roads — file by email, password by phone call or text. That simple separation is the entire trick.</p>
 
 <h2 id="what">What Password Protection Actually Does (AES-256, in Plain Words)</h2>
-<p>The <a href="/pdf-protect/">PDF Protect tool</a> applies real encryption — the <strong>AES-256</strong> standard, the same algorithm trusted for banking and government files. In plain words: your document's contents are mathematically scrambled using your password as the key. Without that exact password, a viewer sees nothing usable — not a blurred page, nothing.</p>
-<p>The encryption used here is the modern PDF standard (revision 6), verified after encryption — the tool confirms the file's encryption dictionary is genuinely present before declaring success, instead of just renaming the file.</p>
-<p>The protection policy is deliberately simple and honest: <strong>people with the password can open, read, and print normally; structural editing is locked.</strong> No confusing permission matrices — one password, clear behavior.</p>
+<p>The <a href="/pdf-protect/">PDF Protect tool</a> applies real encryption — the <strong>AES-256</strong> standard, the same encryption method trusted for banking and government files. In plain words: your document's contents are mathematically scrambled using your password as the key. Without that exact password, a viewer sees nothing usable — not a blurred page, nothing.</p>
+<p>The encryption used here is the modern PDF standard (revision 6), and it is checked after the file is saved: the tool looks inside the finished PDF to confirm the encryption is genuinely there before declaring success, instead of just renaming the file.</p>
+<p>The protection policy is deliberately simple and honest: <strong>people with the password can open, read, and print normally; structural editing (adding, removing, or rearranging pages) is locked.</strong> No confusing permission lists — one password, clear behavior.</p>
 
-<h2 id="steps">How to Protect a PDF, Step by Step</h2>
+<h2 id="steps">How to Password Protect PDF Files, Step by Step</h2>
 <ol>
 <li><strong>Open the <a href="/pdf-protect/">PDF Protect</a> tool.</strong> The file is encrypted locally in your browser — your PDF and your password never leave your device.</li>
 <li><strong>Drop your PDF.</strong> It loads locally; nothing is uploaded.</li>
 <li><strong>Type your password</strong> — with a show/hide eye toggle so you can verify what you typed.</li>
 <li><strong>Type it again in the confirm field.</strong> The double-entry exists because an unopenable file is worse than an unprotected one.</li>
 <li><strong>Check the strength meter.</strong> It scores your password (Weak / Medium / Strong) as a hint — it never blocks you; it informs you.</li>
-<li><strong>Run the encryption.</strong> The tool applies AES-256 and verifies the encryption is genuinely in place.</li>
+<li><strong>Run the encryption.</strong> The tool encrypts the PDF with AES-256 and verifies the encryption is genuinely in place.</li>
 <li><strong>Download the protected PDF.</strong> From now on, any viewer — Acrobat, Chrome, Edge, your phone — will ask for the password before showing a single page.</li>
 <li><strong>Test it once:</strong> open the downloaded file and enter the password. Ten seconds of checking prevents the "it does not open" support call.</li>
 </ol>
@@ -379,7 +379,7 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 </ul>
 
 <h2 id="limits">Honest Limits: What a Password Cannot Stop</h2>
-<p>Encryption is strong, but honesty about boundaries builds trust better than marketing:</p>
+<p>PDF security is strong, but honesty about its boundaries builds trust better than marketing:</p>
 <ul>
 <li><strong>A recipient who can open it can re-share it — password included.</strong> Protection stops strangers who intercept the file; it does not stop a trusted person from passing both pieces along.</li>
 <li><strong>Screenshots are not encryption's job.</strong> Anyone who can view a page can photograph their screen. For content that must never be copied visually, share through controlled-viewer platforms instead.</li>
@@ -423,10 +423,10 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <h3>Does protection hide the text from search engines or preview thumbnails?</h3>
 <p>Encrypted content is unreadable without the password — previews and extractors see only the encrypted shell, not page content.</p>
 <h3>Is the whole file encrypted or just a flag?</h3>
-<p>The full document contents are encrypted. The tool verifies the encryption dictionary before success — a renamed-but-unencrypted file would fail that check.</p>
+<p>The full document contents are encrypted. The tool checks the finished file to confirm the encryption is really inside — a renamed-but-unencrypted file would fail that check.</p>
 
 <h2 id="start">Lock Your PDF Now</h2>
-<p>Open the free <a href="/pdf-protect/">PDF Protect</a> tool, drop the file, set a strong password twice, and download an AES-256-encrypted PDF. Send the file by email and the password by text — that one habit turns every sensitive document you share into a locked box instead of an open one.</p>
+<p>Open the free <a href="/pdf-protect/">PDF Protect</a> tool, drop the file, set a strong password twice, and download an AES-256-encrypted PDF. Password protect PDF files this way and they stay locked wherever they travel — send the file by email and the password by text, and every sensitive document you share becomes a locked box instead of an open one.</p>
 `,
   "convert-pdf-to-word-guide": `
 
@@ -451,23 +451,23 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 
 
 <h2 id="problem">The Problem: The Document Exists Only as a PDF</h2>
-<p>The situation is universal: someone sends the "editable" version — and it is a PDF. The contract terms need updating. The CV needs one more role. The report needs your section inserted. The teacher's notes need your answers typed in.</p>
+<p>The situation is universal: someone sends the "editable" version — and it is a PDF. The contract terms need updating. The CV needs one more role. The report needs your section inserted. The teacher's notes need your answers typed in. The clean fix is to convert PDF to Word once — with the free <a href="/pdf-to-word/">PDF to Word</a> tool — and edit the real document.</p>
 <p>And then reality hits: you cannot just type into a PDF. So people do desperate things:</p>
 <ul>
-<li><strong>Retyping the whole document.</strong> An hour of typing, and every typo is a new landmine.</li>
+<li><strong>Retyping the whole document.</strong> An hour of typing, and every typo is a new problem to hunt down.</li>
 <li><strong>Editing "around" the PDF.</strong> Screenshots pasted into Word — impossible to edit, terrible to search.</li>
 <li><strong>Finding a converter that emails the file to a server</strong> — and waiting, or worse, worrying about where a confidential document just went.</li>
 </ul>
-<p>A proper converter solves this in one minute: real text extraction, real .docx output, processed entirely in your browser so the document never leaves your machine.</p>
+<p>A proper PDF to Word converter solves this in one minute: real text extraction, real PDF to DOCX output, processed entirely in your browser so the document never leaves your machine.</p>
 
 <h2 id="why">Why PDFs Resist Editing (A One-Paragraph History)</h2>
 <p>PDF was invented to do the opposite of editing: to freeze a document so it looks identical everywhere — every font, spacing, and position locked in place. That is why a PDF prints the same on every computer on Earth. The price of that perfection is structure: a PDF stores pages of positioned text and shapes, not "paragraphs" and "tables" as Word understands them.</p>
-<p>Conversion is therefore reconstruction: the converter reads the positioned text and rebuilds document logic — which lines form a paragraph, which lines are headings, which rules make a table. The better the reconstruction, the cleaner the .docx. That is what the layout engine in this tool does, and it is why some conversions come out beautifully while rushed converters produce soup.</p>
+<p>Conversion is therefore reconstruction: the converter reads the positioned text and rebuilds document logic — which lines form a paragraph, which lines are headings, which rules make a table. The better the reconstruction, the cleaner the .docx. That is what the layout engine in this PDF to Word converter does, and it is why some conversions come out beautifully while rushed ones produce soup.</p>
 
 <h2 id="steps">How to Convert PDF to Word, Step by Step</h2>
 <ol>
 <li><strong>Open the <a href="/pdf-to-word/">PDF to Word</a> tool.</strong> It runs in your browser — your document is never uploaded to any server.</li>
-<li><strong>Drop your PDF.</strong> Text is read locally using the same PDF engine browsers use.</li>
+<li><strong>Drop your PDF.</strong> The text is read locally in your browser — nothing is uploaded.</li>
 <li><strong>Choose heading detection.</strong> The optional heading toggle lets the converter recognize section titles and create real Word heading styles — which makes navigation panes and table of contents work in the result.</li>
 <li><strong>Run the conversion.</strong> The layout engine rebuilds paragraphs, detects tables from ruled lines, preserves bullet lists, and places page breaks where the PDF's pages end.</li>
 <li><strong>Download the .docx.</strong> It is a genuine Word file — it opens in Microsoft Word, Google Docs, LibreOffice, and Apple Pages.</li>
@@ -488,18 +488,18 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <p>Trustworthy tools state their boundaries. Three to know before you convert:</p>
 <ul>
 <li><strong>Multi-column layouts flatten to one column.</strong> Newsletter and magazine-style pages convert with content in logical order but not the side-by-side visual arrangement. Re-flow into Word columns manually if the look matters.</li>
-<li><strong>Images are not embedded in the .docx.</strong> The conversion focuses on text. If the PDF's pictures matter, extract them with the <a href="/pdf-image-extract/">PDF Image Extract</a> tool and place them back in Word.</li>
+<li><strong>Images come along, but check them.</strong> The converter places the PDF's pictures into the .docx by default — there is an Images toggle if you want text only. Very large or oddly placed pictures can lose some position accuracy, so give them a quick look after converting. Need the pictures on their own? The <a href="/pdf-image-extract/">PDF Image Extract</a> tool pulls them out separately.</li>
 <li><strong>Scanned PDFs contain no text to convert.</strong> A scan is a photo of paper — there are no characters to extract. Run it through <a href="/pdf-ocr/">PDF OCR</a> first to create a text-bearing PDF, then convert that.</li>
 </ul>
 <p>For these reasons, always plan a short review pass after conversion — the tool rebuilds structure intelligently, but the human eye finishes the job.</p>
 
 <h2 id="workflows">Real Workflows: Reports, CVs, Forms, Translations</h2>
 <ul>
-<li><strong>Updating an old report.</strong> Convert, edit your sections in Word, and export a fresh PDF when done. The round trip takes minutes and keeps formatting sane.</li>
+<li><strong>Updating an old report.</strong> Convert it and edit the PDF in Word, then export a fresh PDF when done. The round trip takes minutes and keeps formatting sane.</li>
 <li><strong>Refreshing a CV.</strong> Convert the old PDF CV once, keep the .docx as your living master copy, and export PDFs per application from now on — never edit PDFs again.</li>
 <li><strong>Filling a non-interactive form.</strong> If the "form" is just text on pages, convert to Word and type your answers under each question. (For real form fields, the <a href="/pdf-form-filler/">PDF Form Filler</a> is the dedicated tool.)</li>
 <li><strong>Translation prep.</strong> A clean .docx is what translation tools and translators want — convert first, translate second.</li>
-<li><strong>Quoting and reusing content.</strong> Need three paragraphs from a 60-page PDF? Convert, copy, done — no retyping, no transcription errors.</li>
+<li><strong>Quoting and reusing content.</strong> Need three paragraphs from a 60-page PDF? Convert, copy, done — no retyping, no copy mistakes.</li>
 </ul>
 <p>Just need the raw words, not an editable document? The <a href="/pdf-to-text/">PDF to Text</a> tool extracts plain text with page markers and one-click copy — lighter and faster for pure content recovery. Need the pages as pictures instead? The <a href="/pdf-to-jpg/">PDF to JPG</a> tool renders each page as an image.</p>
 
@@ -507,7 +507,7 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <ol>
 <li><strong>Converting scans directly.</strong> No text inside, nothing to convert. OCR first — then convert.</li>
 <li><strong>Skipping the review pass.</strong> Every converter needs a human skim afterward. Budget two minutes; catch the odd paragraph.</li>
-<li><strong>Expecting images inside the .docx.</strong> Extract images separately with the <a href="/pdf-image-extract/">PDF Image Extract</a> tool.</li>
+<li><strong>Expecting perfect picture placement.</strong> Images do land in the .docx, but big or unusual ones can shift a little — check them and drag them into place in Word if needed.</li>
 <li><strong>Editing the PDF "a little" instead of converting.</strong> A dozen small PDF edits produce a fragile file. Convert once, edit freely in Word, re-export a clean PDF.</li>
 <li><strong>Losing the original.</strong> Keep the source PDF untouched — the .docx is a working copy, and the original remains your reference for what the document officially said.</li>
 </ol>
@@ -521,8 +521,8 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <p>No. Text extraction and .docx creation happen entirely on your device — safe for contracts and confidential files.</p>
 <h3>Why does my multi-column PDF come out single-column?</h3>
 <p>Column layouts are flattened to logical reading order — content stays complete and ordered, but the visual two-column arrangement must be re-applied in Word if needed.</p>
-<h3>Where did the images go?</h3>
-<p>Images are not embedded in the converted file. Extract them with the <a href="/pdf-image-extract/">PDF Image Extract</a> tool and reinsert them in Word.</p>
+<h3>Are images included in the converted file?</h3>
+<p>Yes — pictures are placed into the .docx by default (there is an Images toggle if you want text only). Very large or unusual images can lose some placement accuracy, so check them after converting. To pull pictures out on their own, use the <a href="/pdf-image-extract/">PDF Image Extract</a> tool.</p>
 <h3>My PDF is a scan and the result is empty — why?</h3>
 <p>Scans are pictures, not text. Run the file through <a href="/pdf-ocr/">PDF OCR</a> first to create a searchable text layer, then convert.</p>
 <h3>Do headings convert into Word heading styles?</h3>
@@ -531,6 +531,6 @@ export const PDF_POSTS_CONTENT: Record<string, string> = {
 <p>Tables drawn with ruled lines are detected and rebuilt as editable Word tables. Borderless "visual" tables may need light manual cleanup.</p>
 
 <h2 id="start">Convert Your PDF Now</h2>
-<p>Open the free <a href="/pdf-to-word/">PDF to Word</a> tool, drop the document, and download an editable .docx in about a minute — headings, tables, and lists rebuilt, pages kept, and every byte processed on your own device. One conversion, and the "final" PDF finally becomes the living document it should have been.</p>
+<p>Open the free <a href="/pdf-to-word/">PDF to Word</a> tool to convert PDF to Word in about a minute: drop the document, and download an editable .docx — headings, tables, and lists rebuilt, pages kept, and every byte processed on your own device. One conversion, and the "final" PDF finally becomes the living document it should have been.</p>
 `,
 };

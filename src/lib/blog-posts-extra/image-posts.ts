@@ -33,14 +33,14 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 
 
 <h2 id="problem">The Problem: One Photo, Many Required Sizes</h2>
-<p>Every platform wants its own dimensions. The marketplace listing asks for a square, the blog wants a wide hero, the avatar box wants 400 pixels, the email tool rejects anything over a certain size. So you end up with the same photo saved five different ways — and usually at least one of them comes out stretched, blurry, or heavier than allowed.</p>
+<p>Every platform wants its own dimensions. The marketplace listing asks for a square, the blog wants a wide hero, the avatar box wants 400 pixels, the email tool rejects anything over a certain size. So you end up with the same photo saved five different ways — and usually at least one of them comes out stretched, blurry, or heavier than allowed. That is the daily job of an image resizer: one photo, many required sizes, all of them correct.</p>
 <p>Typical failures you have probably met:</p>
 <ul>
 <li><strong>The stretched photo.</strong> Someone forced 1200×630 on a portrait picture. Faces widen, everything looks slightly wrong.</li>
 <li><strong>The blurry upload.</strong> A small image was scaled up to fill a big box. Enlarging cannot invent detail — it only spreads the pixels thinner.</li>
 <li><strong>The "file too large" rejection.</strong> The camera saved a 6 MB JPEG and the form wants 1 MB, and nobody knows which slider to move.</li>
 </ul>
-<p>A proper image resizer fixes all three — exact dimensions, honest quality control, and format choices — in a few clicks, without uploading your photo anywhere.</p>
+<p>A proper <a href="/image-resizer/">image resizer</a> fixes all three — exact dimensions, honest quality control, and format choices — in a few clicks. And because it runs in your browser, you can resize images online without uploading your photo anywhere.</p>
 
 <h2 id="pixels">Pixels, File Size, and Quality — What Actually Happens When You Resize</h2>
 <p>Three words get mixed up constantly. Here is the honest, simple version:</p>
@@ -49,7 +49,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <li><strong>Quality</strong> applies to JPG and WebP. It controls how much fine detail the compression keeps. A quality of 85 usually looks identical to 100 while cutting the file dramatically. Quality is the lever for "file too large" errors.</li>
 <li><strong>Format</strong> changes the recipe. JPG suits photos; PNG suits sharp graphics and transparency; WebP gives modern compression for both; PDF wraps the image in a document page.</li>
 </ul>
-<p>The one-way street to remember: <strong>downscaling is safe, upscaling is lossy.</strong> Making an image smaller keeps it sharp. Making it bigger softens it. Start from the largest original you have, and always resize down.</p>
+<p>The one-way street to remember: <strong>downscaling is safe, upscaling is lossy.</strong> Making an image smaller keeps it sharp. Making it bigger softens it. Start from the largest original you have, and always resize down. That is the honest way to resize an image without losing quality: make it smaller, never bigger.</p>
 
 <h2 id="steps">How to Use the Image Resizer, Step by Step</h2>
 <ol>
@@ -72,7 +72,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <tr><td style="border:1px solid #e5e7eb;padding:8px">Facebook Cover</td><td style="border:1px solid #e5e7eb;padding:8px">828 × 315</td></tr>
 <tr><td style="border:1px solid #e5e7eb;padding:8px">X/Twitter Post</td><td style="border:1px solid #e5e7eb;padding:8px">1200 × 675</td></tr>
 <tr><td style="border:1px solid #e5e7eb;padding:8px">X/Twitter Header</td><td style="border:1px solid #e5e7eb;padding:8px">1500 × 500</td></tr>
-<tr><td style="border:1px solid #e5e7eb;padding:8px">LinkedIn Post / Cover</td><td style="border:1px solid #e5e7eb;padding:8px">standard feed and banner sizes</td></tr>
+<tr><td style="border:1px solid #e5e7eb;padding:8px">LinkedIn Post / Cover</td><td style="border:1px solid #e5e7eb;padding:8px">1200 × 627 / 1584 × 396</td></tr>
 <tr><td style="border:1px solid #e5e7eb;padding:8px">Web Hero</td><td style="border:1px solid #e5e7eb;padding:8px">1920 × 1080</td></tr>
 <tr><td style="border:1px solid #e5e7eb;padding:8px">Web Thumbnail</td><td style="border:1px solid #e5e7eb;padding:8px">640 × 360</td></tr>
 <tr><td style="border:1px solid #e5e7eb;padding:8px">Email</td><td style="border:1px solid #e5e7eb;padding:8px">600 × 400</td></tr>
@@ -95,7 +95,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <li><strong>PNG</strong> — for sharp edges, screenshots, logos, and any image needing transparency. Larger files.</li>
 <li><strong>WebP</strong> — the modern web format: small like JPG, supports transparency like PNG. Great for websites that support it.</li>
 <li><strong>PDF</strong> — wraps the image on a document page for printing or paperwork.</li>
-<li><strong>BMP</strong> — uncompressed; rarely needed, available for legacy software.</li>
+<li><strong>BMP</strong> — uncompressed (no size-saving compression); rarely needed, but there for older software.</li>
 <li><strong>Original</strong> — keeps the file's original format instead of converting anything.</li>
 </ul>
 <p>Not sure which format wins for your photo? Download the ZIP with all formats and compare size and sharpness side by side. It takes one click and answers the question permanently for your image.</p>
@@ -125,7 +125,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <h3>Which image types can I open?</h3>
 <p>JPG, PNG, WebP, GIF (first frame), and BMP files are supported.</p>
 <h3>How do I keep the file under a size limit?</h3>
-<p>Choose JPG or WebP output and lower the quality slider — quality 75–85 usually passes strict limits with no visible loss. Smaller pixel dimensions also reduce size directly.</p>
+<p>Choose JPG or WebP output and lower the quality slider — quality 75–85 usually passes strict limits with little visible loss. Smaller pixel dimensions also reduce size directly.</p>
 <h3>What does "Download All (ZIP)" give me?</h3>
 <p>One ZIP file containing your resized image in PNG, JPG, WebP, PDF, and BMP — so you can compare formats yourself instead of guessing.</p>
 <h3>Can I resize in cm or inches for printing?</h3>
@@ -133,7 +133,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <h3>Does resizing reduce quality?</h3>
 <p>Downsizing keeps sharpness and throws away pixels you do not need. Upsizing cannot create real detail — that is a job for the dedicated <a href="/image-upscaler/">Image Upscaler</a>.</p>
 <h3>Can I resize many photos at once?</h3>
-<p>Yes — the <a href="/bulk-image-resizer/">Bulk Image Resizer</a> applies the same presets and settings to a whole batch and delivers one ZIP.</p>
+<p>Yes — the <a href="/bulk-image-resizer/">Bulk Image Resizer</a> is built for bulk resize jobs: it applies the same presets and settings to a whole batch and delivers one ZIP.</p>
 <h3>Are my photos uploaded to a server?</h3>
 <p>No. All processing runs locally through the HTML5 canvas in your browser.</p>
 
@@ -164,7 +164,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 
 
 <h2 id="problem">The Problem: The Subject Is There, but the Frame Is Wrong</h2>
-<p>You took a good photo. But the platform wants a square, the subject sits off-center, the background fights the product, or the top of the frame is empty sky. The photo is not bad — the <em>frame</em> is bad. Cropping is the fix: keep the subject, cut the noise, match the destination.</p>
+<p>You took a good photo. But the platform wants a square, the subject sits off-center, the background fights the product, or the top of the frame is empty sky. The photo is not bad — the <em>frame</em> is bad. Cropping is the fix: keep the subject, cut the noise, match the destination. That is the whole job of an image cropper.</p>
 <p>Sounds simple. Then the real world intervenes:</p>
 <ul>
 <li><strong>Freehand dragging makes near-square boxes</strong> that are 997 × 1032 — and platforms respond by shrinking, padding, or cropping your image their own way.</li>
@@ -185,7 +185,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <ol>
 <li><strong>Open the <a href="/image-cropper/">Image Cropper</a></strong> and drop your photo. It is processed locally in your browser — nothing is uploaded.</li>
 <li><strong>Click a shape:</strong> rectangle or circle.</li>
-<li><strong>Click an aspect preset</strong> (or leave "Free" for an unconstrained box). The box now snaps to that ratio as you drag — perfect squares stay perfectly square.</li>
+<li><strong>Click an aspect preset</strong> (or leave "Free" for a box with no set shape). The box now snaps to that ratio as you drag — perfect squares stay perfectly square.</li>
 <li><strong>Drag on the image to draw the crop box.</strong> A dark mask dims everything outside the box, so you see the result before committing.</li>
 <li><strong>Refine with the 8 handles.</strong> Stretch or shrink from any corner or edge; ratio stays locked.</li>
 <li><strong>Compose with the rule-of-thirds grid</strong> built into the overlay — details below.</li>
@@ -194,7 +194,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 </ol>
 
 <h2 id="presets">The 12 Aspect Ratio Presets and When to Use Each</h2>
-<p>Presets are one-click boxes with the ratio already locked. The tool ships with twelve, each labeled for its real job:</p>
+<p>An aspect ratio crop starts with a locked box: presets are one-click boxes with the ratio already set. The tool ships with twelve, each labeled for its real job:</p>
 <table style="width:100%;border-collapse:collapse;margin:1rem 0">
 <tr style="background:#f3f4f6"><th style="border:1px solid #e5e7eb;padding:8px;text-align:left">Ratio</th><th style="border:1px solid #e5e7eb;padding:8px;text-align:left">Best for</th></tr>
 <tr><td style="border:1px solid #e5e7eb;padding:8px">1:1</td><td style="border:1px solid #e5e7eb;padding:8px">Instagram posts, Etsy and Amazon listing images</td></tr>
@@ -226,12 +226,14 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <p>One technical fact matters here: transparency needs a format that supports it. Export circle crops as <strong>PNG or WebP</strong>. A circle crop saved as JPG gets white or black squares in the corners, because JPG has no transparency. The tool keeps PNG and WebP available for exactly this reason.</p>
 
 <h2 id="formats">Output Formats — Including the Honest "Original" Option</h2>
-<p>After Apply Crop, pick your export: <strong>PNG, JPG, WebP, or Original.</strong></p>
+<p>After Apply Crop, pick your export: <strong>PNG, JPG, WebP, PDF, BMP, or Original.</strong></p>
 <ul>
 <li><strong>Original</strong> deserves a special mention: it exports the crop in the format your file arrived in. Your JPG stays a JPG, your PNG stays a PNG — no silent conversion. This is the default behavior, and it removes the "why did my PNG become a JPG?" surprise entirely.</li>
 <li><strong>PNG</strong> — maximum sharpness, transparency supported.</li>
 <li><strong>JPG</strong> — smallest photo files; no transparency.</li>
 <li><strong>WebP</strong> — modern small files, transparency supported.</li>
+<li><strong>PDF</strong> — puts the crop on a document page for printing or paperwork.</li>
+<li><strong>BMP</strong> — uncompressed; rarely needed, but there for older software.</li>
 </ul>
 
 <h2 id="mistakes">5 Cropping Mistakes</h2>
@@ -245,7 +247,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 
 <h2 id="faq">FAQ</h2>
 <h3>Is this image cropper free?</h3>
-<p>Yes — free, unlimited, no sign-up, and it runs entirely in your browser.</p>
+<p>Yes — free, unlimited, no sign-up. You crop the image online, right in your browser, and nothing is uploaded.</p>
 <h3>Can I crop a circle?</h3>
 <p>Yes. Pick the circle shape, and the export keeps transparent corners when saved as PNG or WebP.</p>
 <h3>What happens if I pick a preset?</h3>
@@ -287,7 +289,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 
 
 <h2 id="problem">The Problem: The Perfect Photo Exists — at the Wrong Size</h2>
-<p>You found the image. It is exactly right for the banner, the print, the marketplace listing — and then you check the dimensions. 640 × 360. The form wants 1600 wide. The print shop wants 300 DPI. The design team wants a hero at 1920.</p>
+<p>You found the image. It is exactly right for the banner, the print, the marketplace listing — and then you check the dimensions. 640 × 360. The form wants 1600 wide. The print shop wants 300 DPI. The design team wants a hero at 1920. This is the exact job an image upscaler exists for: make the picture bigger and keep it looking sharp.</p>
 <p>Here is the uncomfortable truth about enlarging: a normal resize can spread 640 pixels across 1600 — but it cannot invent the detail that never existed. The result is the soft, blurry "enlarged" look everyone recognizes.</p>
 <p>What people try instead, and why it fails:</p>
 <ul>
@@ -297,7 +299,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <p>The <a href="/image-upscaler/">Image Upscaler on QREndless</a> takes the third path: a real AI model (ESRGAN) that runs <em>on your device</em>, inside your browser. Your image is analyzed and rebuilt locally — nothing is uploaded, and there is no queue waiting for someone else's GPU.</p>
 
 <h2 id="how">How AI Upscaling Works (Without the Buzzwords)</h2>
-<p>Classic enlargement repeats pixels. AI upscaling does something smarter: a neural network trained on millions of image pairs has learned what real-world detail looks like — hair strands, fabric texture, brick edges, text strokes — and reconstructs plausible fine detail as it grows the image.</p>
+<p>Classic enlargement repeats pixels. AI upscaling does something smarter: a neural network (a computer program that learned by studying millions of image pairs) knows what real-world detail looks like — hair strands, fabric texture, brick edges, text strokes — and rebuilds believable fine detail as it grows the image. That is what makes it possible to enlarge an image without losing quality in the way plain stretching never can.</p>
 <p>Practically, in this tool:</p>
 <ul>
 <li>The image is processed in <strong>tiles</strong> (small squares), which is how big jobs fit in your device's memory. Tile size is a control you can change.</li>
@@ -329,7 +331,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <h2 id="quality">Fast vs Max Detail: Picking the Quality Tier</h2>
 <ul>
 <li><strong>Fast (Slim model)</strong> — small models (under 1 MB) load quickly and process quickly. Right choice for batch previews, casual enlargements, and weaker devices.</li>
-<li><strong>Max Detail (Thick model)</strong> — a larger network (~28 MB) that reconstructs finer texture. Slower, but noticeably better on detailed subjects: fabric, foliage, text edges, faces at moderate scales.</li>
+<li><strong>Max Detail (Thick model)</strong> — a larger network (~29 MB) that rebuilds finer texture. Slower, but noticeably better on detailed subjects: fabric, foliage, text edges, faces at moderate scales.</li>
 </ul>
 <p>A sensible habit: preview with Fast, and if the image matters, run the final export with Max Detail. The tool is honest about this split — the live preview intentionally uses the light model so you are never waiting on a heavyweight run just to see a rough result.</p>
 
@@ -353,7 +355,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <h3>Is this image upscaler free?</h3>
 <p>Yes — free, unlimited, no sign-up. The AI runs entirely on your device.</p>
 <h3>Are my photos uploaded to a server?</h3>
-<p>No. The neural network is loaded into your browser and processes your image locally. Nothing is sent anywhere — that is the core difference from online "enhancer" services.</p>
+<p>No. You open the page online, but the work happens on your machine: the neural network is loaded into your browser and processes your image locally. So you can upscale images online while nothing is sent anywhere — that is the core difference from online "enhancer" services.</p>
 <h3>Why is processing slower than a normal resize?</h3>
 <p>Because it is doing real AI inference, tile by tile, on your hardware. The progress bar shows the state, and Stop is always available. Smaller scales and the Fast tier are much quicker.</p>
 <h3>What is the maximum image size?</h3>
@@ -368,7 +370,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <p>The live preview uses the light model for speed. Export with Max Detail for the final, sharpest reconstruction of important images.</p>
 
 <h2 id="start">Enlarge Your Image Now</h2>
-<p>Open the free <a href="/image-upscaler/">Image Upscaler</a>, drop the too-small image, and pull the before/after slider across the result. Real AI, real detail, zero uploads — and when the image just needs to be smaller and lighter instead, the <a href="/image-resizer/">Image Resizer</a> handles that in seconds.</p>
+<p>Open the free <a href="/image-upscaler/">Image Upscaler</a>, drop the too-small image, and pull the before/after slider across the result. Real AI, rebuilt detail, zero uploads — and when the image just needs to be smaller and lighter instead, the <a href="/image-resizer/">Image Resizer</a> handles that in seconds.</p>
 `,
   "remove-exif-data-guide": `
 
@@ -393,7 +395,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 
 
 <h2 id="problem">The Problem: Your Photos Carry a Hidden Passenger</h2>
-<p>Every photo your phone takes travels with an invisible passenger: a block of hidden text called metadata, riding inside the image file itself. You never see it. But every app, forum, and marketplace that receives your photo can read it.</p>
+<p>Every photo your phone takes travels with an invisible passenger: a block of hidden text called metadata, riding inside the image file itself. You never see it. But every app, forum, and marketplace that receives your photo can read it. This hidden block is called EXIF data, and knowing how to remove EXIF data before you share a photo is one of the easiest privacy wins there is.</p>
 <p>What is inside that hidden block is the surprising part:</p>
 <ul>
 <li><strong>Where the photo was taken</strong> — GPS coordinates, precise to a few meters, when location is on.</li>
@@ -413,14 +415,14 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 </ul>
 
 <h2 id="risks">What Can Go Wrong if You Never Check</h2>
-<p>You do not need to be famous for metadata to matter. Everyday scenarios are enough:</p>
+<p>You do not need to be famous for photo metadata to matter. Everyday scenarios are enough:</p>
 <ul>
 <li><strong>The marketplace listing.</strong> You photograph the bike for sale — from your driveway. The photo's GPS says exactly where that driveway is, to strangers who now know where the bike (and you) live.</li>
 <li><strong>The vacation post.</strong> Posted with live GPS while you are 2,000 km away, the metadata tells the precise dates your home stood empty.</li>
 <li><strong>The school or workplace photo.</strong> Routine photos build a location history over time without anyone noticing.</li>
 <li><strong>The professional leak.</strong> Photographers hand over files with client names, serials, and studio data embedded; journalists' sources can be exposed by a single uncleaned frame.</li>
 </ul>
-<p>None of this requires paranoia — just one cleaning step between your camera roll and the public internet.</p>
+<p>None of this needs constant worry — just one cleaning step between your camera roll and the public internet.</p>
 
 <h2 id="steps">How to Remove EXIF Data, Step by Step</h2>
 <ol>
@@ -429,7 +431,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <li><strong>Pick the output format:</strong> PNG, JPG, WebP, PDF, BMP, or Original.</li>
 <li><strong>Click Download.</strong> The saved file is a clean re-encode — EXIF, GPS, camera info, and editing history are all gone, because the image data is rebuilt through your browser's canvas without carrying the old metadata block over.</li>
 </ol>
-<p>The removal is total by design — metadata is stripped wholesale, not selectively. That is the safe default: there is no risk of forgetting one sensitive field.</p>
+<p>The removal is total by design — all metadata goes in one pass, not field by field. That is the safe default: there is no risk of forgetting one sensitive field.</p>
 
 <h2 id="check">First, Look: The EXIF Viewer</h2>
 <p>Before stripping, it is worth seeing what your photos actually carry — both to understand your exposure and to check whether cleaning worked. The <a href="/image-exif-viewer/">Image EXIF Viewer</a> opens any photo and lists everything readable:</p>
@@ -469,9 +471,9 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <h3>Are my photos uploaded anywhere?</h3>
 <p>No. Reading metadata and re-encoding the image both happen locally on your device. Nothing is transmitted.</p>
 <h3>Does removing EXIF lower image quality?</h3>
-<p>The image is re-encoded through the canvas, so pick a matching or higher quality output format. For JPG sources saved as JPG or PNG, the visual difference is imperceptible in normal use.</p>
+<p>The image is saved again as a fresh file, so a tiny amount of softness is possible. For JPG sources saved as JPG or PNG, the difference is so small you will not notice it in normal use.</p>
 <h3>Will it remove GPS location?</h3>
-<p>Yes — GPS coordinates and altitude are part of the metadata block and are stripped along with everything else. The tool even warns you when GPS data was detected in the original.</p>
+<p>Yes — stripping GPS location from photos happens automatically here. Coordinates and altitude are part of the metadata block, and they go away together with everything else. The tool even warns you when GPS data was detected in the original.</p>
 <h3>Why does my PNG show "no EXIF found"?</h3>
 <p>PNG, WebP, GIF, and screenshots generally do not carry camera EXIF. There is nothing to remove — which is the good outcome.</p>
 <h3>Can I remove only the location but keep the camera info?</h3>
@@ -482,7 +484,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <p>Run the cleaned file through the <a href="/image-exif-viewer/">Image EXIF Viewer</a>. It should report no EXIF — verify before you trust, in the same browser session.</p>
 
 <h2 id="start">Strip Your Photo's Metadata Now</h2>
-<p>Open the free <a href="/image-exif-remover/">Image EXIF Remover</a>, drop a photo, and see what it has been carrying — then download the clean version. Look first with the <a href="/image-exif-viewer/">Image EXIF Viewer</a>, clean always before sharing, and keep your photos telling only the story you chose to publish.</p>
+<p>Open the free <a href="/image-exif-remover/">Image EXIF Remover</a>, drop a photo, and see what it has been carrying — then download the clean version. Look first with the <a href="/image-exif-viewer/">Image EXIF Viewer</a>, remove EXIF data every time before you share, and keep your photos telling only the story you chose to publish.</p>
 `,
   "image-to-pdf-guide": `
 
@@ -507,14 +509,14 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 
 
 <h2 id="problem">The Problem: Ten Photos Are Not a Document</h2>
-<p>Real life keeps asking for documents, not photos. The accountant wants "the receipts as one PDF." The school portal wants "the assignment as a single file." HR wants "signed page plus ID, one document." And what you have is: IMG_2041.jpg, IMG_2042.jpg, IMG_2043.jpg…</p>
-<p>Sending loose photos creates friction everywhere:</p>
+<p>Real life keeps asking for documents, not photos. The accountant wants "the receipts as one PDF." The school portal wants "the assignment as a single file." HR wants "signed page plus ID, one document." And what you have is: IMG_2041.jpg, IMG_2042.jpg, IMG_2043.jpg… An image to PDF converter is the bridge that turns that pile of photos into the document everyone is asking for.</p>
+<p>Sending loose photos causes trouble everywhere:</p>
 <ul>
 <li><strong>Order is not guaranteed.</strong> Files named by the camera arrive in whatever order the system feels like. Page 3 can arrive first.</li>
 <li><strong>Nothing holds together.</strong> Ten attachments get separated, dropped, or half-downloaded on phones.</li>
 <li><strong>It looks unprepared.</strong> "Here are some photos" reads differently from "here is the document."</li>
 </ul>
-<p>The fix takes about a minute: combine the photos into one PDF, in your chosen order, on your chosen page size — entirely inside your browser.</p>
+<p>The fix takes about a minute: combine images into one PDF, in your chosen order, on your chosen page size — entirely inside your browser.</p>
 
 <h2 id="why-pdf">Why PDF Beats a Folder of Images</h2>
 <p>A PDF is a container with rules, and those rules solve exactly the problems above:</p>
@@ -528,7 +530,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <h2 id="steps">How to Convert Images to PDF, Step by Step</h2>
 <ol>
 <li><strong>Open the <a href="/image-to-pdf/">Image to PDF</a> tool.</strong> It runs in your browser — images are never uploaded to a server.</li>
-<li><strong>Add your images.</strong> Click, drag-drop, or paste. Add as many as you need — each image becomes one page. You can keep adding more after the first upload.</li>
+<li><strong>Add your images.</strong> Click or drag-drop. Add as many as you need — each image becomes one page. You can keep adding more after the first upload with the "Add more" button.</li>
 <li><strong>Set the order.</strong> Drag the thumbnails until the sequence is right. This one step is what makes the result feel like a real document instead of a pile.</li>
 <li><strong>Remove any page</strong> with a click if a shot came out wrong — no need to start over.</li>
 <li><strong>Choose page size:</strong> Fit, A4, or Letter (guidance below).</li>
@@ -542,16 +544,16 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <p>The page size decision changes how the document behaves, so here is what each mode actually does:</p>
 <ul>
 <li><strong>Fit</strong> — each page takes the exact shape of its image. No white bands, no cropping, nothing wasted. Best for screenshots and mixed-size images where you want everything exactly as captured. In Fit mode, orientation is detected per image automatically.</li>
-<li><strong>A4</strong> — the standard paper size almost everywhere outside North America. Best for printing, assignments, and anything sent to offices or schools. Images are placed on the page without stretching — they are letterboxed to preserve proportions.</li>
+<li><strong>A4</strong> — the standard paper size almost everywhere outside North America. Best for printing, assignments, and anything sent to offices or schools. Images are placed on the page without stretching — if the shapes do not match, the image sits inside the page with white bands around it, so its proportions stay correct.</li>
 <li><strong>Letter</strong> — the North American paper standard. Same behavior as A4, different sheet.</li>
 </ul>
-<p>Simple rule: <strong>sending to a printer or an institution → A4 or Letter; keeping it digital → Fit.</strong></p>
+<p>Simple rule: <strong>sending to a printer, school, or office → A4 or Letter; keeping it digital → Fit.</strong></p>
 
 <h2 id="margin">Margins and Image Quality Explained</h2>
 <p><strong>Margins</strong> (None / Small / Medium / Large — 0, 10, 24, or 48 points) put breathing room between the image and the page edge. Margins are ignored in Fit mode, because Fit pages are the image itself. When to use them:</p>
 <ul>
 <li><strong>Printing?</strong> Use Small or Medium — most printers cannot print to the exact edge, and marginless pages lose a thin border of your content.</li>
-<li><strong>Annotating later?</strong> Margins give you — and whoever marks up the document — room to write.</li>
+<li><strong>Writing notes later?</strong> Margins give you — and whoever marks up the document — room to write.</li>
 <li><strong>Screenshots for the archive?</strong> None keeps files tight.</li>
 </ul>
 <p><strong>JPEG quality</strong> controls how aggressively photos are compressed inside the PDF:</p>
@@ -566,7 +568,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <ul>
 <li><strong>Expense receipts.</strong> Photograph each receipt, order them by date, A4 with Small margins, quality 85. One PDF the accountant can actually process.</li>
 <li><strong>Paper documents without a scanner.</strong> Photograph each page flat, in even light, in order; Fit pages keep them looking like scans. If text needs to be extracted later, the <a href="/pdf-ocr/">PDF OCR tool</a> can read it from the PDF.</li>
-<li><strong>Art and design portfolios.</strong> One artwork per page, Fit size, quality 90+. The fixed order becomes your curation.</li>
+<li><strong>Art and design portfolios.</strong> One artwork per page, Fit size, quality 90+. The fixed order lets you present the work exactly as you planned.</li>
 <li><strong>Homework and assignments.</strong> Photograph pages, A4, Medium margins. One file that opens on any teacher's device.</li>
 <li><strong>ID and signed-page bundles.</strong> The usual "attach both documents" request becomes one attachment, in the order you chose.</li>
 </ul>
@@ -582,7 +584,7 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 
 <h2 id="faq">FAQ</h2>
 <h3>Is this image to PDF converter free?</h3>
-<p>Yes — free, unlimited, no sign-up. All conversion happens locally in your browser; images are never uploaded.</p>
+<p>Yes — free, unlimited, no sign-up. JPG to PDF conversion happens locally in your browser; images are never uploaded.</p>
 <h3>How many images can I add?</h3>
 <p>As many as your device can comfortably handle — each image becomes one page, and you can keep adding images after the first upload.</p>
 <h3>Can I reorder pages after adding the images?</h3>
@@ -599,6 +601,6 @@ export const IMAGE_POSTS_CONTENT: Record<string, string> = {
 <p>Each image can be up to 50 MB, which covers any phone photo or scan. Embedded images are sized at up to 2048 px on the long side for efficient documents.</p>
 
 <h2 id="start">Build Your PDF Now</h2>
-<p>Open the free <a href="/image-to-pdf/">Image to PDF</a> tool, drop your photos, drag them into order, and download one clean document. Receipts, scans, portfolios, assignments — ten loose photos become one PDF in about a minute, without anything ever leaving your device.</p>
+<p>Open the free <a href="/image-to-pdf/">Image to PDF</a> tool, drop your photos, drag them into order, and download one clean document. Receipts, scans, portfolios, assignments — it takes about a minute to convert photos to PDF, and nothing ever leaves your device.</p>
 `,
 };
