@@ -77,6 +77,7 @@ import {
   ArrowUpDown,
   Trash2,
   FlipHorizontal,
+  Pencil,
   Images,
   Minimize2,
   Merge,
@@ -471,6 +472,9 @@ export const GENERATOR_TOOLS_NAV: ToolItem[] = [
 export const PDF_TOOLS_NAV: ToolItem[] = [
   { href: '/pdf/', label: 'View All PDF Tools', icon: FileText, title: 'Free PDF Tools — 40 Browser-Based Tools' },
   { href: '/pdf-viewer/', label: 'Viewer', icon: BookOpen, title: 'Free PDF Viewer Online — Read with Search' },
+  { href: '/pdf-reader/', label: 'Reader', icon: BookOpen, title: 'Free PDF Reader Online — Book Mode Reading' },
+  { href: '/pdf-edit/', label: 'Editor', icon: Pencil, title: 'Free PDF Editor Online — Edit Text, Shapes, Images' },
+  { href: '/pdf-flipper/', label: 'Flipper', icon: FlipHorizontal, title: 'Free PDF Flipper Online — Mirror Pages' },
   { href: '/pdf-merger/', label: 'Merger', icon: Merge, title: 'Free PDF Merger Online' },
   { href: '/pdf-splitter/', label: 'Splitter', icon: Scissors, title: 'Free PDF Splitter Online' },
   { href: '/pdf-compressor/', label: 'Compressor', icon: Minimize2, title: 'Free PDF Compressor Online' },

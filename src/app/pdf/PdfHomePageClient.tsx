@@ -47,7 +47,7 @@ import {
   Columns2, ClipboardList, Contrast, AlignCenter, Images,
   Brush, PenTool, ScanLine, FileType, FileStack,
   ListOrdered, Link2, FileArchive, Bookmark, ImageIcon,
-  ImagePlus, Square, Droplets, Eraser,
+  ImagePlus, Square, Droplets, Eraser, Pencil, FlipHorizontal,
 } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -117,7 +117,7 @@ const TRUST_SIGNALS = [
 ];
 
 const STATS = [
-  { value: '45', label: 'Free Tools', detail: 'One for every PDF job' },
+  { value: '48', label: 'Free Tools', detail: 'One for every PDF job' },
   { value: '0', label: 'Server Uploads', detail: 'Your PDF stays on your device' },
   { value: '100%', label: 'Browser-Based', detail: 'pdf-lib + pdf.js + JSZip' },
   { value: '∞', label: 'No Limits', detail: 'No sign-up, no watermark, no quota' },
@@ -148,6 +148,7 @@ const CATEGORIES: CategoryEntry[] = [
     accent: 'from-sky-500 to-cyan-500',
     tools: [
       { href: '/pdf-viewer/', label: 'PDF Viewer', desc: 'Read PDFs with search-as-you-type, highlights, zoom, and thumbnails.', icon: BookOpen },
+      { href: '/pdf-reader/', label: 'PDF Reader', desc: 'Book-style reading — page spread, themes, outline, auto-scroll, progress.', icon: BookOpen },
     ],
   },
   {
@@ -208,12 +209,14 @@ const CATEGORIES: CategoryEntry[] = [
     icon: Crop,
     accent: 'from-amber-500 to-orange-500',
     tools: [
+      { href: '/pdf-edit/', label: 'PDF Edit', desc: 'All-in-one editor — add text, images, shapes, highlights, and whiteout with undo/redo.', icon: Pencil },
       { href: '/pdf-crop/', label: 'PDF Crop', desc: 'Crop margins on every page or specific pages.', icon: Crop },
       { href: '/pdf-watermark/', label: 'PDF Watermark', desc: 'Stamp DRAFT, CONFIDENTIAL, or your brand on every page.', icon: Stamp },
       { href: '/pdf-add-text/', label: 'Add Text to PDF', desc: 'Add notes, labels, dates, or names to any page.', icon: Type },
       { href: '/pdf-add-image/', label: 'Add Image to PDF', desc: 'Place logos, photos, stamps, or signatures anywhere you click.', icon: ImagePlus },
       { href: '/pdf-extract-pages/', label: 'PDF Extract Pages', desc: 'Pick specific pages, get a new PDF with only those.', icon: FileInput },
       { href: '/pdf-rotator/', label: 'PDF Rotator', desc: 'Rotate all pages or specific pages by 90°, 180°, or 270°.', icon: RotateCw },
+      { href: '/pdf-flipper/', label: 'PDF Flipper', desc: 'Mirror pages horizontally or vertically — text stays sharp vector.', icon: FlipHorizontal },
       { href: '/pdf-header-footer/', label: 'PDF Header & Footer', desc: 'Stamp running headers, footers, or Bates numbers.', icon: AlignCenter },
       { href: '/pdf-form-filler/', label: 'PDF Form Filler', desc: 'Fill text fields, tick checkboxes, pick dropdowns.', icon: ClipboardList },
       { href: '/pdf-form-maker/', label: 'PDF Form Maker', desc: 'Draw text fields, checkboxes, and dropdowns to make any PDF fillable.', icon: Square },
@@ -251,7 +254,7 @@ const CATEGORIES: CategoryEntry[] = [
 ];
 
 const FAQ_ITEMS = [
-  { q: 'Are these PDF tools really free?', a: 'Yes. All 45 PDF tools are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever — for personal or commercial work.' },
+  { q: 'Are these PDF tools really free?', a: 'Yes. All 48 PDF tools are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever — for personal or commercial work.' },
   { q: 'Do these PDF tools upload my files to a server?', a: 'No. Every tool runs entirely inside your browser using pdf-lib, pdf.js, and JSZip. Your PDF files never leave your device. There is no server upload, no tracking, no copy of your file saved anywhere.' },
   { q: 'Do I need to install any software?', a: 'No. All you need is a modern web browser (Chrome, Firefox, Safari, Edge, Brave). The tools work on desktop, laptop, tablet, and mobile. No install, no plugin, no extension.' },
   { q: 'Do these tools work on Mac, Windows, and Linux?', a: 'Yes. Because the tools run in your browser, they work on any operating system — macOS, Windows, Linux, ChromeOS, iOS, Android. The only requirement is a modern web browser.' },

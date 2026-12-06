@@ -46,6 +46,7 @@ import {
   Barcode,
   Search,
   FileDown,
+  Pencil,
   // ── Icons for the 7 new Tier 1 barcode compliance & utility tools (Sep 2026) ──
   Calculator,
   Package,
@@ -1014,6 +1015,9 @@ export default function PremiumFooter() {
                 <li><a href="/pdf-image-extract/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FileImage className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Extract PDF Images</a></li>
                 <li><a href="/pdf-ocr/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Search className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF OCR</a></li>
                 <li><a href="/pdf-viewer/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ZoomIn className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Viewer</a></li>
+                <li><a href="/pdf-reader/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BookOpen className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Reader</a></li>
+                <li><a href="/pdf-edit/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Pencil className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Edit</a></li>
+                <li><a href="/pdf-flipper/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FlipHorizontal className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Flipper</a></li>
                 <li><a href="/pdf-bookmarks/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BookOpen className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Bookmarks</a></li>
                 <li><a href="/pdf-booklet/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Booklet</a></li>
                 <li><a href="/pdf-grayscale/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Contrast className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Grayscale</a></li>

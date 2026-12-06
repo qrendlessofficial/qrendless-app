@@ -57,6 +57,8 @@ import {
   ImagePlus,
   Square,
   Eraser,
+  Pencil,
+  FlipHorizontal,
 } from '@/components/shared/sprite-icons';
 import { RelatedToolGrid } from '@/components/shared/ToolLanding';
 import type { LucideIcon } from 'lucide-react';
@@ -90,7 +92,9 @@ export const ALL_PDF_TOOLS: PdfTool[] = [
   { href: '/pdf-compare/',         label: 'PDF Compare',       icon: GitCompareArrows, subtitle: 'Compare two PDFs' },
   { href: '/pdf-compressor/',      label: 'PDF Compressor',    icon: Minimize2,        subtitle: 'Shrink PDF file size' },
   { href: '/pdf-crop/',            label: 'PDF Crop',          icon: Crop,             subtitle: 'Crop PDF pages' },
+  { href: '/pdf-edit/',            label: 'PDF Edit',          icon: Pencil,           subtitle: 'Edit PDFs: text, shapes, images' },
   { href: '/pdf-extract-pages/',   label: 'PDF Extract Pages',  icon: FileInput,        subtitle: 'Extract pages from PDF' },
+  { href: '/pdf-flipper/',         label: 'PDF Flipper',       icon: FlipHorizontal,   subtitle: 'Mirror pages H or V' },
   { href: '/pdf-form-filler/',     label: 'PDF Form Filler',   icon: ClipboardList,    subtitle: 'Fill PDF form fields' },
   { href: '/pdf-form-maker/',      label: 'PDF Form Maker',    icon: Square,           subtitle: 'Create fillable PDF forms' },
   { href: '/pdf-grayscale/',       label: 'PDF Grayscale',     icon: Contrast,         subtitle: 'Color to black and white' },
@@ -105,6 +109,7 @@ export const ALL_PDF_TOOLS: PdfTool[] = [
   { href: '/pdf-page-remover/',    label: 'PDF Page Remover',  icon: Trash2,           subtitle: 'Delete pages from PDF' },
   { href: '/pdf-page-reorder/',    label: 'PDF Page Reorder',  icon: ArrowUpDown,      subtitle: 'Reorder pages in PDF' },
   { href: '/pdf-protect/',         label: 'PDF Protect',       icon: Lock,             subtitle: 'Add password to PDF' },
+  { href: '/pdf-reader/',          label: 'PDF Reader',        icon: BookOpen,         subtitle: 'Read PDFs in book mode' },
   { href: '/pdf-redact/',          label: 'PDF Redact',       icon: EyeOff,           subtitle: 'Black out text in PDF' },
   { href: '/pdf-rotator/',         label: 'PDF Rotator',      icon: RotateCw,         subtitle: 'Rotate pages in PDF' },
   { href: '/pdf-sign/',            label: 'PDF Sign',          icon: PenTool,          subtitle: 'Type, draw or upload a signature' },

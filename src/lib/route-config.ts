@@ -315,6 +315,10 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'pdf-bates-numbering', path: '/pdf-bates-numbering/', priority: 0.7 },
   { mode: 'pdf-background', path: '/pdf-background/', priority: 0.8 },
   { mode: 'pdf-sanitize', path: '/pdf-sanitize/', priority: 0.8 },
+  // ── New advanced browser-based PDF tools (flip / edit / read) ──
+  { mode: 'pdf-flipper', path: '/pdf-flipper/', priority: 0.8 },
+  { mode: 'pdf-edit', path: '/pdf-edit/', priority: 0.9 },
+  { mode: 'pdf-reader', path: '/pdf-reader/', priority: 0.8 },
 
 
   { mode: 'about', path: '/about/', priority: 0.5 },
