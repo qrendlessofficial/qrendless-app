@@ -59,6 +59,7 @@ import {
   ICON_LIBRARY,
   SHAPE_OPTIONS,
   TEMPLATES,
+  type BgPattern,
   barcodeSample,
   barcodeTypeHint,
   barcodeTypeLabel,
@@ -310,10 +311,10 @@ type InsertTabId =
   | 'templates'
   | 'size'
   | 'background'
+  | 'resources'
   | 'qr'
   | 'barcode'
   | 'text-shapes'
-  | 'icons'
   | 'images'
   | 'project';
 
@@ -329,14 +330,14 @@ type PanelId = InsertTabId | EditTabId;
  * and as every button's title tooltip, so no wording is lost.
  */
 const INSERT_TABS: { id: InsertTabId; label: string; title: string; icon: typeof Type }[] = [
-  { id: 'templates', label: 'Templates', title: 'Start — templates', icon: Sparkles },
+  { id: 'templates', label: 'Templates', title: 'Start — 34 premium templates incl. full wrap covers', icon: Sparkles },
   { id: 'size', label: 'Canvas', title: 'Canvas size & presets', icon: Square },
-  { id: 'background', label: 'Background', title: 'Background & PDF', icon: ImagePlus },
+  { id: 'background', label: 'Background', title: 'Background — colors, gradients, textures & upload', icon: ImagePlus },
+  { id: 'resources', label: 'Resources', title: 'Resources — components, icons & shapes', icon: Palette },
   { id: 'qr', label: 'QR code', title: 'Add QR code', icon: QrCode },
   { id: 'barcode', label: 'Barcode', title: 'Add barcode', icon: BarcodeIcon },
-  { id: 'text-shapes', label: 'Text', title: 'Add text & shapes', icon: Type },
-  { id: 'icons', label: 'Icons', title: `Add icons — ${ICON_COUNT}`, icon: Sparkles },
-  { id: 'images', label: 'Images', title: 'Add images', icon: ImagePlus },
+  { id: 'text-shapes', label: 'Text', title: 'Text styles & quick presets', icon: Type },
+  { id: 'images', label: 'Images', title: 'Add images & designs (Figma / Canva / PSD exports)', icon: ImagePlus },
   { id: 'project', label: 'Project', title: 'Project file', icon: Save },
 ];
 
@@ -364,6 +365,263 @@ const ALL_PANELS: PanelDef[] = [
 
 /** Category chips for the Templates gallery (derived from the catalog). */
 const TEMPLATE_CATS = ['All', ...Array.from(new Set(TEMPLATES.map((t) => t.cat)))];
+
+/** Quick background colors (WYSIWYG swatches). */
+const BG_COLORS = ['#ffffff', '#f5f5f4', '#f4efe4', '#fdefd8', '#fde68a', '#e7f6f2', '#d9f99d', '#fecaca', '#fbcfe8', '#1c1917', '#14532d', '#111111'];
+
+/** One-tap background gradients (CSS direction, rendered by the engine). */
+const GRADIENT_PRESETS = [
+  { id: 'sunset', label: 'Sunset', from: '#f97316', to: '#7c2d12', angle: 160 },
+  { id: 'ember', label: 'Ember', from: '#ef4444', to: '#450a0a', angle: 180 },
+  { id: 'gold', label: 'Gold', from: '#fde68a', to: '#b45309', angle: 160 },
+  { id: 'forest', label: 'Forest', from: '#22c55e', to: '#14532d', angle: 160 },
+  { id: 'sage', label: 'Sage', from: '#d9f99d', to: '#3f6212', angle: 160 },
+  { id: 'rose', label: 'Rose', from: '#fda4af', to: '#881337', angle: 160 },
+  { id: 'candy', label: 'Candy', from: '#fbcfe8', to: '#f97316', angle: 135 },
+  { id: 'sand', label: 'Sand', from: '#fef3c7', to: '#d97706', angle: 135 },
+  { id: 'ink', label: 'Ink', from: '#3f3f46', to: '#09090b', angle: 160 },
+  { id: 'paper', label: 'Paper', from: '#ffffff', to: '#e7e5e4', angle: 160 },
+  { id: 'mint', label: 'Mint', from: '#ccfbf1', to: '#0f766e', angle: 160 },
+  { id: 'wine', label: 'Wine', from: '#fb7185', to: '#4c0519', angle: 160 },
+];
+
+/** Background textures drawn by the engine (neutral, low-contrast). */
+const BG_PATTERNS: { id: BgPattern; label: string }[] = [
+  { id: 'none', label: 'None' },
+  { id: 'dots', label: 'Dots' },
+  { id: 'grid', label: 'Grid' },
+  { id: 'lines', label: 'Lines' },
+  { id: 'checker', label: 'Checker' },
+  { id: 'plus', label: 'Plus' },
+];
+
+/** Text quick-styles — tap to insert a fully-styled text layer. */
+const TEXT_PRESETS: { id: string; label: string; hint: string; layer: Partial<TextLayer> }[] = [
+  { id: 'title-serif', label: 'The Silent Deep', hint: 'Serif title', layer: { text: 'YOUR TITLE HERE', font: 'Prata', size: 44, weight: 400, color: '#1c1917' } },
+  { id: 'title-display', label: 'BOLD TITLE', hint: 'Display title', layer: { text: 'BOLD TITLE', font: 'Anton', size: 52, weight: 400, color: '#111111' } },
+  { id: 'title-caps', label: 'SPACED CAPS', hint: 'Classic caps', layer: { text: 'SPACED CAPS', font: 'Cinzel', size: 34, weight: 700, letterSpacing: 4, color: '#1c1917' } },
+  { id: 'subtitle', label: 'A novel of the deep', hint: 'Serif subtitle', layer: { text: 'A novel of the deep', font: 'Cormorant Garamond', size: 21, weight: 400, italic: true, color: '#57534e' } },
+  { id: 'eyebrow', label: 'BESTSELLING AUTHOR', hint: 'Letter-spaced eyebrow', layer: { text: 'EYEBROW TEXT', font: 'Inter', size: 12, weight: 600, letterSpacing: 5, color: '#78716c' } },
+  { id: 'body', label: 'Body paragraph…', hint: 'Reading body', layer: { text: 'Body text — double-click it on the canvas to edit in place.', font: 'Lora', size: 15, weight: 400, color: '#374151', align: 'left', lineHeight: 1.55 } },
+  { id: 'quote', label: '“A quote to remember”', hint: 'Pull quote', layer: { text: '“A quote to remember”', font: 'Playfair Display', size: 24, weight: 600, italic: true, color: '#1c1917' } },
+  { id: 'script', label: 'with love,', hint: 'Script accent', layer: { text: 'with love,', font: 'Great Vibes', size: 30, weight: 400, color: '#b45309' } },
+  { id: 'spine', label: 'SPINE TEXT Ↄ', hint: 'Rotated spine title', layer: { text: 'SPINE TITLE', font: 'Bebas Neue', size: 28, weight: 400, letterSpacing: 3, color: '#111111', rotation: 90 } },
+  { id: 'curved', label: 'CURVED BADGE', hint: 'Arc text', layer: { text: 'CURVED TEXT', font: 'Bebas Neue', size: 24, weight: 400, letterSpacing: 3, color: '#111111', curve: 110 } },
+];
+
+/** Pre-built multi-layer components — one tap inserts every part, all editable. */
+interface ComponentDef {
+  id: string;
+  label: string;
+  hint: string;
+  icon: typeof Type;
+  make: (W: number, H: number) => Layer[];
+}
+
+const COMPONENTS: ComponentDef[] = [
+  {
+    id: 'award-seal',
+    label: 'Award seal',
+    hint: 'Rings + medal + curved text',
+    icon: ShieldCheck,
+    make: (W, H) => {
+      const s = Math.round(Math.min(W, H) * 0.36);
+      const cx = Math.round(W / 2);
+      const cy = Math.round(H / 2);
+      return [
+        makeShapeLayer('ring', { x: cx, y: cy, w: s, h: s, fill: 'transparent', stroke: '#b45309', strokeWidth: 2.5, name: 'Seal ring' }),
+        makeShapeLayer('ring', { x: cx, y: cy, w: Math.round(s * 0.8), h: Math.round(s * 0.8), fill: 'transparent', stroke: '#b45309', strokeWidth: 1, name: 'Seal inner ring' }),
+        makeIconLayer({ icon: 'award', x: cx, y: cy, w: Math.round(s * 0.36), h: Math.round(s * 0.36), stroke: '#b45309', strokeWidth: 1.8, name: 'Award icon' }),
+        makeTextLayer({ text: 'AWARD WINNING', font: 'Bebas Neue', size: Math.max(14, Math.round(s * 0.1)), weight: 400, color: '#b45309', letterSpacing: 3, curve: 110, x: cx, y: cy - Math.round(s * 0.18), w: Math.round(s * 1.05), name: 'Seal arc top' }),
+        makeTextLayer({ text: 'EST. 2024', font: 'Bebas Neue', size: Math.max(12, Math.round(s * 0.085)), weight: 400, color: '#b45309', letterSpacing: 3, curve: -110, x: cx, y: cy + Math.round(s * 0.2), w: Math.round(s * 0.9), name: 'Seal arc bottom' }),
+      ];
+    },
+  },
+  {
+    id: 'quote-card',
+    label: 'Quote card',
+    hint: 'Panel + quote + attribution',
+    icon: Type,
+    make: (W) => {
+      const w = Math.round(W * 0.72);
+      const cx = Math.round(W / 2);
+      const cy = Math.round(W / 2);
+      return [
+        makeShapeLayer('rect', { x: cx, y: cy, w, h: Math.round(w * 0.62), fill: '#faf8f3', stroke: '#1c1917', strokeWidth: 1, radius: 14, name: 'Quote panel' }),
+        makeTextLayer({ text: '“A book is a dream you hold in your hands.”', font: 'Playfair Display', size: Math.max(16, Math.round(W * 0.045)), weight: 600, italic: true, color: '#1c1917', x: cx, y: cy - 18, w: w - 64, name: 'Quote text' }),
+        makeShapeLayer('line', { x: cx - 60, y: cy + Math.round(w * 0.14), w: 56, h: 1.5, fill: 'transparent', stroke: '#b45309', strokeWidth: 1.5, name: 'Quote rule' }),
+        makeTextLayer({ text: '— NEIL GAIMAN', font: 'Inter', size: Math.max(10, Math.round(W * 0.022)), weight: 600, color: '#78716c', letterSpacing: 3, x: cx, y: cy + Math.round(w * 0.2), w: w - 64, name: 'Quote source' }),
+      ];
+    },
+  },
+  {
+    id: 'author-block',
+    label: 'Author block',
+    hint: 'Heading + bio + rule',
+    icon: Type,
+    make: (W, H) => {
+      const cx = Math.round(W / 2);
+      const cy = Math.round(H * 0.32);
+      const w = Math.round(W * 0.7);
+      return [
+        makeShapeLayer('line', { x: cx, y: cy - Math.round(W * 0.09), w: 64, h: 2, fill: 'transparent', stroke: '#b45309', strokeWidth: 2, name: 'Author rule' }),
+        makeTextLayer({ text: 'ABOUT THE AUTHOR', font: 'Inter', size: Math.max(10, Math.round(W * 0.02)), weight: 700, color: '#b45309', letterSpacing: 3, align: 'left', x: cx, y: cy - Math.round(W * 0.055), w, name: 'Author heading' }),
+        makeTextLayer({ text: 'Write a short author bio here — where you live, what you write, and one thing readers would never guess.', font: 'Lora', size: Math.max(12, Math.round(W * 0.028)), weight: 400, color: '#44403c', align: 'left', x: cx, y: cy + Math.round(W * 0.01), w, lineHeight: 1.55, name: 'Author bio' }),
+      ];
+    },
+  },
+  {
+    id: 'divider-ornament',
+    label: 'Divider ornament',
+    hint: 'Line · diamond · line',
+    icon: Sparkles,
+    make: (W, H) => {
+      const cx = Math.round(W / 2);
+      const cy = Math.round(H / 2);
+      const arm = Math.round(W * 0.14);
+      return [
+        makeShapeLayer('line', { x: cx - arm - 16, y: cy, w: arm, h: 1.5, fill: 'transparent', stroke: '#1c1917', strokeWidth: 1.2, name: 'Divider left' }),
+        makeShapeLayer('diamond', { x: cx, y: cy, w: 10, h: 10, fill: '#1c1917', name: 'Divider diamond' }),
+        makeShapeLayer('line', { x: cx + arm + 16, y: cy, w: arm, h: 1.5, fill: 'transparent', stroke: '#1c1917', strokeWidth: 1.2, name: 'Divider right' }),
+      ];
+    },
+  },
+  {
+    id: 'corner-frame',
+    label: 'Corner brackets',
+    hint: '4 L-corners frame',
+    icon: Square,
+    make: (W, H) => {
+      const inset = Math.round(Math.min(W, H) * 0.06);
+      const arm = Math.round(Math.min(W, H) * 0.14);
+      const lw = Math.max(2, Math.round(Math.min(W, H) * 0.008));
+      return [
+        makeShapeLayer('corner', { x: inset, y: inset, w: arm, h: arm, fill: 'transparent', stroke: '#1c1917', strokeWidth: lw, name: 'Corner TL' }),
+        makeShapeLayer('corner', { x: W - inset, y: inset, w: arm, h: arm, fill: 'transparent', stroke: '#1c1917', strokeWidth: lw, name: 'Corner TR', rotation: 90 }),
+        makeShapeLayer('corner', { x: W - inset, y: H - inset, w: arm, h: arm, fill: 'transparent', stroke: '#1c1917', strokeWidth: lw, name: 'Corner BR', rotation: 180 }),
+        makeShapeLayer('corner', { x: inset, y: H - inset, w: arm, h: arm, fill: 'transparent', stroke: '#1c1917', strokeWidth: lw, name: 'Corner BL', rotation: 270 }),
+      ];
+    },
+  },
+  {
+    id: 'title-stack',
+    label: 'Title stack',
+    hint: 'Eyebrow + title + rule + sub',
+    icon: Type,
+    make: (W, H) => {
+      const cx = Math.round(W / 2);
+      const cy = Math.round(H * 0.24);
+      return [
+        makeTextLayer({ text: 'CHAPTER ONE', font: 'Inter', size: Math.max(10, Math.round(W * 0.02)), weight: 600, color: '#78716c', letterSpacing: 6, x: cx, y: cy - Math.round(W * 0.07), w: W * 0.8, name: 'Eyebrow' }),
+        makeTextLayer({ text: 'YOUR TITLE', font: 'Anton', size: Math.max(22, Math.round(W * 0.075)), weight: 400, color: '#111111', x: cx, y: cy, w: W * 0.85, name: 'Title' }),
+        makeShapeLayer('line', { x: cx, y: cy + Math.round(W * 0.055), w: 110, h: 3, fill: 'transparent', stroke: '#ea580c', strokeWidth: 3, name: 'Accent rule' }),
+        makeTextLayer({ text: 'A one-line subtitle goes here', font: 'Cormorant Garamond', size: Math.max(13, Math.round(W * 0.03)), weight: 400, italic: true, color: '#57534e', x: cx, y: cy + Math.round(W * 0.09), w: W * 0.8, name: 'Subtitle' }),
+      ];
+    },
+  },
+  {
+    id: 'star-rating',
+    label: 'Star rating row',
+    hint: 'Five gold stars',
+    icon: Sparkles,
+    make: (W, H) => {
+      const cy = Math.round(H / 2);
+      const s = Math.max(18, Math.round(Math.min(W, H) * 0.09));
+      const gap = Math.round(s * 1.3);
+      const xs = [-2, -1, 0, 1, 2].map((k) => Math.round(W / 2 + k * gap));
+      return xs.map((x, i) => makeShapeLayer('star5', { x, y: cy, w: s, h: s, fill: i < 4 ? '#f59e0b' : '#e7e5e4', name: `Star ${i + 1}` }));
+    },
+  },
+  {
+    id: 'ribbon-banner',
+    label: 'Ribbon banner',
+    hint: 'Ribbon + centered text',
+    icon: Palette,
+    make: (W) => {
+      const cx = Math.round(W / 2);
+      const cy = Math.round(W * 0.28);
+      const w = Math.round(W * 0.62);
+      return [
+        makeShapeLayer('ribbon', { x: cx, y: cy, w, h: Math.round(w * 0.4), fill: '#b91c1c', name: 'Ribbon' }),
+        makeTextLayer({ text: 'NEW RELEASE', font: 'Bebas Neue', size: Math.max(14, Math.round(W * 0.038)), weight: 400, color: '#ffffff', letterSpacing: 4, x: cx, y: cy - Math.round(w * 0.045), w: w * 0.7, name: 'Ribbon text' }),
+      ];
+    },
+  },
+  {
+    id: 'bestseller-badge',
+    label: 'Bestseller badge',
+    hint: 'Rotated corner badge',
+    icon: Sparkles,
+    make: (W, H) => {
+      const s = Math.round(Math.min(W, H) * 0.3);
+      const x = Math.round(W * 0.18);
+      const y = Math.round(H * 0.18);
+      return [
+        makeShapeLayer('rect', { x, y, w: s, h: Math.round(s * 0.34), fill: '#b91c1c', rotation: -12, name: 'Badge band' }),
+        makeTextLayer({ text: 'BESTSELLER', font: 'Bebas Neue', size: Math.max(13, Math.round(s * 0.14)), weight: 400, color: '#ffffff', letterSpacing: 3, rotation: -12, x, y: y - Math.round(s * 0.012), w: s * 0.9, name: 'Badge text' }),
+      ];
+    },
+  },
+  {
+    id: 'barcode-block',
+    label: 'ISBN barcode block',
+    hint: 'White patch + EAN-13',
+    icon: BarcodeIcon,
+    make: (W, H) => {
+      const w = Math.round(Math.min(W * 0.4, 320));
+      const cx = Math.round(W / 2);
+      const cy = Math.round(H * 0.8);
+      return [
+        makeShapeLayer('rect', { x: cx, y: cy, w: w + 40, h: Math.round(w * 0.42) + 28, fill: '#ffffff', radius: 6, name: 'Barcode patch' }),
+        makeBarcodeLayer({ x: cx, y: cy, w, h: Math.round(w * 0.42), bcid: 'ean13', data: '9783161484100', barHeight: 12, name: 'ISBN barcode' }),
+      ];
+    },
+  },
+  {
+    id: 'qr-patch',
+    label: 'QR patch',
+    hint: 'White rounded patch + QR',
+    icon: QrCode,
+    make: (W, H) => {
+      const s = Math.round(Math.min(W, H) * 0.28);
+      const cx = Math.round(W / 2);
+      const cy = Math.round(H / 2);
+      return [
+        makeShapeLayer('rect', { x: cx, y: cy, w: s + 32, h: s + 32, fill: '#ffffff', radius: 12, name: 'QR patch' }),
+        makeQrLayer({ x: cx, y: cy, w: s, h: s, dark: '#111111', light: '#ffffff' }),
+      ];
+    },
+  },
+  {
+    id: 'publisher-strip',
+    label: 'Publisher strip',
+    hint: 'Bottom band + imprint',
+    icon: Layers,
+    make: (W, H) => {
+      const h = Math.max(28, Math.round(H * 0.06));
+      return [
+        makeShapeLayer('rect', { x: Math.round(W / 2), y: H - h / 2, w: W, h, fill: '#1c1917', name: 'Publisher band' }),
+        makeTextLayer({ text: 'QRENDLESS PRESS', font: 'Inter', size: Math.max(10, Math.round(W * 0.02)), weight: 600, color: '#f5f5f4', letterSpacing: 4, x: Math.round(W / 2), y: H - h / 2, w: W * 0.9, name: 'Publisher text' }),
+      ];
+    },
+  },
+  {
+    id: 'blurb-block',
+    label: 'Praise quote block',
+    hint: 'Heading + quote + source',
+    icon: Copy,
+    make: (W, H) => {
+      const cx = Math.round(W / 2);
+      const cy = Math.round(H * 0.55);
+      const w = Math.round(W * 0.72);
+      return [
+        makeTextLayer({ text: 'PRAISE FOR THE AUTHOR', font: 'Inter', size: Math.max(10, Math.round(W * 0.02)), weight: 700, color: '#78716c', letterSpacing: 4, x: cx, y: cy - Math.round(W * 0.08), w, name: 'Praise heading' }),
+        makeTextLayer({ text: '“Impossible to put down — the best book I have read all year.”', font: 'Cormorant Garamond', size: Math.max(14, Math.round(W * 0.032)), weight: 400, italic: true, color: '#1c1917', x: cx, y: cy, w, lineHeight: 1.4, name: 'Praise quote' }),
+        makeTextLayer({ text: '— THE DAILY POST', font: 'Inter', size: Math.max(9, Math.round(W * 0.018)), weight: 600, color: '#b45309', letterSpacing: 2, x: cx, y: cy + Math.round(W * 0.075), w, name: 'Praise source' }),
+      ];
+    },
+  },
+];
 
 const FONT_CATEGORIES = ['Serif', 'Sans', 'Display', 'Script', 'Mono'] as const;
 
@@ -469,8 +727,8 @@ const FEATURES = [
   },
   {
     icon: Sparkles,
-    title: 'Shapes, icons & presets',
-    desc: `22 shape styles (stars, hearts, arrows, polygons, rings, lines…), a built-in ${ICON_COUNT}-icon outline library with recolorable strokes, and 21 canvas presets — 1:1, 4:5, 2:3, 9:16, HD, 4K landscape and 4K portrait included.`,
+    title: 'Templates, resources & full wrap covers',
+    desc: `${TEMPLATES.length} premium templates including TRUE FULL-WRAP covers (back + spine + front with fold guides), ${COMPONENTS.length} one-tap components (award seals, quote cards, ribbon banners, barcode & QR patches…), ${SHAPE_OPTIONS.length} shape styles, a ${ICON_COUNT}-icon outline library, background gradients & textures, element drop shadows and text outlines.`,
   },
   {
     icon: ShieldCheck,
@@ -488,7 +746,7 @@ const HOW_IT_WORKS = [
   {
     icon: Settings2,
     title: '2. Add QR + barcode + text',
-    desc: `Insert QR codes, any barcode symbology, text layers (${FONTS.length} fonts with bold / italic / underline / curve), 22 shape styles and ${ICON_COUNT} outline icons. Drag to place, corners to resize, the top handle to rotate — fine-tune in the right panel.`,
+    desc: `Insert QR codes, any barcode symbology, text layers (${FONTS.length} fonts with bold / italic / underline / curve / outline), ${SHAPE_OPTIONS.length} shape styles, ${ICON_COUNT} outline icons and ${COMPONENTS.length} ready-made components. Drag to place, corners to resize, the top handle to rotate, add drop shadows — fine-tune in the settings panel.`,
   },
   {
     icon: Download,
@@ -535,7 +793,11 @@ const FAQS = [
   },
   {
     q: 'Can I curve text, add shapes or icons?',
-    a: `Yes. Every text layer supports bold, italic, underline, strikethrough, letter spacing and a full curve slider that arcs the whole line around a circle — perfect for round labels and stickers. On top of rectangles and ellipses you get 22 shape styles (stars, hearts, arrows, polygons, lines, rings…) and a built-in library of ${ICON_COUNT} outline icons you can recolor and resize like any other layer.`,
+    a: `Yes. Every text layer supports bold, italic, underline, strikethrough, letter spacing, an outline/stroke and a full curve slider that arcs the whole line around a circle — perfect for round labels, seals and stickers. On top of rectangles and ellipses you get ${SHAPE_OPTIONS.length} shape styles (stars, hearts, arrows, polygons, blobs, ribbons, speech bubbles, corner brackets…), a built-in library of ${ICON_COUNT} outline icons, and ${COMPONENTS.length} pre-built components you can insert in one tap and edit part by part.`,
+  },
+  {
+    q: 'Can I design a FULL wrap cover with front cover, spine and back cover?',
+    a: 'Yes. Pick a “Full Wrap” canvas preset in the Canvas section, or open any template in the “Full wrap covers” category. The canvas becomes BACK | SPINE | FRONT with amber fold guides and zone labels on screen (guides never appear in your export). Spine titles come pre-rotated to read top-to-bottom, and the back cover ships with a blurb, author bio and a real ISBN/EAN-13 barcode you can re-encode to your own ISBN.',
   },
   {
     q: 'Is my design uploaded to a server?',
@@ -620,7 +882,11 @@ export default function BookCoverDesignerClient() {
   const [activePanel, setActivePanel] = useState<PanelId | null>(null);
   // Template gallery category filter + direct on-canvas text editing.
   const [tplCat, setTplCat] = useState<string>('All');
+  const [tplQuery, setTplQuery] = useState('');
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
+  // Resources panel sub-tab (components / icons / shapes) + icon search.
+  const [resTab, setResTab] = useState<'components' | 'icons' | 'shapes'>('components');
+  const [iconQuery, setIconQuery] = useState('');
 
   /** Bar behavior: open the tapped panel, or close it if it is already open. */
   const togglePanel = useCallback((which: PanelId) => {
@@ -1683,6 +1949,9 @@ export default function BookCoverDesignerClient() {
           width: clamp(Math.round(d.width), 50, 6000),
           height: clamp(Math.round(d.height), 50, 6000),
           bgColor: typeof d.bgColor === 'string' ? d.bgColor : '#ffffff',
+          bgGradient: d.bgGradient ?? null,
+          bgPattern: d.bgPattern ?? 'none',
+          spineW: Number(d.spineW) || 0,
           bgImageSrc: typeof d.bgImageSrc === 'string' ? d.bgImageSrc : null,
           bgImageW: Number(d.bgImageW) || 0,
           bgImageH: Number(d.bgImageH) || 0,
@@ -1711,9 +1980,10 @@ export default function BookCoverDesignerClient() {
   }, [bump, commit]);
 
   const applyPreset = useCallback(
-    (w: number, h: number) => {
+    (w: number, h: number, spineW = 0) => {
       docRef.current.width = w;
       docRef.current.height = h;
+      docRef.current.spineW = spineW;
       commit();
       bump();
     },
@@ -1816,6 +2086,30 @@ export default function BookCoverDesignerClient() {
     );
   };
 
+  /** Insert every layer of a pre-built component in one tap. */
+  const addComponent = (c: ComponentDef) => {
+    const d = docRef.current;
+    const parts = c.make(d.width, d.height);
+    for (const l of parts) d.layers.push(l);
+    commit();
+    bump();
+    toast.success(`${c.label} added — every part is editable`);
+  };
+
+  /** Insert a styled text quick-preset at the canvas center. */
+  const addTextPreset = (p: { layer: Partial<TextLayer> }) => {
+    const d = docRef.current;
+    addLayer(
+      makeTextLayer({
+        x: Math.round(d.width / 2),
+        y: Math.round(d.height / 2),
+        w: Math.round(d.width * 0.72),
+        size: Math.max(16, Math.round(d.width / 16)),
+        ...p.layer,
+      }),
+    );
+  };
+
   // ── Export ────────────────────────────────────────────────────────────────
 
   /** Largest usable scale that keeps the export under the browser canvas cap. */
@@ -1910,6 +2204,7 @@ export default function BookCoverDesignerClient() {
   const isShapeSel = selected?.type === 'rect' || selected?.type === 'ellipse' || selected?.type === 'shape';
   const layersTopFirst = [...doc.layers].reverse();
   const printPresets = CANVAS_PRESETS.filter((p) => p.group === 'Print');
+  const wrapPresets = CANVAS_PRESETS.filter((p) => p.group === 'Wrap');
   const digitalPresets = CANVAS_PRESETS.filter((p) => p.group === 'Digital & Social');
   // Current canvas preset label for the floating status chip on the stage.
   const currentPreset = CANVAS_PRESETS.find((p) => p.w === doc.width && p.h === doc.height) ?? null;
@@ -1930,7 +2225,8 @@ export default function BookCoverDesignerClient() {
       <div className="grid grid-cols-2 gap-2">
         {list.map((p) => {
           const active = doc.width === p.w && doc.height === p.h;
-          const BOX = 38;
+          const spineW = p.spineW ?? 0;
+          const BOX = spineW > 0 ? 54 : 38;
           const ar = p.w / p.h;
           const pw = ar >= 1 ? BOX : Math.max(10, Math.round(BOX * ar));
           const ph = ar >= 1 ? Math.max(10, Math.round(BOX / ar)) : BOX;
@@ -1938,7 +2234,7 @@ export default function BookCoverDesignerClient() {
             <button
               key={p.id}
               type="button"
-              onClick={() => applyPreset(p.w, p.h)}
+              onClick={() => applyPreset(p.w, p.h, spineW)}
               aria-pressed={active}
               title={`${p.label} — ${p.w}×${p.h} px`}
               className={`flex flex-col items-center gap-1 rounded-xl border p-2 text-center transition-all active:scale-[0.98] ${
@@ -1948,11 +2244,22 @@ export default function BookCoverDesignerClient() {
               }`}
             >
               <span className="flex h-[44px] w-full items-center justify-center">
-                <span
-                  aria-hidden="true"
-                  style={{ width: pw, height: ph }}
-                  className={`rounded-[3px] border-2 ${active ? 'border-primary bg-primary/20' : 'border-muted-foreground/40 bg-muted/60'}`}
-                />
+                {spineW > 0 ? (
+                  <span
+                    aria-hidden="true"
+                    style={{ width: pw, height: ph }}
+                    className={`relative overflow-hidden rounded-[3px] border-2 ${active ? 'border-primary bg-primary/20' : 'border-muted-foreground/40 bg-muted/60'}`}
+                  >
+                    <span className="absolute inset-y-0 left-[42%] w-px bg-muted-foreground/60" />
+                    <span className="absolute inset-y-0 right-[42%] w-px bg-muted-foreground/60" />
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    style={{ width: pw, height: ph }}
+                    className={`rounded-[3px] border-2 ${active ? 'border-primary bg-primary/20' : 'border-muted-foreground/40 bg-muted/60'}`}
+                  />
+                )}
               </span>
               <span className={`w-full truncate text-[10.5px] font-bold leading-tight ${active ? 'text-primary' : 'text-foreground'}`}>
                 {p.label}
@@ -1971,8 +2278,15 @@ export default function BookCoverDesignerClient() {
         return (
           <div>
             <p className="mb-2.5 text-[11px] leading-snug text-muted-foreground">
-              Tap a design — the card is a real preview. Filter by category:
+              {TEMPLATES.length}{' '}premium designs — front covers, TRUE FULL WRAP (front + spine + back), labels, business &amp; social. Tap a card to open it, then edit anything.
             </p>
+            <Input
+              value={tplQuery}
+              onChange={(e) => setTplQuery(e.target.value)}
+              placeholder="Search templates…"
+              aria-label="Search templates"
+              className="mb-2 h-9"
+            />
             <div className="mb-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Template categories">
               {TEMPLATE_CATS.map((c) => (
                 <button
@@ -1991,7 +2305,7 @@ export default function BookCoverDesignerClient() {
               ))}
             </div>
             <div className="grid grid-cols-2 gap-2">
-              {TEMPLATES.filter((t) => tplCat === 'All' || t.cat === tplCat).map((t) => (
+              {TEMPLATES.filter((t) => (tplCat === 'All' || t.cat === tplCat) && (tplQuery.trim() === '' || `${t.label} ${t.blurb} ${t.cat}`.toLowerCase().includes(tplQuery.trim().toLowerCase()))).map((t) => (
                 <button
                   key={t.id}
                   type="button"
@@ -2019,8 +2333,10 @@ export default function BookCoverDesignerClient() {
             <p className="mb-2.5 text-[11px] leading-snug text-muted-foreground">
               Tap a box — the mini shape shows the real size.
             </p>
-            <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Print</div>
+            <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-foreground">Front covers &amp; print</div>
             {presetGrid(printPresets)}
+            <div className="mb-2 mt-3 text-[10px] font-bold uppercase tracking-wider text-foreground">Full wrap — front + spine + back</div>
+            {presetGrid(wrapPresets)}
             <div className="mb-2 mt-3 text-[10px] font-bold uppercase tracking-wider text-foreground">Digital &amp; social</div>
             {presetGrid(digitalPresets)}
             <div className="mt-3 flex items-end gap-2">
@@ -2053,17 +2369,76 @@ export default function BookCoverDesignerClient() {
                 value={doc.bgColor}
                 onChange={(e) => {
                   docRef.current.bgColor = e.target.value;
+                  docRef.current.bgGradient = null;
                   bump();
                 }}
                 onBlur={commit}
                 className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-1"
               />
-              <span className="font-mono text-[11px] text-muted-foreground">{doc.bgColor}</span>
+              <span className="font-mono text-[11px] text-muted-foreground">{doc.bgGradient ? `gradient ${doc.bgGradient.from} → ${doc.bgGradient.to}` : doc.bgColor}</span>
               {doc.bgImageSrc && (
                 <Button size="sm" variant="outline" onClick={() => { docRef.current.bgImageSrc = null; commit(); bump(); }}>
                   <Trash2 className="mr-1 h-3.5 w-3.5" /> Remove image
                 </Button>
               )}
+            </div>
+            <div className="mb-2.5">
+              <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Quick colors</div>
+              <div className="flex flex-wrap gap-1.5">
+                {BG_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={`Background color ${c}`}
+                    title={c}
+                    onClick={() => { docRef.current.bgColor = c; docRef.current.bgGradient = null; commit(); bump(); }}
+                    className={`h-8 w-8 rounded-md border transition-transform active:scale-95 ${
+                      doc.bgColor === c && !doc.bgGradient ? 'border-primary ring-2 ring-primary/40' : 'border-border'
+                    }`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="mb-2.5">
+              <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Gradients</div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {GRADIENT_PRESETS.map((g) => {
+                  const activeG = doc.bgGradient?.from === g.from && doc.bgGradient?.to === g.to && doc.bgGradient?.angle === g.angle;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      aria-label={`Gradient background ${g.label}`}
+                      aria-pressed={activeG}
+                      title={g.label}
+                      onClick={() => { docRef.current.bgGradient = { from: g.from, to: g.to, angle: g.angle }; commit(); bump(); }}
+                      className={`h-9 rounded-md border transition-transform active:scale-95 ${activeG ? 'border-primary ring-2 ring-primary/40' : 'border-border'}`}
+                      style={{ background: `linear-gradient(${g.angle}deg, ${g.from}, ${g.to})` }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+            <div className="mb-3">
+              <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground">Texture</div>
+              <div className="flex flex-wrap gap-1.5">
+                {BG_PATTERNS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={(doc.bgPattern ?? 'none') === p.id}
+                    onClick={() => { docRef.current.bgPattern = p.id; commit(); bump(); }}
+                    className={`h-7 rounded-full border px-3 text-[10.5px] font-bold transition-colors active:scale-[0.97] ${
+                      (doc.bgPattern ?? 'none') === p.id
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <UploadDropzone
               accept="image/*,.pdf,application/pdf"
@@ -2228,50 +2603,138 @@ export default function BookCoverDesignerClient() {
             <Button size="sm" className="mb-3 h-11 w-full sm:h-9" onClick={addText}>
               <Plus className="mr-1.5 h-3.5 w-3.5" /> Add text
             </Button>
-            <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-foreground">
-              {SHAPE_OPTIONS.length} shape styles
+            <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-foreground">
+              Quick styles — tap to insert
             </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {SHAPE_OPTIONS.map((s) => (
+            <div className="grid grid-cols-2 gap-2">
+              {TEXT_PRESETS.map((p) => (
                 <button
-                  key={s.kind}
+                  key={p.id}
                   type="button"
-                  title={`Add ${s.label.toLowerCase()}`}
-                  aria-label={`Add ${s.label.toLowerCase()}`}
-                  onClick={() => addShape(s.kind)}
-                  className="flex flex-col items-center gap-1 rounded-md border border-border bg-muted/30 px-1 py-1.5 transition-colors hover:bg-primary/10 hover:text-primary"
+                  onClick={() => addTextPreset(p)}
+                  title={p.hint}
+                  aria-label={`Insert ${p.hint}`}
+                  className="flex flex-col items-start gap-0.5 rounded-lg border border-border bg-card p-2.5 text-left transition-all hover:border-primary/60 hover:bg-primary/5 active:scale-[0.98]"
                 >
-                  <ShapeSwatch kind={s.kind} />
-                  <span className="w-full truncate text-center font-mono text-[8px] leading-tight text-muted-foreground">{s.label}</span>
+                  <span
+                    className="w-full truncate text-[13px] leading-tight text-foreground"
+                    style={{
+                      fontFamily: `"${p.layer.font ?? 'Inter'}", sans-serif`,
+                      fontWeight: p.layer.weight ?? 700,
+                      fontStyle: p.layer.italic ? 'italic' : 'normal',
+                      letterSpacing: (p.layer.letterSpacing ?? 0) * 0.4,
+                    }}
+                  >
+                    {p.label}
+                  </span>
+                  <span className="w-full truncate text-[9px] font-medium uppercase tracking-wide text-muted-foreground">{p.hint}</span>
                 </button>
               ))}
             </div>
+            <p className="mt-2.5 text-[11px] leading-snug text-muted-foreground">
+              Double-click any text on the canvas to edit it in place. Shapes, icons &amp; ready-made components live in <span className="font-bold">Resources</span>.
+            </p>
           </>
         );
-      case 'icons':
+      case 'resources':
         return (
           <>
-            {ICON_CATEGORIES.map((cat) => (
-              <div key={cat} className="mb-2">
-                <div className="mb-1 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
-                  {cat}
-                </div>
-                <div className="grid grid-cols-6 gap-1">
-                  {ICON_LIBRARY.filter((i) => i.cat === cat).map((ic) => (
-                    <button
-                      key={ic.id}
-                      type="button"
-                      title={`Add ${ic.label}`}
-                      aria-label={`Add ${ic.label}`}
-                      onClick={() => addIcon(ic.id)}
-                      className="flex h-9 items-center justify-center rounded-md border border-border bg-muted/30 text-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-                    >
-                      <IconSwatch d={ic.d} className="h-5 w-5" />
-                    </button>
-                  ))}
-                </div>
+            <div className="mb-3 grid grid-cols-3 gap-1.5" role="tablist" aria-label="Resource libraries">
+              {([
+                ['components', 'Components'],
+                ['icons', `Icons ${ICON_COUNT}`],
+                ['shapes', `Shapes ${SHAPE_OPTIONS.length}`],
+              ] as const).map(([tid, label]) => (
+                <button
+                  key={tid}
+                  type="button"
+                  role="tab"
+                  aria-selected={resTab === tid}
+                  onClick={() => setResTab(tid)}
+                  className={`h-9 rounded-lg border text-[11px] font-bold transition-colors active:scale-[0.97] ${
+                    resTab === tid
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {resTab === 'components' && (
+              <div className="grid grid-cols-2 gap-2">
+                {COMPONENTS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => addComponent(c)}
+                    title={`${c.label} — ${c.hint}`}
+                    aria-label={`Insert ${c.label}`}
+                    className="flex items-center gap-2 rounded-lg border border-border bg-card p-2.5 text-left transition-all hover:border-primary/60 hover:bg-primary/5 active:scale-[0.98]"
+                  >
+                    <c.icon className="h-4 w-4 shrink-0 text-primary" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[11.5px] font-bold text-foreground">{c.label}</span>
+                      <span className="block truncate text-[9px] text-muted-foreground">{c.hint}</span>
+                    </span>
+                  </button>
+                ))}
               </div>
-            ))}
+            )}
+            {resTab === 'icons' && (
+              <>
+                <Input
+                  value={iconQuery}
+                  onChange={(e) => setIconQuery(e.target.value)}
+                  placeholder={`Search ${ICON_COUNT} icons…`}
+                  aria-label="Search icons"
+                  className="mb-2.5 h-9"
+                />
+                {ICON_CATEGORIES.map((cat) => {
+                  const list = ICON_LIBRARY.filter((i) => i.cat === cat && (iconQuery.trim() === '' || `${i.label} ${cat}`.toLowerCase().includes(iconQuery.trim().toLowerCase())));
+                  if (list.length === 0) return null;
+                  return (
+                    <div key={cat} className="mb-2">
+                      <div className="mb-1 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{cat}</div>
+                      <div className="grid grid-cols-6 gap-1">
+                        {list.map((ic) => (
+                          <button
+                            key={ic.id}
+                            type="button"
+                            title={`Add ${ic.label}`}
+                            aria-label={`Add ${ic.label}`}
+                            onClick={() => addIcon(ic.id)}
+                            className="flex h-9 items-center justify-center rounded-md border border-border bg-muted/30 text-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                          >
+                            <IconSwatch d={ic.d} className="h-5 w-5" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+                {ICON_LIBRARY.every((i) => iconQuery.trim() !== '' && !`${i.label} ${i.cat}`.toLowerCase().includes(iconQuery.trim().toLowerCase())) && (
+                  <p className="py-3 text-center text-[12px] text-muted-foreground">No icons match “{iconQuery}”.</p>
+                )}
+              </>
+            )}
+            {resTab === 'shapes' && (
+              <div className="grid grid-cols-4 gap-1.5">
+                {SHAPE_OPTIONS.map((s) => (
+                  <button
+                    key={s.kind}
+                    type="button"
+                    title={`Add ${s.label.toLowerCase()}`}
+                    aria-label={`Add ${s.label.toLowerCase()}`}
+                    onClick={() => addShape(s.kind)}
+                    className="flex flex-col items-center gap-1 rounded-md border border-border bg-muted/30 px-1 py-1.5 transition-colors hover:bg-primary/10 hover:text-primary"
+                  >
+                    <ShapeSwatch kind={s.kind} />
+                    <span className="w-full truncate text-center font-mono text-[8px] leading-tight text-muted-foreground">{s.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         );
       case 'images':
@@ -2286,6 +2749,9 @@ export default function BookCoverDesignerClient() {
               badges={['PNG', 'JPEG', 'WEBP', 'GIF', 'BMP']}
               ariaLabel="Add image layers"
             />
+            <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
+              Any design works: export from Figma, Canva, Illustrator or Photoshop as PNG / JPEG / WebP and drop it here — it becomes a normal layer you can move, scale, restyle and export. For a full-page base, use <span className="font-bold">Background → Upload</span> instead.
+            </p>
           </>
         );
       case 'project':
@@ -2409,6 +2875,54 @@ export default function BookCoverDesignerClient() {
               </div>
               <Slider value={[Math.round(selected.opacity * 100)]} min={0} max={100} step={1} onValueChange={(v) => updateSelCommon({ opacity: (v[0] ?? 100) / 100 })} />
             </div>
+
+            {/* Drop shadow — every layer type */}
+            <div className="mt-3 rounded-lg border border-border p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">Drop shadow</span>
+                <Switch
+                  checked={Boolean(selected.shadow)}
+                  onCheckedChange={(v) => updateSelCommon({ shadow: v ? { color: '#000000', blur: 18, x: 0, y: 6 } : null } as Partial<Layer>)}
+                  aria-label="Toggle drop shadow"
+                />
+              </div>
+              {selected.shadow && (
+                <>
+                  <div className="mb-2 flex items-center gap-2">
+                    <Label className="text-[10px] font-semibold">Color</Label>
+                    <input
+                      type="color"
+                      aria-label="Shadow color"
+                      value={selected.shadow.color.startsWith('#') ? selected.shadow.color : '#000000'}
+                      onChange={(e) => updateSelCommon({ shadow: { color: e.target.value, blur: selected.shadow?.blur ?? 18, x: selected.shadow?.x ?? 0, y: selected.shadow?.y ?? 6 } } as Partial<Layer>)}
+                      className="h-8 w-11 cursor-pointer rounded-md border border-border bg-transparent p-1"
+                    />
+                    <button
+                      type="button"
+                      className="font-mono text-[10px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                      onClick={() => updateSelCommon({ shadow: null } as Partial<Layer>)}
+                    >
+                      remove
+                    </button>
+                  </div>
+                  <div className="mb-1 flex justify-between">
+                    <Label className="text-[10px] font-semibold">Blur</Label>
+                    <span className="font-mono text-[10px] text-muted-foreground">{selected.shadow.blur}</span>
+                  </div>
+                  <Slider value={[selected.shadow.blur]} min={0} max={60} step={1} onValueChange={(v) => updateSelCommon({ shadow: { color: selected.shadow.color, blur: v[0] ?? 18, x: selected.shadow.x, y: selected.shadow.y } } as Partial<Layer>)} />
+                  <div className="mb-1 mt-2 flex justify-between">
+                    <Label className="text-[10px] font-semibold">Offset X</Label>
+                    <span className="font-mono text-[10px] text-muted-foreground">{selected.shadow.x}</span>
+                  </div>
+                  <Slider value={[selected.shadow.x]} min={-40} max={40} step={1} onValueChange={(v) => updateSelCommon({ shadow: { color: selected.shadow.color, blur: selected.shadow.blur, x: v[0] ?? 0, y: selected.shadow.y } } as Partial<Layer>)} />
+                  <div className="mb-1 mt-2 flex justify-between">
+                    <Label className="text-[10px] font-semibold">Offset Y</Label>
+                    <span className="font-mono text-[10px] text-muted-foreground">{selected.shadow.y}</span>
+                  </div>
+                  <Slider value={[selected.shadow.y]} min={-40} max={40} step={1} onValueChange={(v) => updateSelCommon({ shadow: { color: selected.shadow.color, blur: selected.shadow.blur, x: selected.shadow.x, y: v[0] ?? 0 } } as Partial<Layer>)} />
+                </>
+              )}
+            </div>
           </div>
 
           {/* TEXT */}
@@ -2522,6 +3036,26 @@ export default function BookCoverDesignerClient() {
                     >
                       reset
                     </button>
+                  </div>
+                </div>
+                {/* Text outline (stroke behind the glyphs) */}
+                <div className="grid grid-cols-2 gap-2 rounded-lg border border-border p-2.5">
+                  <div>
+                    <Label className="text-[10px] font-semibold">Outline color</Label>
+                    <input
+                      type="color"
+                      aria-label="Text outline color"
+                      value={selected.strokeColor ?? '#000000'}
+                      onChange={(e) => updateSelText({ strokeColor: e.target.value })}
+                      className="h-9 w-full cursor-pointer rounded-md border border-border bg-transparent p-1"
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1 flex justify-between">
+                      <Label className="text-[10px] font-semibold">Outline width</Label>
+                      <span className="font-mono text-[10px] text-muted-foreground">{selected.strokeWidth ?? 0}</span>
+                    </div>
+                    <Slider value={[selected.strokeWidth ?? 0]} min={0} max={10} step={0.5} onValueChange={(v) => updateSelText({ strokeWidth: v[0] ?? 0 })} />
                   </div>
                 </div>
               </div>
@@ -2643,6 +3177,27 @@ export default function BookCoverDesignerClient() {
                   <Input type="number" min={0} max={200} value={selected.radius} onChange={(e) => updateSelShape({ radius: clamp(num(e.target.value, 0), 0, 200) })} />
                 </div>
               )}
+              <div className="mt-2.5 grid grid-cols-2 gap-2">
+                <div>
+                  <Label className="text-[10px] font-semibold">Fill 2 (gradient)</Label>
+                  <div className="mt-1 flex items-center gap-1.5">
+                    <input
+                      type="color"
+                      aria-label="Shape gradient second color"
+                      value={selected.fill2 && selected.fill2 !== 'none' ? selected.fill2 : (selected.fill === 'transparent' ? '#ffffff' : selected.fill)}
+                      onChange={(e) => updateSelShape({ fill2: e.target.value })}
+                      className="h-9 w-10 cursor-pointer rounded-md border border-border bg-transparent p-1"
+                    />
+                    <Button size="sm" variant="outline" className="h-9 px-2" onClick={() => updateSelShape({ fill2: null })}>Off</Button>
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-[10px] font-semibold">Dashed stroke</Label>
+                  <div className="flex h-9 items-center">
+                    <Switch checked={(selected.dash ?? 0) > 0} onCheckedChange={(v) => updateSelShape({ dash: v ? 10 : 0 })} aria-label="Toggle dashed stroke" />
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 
@@ -2880,9 +3435,10 @@ export default function BookCoverDesignerClient() {
                 </div>
                 <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted-foreground sm:text-sm">
                   Upload any design — Figma or Canva export, artwork, even a full book PDF (pick any
-                  page) — then add QR codes, 100+ barcode types, {FONTS.length} premium fonts with
-                  bold / italic / underline / curve, 22 shapes, {ICON_COUNT} icons and images.
-                  Start from a template or blank canvas, download hi-res. 100% in your browser.
+                  page) — then add QR codes, 100+ barcode types, {FONTS.length} premium fonts,
+                  {` ${SHAPE_OPTIONS.length}`} shapes, {ICON_COUNT} icons, one-tap components and
+                  TRUE full-wrap cover templates (front + spine + back). Start from a template or
+                  blank canvas, download hi-res. 100% in your browser.
                 </p>
               </div>
               <div className="mt-1 flex shrink-0 items-center gap-3">
@@ -3007,7 +3563,9 @@ export default function BookCoverDesignerClient() {
               </button>
               <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-2.5 py-1 font-mono text-[10px] leading-none text-muted-foreground shadow-sm backdrop-blur">
                 <Square className="h-3 w-3 shrink-0 text-primary" />
-                <span className="truncate">{doc.width}×{doc.height} px{currentPreset ? ` · ${currentPreset.label}` : ''}</span>
+                <span className="truncate">
+                  {doc.width}×{doc.height} px{(doc.spineW ?? 0) > 0 ? ' · full wrap' : ''}{currentPreset ? ` · ${currentPreset.label}` : ''}
+                </span>
               </span>
               <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-2.5 py-1 font-mono text-[10px] leading-none text-muted-foreground shadow-sm backdrop-blur">
                 <Layers className="h-3 w-3 shrink-0 text-primary" />
@@ -3056,6 +3614,26 @@ export default function BookCoverDesignerClient() {
                     onPointerCancel={endGesture}
                     onDoubleClick={onCanvasDoubleClick}
                   />
+                  {/* full-wrap guides — BACK | SPINE | FRONT fold lines + zone
+                      chips. Screen-only: never rendered in exports. */}
+                  {(doc.spineW ?? 0) > 0 && (() => {
+                    const s = disp.s;
+                    const sp = doc.spineW ?? 0;
+                    const backW = (doc.width - sp) / 2;
+                    return (
+                      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
+                        <div className="absolute inset-y-0 bg-amber-400/10" style={{ left: backW * s, width: sp * s }} />
+                        <div className="absolute inset-y-0 border-l-2 border-dashed border-amber-500/80" style={{ left: backW * s }} />
+                        <div className="absolute inset-y-0 border-l-2 border-dashed border-amber-500/80" style={{ left: (backW + sp) * s }} />
+                        <div className="absolute top-1.5 flex w-full justify-between px-2 font-mono text-[9px] font-bold tracking-widest text-amber-600 dark:text-amber-400">
+                          <span>BACK</span>
+                          <span>SPINE</span>
+                          <span>FRONT</span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {/* clean empty-state — only on a blank canvas */}
                   {doc.layers.length === 0 && !doc.bgImageSrc && (
                     <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
@@ -3065,7 +3643,7 @@ export default function BookCoverDesignerClient() {
                         </div>
                         <p className="text-[12px] font-bold text-foreground">Empty canvas</p>
                         <p className="mt-1 font-mono text-[10px] leading-relaxed text-muted-foreground">
-                          tap Templates, Canvas, QR, Text or Images in the left rail
+                          tap Templates, Canvas, Background or Resources in the side rail
                         </p>
                       </div>
                     </div>
@@ -3194,7 +3772,7 @@ export default function BookCoverDesignerClient() {
           <aside
             inert={!activePanel || undefined}
             aria-hidden={!activePanel || undefined}
-            className={`absolute inset-y-0 right-0 z-30 flex w-[min(88vw,340px)] flex-col overflow-hidden border-l border-border bg-card shadow-[-8px_0_32px_-16px_rgba(0,0,0,0.25)] transition-[transform,opacity] duration-300 ease-out md:static md:z-auto md:w-[340px] md:shrink-0 md:shadow-none ${
+            className={`absolute inset-y-0 left-[64px] right-0 z-30 flex flex-col overflow-hidden border-l border-border bg-card shadow-[-8px_0_32px_-16px_rgba(0,0,0,0.25)] transition-[transform,opacity] duration-300 ease-out sm:left-[84px] md:static md:z-auto md:w-[340px] md:shrink-0 md:shadow-none ${
               activePanel ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-full opacity-0 md:hidden'
             }`}
           >
@@ -3222,7 +3800,7 @@ export default function BookCoverDesignerClient() {
               {ALL_PANELS.map((t) => activePanel === t.id ? (
                 <div key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`bar-${t.id}`} tabIndex={-1} className="min-w-0 p-3 sm:p-4">
                   {t.group === 'insert' ? (
-                    insertSectionBody(t.id, 'd')
+                    insertSectionBody(t.id as InsertTabId, 'd')
                   ) : (
                     <>
                       {t.id === 'layer' && layerPanelBody('d')}
