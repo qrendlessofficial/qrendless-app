@@ -562,14 +562,13 @@ export default async function RootLayout({
               pattern was fully removed site-wide, but old links/bookmarks ending in
               #main-content kept the hash visible in the address bar. This swaps it to
               the clean URL (no reload, no history entry, no scroll). Exact-match only,
-              so design= hashes, tool modes and every real in-page anchor are untouched. */}
-          <Script
-            id="clean-dead-hash"
-            strategy="afterInteractive"
-            dangerouslySetInnerHTML={{
-              __html: `(function(){var BAD='#main-content';function clean(){if(window.location.hash===BAD){window.history.replaceState(null,'',window.location.pathname+window.location.search);}}clean();window.addEventListener('hashchange',clean);})();`,
-            }}
-          />
+              so design= hashes, tool modes and every real in-page anchor are untouched.
+              EXTERNALIZED (was next/script inline): runtime-injected inline scripts
+              never appear in static HTML, so a build-time CSP hash scanner can never
+              cover them — under a hash-only script-src this would be silently blocked.
+              The external file is covered by script-src 'self'. Code is byte-identical
+              (public/js/clean-dead-hash.js). */}
+          <Script id="clean-dead-hash" src="/js/clean-dead-hash.js" strategy="afterInteractive" />
           <Toaster richColors position="bottom-right" />
           <PWAInstallBanner />
         </ThemeProvider>

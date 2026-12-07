@@ -64,13 +64,19 @@
   X-Content-Type-Options: nosniff
 
 # ─── Custom SW Helper (NEVER cache — used for cache clearing on update) ────
-# v40n: This file is imported by sw.js via importScripts. It must NEVER be
-# cached at the edge or in the browser — if it's stale, the cache-clearing
-# logic won't run on update.
+# CORRECTED (stale-doc fix): the CURRENT sw.js does NOT import /custom-sw.js
+# (verified: zero references in sw.js, custom-sw.js, update-guard.js). The
+# file + this rule are retained through the stale-SW transition window —
+# browsers that still run an OLD cached sw.js (pre-refactor) may still
+# importScripts() it; deleting the file would break those registrations until
+# the new SW installs. Re-evaluate for deletion after a few SW cycles.
+# It must NEVER be cached at the edge or in the browser — if it's stale, the
+# cache-clearing logic won't run on update.
 /custom-sw.js
   Content-Type: application/javascript
-  # v50: no-store removed (bf-cache) — imported via importScripts by sw.js,
-  # whose update checks bypass the HTTP cache (updateViaCache: 'none').
+  # v50: no-store removed (bf-cache) — current sw.js no longer imports this
+  # file (see note above), but old cached SWs still may; its update checks
+  # bypass the HTTP cache (updateViaCache: 'none').
   Cache-Control: no-cache, must-revalidate, proxy-revalidate
   X-Content-Type-Options: nosniff
 
@@ -82,10 +88,17 @@
 # patterns do NOT override earlier ones. /images/* and /demo-images/* below
 # set their own Cache-Control; a rule here would DUPLICATE onto those paths.
 
-# ─── External JS Scripts (e.g., GA consent default) ─────────────────────
-# Static JS files served from /js/ directory (not bundled by Next.js).
-# Covered by CSP script-src 'self'. Using external file instead of inline
-# <script> keeps the GA consent code clean and separately cacheable.
+# ─── External JS Scripts (/js/ — not bundled by Next.js) ────────────────
+# Covered by CSP script-src 'self'. Current files:
+#   • clean-dead-hash.js — externalized from layout.tsx (runtime-injected
+#     inline scripts never appear in static HTML, so a build-time CSP hash
+#     scanner could never cover them; external keeps it valid under any
+#     future hash-only script-src).
+#   • ga-consent-default.js — v51-PARITY back-compat copy. The production
+#     consent default is INLINE in layout.tsx since v50 (the external sync
+#     <script src> was render-blocking). This file exists only so long-cached
+#     HTML / offline PWA snapshots that reference it keep working. Do NOT
+#     reference it from layout.tsx without re-validating the perf tradeoff.
 /js/*
   Cache-Control: public, max-age=86400
   Content-Type: application/javascript
@@ -320,8 +333,14 @@
 #     React Server Components deliver hydration data via inline <script> tags
 #     (self.__next_f.push() flight data). Without 'unsafe-inline', the browser
 #     blocks these → React cannot hydrate → page is completely dead/static.
-#     GA consent default is still external (/js/ga-consent-default.js) for
-#     clean architecture; JSON-LD uses type="application/ld+json" (CSP ignores).
+#     Measured on live HTML: 14-16 page-unique flight scripts per page → the
+#     full-hash A+ path is mathematically impossible under the ~1,900-char
+#     header-line guard (budget ≈ 8 hashes; flight payloads are page-specific;
+#     ~10k-30k unique bodies site-wide). The only viable zero-silent-failure
+#     A+ path is build-time inline-script externalization (see audit).
+#     GA consent default is INLINE in layout.tsx since v50 (perf); the
+#     /js/ga-consent-default.js copy is v51-parity back-compat only.
+#     JSON-LD uses type="application/ld+json" (CSP ignores).
 #   • 'unsafe-eval' REMOVED from script-src — Modern Next.js 16 + React 19 +
 #     SWC compiler never use eval() in production. No library requires it.
 #     Removing eval() eliminates arbitrary code execution attack vector.
