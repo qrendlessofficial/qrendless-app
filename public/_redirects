@@ -94,3 +94,15 @@
 # /cookie-policy/ -> the live cookies page
 /cookie-policy        /cookies/               301
 /cookie-policy/       /cookies/               301
+
+# Retired pages removed from the software (folders deleted) -> nearest live hub
+/bra-size-calculator      /calculators/     301
+/bra-size-calculator/     /calculators/     301
+/love-calculator          /calculators/     301
+/love-calculator/         /calculators/     301
+/marriage-tax-calculator  /calculators/     301
+/marriage-tax-calculator/ /calculators/     301
+/bulk-barcode-scanner     /bulk-barcode/    301
+/bulk-barcode-scanner/    /bulk-barcode/    301
+/api-docs                 /                 301
+/api-docs/                /                 301

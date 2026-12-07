@@ -100,7 +100,6 @@ const ALL_PAGES = [
   '/blog/free-qr-barcode-decoder/',
   '/blog/free-qr-code-enhancer/',
   // New pages — added September 2026
-  '/api-docs/',
   '/blog/free-qr-code-api-developers/',
   '/chrome-extension/',
   '/wordpress-plugin/',

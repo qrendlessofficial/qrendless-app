@@ -298,9 +298,6 @@
 /wordpress-plugin
   Cache-Control: no-cache, must-revalidate
 
-/api-docs
-  Cache-Control: no-cache, must-revalidate
-
 /sitemap-page
   Cache-Control: no-cache, must-revalidate
 

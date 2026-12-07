@@ -14,10 +14,17 @@
  *   5. index.segments/_full.segment.rsc (segment-cache full payload)
  *   6+ index.segments/<path>.segment.rsc (one per layout/page segment)
  *
- * With ~1,970 pages the per-page extras (~8-10 files/page) pushed the
+ * With ~1,970 pages the per-page extras pushed the
  * deployment past Cloudflare Pages' hard limit of 20,000 files and every
  * deploy failed with:
  *   "Pages only supports up to 20,000 files in a deployment."
+ *
+ * ROOT CAUSE (verified on a real Next 16.2.12 export): the segment cache
+ * ships 4-8 prefetch files per page into out/ as loose "__next*.txt" files
+ * (NOT as .segments dirs - the exporter encodes them via
+ * convertSegmentPathToStaticExportFilename -> "__next.<path with dots>.txt").
+ * 1,969 pages x ~8 files ~= 16k extras + ~1.4k assets/pages => >20k files.
+ * The patterns below catch every variant that actually reaches out/.
  *
  * WHAT THIS SCRIPT DOES (runs AFTER `next build`, BEFORE the asset manifest):
  *   1. Renames every <route>/index.rsc  ->  <route>/index.txt
@@ -115,6 +122,21 @@ function walk(dir) {
           fs.unlinkSync(full);
           removedMeta += 1;
         } catch {}
+      } else if (e.name.startsWith('__next') && e.name.endsWith('.txt')) {
+        // Segment-cache prefetch files (Next 16). THE ACTUAL 20k LIMIT BREAKER:
+        // the export copies each route's segment tree into out/ as loose files
+        // named __next._tree.txt, __next._head.txt, __next._index.txt,
+        // __next._full.txt, __next.<segment>...txt (4-8 extra files per page).
+        // With ~1,970 pages that is ~12-16k extra files -> past the 20,000
+        // limit. Verified A/B: navigation behavior is identical without them
+        // (clients fall back to the route-level index.txt payload, exactly
+        // like the .segments trees above). Pure prefetch cache - safe to drop.
+        // NOTE: do NOT touch "_next" (one underscore) - that is the asset dir;
+        // this pattern requires the double-underscore "__next" prefix.
+        try {
+          fs.unlinkSync(full);
+          removedSegmentFiles += 1;
+        } catch {}
       }
     }
   }
@@ -125,5 +147,5 @@ walk(OUT);
 console.log(
   `[prune-export] renamed ${renamedRsc} *.rsc -> *.txt; ` +
     `deleted ${removedMeta} *.meta; ` +
-    `deleted ${removedSegmentDirs} *.segments dirs (${removedSegmentFiles} files)`
+    `deleted ${removedSegmentDirs} *.segments dirs + ${removedSegmentFiles} __next*.txt segment-cache files`
 );
