@@ -46,6 +46,38 @@ size_diagnostics() {
   fi
   echo "   Directories by file count (top 10):"
   find out -type f 2>/dev/null | sed 's|/[^/]*$||' | sort | uniq -c | sort -rn | awk 'NR<=10' | sed 's/^/     /'
+  # PUBLISH-ASSET DIAGNOSTICS (INCIDENT 2026-12-07 08:26 & 08:40 UTC): two
+  # consecutive deployments died at Cloudflare's server-side publish stage
+  # ("Deploying your site to Cloudflare's global network..." -> "an internal
+  # error occurred ... Failed to publish assets"; deployment IDs
+  # 4b6e82f5-5241-4c52-900b-aa7dd080a6e3 and
+  # ded519f1-1650-4481-9288-f08f8198f362) while status.cloudflare.com showed
+  # Workers degraded_performance. Build, Worker compile, _routes.json upload
+  # and asset validation were all green, and the same payload shape had
+  # published successfully before. These lines run BEFORE the upload, so
+  # every future failure log self-documents the payload facts the publish
+  # API cares about: total size, per-file-size-limit risks, largest files,
+  # manifest size, and the exact routing config that was shipped.
+  # Echo-only, non-fatal (whole function runs under the `if !` wrapper
+  # below), and every pipeline ends in awk consuming the full stream — no
+  # SIGPIPE/exit-141 recurrence.
+  local out_mb big_count
+  out_mb=$(du -sm out 2>/dev/null | awk '{print $1}')
+  out_mb=${out_mb:-0}
+  echo "   Total size of out/: ${out_mb} MB (publish limits: 20,000 files total, 25 MiB per file)"
+  big_count=$(find out -type f -size +20M 2>/dev/null | wc -l | tr -d ' ')
+  echo "   Files larger than 20 MiB (publish hard limit: 25 MiB per file): ${big_count}"
+  if [ "${big_count}" -gt 0 ] 2>/dev/null; then
+    find out -type f -size +20M -printf '     WARNING over-limit risk: %p (%s bytes)\n' 2>/dev/null
+  fi
+  echo "   Largest files in out/ (top 5):"
+  find out -type f -printf '%s %p\n' 2>/dev/null | sort -rn | awk 'NR<=5 {printf "     %12d bytes  %s\n", $1, $2}'
+  if [ -f out/asset-manifest.json ]; then
+    echo "   out/asset-manifest.json: $(wc -c < out/asset-manifest.json | tr -d ' ') bytes"
+  fi
+  if [ -f out/_routes.json ]; then
+    echo "   out/_routes.json: $(cat out/_routes.json)"
+  fi
 }
 if ! size_diagnostics; then
   echo "   ⚠️  size diagnostics unavailable (non-fatal) — deploy continues; build logs above are authoritative."
