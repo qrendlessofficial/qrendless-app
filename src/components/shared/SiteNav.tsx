@@ -42,6 +42,7 @@ import { useTheme } from 'next-themes';
 import type { AppMode } from '@/lib/mode-store';
 import { useScrollLock } from '@/lib/scroll';
 import { MobileDrawerHeader } from '@/components/shared/MobileDrawerHeader';
+import { ToolSearchPill, ToolSearchIconButton, ToolSearchOverlay } from '@/components/shared/ToolSearch';
 import { Button } from '@/components/ui/button';
 import {
   QrCode,
@@ -833,6 +834,11 @@ function SiteMobileDrawer({
         {/* Brand header + Home link — ONE shared component (MobileDrawerHeader) */}
         <MobileDrawerHeader homeActive={isHome} />
 
+        {/* Global tool search (⌘K) — instant search across every category */}
+        <div style={{ padding: '0 12px' }}>
+          <ToolSearchPill className="h-11" />
+        </div>
+
         {/* Scrollable area: QR tools + all category sections */}
         <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, overflowY: 'auto' }}>
           {/* QR Tools — 2-column grid */}
@@ -940,10 +946,16 @@ function SiteHeaderImpl({ qrMode }: { qrMode?: QrModeNav }) {
               <CategoryDropdown label="PDF Tools" icon={FileText} items={PDF_TOOLS_NAV} currentPath={currentPath} />
             </nav>
 
-            <div className="flex-1" />
+            {/* ── Global tool search (Ctrl/Cmd+K) — desktop pill ── */}
+            <div className="hidden lg:flex flex-1 justify-end pl-4 pr-2 min-w-0">
+              <ToolSearchPill className="flex-1 max-w-md" />
+            </div>
 
-            {/* Right side: Persistence buttons + Theme toggle + Mobile hamburger */}
+            <div className="flex-1 lg:hidden" />
+
+            {/* Right side: Search + Persistence buttons + Theme toggle + Mobile hamburger */}
             <div className="flex items-center gap-1 sm:gap-1 shrink-0">
+              <ToolSearchIconButton className="lg:hidden" />
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -991,6 +1003,9 @@ function SiteHeaderImpl({ qrMode }: { qrMode?: QrModeNav }) {
           qrMode={qrMode}
           currentPath={currentPath}
         />
+        {/* Global tool search overlay (⌘K) — outside <header> so `contain: paint`
+            cannot clip its fixed positioning. */}
+        <ToolSearchOverlay />
       </Fragment>
     </TooltipProvider>
   );
