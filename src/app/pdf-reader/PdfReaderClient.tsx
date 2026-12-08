@@ -15,6 +15,7 @@ import {
   BookOpen, Loader2, ArrowRight, MousePointerClick,
   FileText, Eye, Smartphone, ArrowLeft,
   ZoomIn, ZoomOut, Play, Pause, ListTree, Columns2, ScrollText, Sun,
+  Maximize2, Minimize2,
   Type as TypeIcon,
 } from '@/components/shared/sprite-icons';
 
@@ -56,7 +57,7 @@ const FAQ_ITEMS = [
 
 // ─── Types & helpers ─────────────────────────────────────────────────────────
 type ReadingMode = 'scroll' | 'single' | 'spread';
-type ReadingTheme = 'light' | 'sepia' | 'dark' | 'night';
+type ReadingTheme = 'light' | 'warm' | 'sepia' | 'mint' | 'dark' | 'night' | 'nord' | 'contrast';
 
 interface OutlineEntry {
   title: string;
@@ -68,10 +69,26 @@ const MAX_OUTLINE_ITEMS = 500;
 
 const THEME_META: { id: ReadingTheme; label: string; swatch: string; desc: string }[] = [
   { id: 'light', label: 'Light', swatch: 'bg-white border-border', desc: 'Normal white paper' },
+  { id: 'warm', label: 'Warm', swatch: 'bg-[#f7f0e1] border-[#e2d5b8]', desc: 'Soft cream, gentle on the eyes' },
   { id: 'sepia', label: 'Sepia', swatch: 'bg-[#f4ecd8] border-[#d9c9a3]', desc: 'Warm paper tone' },
-  { id: 'dark', label: 'Dark', swatch: 'bg-slate-800 border-slate-600', desc: 'Dark surroundings' },
+  { id: 'mint', label: 'Mint', swatch: 'bg-[#eef4ea] border-[#c8d8bd]', desc: 'Calm green study tint' },
+  { id: 'dark', label: 'Dark', swatch: 'bg-slate-800 border-slate-600', desc: 'Dimmed page for dark rooms' },
   { id: 'night', label: 'Night', swatch: 'bg-[#101418] border-slate-700', desc: 'Inverted dark page' },
+  { id: 'nord', label: 'Nord', swatch: 'bg-[#2e3440] border-[#4c566a]', desc: 'Cool blue-dark page' },
+  { id: 'contrast', label: 'Contrast+', swatch: 'bg-white border-black', desc: 'Maximum text contrast' },
 ];
+
+// Background of the reading surface around the pages, per theme.
+const THEME_SURFACE: Record<ReadingTheme, string> = {
+  light: '#eceff3',
+  warm: '#f1e9d6',
+  sepia: '#e8ddc7',
+  mint: '#e7efe2',
+  dark: '#1e242c',
+  night: '#111519',
+  nord: '#2e3440',
+  contrast: '#dfe3e8',
+};
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfReaderClient() {
@@ -91,7 +108,7 @@ export default function PdfReaderClient() {
   const [outline, setOutline] = useState<OutlineEntry[] | null>(null);
   const [outlineOpen, setOutlineOpen] = useState<boolean>(true);
   const [autoPlaying, setAutoPlaying] = useState<boolean>(false);
-  const [autoSpeed, setAutoSpeed] = useState<number>(4); // 1..20
+  const [autoSpeed, setAutoSpeed] = useState<number>(4); // 0.1 (ultra slow) .. 20 (fast); px/sec = autoSpeed * 3
   const [renderTick, setRenderTick] = useState<number>(0); // forces re-render of visible pages
 
   // Refs
@@ -137,6 +154,39 @@ export default function PdfReaderClient() {
   useEffect(() => {
     if (!pdfFile) setSettingsOpen(false);
   }, [pdfFile]);
+
+  // ─── Persisted reading preferences (theme / mode / zoom / auto-scroll speed) ───
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('pdf-reader-prefs-v1');
+      if (!raw) return;
+      const p = JSON.parse(raw) as { theme?: string; zoom?: number; autoSpeed?: number };
+      if (p.theme && THEME_META.some((t) => t.id === p.theme)) setTheme(p.theme as ReadingTheme);
+      if (typeof p.zoom === 'number' && p.zoom >= 0.5 && p.zoom <= 3) setZoom(p.zoom);
+      if (typeof p.autoSpeed === 'number' && p.autoSpeed >= 0.1 && p.autoSpeed <= 20) setAutoSpeed(p.autoSpeed);
+    } catch { /* corrupted prefs — start fresh */ }
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem('pdf-reader-prefs-v1', JSON.stringify({ theme, zoom, autoSpeed })); } catch { /* ignore */ }
+  }, [theme, zoom, autoSpeed]);
+
+  // ─── Fullscreen (distraction-free) reading mode ───
+  const readerPaneRef = useRef<HTMLDivElement | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+  const toggleFullscreen = useCallback(() => {
+    const el = readerPaneRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => { /* ignore */ });
+    } else if (el.requestFullscreen) {
+      void el.requestFullscreen().catch(() => { /* ignore */ });
+    }
+  }, []);
 
   // ─── Global cleanup on unmount ───
   useEffect(() => {
@@ -284,15 +334,40 @@ export default function PdfReaderClient() {
       ? slotWrapRef.current
       : (mode === 'single' ? singleCanvasWrapRef.current?.parentElement : spreadCanvasWrapRef.current?.parentElement);
     if (!el) return;
+    let rafId: number | null = null;
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
     const compute = () => {
       const { w } = baseWHRef.current;
-      const avail = el.clientWidth - (mode === 'scroll' ? 48 : 72); // padding + breathing room (extra for spread gutter)
-      if (avail > 100 && w > 0) setFitScale(Math.min(2.2, Math.max(0.2, avail / w)));
+      if (w <= 0) return;
+      // Book spread fits TWO pages + gutter into the container — fitting one
+      // page to the full width made both pages overflow and get cropped on
+      // the left and right.
+      const target = mode === 'spread' ? (2 * w + 12) : w;
+      const avail = el.clientWidth - 48; // padding + breathing room
+      if (avail > 100) {
+        const next = Math.min(2.2, Math.max(0.2, avail / target));
+        // Ignore sub-0.5% changes — sidebar open/close transitions fire many
+        // resize events; recomputing on each one strobed the whole preview.
+        setFitScale((prev) => (Math.abs(next - prev) > 0.005 ? next : prev));
+      }
+    };
+    // Debounced trailing recompute: container width animations (sidebar
+    // toggle) settle first, then the fit is recomputed exactly once.
+    const schedule = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        if (rafId != null) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(compute);
+      }, 140);
     };
     compute();
-    const ro = new ResizeObserver(compute);
+    const ro = new ResizeObserver(schedule);
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      if (debounceTimer) clearTimeout(debounceTimer);
+      if (rafId != null) cancelAnimationFrame(rafId);
+    };
   }, [pdfFile, mode, renderTick]);
 
   // ─── Render a single page into a container (imperative canvas) ───
@@ -300,6 +375,9 @@ export default function PdfReaderClient() {
     const pdf = pdfDocRef.current;
     if (!pdf || !container) return;
     if (renderedRef.current.has(pageNum)) return;
+    // slot expects another scale — skip stale work (slots without a marker,
+    // e.g. spread half-slots, are always accepted)
+    if (container.dataset.scale != null && container.dataset.scale !== String(pxPerPt)) return;
     // cancel any in-flight render for this page
     const existingTask = renderTaskRef.current.get(pageNum);
     if (existingTask) { try { existingTask.cancel(); } catch { /* ignore */ } renderTaskRef.current.delete(pageNum); }
@@ -316,6 +394,7 @@ export default function PdfReaderClient() {
       canvas.style.height = `${Math.floor(vp.height / dpr)}px`;
       canvas.style.display = 'block';
       canvas.dataset.page = String(pageNum);
+      canvas.dataset.scale = String(pxPerPt);
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
       ctx.fillStyle = '#ffffff';
@@ -325,13 +404,16 @@ export default function PdfReaderClient() {
       renderTaskRef.current.set(pageNum, task);
       await task.promise;
       renderTaskRef.current.delete(pageNum);
-      // If the page got destroyed while rendering, drop the canvas
-      if (!renderTaskRef.current.has(pageNum) || true) {
-        // attach only if we are still rendering at this scale
-        if (container.dataset.scale === String(pxPerPt) || true) {
-          container.appendChild(canvas);
-          renderedRef.current.set(pageNum, canvas);
-        }
+      // Attach only if the container is still connected, still expects this
+      // scale (when marked), and the page has not already been attached by
+      // another render — attaching stale or duplicate canvases is what caused
+      // preview glitches.
+      const scaleOk = container.dataset.scale == null || container.dataset.scale === String(pxPerPt);
+      if (container.isConnected && scaleOk && !renderedRef.current.has(pageNum)) {
+        container.appendChild(canvas);
+        renderedRef.current.set(pageNum, canvas);
+      } else {
+        try { canvas.remove(); } catch { /* ignore */ }
       }
       try { await page.cleanup(); } catch { /* ignore */ }
     } catch (err) {
@@ -386,13 +468,21 @@ export default function PdfReaderClient() {
     });
   }, [syncVisiblePages]);
 
-  // Re-sync when scale / mode / file changes
+  // Re-sync when scale / mode / file changes.
+  // Only canvases that no longer match (wrong scale or detached container)
+  // are destroyed — correctly scaled pages stay visible, so opening/closing
+  // the sidebar or zooming never blanks or strobes the whole preview.
   useEffect(() => {
     if (!pdfFile || mode !== 'scroll') return;
-    destroyAllPages();
-    // mark slots with the current scale so stale async renders do not attach
     const el = scrollRef.current;
     if (el) {
+      renderedRef.current.forEach((canvas, p) => {
+        if (!canvas.isConnected || canvas.dataset.scale !== String(scale)) {
+          try { canvas.remove(); } catch { /* ignore */ }
+          renderedRef.current.delete(p);
+        }
+      });
+      // mark slots with the current scale so stale async renders do not attach
       el.querySelectorAll<HTMLElement>('[data-slot]').forEach((s) => { s.dataset.scale = String(scale); });
       const slotH = baseWHRef.current.h * scale + 24;
       // keep reading position roughly stable across zoom changes
@@ -410,8 +500,17 @@ export default function PdfReaderClient() {
     if (!pdfFile || mode === 'scroll') return;
     const wrap = mode === 'single' ? singleCanvasWrapRef.current : spreadCanvasWrapRef.current;
     if (!wrap) return;
-    // clear previous canvases
-    destroyAllPages();
+    // Drop only stale canvases (wrong scale, detached, or showing another
+    // page) — the visible page never flashes blank during a re-render.
+    const expected = mode === 'single'
+      ? [String(singlePage)]
+      : [String(singlePage), String(singlePage + 1)];
+    renderedRef.current.forEach((canvas, p) => {
+      if (!canvas.isConnected || canvas.dataset.scale !== String(scale) || !expected.includes(String(p))) {
+        try { canvas.remove(); } catch { /* ignore */ }
+        renderedRef.current.delete(p);
+      }
+    });
     const pxPerPt = scale;
     if (mode === 'single') {
       void renderPageInto(singlePage, wrap, pxPerPt);
@@ -434,12 +533,18 @@ export default function PdfReaderClient() {
       return;
     }
     let last = performance.now();
+    let carry = 0; // accumulates sub-pixel motion so ultra-slow speeds still glide
     const step = (now: number) => {
       const el = scrollRef.current;
       if (!el) return;
       const dt = Math.min(64, now - last);
       last = now;
-      el.scrollTop += (autoSpeed * 3) * (dt / 100);
+      carry += (autoSpeed * 3) * (dt / 1000); // px/sec = autoSpeed * 3 — 0.1 = glacial, 20 = fast scan
+      if (carry >= 1) {
+        const whole = Math.floor(carry);
+        carry -= whole;
+        el.scrollTop += whole;
+      }
       if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
         setAutoPlaying(false);
         return;
@@ -611,9 +716,14 @@ export default function PdfReaderClient() {
                     .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
                     *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
                     .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
-                    /* Reading themes */
+                    /* Reading themes — each theme tints the actual PDF page, not just the surroundings */
+                    .reader-surface[data-theme="warm"] canvas { filter: sepia(0.16) saturate(0.95); }
                     .reader-surface[data-theme="sepia"] canvas { filter: sepia(0.32) saturate(0.92); }
+                    .reader-surface[data-theme="mint"] canvas { filter: sepia(0.18) hue-rotate(18deg) saturate(0.72) brightness(1.01); }
+                    .reader-surface[data-theme="dark"] canvas { filter: brightness(0.82) contrast(0.96); }
                     .reader-surface[data-theme="night"] canvas { filter: invert(0.92) hue-rotate(180deg); }
+                    .reader-surface[data-theme="nord"] canvas { filter: invert(0.88) hue-rotate(175deg) saturate(0.6) brightness(0.92); }
+                    .reader-surface[data-theme="contrast"] canvas { filter: contrast(1.22) brightness(1.02); }
                     /* ── Mobile-only settings drawer (desktop lg+ completely untouched) ── */
                     @media (max-width: 1023px) {
                       .pdf-mobile-drawer aside {
@@ -665,63 +775,31 @@ export default function PdfReaderClient() {
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     mobileFab={false}
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0">
-                        {/* ── Reader top bar: mode + page position + zoom ── */}
-                        <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/40 bg-background/80 backdrop-blur shrink-0 flex-wrap">
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setMode('scroll')}
-                              aria-pressed={mode === 'scroll'}
-                              className={'inline-flex items-center gap-1.5 h-8 px-2.5 text-[11px] font-semibold border transition-colors ' + (mode === 'scroll' ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground')}
-                            >
-                              <ScrollText className="h-3.5 w-3.5" /> Scroll
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => { setMode('single'); setSinglePage((p) => Math.max(1, p)); }}
-                              aria-pressed={mode === 'single'}
-                              className={'inline-flex items-center gap-1.5 h-8 px-2.5 text-[11px] font-semibold border transition-colors ' + (mode === 'single' ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground')}
-                            >
-                              <FileText className="h-3.5 w-3.5" /> Single
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => { setMode('spread'); setSinglePage((p) => (p % 2 === 0 ? p - 1 : p)); }}
-                              aria-pressed={mode === 'spread'}
-                              className={'inline-flex items-center gap-1.5 h-8 px-2.5 text-[11px] font-semibold border transition-colors ' + (mode === 'spread' ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground')}
-                            >
-                              <Columns2 className="h-3.5 w-3.5" /> Book
-                            </button>
-                          </div>
-                          <div className="flex items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
+                      <div
+                        ref={readerPaneRef}
+                        className="reader-leftpane flex flex-col h-full w-full min-h-0"
+                        style={{ background: THEME_SURFACE[theme] }}
+                      >
+                        {/* ── Reader top bar: page position + fullscreen (settings live in the sidebar only) ── */}
+                        <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/40 bg-background/80 backdrop-blur shrink-0">
+                          <div className="text-[11px] text-muted-foreground tabular-nums font-medium">
                             {mode === 'scroll' ? (
-                              <span>{numPages} page{(numPages ?? 0) === 1 ? '' : 's'} · {Math.round(progress)}% read</span>
+                              <span>{numPages ?? '—'} page{(numPages ?? 0) === 1 ? '' : 's'} · {Math.round(progress)}% read</span>
                             ) : (
-                              <span>Page {pageLabel}{mode === 'spread' && singlePage + 1 <= (numPages ?? 1) ? `–${singlePage + 1}` : ''} of {numPages}</span>
+                              <span>Page {pageLabel}{mode === 'spread' && singlePage + 1 <= (numPages ?? 1) ? `–${singlePage + 1}` : ''} of {numPages ?? '—'}</span>
                             )}
-                            <span className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={handleZoomOut}
-                                disabled={zoom <= 0.5}
-                                className="inline-flex h-7 w-7 items-center justify-center border border-border bg-card hover:bg-muted/60 disabled:opacity-40 transition-colors"
-                                aria-label="Zoom out"
-                              >
-                                <ZoomOut className="h-3.5 w-3.5" />
-                              </button>
-                              <span className="w-10 text-center font-semibold text-foreground">{Math.round(scale * 100)}%</span>
-                              <button
-                                type="button"
-                                onClick={handleZoomIn}
-                                disabled={zoom >= 3}
-                                className="inline-flex h-7 w-7 items-center justify-center border border-border bg-card hover:bg-muted/60 disabled:opacity-40 transition-colors"
-                                aria-label="Zoom in"
-                              >
-                                <ZoomIn className="h-3.5 w-3.5" />
-                              </button>
-                            </span>
                           </div>
+                          <button
+                            type="button"
+                            onClick={toggleFullscreen}
+                            className="inline-flex h-8 items-center gap-1.5 px-2.5 text-[11px] font-semibold border border-border bg-card text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                            aria-pressed={isFullscreen}
+                            aria-label={isFullscreen ? 'Exit fullscreen reading' : 'Fullscreen reading'}
+                            title={isFullscreen ? 'Exit fullscreen (Esc)' : 'Distraction-free fullscreen'}
+                          >
+                            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                            {isFullscreen ? 'Exit' : 'Focus'}
+                          </button>
                         </div>
 
                         {/* ── Reading surface ── */}
@@ -735,7 +813,7 @@ export default function PdfReaderClient() {
                               onScroll={onScroll}
                               className="h-full w-full overflow-y-auto overscroll-contain"
                               style={{
-                                background: theme === 'dark' ? '#1e242c' : theme === 'night' ? '#111519' : theme === 'sepia' ? '#e8ddc7' : '#eceff3',
+                                background: THEME_SURFACE[theme],
                                 transition: 'background 0.3s ease',
                               }}
                             >
@@ -767,96 +845,43 @@ export default function PdfReaderClient() {
                             </div>
                           ) : mode === 'single' ? (
                             <div
-                              className="h-full w-full overflow-auto flex items-start justify-center p-6"
+                              className="h-full w-full overflow-auto flex items-start p-6"
                               style={{
-                                background: theme === 'dark' ? '#1e242c' : theme === 'night' ? '#111519' : theme === 'sepia' ? '#e8ddc7' : '#eceff3',
+                                background: THEME_SURFACE[theme],
                                 transition: 'background 0.3s ease',
                               }}
                             >
                               <div
                                 ref={singleCanvasWrapRef}
                                 data-scale={String(scale)}
-                                className="relative bg-white shadow-[0_2px_14px_rgba(15,23,42,0.18)]"
+                                className="relative bg-white shadow-[0_2px_14px_rgba(15,23,42,0.18)] mx-auto"
                                 style={{ minHeight: 80, minWidth: 80 }}
                               />
                             </div>
                           ) : (
                             <div
-                              className="h-full w-full overflow-auto flex items-start justify-center p-6"
+                              className="h-full w-full overflow-auto flex items-start p-6"
                               style={{
-                                background: theme === 'dark' ? '#1e242c' : theme === 'night' ? '#111519' : theme === 'sepia' ? '#e8ddc7' : '#eceff3',
+                                background: THEME_SURFACE[theme],
                                 transition: 'background 0.3s ease',
                               }}
                             >
                               <div
                                 ref={spreadCanvasWrapRef}
                                 data-scale={String(scale)}
-                                className="flex items-start gap-3"
+                                className="flex items-start gap-3 mx-auto"
                               >
-                                <div data-spread="left" className="relative bg-white shadow-[0_2px_14px_rgba(15,23,42,0.18)]" style={{ minHeight: 80, minWidth: 80 }} />
-                                <div data-spread="right" className="relative bg-white shadow-[0_2px_14px_rgba(15,23,42,0.18)]" style={{ minHeight: 80, minWidth: 80 }} />
+                                <div data-spread="left" data-scale={String(scale)} className="relative bg-white shadow-[0_2px_14px_rgba(15,23,42,0.18)]" style={{ minHeight: 80, minWidth: 80 }} />
+                                <div data-spread="right" data-scale={String(scale)} className="relative bg-white shadow-[0_2px_14px_rgba(15,23,42,0.18)]" style={{ minHeight: 80, minWidth: 80 }} />
                               </div>
                             </div>
                           )}
                         </div>
 
-                        {/* ── Reader bottom bar: page nav (single/spread) + progress ── */}
-                        <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-border/40 bg-background/80 backdrop-blur shrink-0">
-                          {mode !== 'scroll' ? (
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => setSinglePage((p) => Math.max(1, p - (mode === 'spread' ? 2 : 1)))}
-                                disabled={singlePage <= 1}
-                                className="inline-flex h-8 items-center gap-1 px-2.5 text-[11px] font-semibold border border-border bg-card hover:bg-muted/60 disabled:opacity-40 transition-colors"
-                                aria-label="Previous page"
-                              >
-                                <ArrowLeft className="h-3.5 w-3.5" /> Prev
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const max = mode === 'spread' ? Math.max(1, (numPages ?? 1) - 1) : (numPages ?? 1);
-                                  setSinglePage((p) => Math.min(max, p + (mode === 'spread' ? 2 : 1)));
-                                }}
-                                disabled={mode === 'spread' ? singlePage + 1 > (numPages ?? 1) - 0 : singlePage >= (numPages ?? 1)}
-                                className="inline-flex h-8 items-center gap-1 px-2.5 text-[11px] font-semibold border border-border bg-card hover:bg-muted/60 disabled:opacity-40 transition-colors"
-                                aria-label="Next page"
-                              >
-                                Next <ArrowRight className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => setAutoPlaying((a) => !a)}
-                                className={'inline-flex h-8 items-center gap-1.5 px-3 text-[11px] font-bold border transition-colors ' + (autoPlaying ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-muted/60')}
-                                aria-pressed={autoPlaying}
-                                aria-label={autoPlaying ? 'Pause auto-scroll' : 'Start auto-scroll'}
-                              >
-                                {autoPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                                {autoPlaying ? 'Pause' : 'Auto-scroll'}
-                              </button>
-                              <label className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                                Speed
-                                <input
-                                  type="range"
-                                  min={1}
-                                  max={20}
-                                  step={1}
-                                  value={autoSpeed}
-                                  onChange={(e) => setAutoSpeed(Number(e.target.value))}
-                                  className="w-20 accent-[var(--color-primary, #7c3aed)]"
-                                  aria-label="Auto-scroll speed"
-                                />
-                              </label>
-                            </div>
-                          )}
-                          <div className="flex-1 max-w-[240px]">
-                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                              <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
-                            </div>
+                        {/* ── Reading progress strip (slim — all controls live in the Settings sidebar) ── */}
+                        <div className="px-3 py-1.5 border-t border-border/40 bg-background/80 backdrop-blur shrink-0">
+                          <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+                            <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
                           </div>
                         </div>
                       </div>
@@ -905,6 +930,82 @@ export default function PdfReaderClient() {
                             ))}
                           </div>
                         </div>
+
+                        {/* Auto-scroll (scroll mode) — ultra-slow speeds for easy reading along */}
+                        {mode === 'scroll' ? (
+                          <div className="border-b border-border/70 py-3 px-3 -mx-1">
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <p className="text-sm font-bold uppercase tracking-wide text-foreground">Auto-scroll</p>
+                              <span className="text-[10px] text-muted-foreground tabular-nums">
+                                {(autoSpeed * 3).toFixed(1)} px/s · {autoSpeed <= 1 ? 'ultra slow' : autoSpeed <= 3 ? 'slow' : autoSpeed <= 8 ? 'comfort' : autoSpeed <= 14 ? 'fast' : 'very fast'}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setAutoPlaying((a) => !a)}
+                                className={'inline-flex h-8 items-center gap-1.5 px-3 text-[11px] font-bold border transition-colors shrink-0 ' + (autoPlaying ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-muted/60')}
+                                aria-pressed={autoPlaying}
+                                aria-label={autoPlaying ? 'Pause auto-scroll' : 'Start auto-scroll'}
+                              >
+                                {autoPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                                {autoPlaying ? 'Pause' : 'Play'}
+                              </button>
+                              <input
+                                type="range"
+                                min={0.1}
+                                max={20}
+                                step={0.1}
+                                value={autoSpeed}
+                                onChange={(e) => setAutoSpeed(Number(e.target.value))}
+                                className="flex-1 accent-[var(--color-primary, #7c3aed)]"
+                                aria-label="Auto-scroll speed — ultra slow to fast"
+                              />
+                            </div>
+                            <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
+                              Speeds below 1 are ultra slow — the page glides a fraction of a screen per minute, easy to read along. Space bar starts and stops it too.
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="border-b border-border/70 py-3 px-3 -mx-1">
+                            <p className="text-sm font-bold uppercase tracking-wide text-foreground mb-2">Page navigation</p>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <button
+                                type="button"
+                                onClick={() => setSinglePage((p) => Math.max(1, p - (mode === 'spread' ? 2 : 1)))}
+                                disabled={singlePage <= 1}
+                                className="inline-flex h-8 items-center gap-1 px-2.5 text-[11px] font-semibold border border-border bg-card hover:bg-muted/60 disabled:opacity-40 transition-colors"
+                                aria-label="Previous page"
+                              >
+                                <ArrowLeft className="h-3.5 w-3.5" /> Prev
+                              </button>
+                              <input
+                                type="number"
+                                min={1}
+                                max={numPages ?? 1}
+                                value={singlePage}
+                                onChange={(e) => jumpToPage(parseInt(e.target.value, 10) || 1)}
+                                className="w-14 h-8 border border-border bg-card px-1.5 text-center text-xs text-foreground tabular-nums focus:outline-none focus:ring-1 focus:ring-primary"
+                                aria-label="Go to page number"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const max = mode === 'spread' ? Math.max(1, (numPages ?? 1) - 1) : (numPages ?? 1);
+                                  setSinglePage((p) => Math.min(max, p + (mode === 'spread' ? 2 : 1)));
+                                }}
+                                disabled={mode === 'spread' ? singlePage + 1 > (numPages ?? 1) : singlePage >= (numPages ?? 1)}
+                                className="inline-flex h-8 items-center gap-1 px-2.5 text-[11px] font-semibold border border-border bg-card hover:bg-muted/60 disabled:opacity-40 transition-colors"
+                                aria-label="Next page"
+                              >
+                                Next <ArrowRight className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                            <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
+                              Type any page number to jump, or use the left and right arrow keys.
+                            </p>
+                          </div>
+                        )}
 
                         {/* Zoom */}
                         <div className="border-b border-border/70 py-3 px-3 -mx-1">
@@ -994,11 +1095,11 @@ export default function PdfReaderClient() {
                           </div>
                           {mode === 'scroll' ? (
                             <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                              Auto-scroll scrolls the document for you — press the button in the toolbar below the pages, or hit Space.
+                              Auto-scroll runs from the Auto-scroll section above — press Play, or hit Space. Ultra-slow speeds are ideal for reading along.
                             </p>
                           ) : (
                             <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                              Use the Prev / Next buttons under the page, or the left and right arrow keys.
+                              Use the Prev / Next buttons in the Page navigation section above, or the left and right arrow keys.
                             </p>
                           )}
                         </div>

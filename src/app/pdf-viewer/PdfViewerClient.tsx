@@ -333,15 +333,17 @@ export default function PdfViewerClient() {
         if (area > MAX_CANVAS_PIXELS) {
           viewport = page.getViewport({ scale: scale * Math.sqrt(MAX_CANVAS_PIXELS / area), rotation: totalRot });
         }
-        canvas.width = Math.max(1, Math.floor(viewport.width));
-        canvas.height = Math.max(1, Math.floor(viewport.height));
-        canvas.style.width = `${Math.round(viewport.width / dpr)}px`;
-        canvas.style.height = `${Math.round(viewport.height / dpr)}px`;
-        const ctx = canvas.getContext('2d');
+        // Render into an offscreen canvas first, then blit onto the visible
+        // canvas in one atomic operation — the preview never flashes white or
+        // shows a half-drawn page while a setting re-render is in flight.
+        const off = document.createElement('canvas');
+        off.width = Math.max(1, Math.floor(viewport.width));
+        off.height = Math.max(1, Math.floor(viewport.height));
+        const ctx = off.getContext('2d');
         if (!ctx || cancelled || seq !== renderSeqRef.current) return;
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        const task = page.render({ canvasContext: ctx, viewport, canvas });
+        ctx.fillRect(0, 0, off.width, off.height);
+        const task = page.render({ canvasContext: ctx, viewport, canvas: off });
         renderTaskRef.current = task;
         await task.promise;
         renderTaskRef.current = null;
@@ -351,9 +353,18 @@ export default function PdfViewerClient() {
         // for readability. Display only — the file itself is never changed.
         if (readingMode !== 'off') {
           const preset = readingMode !== 'custom' ? READING_PRESETS[readingMode] : null;
-          applyReadingColors(ctx, canvas.width, canvas.height, preset ? preset.text : customText, preset ? preset.background : customBg, readingOnlyBlack);
+          applyReadingColors(ctx, off.width, off.height, preset ? preset.text : customText, preset ? preset.background : customBg, readingOnlyBlack);
           if (cancelled || seq !== renderSeqRef.current) return;
         }
+
+        // ── Atomic swap: show the finished page in one paint (no flash) ──
+        canvas.width = off.width;
+        canvas.height = off.height;
+        canvas.style.width = `${Math.round(off.width / dpr)}px`;
+        canvas.style.height = `${Math.round(off.height / dpr)}px`;
+        const vctx = canvas.getContext('2d');
+        if (!vctx || cancelled || seq !== renderSeqRef.current) return;
+        vctx.drawImage(off, 0, 0);
 
         // ── Search highlight overlays for the current page (unrotated views;
         // rotated pages still search + jump — highlights are just not drawn).
@@ -907,11 +918,13 @@ export default function PdfViewerClient() {
                             >
                               Next →
                             </button>
-                            {isRendering && (
-                              <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-                                <Loader2 className="h-3 w-3 animate-spin" /> Rendering…
-                              </span>
-                            )}
+                            <span
+                              className="inline-flex items-center gap-1 text-[10px] text-muted-foreground"
+                              style={{ visibility: isRendering ? 'visible' : 'hidden' }}
+                              aria-hidden={!isRendering}
+                            >
+                              <Loader2 className="h-3 w-3 animate-spin" /> Rendering…
+                            </span>
                           </div>
                           {renderError && (
                             <p className="mt-1 text-[10px] text-red-600 dark:text-red-400">{renderError}</p>
@@ -986,9 +999,14 @@ export default function PdfViewerClient() {
                             >
                               <RotateCw className="h-3.5 w-3.5" />
                             </button>
-                            {viewRotation !== 0 && (
-                              <span className="text-[10px] font-semibold text-muted-foreground tabular-nums" aria-label="Current view rotation">{viewRotation}°</span>
-                            )}
+                            <span
+                              className="text-[10px] font-semibold text-muted-foreground tabular-nums"
+                              style={{ visibility: viewRotation !== 0 ? 'visible' : 'hidden', minWidth: 28 }}
+                              aria-label="Current view rotation"
+                              aria-hidden={viewRotation === 0}
+                            >
+                              {viewRotation}°
+                            </span>
                           </div>
                         </div>
 
