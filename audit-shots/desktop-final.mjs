@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const exe = '/home/z/.cache/ms-playwright/chromium-1200/chrome-linux64/chrome';
+const browser = await chromium.launch({ executablePath: exe });
+const dCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+const dPage = await dCtx.newPage();
+await dPage.goto('http://localhost:3000/', { waitUntil: 'domcontentloaded', timeout: 90000 });
+await dPage.waitForTimeout(2500);
+await dPage.screenshot({ path: '/home/z/my-project/audit-shots/final/home-desktop1440.png', fullPage: false });
+console.log('OK desktop');
+await browser.close();

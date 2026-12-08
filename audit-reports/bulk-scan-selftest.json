@@ -1,0 +1,190 @@
+{
+  "generatedAt": "2026-11-30T07:24:29.867Z",
+  "total": 1352,
+  "formats": 13,
+  "variants": 13,
+  "byFormat": {
+    "code128": {
+      "pass": 104,
+      "total": 104
+    },
+    "code39": {
+      "pass": 104,
+      "total": 104
+    },
+    "code93": {
+      "pass": 103,
+      "total": 104
+    },
+    "codabar": {
+      "pass": 98,
+      "total": 104
+    },
+    "itf14": {
+      "pass": 104,
+      "total": 104
+    },
+    "ean13": {
+      "pass": 104,
+      "total": 104
+    },
+    "ean8": {
+      "pass": 104,
+      "total": 104
+    },
+    "upca": {
+      "pass": 104,
+      "total": 104
+    },
+    "upce": {
+      "pass": 104,
+      "total": 104
+    },
+    "qrcode": {
+      "pass": 104,
+      "total": 104
+    },
+    "datamatrix": {
+      "pass": 103,
+      "total": 104
+    },
+    "pdf417": {
+      "pass": 104,
+      "total": 104
+    },
+    "azteccode": {
+      "pass": 104,
+      "total": 104
+    }
+  },
+  "byVariant": {
+    "clean": {
+      "pass": 104,
+      "total": 104,
+      "note": "studio-clean render"
+    },
+    "tiny": {
+      "pass": 104,
+      "total": 104,
+      "note": "50% downscale (small label)"
+    },
+    "jpeg-q15": {
+      "pass": 104,
+      "total": 104,
+      "note": "heavy JPEG artifacts"
+    },
+    "jpeg-q40": {
+      "pass": 104,
+      "total": 104,
+      "note": "moderate JPEG artifacts"
+    },
+    "noise": {
+      "pass": 97,
+      "total": 104,
+      "note": "sensor noise ±45"
+    },
+    "low-contrast": {
+      "pass": 104,
+      "total": 104,
+      "note": "washed-out label"
+    },
+    "inverted": {
+      "pass": 104,
+      "total": 104,
+      "note": "white-on-black"
+    },
+    "rot90": {
+      "pass": 104,
+      "total": 104,
+      "note": "sideways photo"
+    },
+    "rot270": {
+      "pass": 104,
+      "total": 104,
+      "note": "sideways the other way"
+    },
+    "tight-crop": {
+      "pass": 104,
+      "total": 104,
+      "note": "quiet zone destroyed"
+    },
+    "scratched": {
+      "pass": 103,
+      "total": 104,
+      "note": "scratched / damaged bars"
+    },
+    "blur": {
+      "pass": 104,
+      "total": 104,
+      "note": "out-of-focus blur"
+    },
+    "overexposed": {
+      "pass": 104,
+      "total": 104,
+      "note": "overexposed photo"
+    }
+  },
+  "baseline": {
+    "pass": 796,
+    "pct": 58.9
+  },
+  "engine": {
+    "pass": 1344,
+    "fail": 8,
+    "avgMs": 212,
+    "pct": 99.4
+  },
+  "failures": [
+    {
+      "format": "code93",
+      "variant": "noise",
+      "value": "QRE-00007",
+      "found": [
+        "Micro QR Code:935624"
+      ]
+    },
+    {
+      "format": "codabar",
+      "variant": "noise",
+      "value": "A00000000B",
+      "found": []
+    },
+    {
+      "format": "codabar",
+      "variant": "noise",
+      "value": "A00000002B",
+      "found": []
+    },
+    {
+      "format": "codabar",
+      "variant": "noise",
+      "value": "A00000003B",
+      "found": []
+    },
+    {
+      "format": "codabar",
+      "variant": "noise",
+      "value": "A00000004B",
+      "found": []
+    },
+    {
+      "format": "codabar",
+      "variant": "noise",
+      "value": "A00000005B",
+      "found": []
+    },
+    {
+      "format": "codabar",
+      "variant": "noise",
+      "value": "A00000006B",
+      "found": []
+    },
+    {
+      "format": "datamatrix",
+      "variant": "scratched",
+      "value": "DM-BULK-00000003",
+      "found": []
+    }
+  ],
+  "log": []
+}
