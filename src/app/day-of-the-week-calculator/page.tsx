@@ -24,7 +24,7 @@ const FAQS = [
   },
   {
     q: 'Does it work for dates far in the past or future?',
-    a: 'Yes. JavaScript Dates use the proleptic Gregorian calendar for every year, so historical dates resolve correctly — for example July 4, 1776 lands on a Thursday. Very extreme years (roughly before 100 or after 2757) fall outside the reliable range of the underlying Date implementation.',
+    a: 'Yes. JavaScript Dates use the proleptic Gregorian calendar for every year, so historical dates resolve correctly — for example July 4, 1776 lands on a Thursday. Very extreme years (roughly before 100 or after 275760) fall outside the reliable range of the underlying Date implementation.',
   },
   {
     q: 'Does the tool see or store my dates?',

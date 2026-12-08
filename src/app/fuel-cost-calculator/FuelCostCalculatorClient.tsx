@@ -10,6 +10,7 @@ import { FeatureList, HowItWorksSteps, RelatedToolGrid, ToolFaq, UseCaseList } f
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
 import { Button } from '@/components/ui/button';
 import { NumberInput } from '@/components/ui/number-input';
+import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CompareBars, ChartLabel, CHART_INK, CHART_SIGNAL } from '@/components/shared/ToolCharts';
 import { Fuel, Shield, Route, Gauge, DollarSign, Copy, Check, ArrowRight, Calculator, MapPin, Car,  } from '@/components/shared/sprite-icons';
@@ -93,7 +94,7 @@ function computeUs(dist: number, mpg: number, price: number): UsResult | null {
   return { fuelNeeded, totalCost, costPerMile };
 }
 function computeMetric(dist: number, l100: number, price: number): MetricResult | null {
-  if (!isFinite(dist) || !isFinite(l100) || !isFinite(price) || dist <= 0 || l100 < 0 || price < 0) return null;
+  if (!isFinite(dist) || !isFinite(l100) || !isFinite(price) || dist <= 0 || l100 <= 0 || price < 0) return null;
   const fuelNeeded = dist * (l100 / 100);
   const totalCost = fuelNeeded * price;
   const costPerKm = totalCost / dist;
@@ -131,15 +132,19 @@ export default function FuelCostCalculatorClient() {
   const [metricL100, setMetricL100] = useState('7.5');
   const [metricPrice, setMetricPrice] = useState('1.55');
 
+  const [roundTrip, setRoundTrip] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // Round trip doubles the driven distance; per-mile/km cost is unchanged.
+  const rtFactor = roundTrip ? 2 : 1;
+
   const usResult = useMemo(
-    () => computeUs(parseFloat(usDist), parseFloat(usMpg), parseFloat(usPrice)),
-    [usDist, usMpg, usPrice]
+    () => computeUs(parseFloat(usDist) * rtFactor, parseFloat(usMpg), parseFloat(usPrice)),
+    [usDist, usMpg, usPrice, rtFactor]
   );
   const metricResult = useMemo(
-    () => computeMetric(parseFloat(metricDist), parseFloat(metricL100), parseFloat(metricPrice)),
-    [metricDist, metricL100, metricPrice]
+    () => computeMetric(parseFloat(metricDist) * rtFactor, parseFloat(metricL100), parseFloat(metricPrice)),
+    [metricDist, metricL100, metricPrice, rtFactor]
   );
 
   const result = system === 'us' ? usResult : metricResult;
@@ -150,12 +155,13 @@ export default function FuelCostCalculatorClient() {
   const totalCost = result ? (system === 'us' ? (usResult as UsResult).totalCost : (metricResult as MetricResult).totalCost) : 0;
   const costPerDist = result ? (system === 'us' ? (usResult as UsResult).costPerMile : (metricResult as MetricResult).costPerKm) : 0;
   const distanceVal = system === 'us' ? usDist : metricDist;
+  const distEff = (parseFloat(distanceVal) || 0) * rtFactor;
 
   const handleCopy = useCallback(async () => {
     if (!result) return;
     const lines = [
       `Trip fuel estimate`,
-      `  Distance: ${distanceVal} ${distUnit}`,
+      `  Distance: ${distanceVal} ${distUnit}${roundTrip ? ` one-way (${fmt(distEff)} ${distUnit} total)` : ''}`,
       `  Efficiency: ${system === 'us' ? usMpg : metricL100} ${effLabel}`,
       `  Fuel price: $${fmt(system === 'us' ? parseFloat(usPrice) : parseFloat(metricPrice))}/${volUnit === 'gal' ? 'gal' : 'L'}`,
       `  Fuel needed: ${fmt(fuelNeeded)} ${volUnit}`,
@@ -169,7 +175,7 @@ export default function FuelCostCalculatorClient() {
     } else {
       toast.error('Copy failed — please copy manually.');
     }
-  }, [result, system, distanceVal, distUnit, effLabel, volUnit, usMpg, metricL100, usPrice, metricPrice, fuelNeeded, totalCost, costPerDist]);
+  }, [result, system, distanceVal, distUnit, effLabel, volUnit, usMpg, metricL100, usPrice, metricPrice, fuelNeeded, totalCost, costPerDist, roundTrip, distEff]);
 
   return (
   <ContentPageShell>
@@ -219,7 +225,15 @@ export default function FuelCostCalculatorClient() {
                         </Tabs>
                       </div>
 
-                      {/* Inputs — US */}
+                      {/* Round-trip toggle */}
+                      <div className="flex items-center justify-between gap-3 rounded-lg border border-border/40 bg-muted/30 px-3.5 py-3">
+                        <div className="min-w-0">
+                          <label htmlFor="fc-roundtrip" className="cursor-pointer text-[13px] font-semibold text-foreground">Round trip</label>
+                          <p className="text-[10px] leading-relaxed text-muted-foreground">Doubles the distance — fuel needed and total cost are computed for the drive back too.</p>
+                        </div>
+                        <Switch id="fc-roundtrip" checked={roundTrip} onCheckedChange={(v) => setRoundTrip(v === true)} aria-label="Toggle round trip" />
+                      </div>
+
                       {system === 'us' ? (
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <div>
@@ -297,12 +311,12 @@ export default function FuelCostCalculatorClient() {
                               <span className="font-semibold text-foreground">Formula:</span>{' '}
                               {system === 'us' ? (
                                 <>
-                                  fuel (gal) = distance (mi) ÷ MPG = {usDist} ÷ {usMpg} = <span className="font-mono text-foreground">{fmt(fuelNeeded)}</span> gal;
+                                  fuel (gal) = distance (mi) ÷ MPG = {fmt(distEff)}{roundTrip ? ` (${usDist} × 2 round trip)` : ''} ÷ {usMpg} = <span className="font-mono text-foreground">{fmt(fuelNeeded)}</span> gal;
                                   cost = fuel × $/gal = {fmt(fuelNeeded)} × ${fmt(parseFloat(usPrice))} = <span className="font-mono text-foreground">${fmtMoney(totalCost)}</span>.
                                 </>
                               ) : (
                                 <>
-                                  fuel (L) = distance (km) × (L/100km ÷ 100) = {metricDist} × ({metricL100} ÷ 100) = <span className="font-mono text-foreground">{fmt(fuelNeeded)}</span> L;
+                                  fuel (L) = distance (km) × (L/100km ÷ 100) = {fmt(distEff)}{roundTrip ? ` (${metricDist} × 2 round trip)` : ''} × ({metricL100} ÷ 100) = <span className="font-mono text-foreground">{fmt(fuelNeeded)}</span> L;
                                   cost = fuel × $/L = {fmt(fuelNeeded)} × ${fmt(parseFloat(metricPrice))} = <span className="font-mono text-foreground">${fmtMoney(totalCost)}</span>.
                                 </>
                               )}

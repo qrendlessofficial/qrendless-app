@@ -34,7 +34,7 @@ const HOW_IT_WORKS = [
   {
     icon: Plus,
     title: "2. Add or Subtract",
-    desc: "Enter a number of days, weeks, months, or years to add (or subtract) \u2014 the result appears instantly.",
+    desc: "Enter a number of days to add (or subtract) — the result appears instantly.",
   },
   {
     icon: CalendarDays,
@@ -121,9 +121,11 @@ function dateDiff(startISO: string, endISO: string): DiffResult | null {
   let days = b.getDate() - a.getDate();
   if (days < 0) {
     months -= 1;
-    // borrow days from the month preceding b
+    // borrow days from the month preceding b; if the start day-of-month
+    // overflows that month (e.g. Jan 31 → Mar 1), borrow only the month's
+    // real length anchored at the clamped day so `days` never goes negative.
     const prevMonthLastDay = new Date(b.getFullYear(), b.getMonth(), 0).getDate();
-    days += prevMonthLastDay;
+    days = b.getDate() + prevMonthLastDay - Math.min(a.getDate(), prevMonthLastDay);
   }
   if (months < 0) {
     years -= 1;
@@ -218,7 +220,7 @@ export default function DateCalculatorClient() {
               </h1>
               </div>
               <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
-                Add or subtract days, weeks, months, or years from any date. Or compute the exact number of days, weeks, and months between two dates. Handles leap years and month-end edge cases.
+                Add or subtract days from any date. Or compute the exact number of days, weeks, and months between two dates. Handles leap years and month-end edge cases.
               </p>
               </div>
               <div className="mt-1 flex shrink-0 items-center gap-3">
@@ -354,7 +356,13 @@ export default function DateCalculatorClient() {
                           </div>
                         </div>
                         <div className="text-[11px] text-muted-foreground font-mono">
-                          {base} {offsetNum >= 0 ? '+' : '−'} {Math.abs(offsetNum)} day{Math.abs(offsetNum) === 1 ? '' : 's'} <Equal className="inline h-3 w-3" /> {resultDate}
+                          {offsetValid ? (
+                            <>
+                              {base} {offsetNum >= 0 ? '+' : '−'} {Math.abs(offsetNum)} day{Math.abs(offsetNum) === 1 ? '' : 's'} <Equal className="inline h-3 w-3" /> {resultDate}
+                            </>
+                          ) : (
+                            <>Enter a number of days to see the resulting date.</>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -429,7 +437,7 @@ export default function DateCalculatorClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to Calculate Dates?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Add or subtract days, weeks, months, years. Count days between dates. Leap-year correct. No signup.
+              Add or subtract days. Count days between dates. Leap-year correct. No signup.
             </p>
 
             <a

@@ -92,7 +92,8 @@ export default function SpeedCalculatorClient({ faqs }: Props) {
     };
 
     const invalid: string | null =
-      (solve === 'speed' && tS <= 0) ? 'Time must be greater than zero to solve for speed — enter hours, minutes, or seconds.'
+      (solve === 'speed' && dM < 0) ? 'Distance cannot be negative — enter a positive distance to solve for speed.'
+      : (solve === 'speed' && tS <= 0) ? 'Time must be greater than zero to solve for speed — enter hours, minutes, or seconds.'
       : (solve === 'distance' && (vMs <= 0 || tS <= 0)) ? 'Speed and time must both be greater than zero to solve for distance.'
       : (solve === 'time' && (vMs <= 0 || dM <= 0)) ? 'Distance and speed must both be greater than zero to solve for time.'
       : null;

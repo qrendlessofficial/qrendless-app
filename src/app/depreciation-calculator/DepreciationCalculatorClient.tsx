@@ -58,6 +58,7 @@ export default function DepreciationCalculatorClient({ faqs }: Props) {
   const year1 = calc.rows.length ? calc.rows[0].depreciation : NaN;
   const totalDep = last ? last.accumulated : 0;
   const finalBook = last ? last.bookValue : (calc.valid ? Math.max(0, cost) : NaN);
+  const landsOnSalvage = calc.valid && Math.abs(finalBook - salvage) < 0.005;
 
   const methodLabel: Record<Method, string> = {
     'straight-line': 'Straight line',
@@ -71,7 +72,7 @@ export default function DepreciationCalculatorClient({ faqs }: Props) {
       return `Straight line spreads ${fmtUSD(depreciable)} of depreciable cost evenly over ${calc.life} year${calc.life > 1 ? 's' : ''} — ${fmtUSD(depreciable / calc.life)} per year, landing exactly on the ${fmtUSD(salvage)} salvage value.`;
     }
     if (method === 'declining-balance') {
-      return `Declining balance takes ${factor} ÷ ${calc.life} = ${parseFloat(((factor / calc.life) * 100).toFixed(1))}% of the remaining book value each year — ${fmtUSD(cost * (factor / calc.life))} in year 1, shrinking until the charge is clamped to land on the ${fmtUSD(salvage)} salvage floor.`;
+      return `Declining balance takes ${factor} ÷ ${calc.life} = ${parseFloat(((factor / calc.life) * 100).toFixed(1))}% of the remaining book value each year — ${fmtUSD(cost * (factor / calc.life))} in year 1, shrinking toward the ${fmtUSD(salvage)} salvage floor. If a year's charge would push the book value below the floor it is clamped to land exactly on it; schedules whose curve stays above the floor end just above it.`;
     }
     return `Sum-of-years-digits weights early years heaviest: year 1 takes ${calc.life}/${(calc.life * (calc.life + 1)) / 2} of the ${fmtUSD(depreciable)} depreciable cost (${fmtUSD((depreciable * calc.life) / ((calc.life * (calc.life + 1)) / 2))}), stepping down each year.`;
   })();
@@ -88,7 +89,7 @@ export default function DepreciationCalculatorClient({ faqs }: Props) {
         { icon: Factory, title: 'Three Accounting Methods', desc: 'Straight line, declining balance (1.5× or double), and sum-of-years-digits — switch methods and the whole schedule rebuilds instantly from the same asset basics.' },
         { icon: TrendingDown, title: 'Front-Loaded Expense', desc: 'Declining balance takes 40% of a $50,000 asset in year 1 versus $9,000 under straight line — see exactly how each method shifts expense between years.' },
         { icon: Receipt, title: 'Full Year-by-Year Table', desc: "Every year's charge, accumulated depreciation, and remaining book value in one scrollable table you can read straight into your ledger." },
-        { icon: CalendarDays, title: 'Salvage-Aware Clamping', desc: 'Charges are clamped so the book value lands exactly on your salvage value — no negative depreciation, no overshoot, no manual adjusting entries at the end.' },
+        { icon: CalendarDays, title: 'Salvage-Aware Clamping', desc: 'Charges are clamped so the book value never drops below your salvage value — when a schedule’s curve would cross the floor, the final charge is trimmed to land exactly on it. No negative depreciation, no overshoot.' },
       ]}
       faqs={faqs}
       howItWorks={[
@@ -190,7 +191,7 @@ export default function DepreciationCalculatorClient({ faqs }: Props) {
                     <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
                       <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Final Book Value</div>
                       <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(finalBook)}</div>
-                      <div className="text-[9px] text-muted-foreground/70">ends at salvage</div>
+                      <div className="text-[9px] text-muted-foreground/70">{landsOnSalvage ? 'ends at salvage' : 'salvage floor: ' + fmtUSD(Math.max(0, salvage))}</div>
                     </div>
                   </div>
 

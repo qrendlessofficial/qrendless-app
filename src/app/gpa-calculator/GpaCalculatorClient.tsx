@@ -38,7 +38,7 @@ const HOW_IT_WORKS = [
   {
     icon: GraduationCap,
     title: "2. Pick Grade Scale",
-    desc: "Choose standard 4.0 (A=4, B=3, etc.) or 4.0 with +/- (A+=4.3, A=4, A-=3.7, etc.).",
+    desc: "Grades use the standard +/- mapping (A=4.0, A-=3.7, B+=3.3, ..., F=0). Toggle weighted mode to add a +1 honors bump per credit, capped at the 4.0 or 5.0 scale.",
   },
   {
     icon: BarChart3,
@@ -143,7 +143,7 @@ function compute(courses: Course[], scale: 4 | 5): GpaResult {
 const USE_CASES = [
     { icon: GraduationCap, title: 'Semester GPA Tracking', desc: 'Enter courses, credits, and grades to see your term GPA instantly — know where you stand before grades post.' },
     { icon: Award, title: 'Scholarship & Admission Cutoffs', desc: 'Programs and scholarships set hard GPA minimums — check eligibility the moment grades come back.' },
-    { icon: BarChart3, title: 'Cumulative & Goal Planning', desc: 'Add your prior GPA and credits to see your running cumulative average, and simulate what this semester does to it.' },
+    { icon: BarChart3, title: 'Scenario & Goal Planning', desc: 'Swap letter grades or credit hours and watch the GPA update instantly — simulate what a retake or a strong final would do to your average.' },
     { icon: Plus, title: 'Weighted & Honors Courses', desc: 'AP, IB, and honors weightings applied correctly per course — no manual 5.0-scale math.' },
 ];
 
@@ -203,7 +203,7 @@ export default function GpaCalculatorClient() {
               </h1>
               </div>
               <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
-                Compute your Grade Point Average from any number of courses. Enter the letter grade and credit hours for each class — see your semester and cumulative GPA instantly.
+                Compute your Grade Point Average from any number of courses. Enter the letter grade and credit hours for each class — see your GPA update instantly.
               </p>
               </div>
               <div className="mt-1 flex shrink-0 items-center gap-3">

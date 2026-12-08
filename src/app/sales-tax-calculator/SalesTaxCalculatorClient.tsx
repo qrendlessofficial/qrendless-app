@@ -97,13 +97,13 @@ export default function SalesTaxCalculatorClient() {
       features={[
         { icon: Tag, title: 'Add Tax Mode', desc: 'Enter the pre-tax price and a tax rate to compute the tax amount and the total with tax — perfect for ringing up a sale or estimating checkout total.' },
         { icon: TrendingUp, title: 'Reverse Tax Mode', desc: 'Already know the total charged and the tax rate? Reverse mode recovers the original pre-tax amount so you can split tax from total.' },
-        { icon: BadgePercent, title: 'Quick State Buttons', desc: 'One-tap presets for state base rates: California 7.25%, New York 8%, Texas 6.25%, Florida 6%, and a no-tax (0%) option. Fine-tune any rate with the slider.' },
+        { icon: BadgePercent, title: 'Quick Rate Buttons', desc: 'One-tap presets for common sales tax rates: California 7.25%, New York 8% (typical combined — the NY state base alone is 4%), Texas 6.25%, Florida 6%, and a no-tax (0%) option. Fine-tune any rate with the slider.' },
         { icon: Receipt, title: 'Checkout-Ready Output', desc: 'Clean dollar output for tax amount and grand total. Use it for receipts, expense reports, budgeting, or splitting the bill at checkout.' },
       ]}
       faqs={[
         { q: 'How is sales tax added to a price?', a: 'Multiply the pre-tax amount by the rate (as a decimal) to get the tax, then add it to the pre-tax amount. For example, $100 × 7.25% = $7.25 tax → total $107.25. Equivalently, total = pre-tax × (1 + rate/100).' },
         { q: 'How do I reverse a sales tax from a total?', a: 'Divide the total by (1 + rate/100) to get the pre-tax amount, then subtract to get the tax. For example, $107.25 total at 7.25% tax → $107.25 ÷ 1.0725 = $100 pre-tax, $7.25 tax. This recovers the original sticker price.' },
-        { q: 'Do the quick state buttons include local taxes?', a: 'No. The preset rates are base state rates only (CA 7.25%, NY 8%, TX 6.25%, FL 6%). Cities and counties often add on top — California localities can reach 10%+ and New York City ~8.875%. Use the slider or input to enter the combined rate.' },
+        { q: 'Do the quick rate buttons include local taxes?', a: 'No — treat the presets as single reference rates. CA 7.25%, TX 6.25%, and FL 6% are the exact base state rates; NY 8% approximates a typical combined rate (the NY state base alone is 4%). Cities and counties often add more — California localities can reach 10%+ and New York City is 8.875%. Use the slider or input to enter your exact combined rate.' },
         { q: 'Why do some states have no sales tax?', a: 'Five US states have no state-level sales tax: Alaska, Delaware, Montana, New Hampshire, and Oregon. (Alaska allows local sales taxes.) Many other countries have a VAT (value-added tax) instead — the math is the same; just use the country\'s rate.' },
         { q: 'Is my data private?', a: 'Yes. All calculations run entirely in your browser. No prices or tax amounts are sent anywhere.' },
       ]}
@@ -202,7 +202,7 @@ export default function SalesTaxCalculatorClient() {
 
                 {/* Note */}
                 <p className="rounded-lg border border-border/40 bg-muted/30 px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
-                  <span className="font-bold text-signal">{rate.toFixed(2)}%</span> tax on{' '}
+                  <span className="font-bold text-signal">{rate.toFixed(2)}%</span> tax {mode === 'add' ? 'on' : 'inside'}{' '}
                   <span className="font-bold text-foreground">{fmtUSD(mode === 'add' ? calc.pre : calc.tot)}</span> ={' '}
                   <span className="font-bold text-foreground">{fmtUSD(calc.tax)}</span> tax. Estimate only — actual tax may add county, city, and special district components; some items may be exempt.
                 </p>

@@ -105,7 +105,7 @@ export default function OhmsLawCalculatorClient({ faqs }: Props) {
   }, [mode, vals, activeMode]);
 
   const steps = useMemo(() => {
-    const { a, b, va, vb, ok, out } = calc;
+    const { va, vb, ok, out } = calc;
     if (!ok) return [];
     const R = out.R, P = out.P, V = out.V, I = out.I;
     const sw = (x: number | null) => (x === null ? '—' : fmtSig(x));

@@ -389,7 +389,15 @@ export default function PValueCalculatorClient({ faqs }: Props) {
       let pT: number;
       if (test === 't') {
         const two = tTwoTailedP(s, df);
-        pT = tail === 'two' ? two : tail === 'right' ? two / 2 : 1 - two / 2;
+        // One-tailed p must respect the sign of t: P(T ≥ t) for a right-tailed
+        // test is two/2 only when t ≥ 0; a negative t puts the large area on
+        // the right (and vice versa). Matches the shaded region on the chart.
+        const half = two / 2;
+        pT = tail === 'two'
+          ? two
+          : tail === 'right'
+            ? (s >= 0 ? half : 1 - half)
+            : (s >= 0 ? 1 - half : half);
       } else {
         pT = chiSquareRightTailP(s, df);
       }

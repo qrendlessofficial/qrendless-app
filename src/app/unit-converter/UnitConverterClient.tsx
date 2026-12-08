@@ -328,7 +328,7 @@ export default function UnitConverterClient() {
       bareTool
       icon={Ruler}
       statusNote="100% on-device"
-      tagline="Length, weight, temperature, area, volume, speed, data & time."
+      tagline="Length, weight, temperature, area, volume, speed & data."
       inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/unit-converter/" family="Generators" />}
       features={[
         { icon: Ruler, title: '7 Categories', desc: 'Length, weight, temperature, volume, area, speed, and digital storage. Each category lists its common units with their exact conversion factors relative to a base unit.' },

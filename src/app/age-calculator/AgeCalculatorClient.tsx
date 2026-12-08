@@ -77,8 +77,11 @@ function ageBreakdown(birth: Date, at: Date) {
   if (days < 0) {
     months--;
     // Days in the month preceding `at` (i.e. last day of previous month).
+    // Anchor at the clamped day so the borrow can never go negative:
+    // e.g. Jan 31 → Mar 1 borrows February's real length (31st doesn't exist
+    // in Feb), giving 1 month 1 day instead of a nonsensical "−1 days".
     const prevMonthLen = new Date(at.getFullYear(), at.getMonth(), 0).getDate();
-    days += prevMonthLen;
+    days = at.getDate() + prevMonthLen - Math.min(birth.getDate(), prevMonthLen);
   }
   if (months < 0) {
     years--;

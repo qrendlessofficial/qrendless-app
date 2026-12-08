@@ -104,7 +104,11 @@ export default function CurrencyCalculatorClient({ faqs }: Props) {
     const amt = Math.max(0, amount);
     const tableRate = tableCrossRate(from, to);
     const parsed = parseRate(overrideStr);
-    const usingOverride = !isNaN(parsed) && Math.abs(parsed - tableRate) > 1e-12;
+    // Compare against the 6-significant-digit rounding of the table rate —
+    // the prefilled override is stored at that precision, so an untouched
+    // field must not be reported as a "custom" rate.
+    const round6 = Number(tableRate.toPrecision(6));
+    const usingOverride = !isNaN(parsed) && parsed !== round6;
     const effective = isNaN(parsed) ? tableRate : parsed;
     const converted = amt * effective;
     const inverse = effective > 0 ? 1 / effective : NaN;
@@ -120,16 +124,21 @@ export default function CurrencyCalculatorClient({ faqs }: Props) {
   }, [amount, from, to, overrideStr]);
 
   // Six popular conversions for the entered amount (from-currency base).
+  // Honors the rate override: the custom rate applies to the From→To pair,
+  // so every other table cross rate is scaled by the same factor (k) to keep
+  // the whole panel consistent with the main conversion. k = 1 when the
+  // table rate is in use.
   const popularRows = useMemo(() => {
     const pool = POPULAR.filter((c) => c !== from);
     const rows = pool.slice(0, 6);
     if (to !== from && !rows.includes(to)) rows[rows.length - 1] = to;
+    const k = calc.tableRate > 0 ? calc.effective / calc.tableRate : 1;
     return rows.map((c) => ({
       code: c,
       name: RATES[c].name,
-      value: calc.amt * RATES[c].perUsd / RATES[from].perUsd,
+      value: calc.amt * (RATES[c].perUsd / RATES[from].perUsd) * k,
     }));
-  }, [from, to, calc.amt]);
+  }, [from, to, calc.amt, calc.effective, calc.tableRate]);
 
   const currencySelect = (id: string, value: string, onValue: (v: string) => void, label: string) => (
     <div>
@@ -287,7 +296,7 @@ export default function CurrencyCalculatorClient({ faqs }: Props) {
               </div>
             </div>
             <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
-              Updates live as you edit — the six-row table reconverts your amount at the table rates (or your override) every keystroke.
+              Updates live as you edit — the six-row table reconverts your amount at the table rates (or your override, applied proportionally) every keystroke.
             </p>
           </div>
         </div>

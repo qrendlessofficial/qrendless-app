@@ -120,7 +120,7 @@ export default function BmiCalculatorClient() {
       const hFt = parseNum(heightFt);
       const hIn = parseNum(heightIn);
       const wLb = parseNum(weightLb);
-      if (Number.isNaN(hFt) || Number.isNaN(wLb) || hFt < 0 || wLb <= 0) {
+      if (Number.isNaN(hFt) || Number.isNaN(wLb) || hFt < 0 || wLb <= 0 || (!Number.isNaN(hIn) && hIn < 0)) {
         return { bmi: NaN, heightM: NaN, heightInTotal: NaN };
       }
       const totalIn = hFt * 12 + (Number.isNaN(hIn) ? 0 : hIn);

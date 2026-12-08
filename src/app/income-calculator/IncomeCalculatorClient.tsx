@@ -167,7 +167,7 @@ export default function IncomeCalculatorClient() {
       seoDescription="Free 2024 US federal income tax calculator. Enter gross annual income, filing status (single, married jointly, married separately, head of household), and standard or custom deductions. See taxable income, federal tax, effective rate, marginal rate, and take-home pay."
       icon={Calculator}
       statusNote="100% on-device"
-      tagline="Hourly, daily, weekly, monthly and yearly pay conversions."
+      tagline="Federal tax, marginal vs effective rate, and take-home pay."
       inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/income-calculator/" family="Calculators" />}
       features={[
         { icon: Receipt, title: '2024 Federal Brackets', desc: 'Uses the official 2024 IRS seven-bracket progressive system (10/12/22/24/32/35/37%) with thresholds for all four filing statuses embedded inline — no API, no lookup.' },
@@ -176,7 +176,7 @@ export default function IncomeCalculatorClient() {
         { icon: Shield, title: 'Standard or Custom', desc: 'Use the 2024 standard deduction for your status automatically, or enter a custom deduction amount (itemized, business, adjustments to income, etc).' },
       ]}
       faqs={[
-        { q: 'How is the federal income tax calculated?', a: 'The US uses a progressive bracket system. Each chunk of your taxable income is taxed at the rate for the bracket it falls in. For a single filer with $50,000 taxable income in 2024: 10% on the first $11,600 ($1,160) + 12% on $11,600–$47,150 ($4,266) + 22% on $47,150–$50,000 ($629) = $6,055 total tax. The result is not "22% of $50,000" — only the top chunk is taxed at 22%.' },
+        { q: 'How is the federal income tax calculated?', a: 'The US uses a progressive bracket system. Each chunk of your taxable income is taxed at the rate for the bracket it falls in. For a single filer with $50,000 taxable income in 2024: 10% on the first $11,600 ($1,160) + 12% on $11,600–$47,150 ($4,266) + 22% on $47,150–$50,000 ($627) = $6,053 total tax. The result is not "22% of $50,000" — only the top chunk is taxed at 22%.' },
         { q: 'What is the difference between effective and marginal rate?', a: 'Your effective rate is total tax ÷ gross income — the average rate you actually pay. Your marginal rate is the rate on your next dollar earned, which is the bracket your top income dollar falls into. The marginal rate matters for deciding if extra work or a side gig is "worth it".' },
         { q: 'What filing status should I pick?', a: 'Single (unmarried); Married Filing Jointly (you and spouse combined income, usually lower tax); Married Filing Separately (you and spouse file separately, often higher tax but useful in specific situations); Head of Household (unmarried, pays more than half cost of keeping up a home for a qualifying person — lower tax than Single).' },
         { q: 'Does this include state tax, FICA, or credits?', a: 'No. This calculator estimates federal income tax only — it does not include Social Security/Medicare (FICA, ~7.65% for employees), state income tax, or tax credits like the Child Tax Credit or Earned Income Credit. Your actual take-home pay will be lower after FICA and (if applicable) state tax.' },

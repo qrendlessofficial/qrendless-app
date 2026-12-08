@@ -14,8 +14,8 @@ const FAQS = [
     a: 'Straight line spreads (cost − salvage) evenly: a $50,000 asset with $5,000 salvage over 5 years costs $9,000 per year. Declining balance applies (factor ÷ life) to the remaining book value each year — 40% per year at a 2× factor over 5 years. Sum-of-years-digits weights each year by its remaining life divided by the digit sum (5+4+3+2+1 = 15).',
   },
   {
-    q: 'Why does the declining balance stop exactly at the salvage value?',
-    a: 'A pure declining-balance curve never quite reaches the salvage floor, so real schedules switch to straight line near the end. This calculator clamps the final charge so the book value lands exactly on the salvage value in the last year — no negative depreciation, no overshoot, matching standard book-depreciation practice.',
+    q: 'Why does the declining balance stop at (or just above) the salvage value?',
+    a: 'A pure declining-balance curve never quite reaches the salvage floor on its own. This calculator clamps any year\u2019s charge that would push the book value below the salvage floor, so depreciation never overshoots it — when the curve would cross the floor (as a 2\u00d7 factor over 5 years does), the final charge is trimmed to land exactly on salvage; schedules that stay above the floor simply end just above it. Real book schedules often switch to straight line near the end — run the straight-line mode to compare.',
   },
   {
     q: 'Is any of my asset data uploaded or saved?',

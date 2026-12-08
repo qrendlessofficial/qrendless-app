@@ -38,7 +38,7 @@ const HOW_IT_WORKS = [
   {
     icon: Receipt,
     title: "3. See Sale Price",
-    desc: "Sale price, dollar amount saved, and final total with optional sales tax appear instantly.",
+    desc: "Sale price, dollar amount saved, and percent saved appear instantly.",
   },
 ];
 
@@ -129,7 +129,7 @@ export default function DiscountCalculatorClient() {
               </h1>
               </div>
               <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
-                Find the sale price after a discount, the percent saved, or the original price before a markdown. Handles BOGO, stacked discounts, and sales tax.
+                Find the sale price after a discount, the percent saved, or the original price before a markdown. Model BOGO at 50% off, and stacked discounts in two quick passes.
               </p>
               </div>
               <div className="mt-1 flex shrink-0 items-center gap-3">

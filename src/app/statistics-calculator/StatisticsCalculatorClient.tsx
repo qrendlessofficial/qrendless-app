@@ -107,7 +107,7 @@ function fmt(n: number | null | undefined, dp = 6): string {
 const HOW_IT_WORKS = [
   { icon: Hash, title: '1. Enter Your Data', desc: 'Type or paste a list of numbers — separated by commas, spaces, or new lines.' },
   { icon: Calculator, title: '2. Auto-Compute', desc: 'The calculator instantly computes mean, median, mode, range, variance, std dev.' },
-  { icon: BarChart3, title: '3. See All Stats', desc: 'View all descriptive statistics — including quartiles and IQR — in one place.' },
+  { icon: BarChart3, title: '3. See All Stats', desc: 'View all descriptive statistics — count, sum, mean, median, mode, variance and standard deviation — in one place.' },
 ];
 
 export default function StatisticsCalculatorClient() {
