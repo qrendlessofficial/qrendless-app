@@ -242,7 +242,11 @@ export default function GcfCalculatorClient({ faqs }: Props) {
 
                   {/* Note */}
                   <p className="rounded-lg border border-border/40 bg-muted/30 px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
-                    The common factors are exactly the factors of the GCF{res.common ? `: ${res.common.join(', ')}` : ''}. For two numbers the identity holds: <span className="font-bold text-foreground">GCF × LCM = product</span> — {res.gcf} × {groupBig(res.lcm)} = {groupBig(BigInt(res.nums[0]) * BigInt(res.nums[1]))}.
+                    The common factors are exactly the factors of the GCF{res.common ? `: ${res.common.join(', ')}` : ''}.{res.nums.length === 2 ? (
+                      <> For two numbers the identity holds: <span className="font-bold text-foreground">GCF × LCM = product</span> — {res.gcf} × {groupBig(res.lcm)} = {groupBig(BigInt(res.nums[0]) * BigInt(res.nums[1]))}.</>
+                    ) : (
+                      <> The exact LCM of all {res.nums.length} inputs is shown above as a bonus.</>
+                    )}
                   </p>
                 </>
               )}

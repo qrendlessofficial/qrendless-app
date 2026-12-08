@@ -158,7 +158,7 @@ export default function RetirementCalculatorClient() {
       demoImage={
         <ToolDemoImage
           src="/images/calculator-tools/retirement-calculator.webp"
-          alt="Free online retirement calculator projecting retirement savings growth with monthly contributions and compound interest"
+          alt="Free online retirement calculator projecting retirement savings growth with annual contributions and compound interest"
         />
       }
       title="Retirement Calculator"
@@ -210,6 +210,13 @@ export default function RetirementCalculatorClient() {
               />
             </div>
           </div>
+
+          {/* Retirement-age sanity: a projection needs years of growth */}
+          {currentAge > 0 && retirementAge > 0 && retirementAge <= currentAge && (
+            <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-3 text-[12px] leading-relaxed text-red-500">
+              Retirement age must be above your current age — with {retirementAge} ≤ {currentAge} there are no growth years, so the figures below are just your current savings spread over the withdrawal period, not a projection.
+            </p>
+          )}
 
           {/* Savings + contribution */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -81,6 +81,18 @@ export default function PensionCalculatorClient({ faqs }: Props) {
 
   const labelCls = 'font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block';
 
+  // COLA bars — only years that fall inside the modeled retirement span, so the
+  // chart never shows a payment the entered span would never make.
+  type ColaBar = { label: string; value: number; formatted: string; color: string };
+  const colaBarCandidates: (ColaBar | null)[] = calc
+    ? [
+        { label: 'Year 1 of Retirement', value: calc.colaY1, formatted: fmtUSD(calc.colaY1), color: CHART_INK },
+        calc.span >= 10 ? { label: 'Year 10', value: calc.colaY10, formatted: fmtUSD(calc.colaY10), color: CHART_PRIMARY } : null,
+        calc.span >= 20 ? { label: 'Year 20', value: calc.colaY20, formatted: fmtUSD(calc.colaY20), color: CHART_SIGNAL } : null,
+      ]
+    : [];
+  const pensionBars = colaBarCandidates.filter((b): b is ColaBar => b !== null);
+
   return (
     <GeneratorToolShell
       bareTool={true}
@@ -196,19 +208,15 @@ export default function PensionCalculatorClient({ faqs }: Props) {
             <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
               {calc ? (
                 <CompareBars
-                  ariaLabel={`Annual pension with COLA growth: year 1 ${fmtUSD(calc.colaY1)}, year 10 ${fmtUSD(calc.colaY10)}, year 20 ${fmtUSD(calc.colaY20)}`}
-                  rows={[
-                    { label: 'Year 1 of Retirement', value: calc.colaY1, formatted: fmtUSD(calc.colaY1), color: CHART_INK },
-                    { label: 'Year 10', value: calc.colaY10, formatted: fmtUSD(calc.colaY10), color: CHART_PRIMARY },
-                    { label: 'Year 20', value: calc.colaY20, formatted: fmtUSD(calc.colaY20), color: CHART_SIGNAL },
-                  ]}
+                  ariaLabel={`Annual pension with COLA growth: ${pensionBars.map((b) => `${b.label.toLowerCase()} ${b.formatted}`).join(', ')}`}
+                  rows={pensionBars}
                 />
               ) : (
                 <p className="text-[11px] leading-relaxed text-muted-foreground/70">Enter valid inputs to see how COLA grows the annual pension.</p>
               )}
             </div>
             <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
-              Updates live as you edit — bars show the COLA-grown annual pension at years 1, 10, and 20 of retirement.
+              Updates live as you edit — bars show the COLA-grown annual pension at years 1, 10, and 20 of retirement (only years within your retirement span are shown).
             </p>
           </div>
         </div>

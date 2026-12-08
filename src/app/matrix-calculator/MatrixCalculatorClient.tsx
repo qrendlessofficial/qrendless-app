@@ -323,7 +323,7 @@ export default function MatrixCalculatorClient({ faqs }: { faqs: { q: string; a:
                             key={ci}
                             className={`flex h-12 w-[4.5rem] items-center justify-center bg-muted/30 px-1 font-mono text-sm font-bold tabular-nums text-foreground sm:w-20 ${ci > 0 ? 'border-l border-border' : ''}`}
                           >
-                            {fmtMat(v)}
+                            <span className="block max-w-full truncate" title={fmtMat(v)}>{fmtMat(v)}</span>
                           </div>
                         ))}
                       </div>

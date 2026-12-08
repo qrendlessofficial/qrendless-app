@@ -45,8 +45,10 @@ export default function AverageReturnClient({ faqs }: Props) {
     const sum = returns.reduce((a, b) => a + b, 0);
     const arith = sum / n;
     const growthFactor = returns.reduce((acc, r) => acc * (1 + r / 100), 1);
-    const geo = growthFactor > 0 ? (Math.pow(growthFactor, 1 / n) - 1) * 100 : NaN;
-    const finalValue = growthFactor > 0 ? 10000 * growthFactor : NaN;
+    // growthFactor === 0 (a −100% year) is well-defined: geo = −100%, final = $0.
+    // Only a NEGATIVE factor (return below −100%) is undefined → NaN → UI shows "—".
+    const geo = growthFactor >= 0 ? (Math.pow(growthFactor, 1 / n) - 1) * 100 : NaN;
+    const finalValue = growthFactor >= 0 ? 10000 * growthFactor : NaN;
     const variance = returns.reduce((acc, r) => acc + (r - arith) * (r - arith), 0) / n;
     const sd = Math.sqrt(variance);
     const drag = isFinite(geo) ? arith - geo : NaN;
@@ -123,12 +125,12 @@ export default function AverageReturnClient({ faqs }: Props) {
                   <div className="grid grid-cols-2 gap-2.5 border-t border-border pt-4">
                     <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
                       <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Arithmetic Mean</div>
-                      <div className="mt-0.5 text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtPct(calc.arith)}</div>
+                      <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtPct(calc.arith)}</div>
                       <div className="text-[9px] text-muted-foreground/70">simple average</div>
                     </div>
                     <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
                       <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Geometric Mean</div>
-                      <div className="mt-0.5 text-[15px] sm:text-lg font-bold text-signal tabular-nums">{fmtPct(calc.geo)}</div>
+                      <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-signal tabular-nums">{fmtPct(calc.geo)}</div>
                       <div className="text-[9px] text-muted-foreground/70">compounded (CAGR-style)</div>
                     </div>
                   </div>
@@ -144,12 +146,12 @@ export default function AverageReturnClient({ faqs }: Props) {
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
                       <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">$10,000 Becomes</div>
-                      <div className="mt-0.5 text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{hasGrowth ? fmtUSD(calc.finalValue) : '—'}</div>
+                      <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{hasGrowth ? fmtUSD(calc.finalValue) : '—'}</div>
                       <div className="text-[9px] text-muted-foreground/70">over {calc.n} years</div>
                     </div>
                     <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
                       <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Std Deviation</div>
-                      <div className="mt-0.5 text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtPct(calc.sd)}</div>
+                      <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtPct(calc.sd)}</div>
                       <div className="text-[9px] text-muted-foreground/70">population σ of the series</div>
                     </div>
                   </div>

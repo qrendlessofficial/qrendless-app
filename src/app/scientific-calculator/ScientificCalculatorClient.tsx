@@ -64,29 +64,37 @@ function evaluateScientific(expr: string, angleMode: AngleMode): string {
     if (new RegExp(`\\b${w}\\b`, 'i').test(expr)) return '';
   }
 
-  // Transform constants first.
-  let js = expr
-    .replace(/π/g, '(Math.PI)')
-    .replace(/\bpi\b/gi, '(Math.PI)')
-    .replace(/\be\b/g, '(Math.E)');
+  // Transform constants first — single pass so no replacement can be re-matched
+  // by a later pass (the old chained \bpi\b/gi used to re-match the "PI" inside
+  // the just-inserted Math.PI, corrupting every π/pi expression into an Error).
+  let js = expr.replace(/π|\bpi\b|\be\b/gi, (m) => (m === 'e' || m === 'E' ? '(§E§)' : '(§P§)'));
 
   // Transform function names.
   js = js
     .replace(/\bsin\(/g, angleMode === 'deg' ? '__sinD(' : 'Math.sin(')
     .replace(/\bcos\(/g, angleMode === 'deg' ? '__cosD(' : 'Math.cos(')
     .replace(/\btan\(/g, angleMode === 'deg' ? '__tanD(' : 'Math.tan(')
-    .replace(/\blog\(/g, 'Math.log10(')
+    // log → __lg helper: the parser's identifier scanner only accepts
+    // letters/_/. — "Math.log10(" could never be read (ident stopped at "log"),
+    // so every log( expression used to error out.
+    .replace(/\blog\(/g, '__lg(')
     .replace(/\bln\(/g, 'Math.log(')
     .replace(/\bsqrt\(/g, 'Math.sqrt(')
     .replace(/\bfact\(/g, '__fact(')
     .replace(/\babs\(/g, 'Math.abs(')
     .replace(/\^/g, '**');
 
+  // Resolve the constant placeholders.
+  js = js.replace(/§P§/g, 'Math.PI').replace(/§E§/g, 'Math.E');
+
   // After transformation, only known-safe tokens should remain. Strip them
   // and reject if anything non-empty is left (an unknown identifier).
+  // Scientific-notation numbers (2e3, 1.5e-3) are removed first so the 'e'
+  // inside them is not mistaken for a stray identifier.
   const stripped = js
-    .replace(/Math\.(PI|E|sin|cos|tan|log10|log|sqrt|abs)/g, '')
-    .replace(/__(sinD|cosD|tanD|fact)/g, '')
+    .replace(/\d*\.?\d+[eE][+-]?\d+/g, '')
+    .replace(/Math\.(PI|E|sin|cos|tan|log|sqrt|abs)/g, '')
+    .replace(/__(sinD|cosD|tanD|fact|lg)/g, '')
     .replace(/[\d+\-*/%.() ,]/g, '');
   if (stripped.length > 0) return '';
 
@@ -101,7 +109,7 @@ function evaluateScientific(expr: string, angleMode: AngleMode): string {
     // the last code-injection vector in the calculator.
     //
     // The parser handles: + - * / % ** () Math.PI Math.E Math.sin Math.cos
-    // Math.tan Math.log10 Math.log Math.sqrt Math.abs __fact __sinD __cosD __tanD
+    // Math.tan __lg Math.log Math.sqrt Math.abs __fact __sinD __cosD __tanD
     const result = pureEval(js, {
       factorial,
       sinD,
@@ -151,16 +159,14 @@ function pureEval(expr: string, ctx: EvalContext): number {
   }
 
   // term → factor (('*' | '/' | '%') factor)*
+  // NOTE: ** (power) is NOT handled here — it has its own higher-precedence
+  // level (parsePower), so 2*3^2 = 18 and 2^3^2 = 512 (right-associative),
+  // matching standard math convention instead of (2*3)^2 = 36.
   function parseTerm(): number {
     let r = parseFactor();
     for (;;) {
       const c = peek();
-      if (c === '*') {
-        pos++;
-        // Check for ** (power)
-        if (peek() === '*') { pos++; r = Math.pow(r, parseFactor()); }
-        else r *= parseFactor();
-      }
+      if (c === '*') { pos++; r *= parseFactor(); }
       else if (c === '/') { pos++; const d = parseFactor(); if (d === 0) throw new Error('div0'); r /= d; }
       else if (c === '%') { pos++; r %= parseFactor(); }
       else break;
@@ -168,14 +174,32 @@ function pureEval(expr: string, ctx: EvalContext): number {
     return r;
   }
 
-  // factor → power | '(' expr ')' | number | function(args) | constant
+  // factor → ('+'|'-') factor | power
+  // Unary minus binds looser than power: -2^2 = -(2^2) = -4 (math convention).
   function parseFactor(): number {
     skipSpaces();
     const c = expr[pos];
 
-    // Unary +/-
     if (c === '-') { pos++; return -parseFactor(); }
     if (c === '+') { pos++; return parseFactor(); }
+    return parsePower();
+  }
+
+  // power → primary ('**' factor)?  — right-associative: 2^3^2 = 2^(3^2)
+  function parsePower(): number {
+    const base = parsePrimary();
+    skipSpaces();
+    if (peek() === '*' && pos + 1 < n && expr[pos + 1] === '*') {
+      pos += 2;
+      return Math.pow(base, parseFactor());
+    }
+    return base;
+  }
+
+  // primary → '(' expr ')' | number | function(args) | constant
+  function parsePrimary(): number {
+    skipSpaces();
+    const c = expr[pos];
 
     // Parenthesized expression
     if (c === '(') {
@@ -187,13 +211,15 @@ function pureEval(expr: string, ctx: EvalContext): number {
       return r;
     }
 
-    // Number (including scientific notation)
+    // Number (including scientific notation) — strictly validated so that a
+    // trailing 'e' (parseFloat("2e") = 2) can never silently drop the exponent.
     if ((c >= '0' && c <= '9') || c === '.') {
       let num = '';
       while (pos < n && ((expr[pos] >= '0' && expr[pos] <= '9') || expr[pos] === '.' || expr[pos] === 'e' || expr[pos] === 'E' || ((expr[pos] === '+' || expr[pos] === '-') && num.length > 0 && (num.endsWith('e') || num.endsWith('E'))))) {
         num += expr[pos];
         pos++;
       }
+      if (!/^(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(num)) throw new Error('bad number');
       const val = parseFloat(num);
       if (isNaN(val)) throw new Error('bad number');
       return val;
@@ -231,7 +257,7 @@ function pureEval(expr: string, ctx: EvalContext): number {
         case 'Math.cos': return Math.cos(args[0]);
         case 'Math.tan': return Math.tan(args[0]);
         case 'Math.log': return Math.log(args[0]);
-        case 'Math.log10': return Math.log10(args[0]);
+        case '__lg': return Math.log10(args[0]);
         case 'Math.sqrt': return Math.sqrt(args[0]);
         case 'Math.abs': return Math.abs(args[0]);
         case '__fact': return ctx.factorial(args[0]);

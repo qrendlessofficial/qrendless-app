@@ -80,7 +80,7 @@ export default function RootCalculatorClient({ faqs }: Props) {
     if (numStr.trim() === '') return 'empty';
     const x = parseFloat(numStr);
     if (!isFinite(x)) return 'empty';
-    const n = parseInt(nStr, 10);
+    const n = Number(nStr); // Number (not parseInt) so "2.5" → honest bad-n error instead of silently using n=2
     if (!Number.isInteger(n) || n < 2 || n > 9) return 'bad-n';
     if (x === 0) return { kind: 'ok', x, n, r: 0 };
     if (x < 0 && n % 2 === 0) return { kind: 'not-real', x, n };

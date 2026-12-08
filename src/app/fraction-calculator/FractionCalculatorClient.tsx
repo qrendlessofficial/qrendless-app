@@ -31,7 +31,7 @@ const HOW_IT_WORKS = [
   {
     icon: Divide,
     title: "1. Enter First Fraction",
-    desc: "Type a whole number, numerator, and denominator. Or leave the whole number blank for an improper fraction.",
+    desc: "Type a numerator and denominator — improper fractions like 7/3 work exactly like proper ones.",
   },
   {
     icon: Plus,
@@ -41,7 +41,7 @@ const HOW_IT_WORKS = [
   {
     icon: Hash,
     title: "3. See Steps and Answer",
-    desc: "The result appears as a reduced fraction AND a mixed number. Step-by-step work is shown below.",
+    desc: "The result appears as a reduced fraction, its mixed-number form, and its decimal value. Step-by-step work is shown below.",
   },
 ];
 
@@ -89,9 +89,23 @@ function formatFrac(f: Frac): string {
   return `${f.num}/${f.den}`;
 }
 
+/** Mixed-number form of a simplified fraction: 5/3 → 1 2/3, −7/3 → −2 1/3. */
+function mixedNumber(f: Frac): string {
+  const sign = f.num < 0 ? '−' : '';
+  const an = Math.abs(f.num);
+  const ad = Math.abs(f.den);
+  const whole = Math.floor(an / ad);
+  const rem = an % ad;
+  if (rem === 0) return `${sign}${whole}`;
+  if (whole === 0) return `${sign}${rem}/${ad}`;
+  return `${sign}${whole} ${rem}/${ad}`;
+}
+
 function compute(a: Frac, b: Frac, op: Op): { result?: Frac; step: string; error?: string } {
-  if (a.den === 0 || isNaN(a.num) || isNaN(a.den)) return { step: '', error: 'The first fraction has a zero denominator. A fraction cannot have zero in the denominator.' };
-  if (b.den === 0 || isNaN(b.num) || isNaN(b.den)) return { step: '', error: 'The second fraction has a zero denominator. A fraction cannot have zero in the denominator.' };
+  if (isNaN(a.num) || isNaN(a.den)) return { step: '', error: 'Enter whole numbers for the first fraction — numerator and denominator are both required.' };
+  if (a.den === 0) return { step: '', error: 'The first fraction has a zero denominator. A fraction cannot have zero in the denominator.' };
+  if (isNaN(b.num) || isNaN(b.den)) return { step: '', error: 'Enter whole numbers for the second fraction — numerator and denominator are both required.' };
+  if (b.den === 0) return { step: '', error: 'The second fraction has a zero denominator. A fraction cannot have zero in the denominator.' };
 
   const aStr = formatFrac(a);
   const bStr = formatFrac(b);
@@ -279,6 +293,12 @@ export default function FractionCalculatorClient() {
                           <div className="text-xs text-muted-foreground mb-1">Simplified Fraction</div>
                           <div className="font-mono text-xl sm:text-2xl font-bold text-foreground break-all">
                             {result ? formatFrac(result) : '—'}
+                          </div>
+                        </div>
+                        <div className="flex-1 min-w-0 rounded-lg border border-border/60 bg-muted/30 px-3 py-3">
+                          <div className="text-xs text-muted-foreground mb-1">Mixed Number</div>
+                          <div className="font-mono text-xl sm:text-2xl font-bold text-foreground break-all">
+                            {result ? mixedNumber(result) : '—'}
                           </div>
                         </div>
                         <Button onClick={handleCopy} variant="default" className="shrink-0 h-auto px-3" aria-label="Copy result">

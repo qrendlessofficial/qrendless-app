@@ -353,7 +353,7 @@ export default function TextCaseConverterClient() {
       bareTool
       icon={Type}
       statusNote="100% on-device"
-      tagline="12 case styles — camel, snake, kebab, Title and more."
+      tagline="9 case styles — camel, snake, kebab, Title and more."
       inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/text-case-converter/" family="Generators" />}
       features={[
         {

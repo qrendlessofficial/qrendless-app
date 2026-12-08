@@ -265,7 +265,7 @@ export default function CheckDigitCalculatorClient() {
   const [copiedCheck, setCopiedCheck] = useState(false);
   const [copiedFull, setCopiedFull] = useState(false);
 
-  // ── Strip non-digits (and non-X for mod-11 trailing char) ──
+  // ── Strip non-digits ──
   // For payload entry we keep digits only; the check digit is appended by us.
   const payload = useMemo(() => {
     return rawInput.replace(/\D/g, '');
@@ -278,6 +278,17 @@ export default function CheckDigitCalculatorClient() {
     }
     return FORMAT_BY_ID[selectedFormatId] || null;
   }, [selectedFormatId, payload]);
+
+  // ── Validation input: digits, plus a trailing X for mod-11 formats ──
+  // ISBN-10 / ISSN-8 check digits can legitimately be the letter X, so the
+  // validator must see it. Mod-10 (GTIN) codes never contain X — strip there
+  // so behavior is unchanged for the barcode formats.
+  const validationInput = useMemo(() => {
+    if (!activeFormat || activeFormat.algo === 'mod10') {
+      return payload;
+    }
+    return rawInput.replace(/[^0-9Xx]/g, '');
+  }, [rawInput, activeFormat, payload]);
 
   // ── Length checks ──
   const expectedLen = activeFormat?.payloadLength;
@@ -298,18 +309,19 @@ export default function CheckDigitCalculatorClient() {
   }, [payload, checkDigit]);
 
   // ── Validation status: did the user append their own check digit to verify? ──
-  // If the payload is one digit LONGER than expected, treat the last digit as
-  // a user-supplied check digit and validate it.
+  // If the input is one character LONGER than expected, treat the last character
+  // as a user-supplied check digit and validate it (X allowed for mod-11).
   const validationStatus = useMemo<{ state: 'idle' | 'match' | 'mismatch' | 'compute-only'; userCheck?: string; expectedCheck?: string }>(() => {
     if (!activeFormat || expectedLen == null) return { state: 'idle' };
-    // Compute-only: payload length exactly matches expected payload length.
-    if (payload.length === expectedLen) {
+    // Compute-only: input length exactly matches expected payload length.
+    if (validationInput.length === expectedLen) {
       return { state: 'compute-only' };
     }
-    // Validation: payload is one digit longer than expected (user appended check digit).
-    if (payload.length === expectedLen + 1) {
-      const userCheck = payload.slice(-1).toUpperCase();
-      const core = payload.slice(0, -1);
+    // Validation: input is one character longer than expected (user appended check digit).
+    if (validationInput.length === expectedLen + 1) {
+      const userCheck = validationInput.slice(-1).toUpperCase();
+      const core = validationInput.slice(0, -1);
+      if (!/^\d+$/.test(core)) return { state: 'idle' };
       const expectedCheck = computeCheckDigit(core, activeFormat.algo);
       if (!expectedCheck) return { state: 'idle' };
       return {
@@ -319,7 +331,7 @@ export default function CheckDigitCalculatorClient() {
       };
     }
     return { state: 'idle' };
-  }, [payload, activeFormat, expectedLen]);
+  }, [validationInput, activeFormat, expectedLen]);
 
   // ── Copy handlers ──
   const handleCopyCheck = useCallback(async () => {

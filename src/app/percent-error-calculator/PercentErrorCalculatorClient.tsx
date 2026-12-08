@@ -28,18 +28,23 @@ function fmtNum(n: number): string {
 interface Props { faqs: { q: string; a: string }[] }
 
 export default function PercentErrorCalculatorClient({ faqs }: Props) {
-  const [observed, setObserved] = useState<number>(6.8);
-  const [trueVal, setTrueVal] = useState<number>(7.0);
+  // String state so an empty field stays "empty" — an empty input must NOT
+  // silently compute as 0, and a typed 0 must stay visible in the field.
+  const [observed, setObserved] = useState<string>('6.8');
+  const [trueVal, setTrueVal] = useState<string>('7.0');
 
   const parseNum = (s: string): number => {
-    if (s === '') return 0;
+    if (s.trim() === '') return NaN;
     const n = parseFloat(s);
-    return isNaN(n) ? 0 : n;
+    return isNaN(n) ? NaN : n;
   };
 
+  const observedNum = parseNum(observed);
+  const trueNum = parseNum(trueVal);
+
   const calc = useMemo(() => {
-    const o = observed;
-    const t = trueVal;
+    const o = observedNum;
+    const t = trueNum;
     if (!isFinite(o) || !isFinite(t)) {
       return { valid: false, pe: NaN, abs: NaN, signed: NaN, zeroTrue: false };
     }
@@ -50,7 +55,7 @@ export default function PercentErrorCalculatorClient({ faqs }: Props) {
     const pe = (abs / Math.abs(t)) * 100;
     const signed = ((o - t) / t) * 100;
     return { valid: true, pe, abs, signed, zeroTrue: false };
-  }, [observed, trueVal]);
+  }, [observedNum, trueNum]);
 
   const tier = !calc.valid || !isFinite(calc.pe) ? null
     : calc.pe < 1 ? { label: 'Very accurate', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500' }
@@ -88,8 +93,8 @@ export default function PercentErrorCalculatorClient({ faqs }: Props) {
                 <label htmlFor="pe-observed" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Observed / Experimental Value</label>
                 <NumberInput
                   id="pe-observed" type="number" inputMode="decimal" step="any"
-                  value={observed || ''}
-                  onChange={(e) => setObserved(parseNum(e.target.value))}
+                  value={observed}
+                  onChange={(e) => setObserved(e.target.value)}
                   className="h-11 text-sm"
                   placeholder="6.8"
                 />
@@ -100,8 +105,8 @@ export default function PercentErrorCalculatorClient({ faqs }: Props) {
                 <label htmlFor="pe-true" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">True / Theoretical Value</label>
                 <NumberInput
                   id="pe-true" type="number" inputMode="decimal" step="any"
-                  value={trueVal || ''}
-                  onChange={(e) => setTrueVal(parseNum(e.target.value))}
+                  value={trueVal}
+                  onChange={(e) => setTrueVal(e.target.value)}
                   className="h-11 text-sm"
                   placeholder="7.0"
                 />
@@ -149,8 +154,8 @@ export default function PercentErrorCalculatorClient({ faqs }: Props) {
 
                   {/* Summary note */}
                   <p className="rounded-lg border border-border/40 bg-muted/30 px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
-                    The measurement of <span className="font-bold text-foreground">{fmtNum(observed)}</span> against a true value of{' '}
-                    <span className="font-bold text-foreground">{fmtNum(trueVal)}</span> missed by{' '}
+                    The measurement of <span className="font-bold text-foreground">{fmtNum(observedNum)}</span> against a true value of{' '}
+                    <span className="font-bold text-foreground">{fmtNum(trueNum)}</span> missed by{' '}
                     <span className="font-bold text-signal">{fmtNum(calc.abs)}</span> — a{' '}
                     <span className="font-bold text-signal">{fmtPct(calc.pe)}</span> error, {calc.signed >= 0 ? 'above' : 'below'} the reference.
                   </p>
@@ -164,10 +169,10 @@ export default function PercentErrorCalculatorClient({ faqs }: Props) {
             <ChartLabel>Observed vs True</ChartLabel>
             <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
               <CompareBars
-                ariaLabel={`Bar chart comparing the observed value ${fmtNum(observed)} with the true value ${fmtNum(trueVal)}`}
+                ariaLabel={`Bar chart comparing the observed value ${fmtNum(observedNum)} with the true value ${fmtNum(trueNum)}`}
                 rows={[
-                  { label: 'Observed', value: Math.max(0, observed), formatted: fmtNum(observed), color: CHART_SIGNAL },
-                  { label: 'True', value: Math.max(0, trueVal), formatted: fmtNum(trueVal), color: CHART_INK },
+                  { label: 'Observed', value: Number.isFinite(observedNum) ? observedNum : 0, formatted: fmtNum(observedNum), color: CHART_SIGNAL },
+                  { label: 'True', value: Number.isFinite(trueNum) ? trueNum : 0, formatted: fmtNum(trueNum), color: CHART_INK },
                 ]}
               />
             </div>

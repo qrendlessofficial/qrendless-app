@@ -139,7 +139,14 @@ const SHAPE_CFG: Record<ShapeKey, ShapeCfg> = {
     ],
     compute: (d) => {
       if (!(d.ang > 0 && d.ang <= 360)) return { area: NaN, perimeter: NaN, pLabel: 'Perimeter', invalid: 'Sector angle must be greater than 0° and at most 360°.' };
-      return { area: (d.ang / 360) * Math.PI * d.r * d.r, perimeter: (d.ang / 360) * 2 * Math.PI * d.r + 2 * d.r, pLabel: 'Perimeter arc + 2r' };
+      // At exactly 360° the two radial edges coincide and the sector is a full
+      // circle — its perimeter is 2πr, not arc + 2r (which would overcount by 2r).
+      const full = d.ang === 360;
+      return {
+        area: (d.ang / 360) * Math.PI * d.r * d.r,
+        perimeter: full ? 2 * Math.PI * d.r : (d.ang / 360) * 2 * Math.PI * d.r + 2 * d.r,
+        pLabel: full ? 'Perimeter 2πr (full circle)' : 'Perimeter arc + 2r',
+      };
     },
     plugged: (d, a) => `A = (θ/360) × πr² = (${fmt(d.ang)}/360) × π × ${fmt(d.r)}² = ${fmt(a, 4)}`,
   },
