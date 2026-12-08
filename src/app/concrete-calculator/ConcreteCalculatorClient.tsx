@@ -28,8 +28,8 @@ const FEATURE_CARDS = [
 const HOW_IT_WORKS = [
   {
     icon: Ruler,
-    title: "1. Pick the Shape",
-    desc: "Choose a slab, footing, wall, square column, round column, or round hole. Each has different inputs.",
+    title: "1. Pick Your Pour",
+    desc: "A slab, footing, or wall — any rectangular pour is a length × width × depth volume, and this tool handles the unit conversions for you.",
   },
   {
     icon: HardHat,
@@ -44,7 +44,7 @@ const HOW_IT_WORKS = [
 ];
 
 const FAQ_ITEMS = [
-        { q: 'How much concrete do I need for a 10×10 slab that is 4 inches thick?', a: 'A 10×10 slab at 4 inches thick is 100 sq ft × 0.333 ft = 33.3 cu ft, which is about 1.23 cubic yards (÷27) or roughly 56 sixty-pound bags of premix concrete. Always order 5–10% extra for spillage and uneven subgrade.' },
+        { q: 'How much concrete do I need for a 10×10 slab that is 4 inches thick?', a: 'A 10×10 slab at 4 inches thick is 100 sq ft × 0.333 ft = 33.3 cu ft, which is about 1.23 cubic yards (÷27) — roughly 75 sixty-pound bags or 56 eighty-pound bags of premix concrete. Always order 5–10% extra for spillage and uneven subgrade.' },
         { q: 'How is the volume calculated?', a: 'For a rectangular slab the formula is V = length × width × thickness. The thickness in inches is converted to feet by dividing by 12. Cubic yards are obtained by dividing cubic feet by 27 (since 1 yard³ = 27 ft³). Cubic meters = cu ft × 0.0283168.' },
         { q: 'How many cubic feet does a bag of concrete yield?', a: 'A 40 lb bag yields about 0.30 cu ft, a 60 lb bag about 0.45 cu ft, and an 80 lb bag about 0.60 cu ft of cured concrete. These are industry-standard values for standard premix; specialty blends may differ slightly.' },
         { q: 'Should I order extra concrete?', a: 'Yes — order 5 to 10 percent more than the calculator shows to cover spillage, over-excavation, and an uneven subgrade. Running short means a cold joint and a second delivery fee; a small surplus is cheap insurance.' },
@@ -106,7 +106,7 @@ function fmt(n: number | null | undefined, dp = 2): string {
 // ——— Use Cases: unified rows ———
 const USE_CASES = [
     { icon: HardHat, title: 'Slabs, Footings & Driveways', desc: 'Enter length, width, and thickness to get cubic yards or meters for any pour — order the right amount with margin for waste.' },
-    { icon: Ruler, title: 'Columns & Post Holes', desc: 'Round or rectangular footings and sonotubes need precise volume — the calculator handles diameter-based forms instantly.' },
+    { icon: Ruler, title: 'Footings, Walls & Slabs', desc: 'Any rectangular pour is a length × width × depth volume — enter the dimensions and get exact cubic yards, meters, and bag counts instantly.' },
     { icon: DollarSign, title: 'Material Cost Estimating', desc: 'Multiply volume by local ready-mix prices to budget the pour before you call the supplier — no spreadsheet needed.' },
     { icon: Package, title: 'Bags vs Ready-Mix Decisions', desc: 'See when bagged mix beats a truck delivery for small jobs — and exactly how many 60 lb or 80 lb bags a project needs.' },
 ];
@@ -126,7 +126,7 @@ export default function ConcreteCalculatorClient() {
       width: parseFloat(width),
       thickness: parseFloat(thickness),
       thicknessUnit,
-      pricePerYard: isFinite(price) ? price : 0,
+      pricePerYard: price,
     });
   }, [length, width, thickness, thicknessUnit, pricePerYard]);
 
@@ -164,7 +164,7 @@ export default function ConcreteCalculatorClient() {
               </h1>
               </div>
               <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
-                Estimate cubic yards, cubic meters, or 60/80 lb bags of concrete needed for a slab, footing, wall, column, or round hole. Enter dimensions and get an instant material list.
+                Estimate cubic yards, cubic meters, or 60/80 lb bags of concrete needed for a slab, footing, or wall. Enter dimensions and get an instant material list.
               </p>
               </div>
               <div className="mt-1 flex shrink-0 items-center gap-3">
@@ -320,7 +320,7 @@ export default function ConcreteCalculatorClient() {
 
                 <FeatureList
           title="The Best Concrete Calculator"
-          sub="Volume = L × W × D. Auto-converts between cubic yards, cubic meters, and 60/80 lb bags. Handles round holes too. Pure JavaScript."
+          sub="Volume = L × W × D. Auto-converts between cubic yards, cubic meters, and 60/80 lb bags for any rectangular pour. Pure JavaScript."
           features={FEATURE_CARDS}
           band="light"
         />

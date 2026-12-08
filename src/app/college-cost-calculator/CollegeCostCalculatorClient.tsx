@@ -79,7 +79,9 @@ export default function CollegeCostCalculatorClient({ faqs }: Props) {
     const i = ret / 100 / 12;
     const n = yrs * 12;
     const denom = Math.pow(1 + i, n) - 1;
-    const requiredMonthly = gap > 0 && denom > 0 ? (gap * i) / denom : 0;
+    // Sinking-fund solve: gap·i/((1+i)^n − 1). At 0% return the denominator is 0 —
+    // the honest level contribution is then simply gap ÷ number of months.
+    const requiredMonthly = gap > 0 ? (denom > 0 && i > 0 ? (gap * i) / denom : gap / Math.max(1, n)) : 0;
     const surplus = gap < 0 ? -gap : 0;
 
     return { valid, futureAnnual, totalCost, savings, gap, requiredMonthly, surplus, college, yrs };
@@ -237,13 +239,20 @@ export default function CollegeCostCalculatorClient({ faqs }: Props) {
           <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
             <ChartLabel>Live Breakdown</ChartLabel>
             <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
-              <CompareBars
-                ariaLabel="Bar chart comparing projected college cost with projected savings at enrollment"
-                rows={[
-                  { label: 'Projected Cost', value: calc.totalCost, formatted: fmtUSD(calc.totalCost), color: CHART_INK },
-                  { label: 'Projected Savings', value: calc.savings, formatted: fmtUSD(calc.savings), color: CHART_SIGNAL },
-                ]}
-              />
+              {calc.valid ? (
+                <CompareBars
+                  ariaLabel="Bar chart comparing projected college cost with projected savings at enrollment"
+                  rows={[
+                    { label: 'Projected Cost', value: calc.totalCost, formatted: fmtUSD(calc.totalCost), color: CHART_INK },
+                    { label: 'Projected Savings', value: calc.savings, formatted: fmtUSD(calc.savings), color: CHART_SIGNAL },
+                  ]}
+                />
+              ) : (
+                <div className="rounded-lg border border-border/60 bg-muted/30 p-6 text-center">
+                  <GraduationCap className="mx-auto mb-2 h-6 w-6 text-muted-foreground/50" />
+                  <p className="text-[12px] text-muted-foreground">Enter today&rsquo;s annual cost and at least one year until enrollment to see the cost-versus-savings comparison.</p>
+                </div>
+              )}
             </div>
             <p className="mt-4 border-t border-border pt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
               Updates live as you edit — when the savings bar reaches the cost bar, the plan covers the degree with nothing left to chance.

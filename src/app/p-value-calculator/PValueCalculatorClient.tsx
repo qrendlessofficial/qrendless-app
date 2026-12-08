@@ -209,7 +209,9 @@ function niceTicks(min: number, max: number): number[] {
 function tickLabel(v: number, min: number, max: number): string {
   const dec = Math.max(0, Math.min(6, Math.ceil(-Math.log10((max - min) / 6.5))));
   const s = v.toFixed(dec);
-  return s.replace(/\.?0+$/, '') || '0';
+  // dec can be 0 (axis span ≥ 6.5), producing integer strings like "20" —
+  // only strip trailing zeros when there is a decimal point, or "20" → "2".
+  return (s.includes('.') ? s.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : s) || '0';
 }
 
 /* ── chart geometry ────────────────────────────────────────────────────── */
