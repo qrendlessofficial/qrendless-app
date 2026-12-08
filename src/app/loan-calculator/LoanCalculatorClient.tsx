@@ -55,7 +55,7 @@ export default function LoanCalculatorClient() {
   const [termValue, setTermValue] = useState<number>(5);
   const [termUnit, setTermUnit] = useState<'years' | 'months'>('years');
 
-  const numPayments = termUnit === 'years' ? termValue * 12 : termValue;
+  const numPayments = Math.round(termUnit === 'years' ? termValue * 12 : termValue);
 
   const calc = useMemo(() => {
     const P = Math.max(0, loanAmount);

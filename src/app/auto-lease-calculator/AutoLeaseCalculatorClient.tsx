@@ -64,14 +64,17 @@ export default function AutoLeaseCalculatorClient({ faqs }: Props) {
 
     const residualValue = m * (residPct / 100);
     const netCap = cap - d;
-    const valid = term > 0 && cap > 0;
+    const depreciation = (netCap - residualValue) / term;
+    const rentCharge = (netCap + residualValue) * mf;
+    // A down payment large enough to prepay the whole lease would produce a
+    // negative "monthly payment" — no lessor pays the customer monthly, so
+    // treat that deal sheet as invalid instead of showing a fake number.
+    const valid = term > 0 && cap > 0 && depreciation + rentCharge >= 0;
 
     if (!valid) {
       return { valid, residualValue, netCap, depreciation: NaN, rentCharge: NaN, basePayment: 0, monthly: 0, dueAtSigning: NaN, totalCost: NaN, taxPart: 0, aprEquiv: mf * 2400, term };
     }
 
-    const depreciation = (netCap - residualValue) / term;
-    const rentCharge = (netCap + residualValue) * mf;
     const basePayment = depreciation + rentCharge;
     const monthly = basePayment * (1 + tax / 100);
     const taxPart = monthly - basePayment;
@@ -198,7 +201,7 @@ export default function AutoLeaseCalculatorClient({ faqs }: Props) {
               {!calc.valid && (
                 <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4">
                   <p className="text-[12px] font-semibold leading-relaxed text-red-500">
-                    Enter a cap cost above zero and a term of at least one month to compute the lease.
+                    Enter a cap cost above zero, a term of at least one month, and a down payment that does not overpay the lease to compute the payment.
                   </p>
                 </div>
               )}

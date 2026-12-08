@@ -14,7 +14,9 @@ import { amortizationPayment } from '@/lib/finance-math';
  * Fixed Term:      payment = P·i / (1 − (1+i)^−n)           (amortizationPayment)
  * Fixed Payment:   months  = ceil( ln(pmt/(pmt − P·i)) / ln(1+i) ),  i = APR/100/12
  *                  invalid when pmt ≤ P·i (payment never beats first-month interest)
- * Total interest = payments×n − P in both directions.
+ * Total interest: fixed-term = M·n − P (exact, level payments); fixed-payment =
+ * (n−1) full payments + one smaller final payment, so the last (partial) payment
+ * is never billed as a full one.
  */
 
 interface Props { faqs: { q: string; a: string }[] }
@@ -74,11 +76,19 @@ export default function PaymentCalculatorClient({ faqs }: Props) {
     let totalInterest = NaN;
     let totalPaid = NaN;
     if (valid) {
-      months = i === 0
-        ? Math.ceil(P / pmt)
-        : Math.ceil(Math.log(pmt / (pmt - firstInterest)) / Math.log(1 + i));
-      totalInterest = pmt * months - P;
-      totalPaid = pmt * months;
+      const nExact = i === 0
+        ? P / pmt
+        : Math.log(pmt / (pmt - firstInterest)) / Math.log(1 + i);
+      months = Math.ceil(nExact);
+      // Exact totals: nFull full payments plus one smaller final payment.
+      // (pmt × months − P would bill the partial last payment as a full one and
+      //  overstate interest — e.g. $50,000 @ 8% at $1,000/mo: $12,000 vs $11,022.35.)
+      const nFull = Math.floor(nExact);
+      const lastPayment = i === 0
+        ? P - pmt * nFull
+        : (P * Math.pow(1 + i, nFull) - pmt * (Math.pow(1 + i, nFull) - 1) / i) * (1 + i);
+      totalPaid = pmt * nFull + lastPayment;
+      totalInterest = totalPaid - P;
     }
     return { valid, payment: pmt, months, totalInterest, totalPaid, firstInterest };
   }, [mode, amount, ratePct, termYears, desiredPmt]);

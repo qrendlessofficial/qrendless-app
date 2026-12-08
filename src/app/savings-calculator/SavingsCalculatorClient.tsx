@@ -14,7 +14,8 @@ import { PiggyBank, TrendingUp, CalendarDays, Coins } from '@/components/shared/
  *
  * FV = initial·(1+i)^n + contribution·((1+i)^n − 1)/i      (end of month)
  *     beginning-of-month deposits multiply the annuity part by (1+i)
- * i = APY/12 per month, n = years × 12 months.
+ * i = (1+APY)^(1/12) − 1 per month (exact conversion of the advertised APY;
+ *     APY/12 would be the APR convention and overstates growth), n = years × 12 months.
  *
  * Yearly rows come from a month-by-month walk so contributions, interest,
  * and balance always tie out to the closed-form FV. 100% browser-based.
@@ -43,12 +44,16 @@ export default function SavingsCalculatorClient({ faqs }: Props) {
     const rate = apy;
     if (initial < 0 || c < 0 || rate < 0 || yrs <= 0 || yrs > 80 || !isFinite(initial + c + rate + yrs)) return null;
 
-    const i = rate / 100 / 12;
-    const n = yrs * 12;
+    // Exact monthly rate for the advertised APY. APY already includes
+    // compounding, so dividing it by 12 (the APR convention) would deliver
+    // (1+APY/12)^12−1 — more than the advertised yield (audit 2-c fix).
+    const i = Math.pow(1 + rate / 100, 1 / 12) - 1;
 
     // Closed-form FV via shared finance-math (annuity part + grown initial).
-    const annuityPart = futureValueAnnuity(c, rate, yrs, 12, 0);
-    const grownInitial = futureValueAnnuity(0, rate, yrs, 12, initial);
+    // finance-math expects a nominal APR, so pass the equivalent nominal rate.
+    const equivAprPct = i * 12 * 100;
+    const annuityPart = futureValueAnnuity(c, equivAprPct, yrs, 12, 0);
+    const grownInitial = futureValueAnnuity(0, equivAprPct, yrs, 12, initial);
     const fv = timing === 'beginning' ? grownInitial + annuityPart * (1 + i) : grownInitial + annuityPart;
 
     const totalContributions = initial + c * 12 * yrs;
@@ -91,8 +96,8 @@ export default function SavingsCalculatorClient({ faqs }: Props) {
       statusNote="100% on-device"
       tagline="What your balance becomes with a starting deposit and monthly contributions at a given APY."
       features={[
-        { icon: PiggyBank, title: 'Deposits Plus Growth', desc: 'Combines a starting balance with recurring monthly contributions — $5,000 plus $250/month at 4% APY reaches $44,266.61 in 10 years, and every figure on screen ties to that math.' },
-        { icon: TrendingUp, title: 'APY, Not Guesswork', desc: 'Uses annual percentage yield directly (divided by 12 per month), so a bank-advertised 4.0% APY is modeled exactly — no APR-to-APY conversion errors.' },
+        { icon: PiggyBank, title: 'Deposits Plus Growth', desc: 'Combines a starting balance with recurring monthly contributions — $5,000 plus $250/month at 4% APY reaches $44,075.20 in 10 years, and every figure on screen ties to that math.' },
+        { icon: TrendingUp, title: 'APY, Not Guesswork', desc: 'Converts the advertised APY to the exact monthly rate (1+APY)^(1/12) − 1, so a bank-advertised 4.0% APY is modeled exactly — no APR-to-APY conversion errors.' },
         { icon: CalendarDays, title: 'Timing Switch', desc: 'Flip between end-of-month and beginning-of-month deposits. Contributing at the start of each month compounds one extra month on every payment — worth real dollars over a decade.' },
         { icon: Coins, title: 'Year-by-Year Ledger', desc: 'A scrolling table shows cumulative contributions, interest, and balance for every year, so you can see exactly when compounding starts outpacing your deposits.' },
       ]}

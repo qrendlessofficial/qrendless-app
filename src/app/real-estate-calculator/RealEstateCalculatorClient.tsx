@@ -11,7 +11,9 @@ import { amortizationPayment, amortizationSchedule, cagr } from '@/lib/finance-m
  * Real Estate Calculator — hold-period income plus full exit analysis.
  *
  * During hold (identical to rental underwriting):
- *   loan = price × (1 − down%) + price × closing%
+ *   loan = price × (1 − down%)        (closing costs are paid in cash at
+ *                                      purchase and counted in cash invested —
+ *                                      never financed into the loan)
  *   PI   = amortizationPayment(loan, rate, term×12)
  *   NOI / cap rate / cash flow / CoC as standard.
  *
@@ -82,7 +84,10 @@ export default function RealEstateCalculatorClient({ faqs }: Props) {
     const nMonths = Math.floor(term) * 12;
     if (price <= 0 || nMonths <= 0) return null;
 
-    const loan = price * (1 - downPct / 100) + price * (closingPct / 100);
+    // Closing costs are cash at closing (see cashInvested) — financing them here
+    // as well would double-count them (bigger P&I AND a bigger remaining balance
+    // at sale AND subtracted again in totalProfit).
+    const loan = price * (1 - downPct / 100);
     const pi = loan > 0 ? amortizationPayment(loan, rate, nMonths) : 0;
     const grossAnnual = rent * 12 * (1 - vacPct / 100) + otherInc * 12;
     const opexAnnual = rent * 12 * (maintPct / 100) + rent * 12 * (mgmtPct / 100) + taxYr + insYr + hoaMo * 12;

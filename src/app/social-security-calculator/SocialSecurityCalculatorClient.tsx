@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ChartLabel, CompareBars, CHART_SIGNAL, CHART_PRIMARY } from '@/components/shared/ToolCharts';
 import { Users, CalendarDays, TrendingUp, Scale } from '@/components/shared/sprite-icons';
-import { SSA_CLAIM_FACTORS, ssaBreakEvenYears } from '@/lib/finance-math';
+import { SSA_CLAIM_FACTORS } from '@/lib/finance-math';
 
 /**
  * Social Security Calculator — claiming-age comparison.
@@ -71,11 +71,30 @@ export default function SocialSecurityCalculatorClient({ faqs }: Props) {
     };
     const cumRows = [80, 85, 90].map((by) => ({ by, selected: cumFor(claimAge, by), fra: cumFor(67, by) }));
     let beAge: number | null = null;
+    // Break-even MUST use the same COLA convention as the cumulative table above
+    // (each strategy's checks grow from its own claiming date), otherwise the note
+    // and the table contradict each other for any COLA > 0.
+    const breakEvenYears = (earlyAge: number, lateAge: number): number | null => {
+      const fe = SSA_CLAIM_FACTORS[earlyAge];
+      const fl = SSA_CLAIM_FACTORS[lateAge];
+      if (!fe || !fl || lateAge <= earlyAge) return null;
+      const me = pia * (fe / 100);
+      const ml = pia * (fl / 100);
+      const colaF = Math.max(0, cola) / 100;
+      let cumEarly = 0;
+      let cumLate = 0;
+      for (let m = earlyAge * 12; m <= 100 * 12; m++) {
+        cumEarly += me * Math.pow(1 + colaF, (m - earlyAge * 12) / 12);
+        if (m >= lateAge * 12) cumLate += ml * Math.pow(1 + colaF, (m - lateAge * 12) / 12);
+        if (cumLate > cumEarly && cumLate > 0) return m / 12 - earlyAge;
+      }
+      return null;
+    };
     if (claimAge < 67) {
-      const yrs = ssaBreakEvenYears(pia, claimAge, 67, Math.max(0, cola));
+      const yrs = breakEvenYears(claimAge, 67);
       if (yrs !== null) beAge = claimAge + yrs;
     } else if (claimAge > 67) {
-      const yrs = ssaBreakEvenYears(pia, 67, claimAge, Math.max(0, cola));
+      const yrs = breakEvenYears(67, claimAge);
       if (yrs !== null) beAge = 67 + yrs;
     }
     return { factor, monthly, monthlyFRA, annual: monthly * 12, table, cumRows, beAge };

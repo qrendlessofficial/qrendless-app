@@ -14,7 +14,9 @@ import { futureValueAnnuity } from '@/lib/finance-math';
  *   FV         = futureValueAnnuity(monthly, return, years, 12, initial)
  *   Roth net   = FV                       (qualified withdrawals tax-free)
  *   Trad net   = FV × (1 − retirementTax/100)  (withdrawals taxed as income)
- *   winner     = currentTax > retirementTax → traditional, else Roth
+ *   winner     = whichever NET is larger — i.e. Roth unless the traditional's
+ *                net exceeds it (the current-year deduction is not reinvested
+ *                in this model, so the retirement rate alone sets the gap)
  *
  * Defaults: $10,000 initial, $500/mo, 7%, 20 years, 22% vs 22% brackets.
  * 100% browser-based, no network.
@@ -59,9 +61,13 @@ export default function RothIraCalculatorClient({ faqs }: Props) {
     const rothNet = fv;
     const effRetTax = Math.max(0, Math.min(retTax, 100)) / 100;
     const tradNet = fv * (1 - effRetTax);
-    const winner = currentTax > retTax ? 'Traditional' : 'Roth';
+    // Winner must agree with the displayed numbers: the Roth nets the full FV,
+    // the traditional nets FV × (1 − retirement rate). Naming "Traditional"
+    // from the current-rate comparison would contradict the bars whenever
+    // currentTax > retTax, so derive it from the nets instead.
+    const winner = tradNet > rothNet + 0.005 ? 'Traditional' : 'Roth';
     return { fv, contributed, rothNet, tradNet, winner, delta: Math.abs(rothNet - tradNet), growth: fv - contributed, taxAtWithdrawal: fv * effRetTax, y };
-  }, [initial, monthly, returnPct, years, currentTax, retTax]);
+  }, [initial, monthly, returnPct, years, retTax]);
 
   const labelCls = 'font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block';
 
@@ -78,7 +84,7 @@ export default function RothIraCalculatorClient({ faqs }: Props) {
       features={[
         { icon: ShieldCheck, title: 'True After-Tax Comparison', desc: 'Roth nets the full balance tax-free; traditional is reduced by your retirement bracket. A $300,851 Roth beats a $234,664 traditional net at equal 22% rates.' },
         { icon: PiggyBank, title: 'Monthly-Compounded Growth', desc: 'Contributions and the opening balance compound monthly with the ordinary-annuity future value — the same math broker retirement projections use.' },
-        { icon: Scale, title: 'Bracket-Aware Winner Chip', desc: 'Pick current and retirement brackets from the 2025 rates (10-37%). The tool names the winner and the dollar gap between the two strategies.' },
+        { icon: Scale, title: 'Bracket-Aware Winner Chip', desc: 'Pick current and retirement brackets from the 2025 rates (10-37%) — the retirement bracket sizes the traditional\u2019s tax bill, and the tool names the winner with the exact dollar gap between the two strategies.' },
         { icon: TrendingUp, title: 'Tax-Free Growth Isolated', desc: 'See exactly how much of the balance is your own money versus growth — $130,000 contributed, $170,851 of it tax-free compounding.' },
       ]}
       faqs={faqs}
@@ -182,9 +188,10 @@ export default function RothIraCalculatorClient({ faqs }: Props) {
                     <span className="font-bold text-foreground">{calc.y} years</span>. The Roth withdraws tax-free for{' '}
                     <span className="font-bold text-signal">{fmtUSD(calc.rothNet)}</span>; the traditional nets{' '}
                     <span className="font-bold text-foreground">{fmtUSD(calc.tradNet)}</span> after the{' '}
-                    <span className="font-bold text-foreground">{fmtPct(retTax)}</span> withdrawal tax. Deducting at{' '}
-                    <span className="font-bold text-foreground">{fmtPct(currentTax)}</span> now versus paying{' '}
-                    <span className="font-bold text-foreground">{fmtPct(retTax)}</span> later is what tips the winner.
+                    <span className="font-bold text-foreground">{fmtPct(retTax)}</span> withdrawal tax — a{' '}
+                    <span className="font-bold text-foreground">{fmtUSD(calc.taxAtWithdrawal)}</span> bill that is the entire gap. The{' '}
+                    <span className="font-bold text-foreground">{fmtPct(currentTax)}</span> deduction now only pulls the traditional ahead if you
+                    reinvest the refund rather than spend it (see the FAQ).
                   </p>
                 </>
               ) : (

@@ -74,7 +74,7 @@ const FAQ_ITEMS = [
  */
 
 function fmtUSD(n: number): string {
-  if (!isFinite(n) || isNaN(n)) return '$0.00';
+  if (!isFinite(n) || isNaN(n)) return '—';
   return new Intl.NumberFormat('en-US', {
     style: 'currency', currency: 'USD',
     minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -82,7 +82,7 @@ function fmtUSD(n: number): string {
 }
 
 function fmtUSD0(n: number): string {
-  if (!isFinite(n) || isNaN(n)) return '$0';
+  if (!isFinite(n) || isNaN(n)) return '—';
   return new Intl.NumberFormat('en-US', {
     style: 'currency', currency: 'USD',
     maximumFractionDigits: 0,

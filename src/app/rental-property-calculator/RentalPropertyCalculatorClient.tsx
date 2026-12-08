@@ -10,7 +10,9 @@ import { amortizationPayment } from '@/lib/finance-math';
 /**
  * Rental Property Calculator — the five core deal metrics.
  *
- * loan         = price × (1 − down%) + price × closing%
+ * loan         = price × (1 − down%)   (closing costs are paid in cash at
+ *                                       purchase and counted in cash invested —
+ *                                       not financed into the loan)
  * PI           = amortizationPayment(loan, rate, term×12)
  * gross annual = rent × 12 × (1 − vacancy%) + other income × 12
  * opex annual  = rent × 12 × (maintenance% + management%) + tax + insurance + HOA × 12
@@ -74,7 +76,9 @@ export default function RentalPropertyCalculatorClient({ faqs }: Props) {
   const calc = useMemo(() => {
     const nMonths = Math.floor(term) * 12;
     if (price <= 0 || nMonths <= 0) return null;
-    const loan = price * (1 - downPct / 100) + price * (closingPct / 100);
+    // Closing costs are cash at closing (see cashInvested) — financing them here
+    // as well would double-count them in both the P&I and the CoC denominator.
+    const loan = price * (1 - downPct / 100);
     const pi = loan > 0 ? amortizationPayment(loan, rate, nMonths) : 0;
     const grossAnnual = rent * 12 * (1 - vacPct / 100) + otherInc * 12;
     const maintYr = rent * 12 * (maintPct / 100);
@@ -101,7 +105,7 @@ export default function RentalPropertyCalculatorClient({ faqs }: Props) {
       features={[
         { icon: TrendingUp, title: 'All Five Metrics, Live', desc: 'NOI, cap rate, monthly cash flow, total cash invested, and cash-on-cash return recompute on every keystroke — the standard screening stack for a deal.' },
         { icon: Receipt, title: 'Every Operating Line', desc: 'Vacancy, maintenance, management, tax, insurance, and HOA are modeled separately, so you can see exactly which line kills the deal.' },
-        { icon: Percent, title: 'Financing Built In', desc: 'The loan includes closing costs in the principal and the P&I payment uses exact amortization math — not a rule-of-thumb multiplier.' },
+        { icon: Percent, title: 'Financing Built In', desc: 'Closing costs are paid in cash at purchase (counted in cash invested, not financed) and the P&I payment uses exact amortization math — not a rule-of-thumb multiplier.' },
         { icon: Warehouse, title: 'Honest Negatives', desc: 'Cash flow and cash-on-cash render in red when the deal loses money monthly, which financed SFH deals at high rates often do.' },
       ]}
       faqs={faqs}

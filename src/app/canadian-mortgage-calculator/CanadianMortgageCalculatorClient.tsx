@@ -209,6 +209,12 @@ export default function CanadianMortgageCalculatorClient({ faqs }: Props) {
 
     if (!(price > 0 && loan > 0 && ratePct >= 0 && ratePct < 100)) return invalid;
 
+    // Amortization is labelled 5–30 years — reject out-of-range entries instead of
+    // silently computing on a clamped term the user never asked for.
+    if (!(years >= 5 && years <= 30 && years === Math.round(years))) {
+      return { ...invalid, err: 'Choose an amortization between 5 and 30 whole years.' };
+    }
+
     const iMonthly = canadianMonthlyRate(ratePct);
     const monthlyPayment = annuityPayment(loan, iMonthly, amortYears * 12);
     const accelPayment = monthlyPayment / 2;

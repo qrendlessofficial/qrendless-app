@@ -102,7 +102,7 @@ export default function BusinessLoanCalculatorClient({ faqs }: Props) {
       statusNote="100% on-device"
       tagline="Payment, APR and total cost of financing for any business term loan."
       features={[
-        { icon: Building, title: 'Built for Term Loans', desc: 'Sized for real business financing — the default models a $250,000 loan at 9% over 10 years (≈ $3,167.02/mo), typical of SBA 7(a) and bank term deals.' },
+        { icon: Building, title: 'Built for Term Loans', desc: 'Sized for real business financing — the default models a $250,000 loan at 9% over 10 years (≈ $3,166.89/mo), typical of SBA 7(a) and bank term deals.' },
         { icon: Receipt, title: 'Fees Priced Into the APR', desc: 'Origination, underwriting and closing fees reduce net proceeds, so the APR column reflects the true cost — a $2,000 fee stack moves the needle most on short terms.' },
         { icon: Percent, title: 'Total Cost of Financing', desc: 'See all three cost buckets side by side: principal repaid, interest paid, and up-front fees — plus the all-in total you will hand over for the capital.' },
         { icon: TrendingUp, title: 'Year-by-Year Schedule', desc: 'A scrollable yearly table of principal, interest and balance helps you match debt service against projected cash flow before you sign.' },

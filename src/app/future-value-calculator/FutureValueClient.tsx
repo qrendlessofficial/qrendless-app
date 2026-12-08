@@ -14,7 +14,7 @@ import { futureValueLump, futureValueAnnuity } from '@/lib/finance-math';
  *
  *   FV = futureValueLump(pv, rate, years, n) + futureValueAnnuity(pmt, rate, years, n)
  *   i  = annual/100/n (per period),  periods = years × n, end-of-period payments
- *   totalInvested = pv + pmt × 12 × years
+ *   totalInvested = pv + pmt × ppy × years   (pmt lands once per compounding period)
  *   interestEarned = FV − totalInvested
  *   Yearly rows re-evaluate both formulas at each year boundary.
  */
@@ -44,12 +44,12 @@ export default function FutureValueClient({ faqs }: Props) {
       return { ok: false, fv: NaN, invested: NaN, interest: NaN, yearly: [] as { year: number; invested: number; interest: number; balance: number }[] };
     }
     const fv = futureValueLump(pv, rate, years, ppy) + futureValueAnnuity(pmt, rate, years, ppy);
-    const invested = pv + pmt * 12 * years;
+    const invested = pv + pmt * ppy * years;
     const interest = fv - invested;
     const yearly: { year: number; invested: number; interest: number; balance: number }[] = [];
     for (let y = 1; y <= Math.min(Math.ceil(years), 50); y++) {
       const bal = futureValueLump(pv, rate, y, ppy) + futureValueAnnuity(pmt, rate, y, ppy);
-      const inv = pv + pmt * 12 * y;
+      const inv = pv + pmt * ppy * y;
       yearly.push({ year: y, invested: inv, interest: bal - inv, balance: bal });
     }
     return { ok: true, fv, invested, interest, yearly };

@@ -111,15 +111,15 @@ export default function DownPaymentCalculatorClient({ faqs }: Props) {
                 </div>
                 <div>
                   <label htmlFor="dp-saved" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Already Saved ($)</label>
-                  <NumberInput id="dp-saved" type="number" inputMode="decimal" min={0} value={saved || ''} onChange={(e) => setSaved(parseNum(e.target.value))} className="h-11 text-sm" placeholder="25000" />
+                  <NumberInput id="dp-saved" type="number" inputMode="decimal" min={0} value={saved || ''} onChange={(e) => setSaved(Math.max(0, parseNum(e.target.value)))} className="h-11 text-sm" placeholder="25000" />
                 </div>
                 <div>
                   <label htmlFor="dp-monthly" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Monthly Saving ($)</label>
-                  <NumberInput id="dp-monthly" type="number" inputMode="decimal" min={0} value={monthly || ''} onChange={(e) => setMonthly(parseNum(e.target.value))} className="h-11 text-sm" placeholder="800" />
+                  <NumberInput id="dp-monthly" type="number" inputMode="decimal" min={0} value={monthly || ''} onChange={(e) => setMonthly(Math.max(0, parseNum(e.target.value)))} className="h-11 text-sm" placeholder="800" />
                 </div>
                 <div>
                   <label htmlFor="dp-apy" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Savings APY (%)</label>
-                  <NumberInput id="dp-apy" type="number" inputMode="decimal" min={0} step="0.1" value={apy || ''} onChange={(e) => setApy(parseNum(e.target.value))} className="h-11 text-sm" placeholder="4.0" />
+                  <NumberInput id="dp-apy" type="number" inputMode="decimal" min={0} step="0.1" value={apy || ''} onChange={(e) => setApy(Math.max(0, parseNum(e.target.value)))} className="h-11 text-sm" placeholder="4.0" />
                 </div>
               </div>
 
@@ -134,7 +134,7 @@ export default function DownPaymentCalculatorClient({ faqs }: Props) {
 
               <div>
                 <label htmlFor="dp-pmi" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">PMI Rate (%/yr, applies under 20% down)</label>
-                <NumberInput id="dp-pmi" type="number" inputMode="decimal" min={0} step="0.1" value={pmiRate || ''} onChange={(e) => setPmiRate(parseNum(e.target.value))} className="h-11 text-sm" placeholder="0.8" />
+                <NumberInput id="dp-pmi" type="number" inputMode="decimal" min={0} step="0.1" value={pmiRate || ''} onChange={(e) => setPmiRate(Math.max(0, parseNum(e.target.value)))} className="h-11 text-sm" placeholder="0.8" />
               </div>
 
               {!calc && (
@@ -210,10 +210,10 @@ export default function DownPaymentCalculatorClient({ faqs }: Props) {
               ) : (
                 <p className="text-[11px] leading-relaxed text-muted-foreground/70">Enter a price and target percent to see saved vs. remaining.</p>
               )}
-              {calc && (
+              {calc && calc.months !== null && (
                 <p className="mt-6 text-center text-[11px] leading-relaxed text-muted-foreground">
                   Target {fmtUSD(calc.target)} = {calc.pct}% of {fmtUSD(price)} · interest at {apy}% APY adds about{' '}
-                  <span className="font-bold text-foreground">{fmtUSD(Math.max(0, calc.target - saved - monthly * (calc.months ?? 0)))}</span> over the timeline.
+                  <span className="font-bold text-foreground">{fmtUSD(Math.max(0, calc.target - saved - monthly * calc.months))}</span> over the timeline.
                 </p>
               )}
             </div>

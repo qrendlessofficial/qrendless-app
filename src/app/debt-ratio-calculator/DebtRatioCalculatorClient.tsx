@@ -99,24 +99,24 @@ export default function DebtRatioCalculatorClient({ faqs }: Props) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="dti-income" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Gross Monthly Income ($)</label>
-                  <NumberInput id="dti-income" type="number" inputMode="decimal" min={0} value={income || ''} onChange={(e) => setIncome(parseNum(e.target.value))} className="h-11 text-sm" placeholder="8000" />
+                  <NumberInput id="dti-income" type="number" inputMode="decimal" min={0} value={income || ''} onChange={(e) => setIncome(Math.max(0, parseNum(e.target.value)))} className="h-11 text-sm" placeholder="8000" />
                 </div>
                 <div>
                   <label htmlFor="dti-housing" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Housing Payment Total ($)</label>
-                  <NumberInput id="dti-housing" type="number" inputMode="decimal" min={0} value={housing || ''} onChange={(e) => setHousing(parseNum(e.target.value))} className="h-11 text-sm" placeholder="2200" />
+                  <NumberInput id="dti-housing" type="number" inputMode="decimal" min={0} value={housing || ''} onChange={(e) => setHousing(Math.max(0, parseNum(e.target.value)))} className="h-11 text-sm" placeholder="2200" />
                   <p className="mt-1 text-[9px] text-muted-foreground/70">mortgage/rent + tax + ins + HOA</p>
                 </div>
                 <div>
                   <label htmlFor="dti-car" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Car Payment ($)</label>
-                  <NumberInput id="dti-car" type="number" inputMode="decimal" min={0} value={car || ''} onChange={(e) => setCar(parseNum(e.target.value))} className="h-11 text-sm" placeholder="400" />
+                  <NumberInput id="dti-car" type="number" inputMode="decimal" min={0} value={car || ''} onChange={(e) => setCar(Math.max(0, parseNum(e.target.value)))} className="h-11 text-sm" placeholder="400" />
                 </div>
                 <div>
                   <label htmlFor="dti-cc" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Credit Card Minimums ($)</label>
-                  <NumberInput id="dti-cc" type="number" inputMode="decimal" min={0} value={cc || ''} onChange={(e) => setCc(parseNum(e.target.value))} className="h-11 text-sm" placeholder="150" />
+                  <NumberInput id="dti-cc" type="number" inputMode="decimal" min={0} value={cc || ''} onChange={(e) => setCc(Math.max(0, parseNum(e.target.value)))} className="h-11 text-sm" placeholder="150" />
                 </div>
                 <div>
                   <label htmlFor="dti-other" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Other Loans ($)</label>
-                  <NumberInput id="dti-other" type="number" inputMode="decimal" min={0} value={otherLoans || ''} onChange={(e) => setOtherLoans(parseNum(e.target.value))} className="h-11 text-sm" placeholder="300" />
+                  <NumberInput id="dti-other" type="number" inputMode="decimal" min={0} value={otherLoans || ''} onChange={(e) => setOtherLoans(Math.max(0, parseNum(e.target.value)))} className="h-11 text-sm" placeholder="300" />
                 </div>
               </div>
 

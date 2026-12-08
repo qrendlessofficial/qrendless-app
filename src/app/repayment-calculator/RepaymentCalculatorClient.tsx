@@ -81,16 +81,27 @@ export default function RepaymentCalculatorClient({ faqs }: Props) {
     const extInterest = valid ? extPayment * 300 - B : NaN;
     const extTotal = valid ? extPayment * 300 : NaN;
 
-    // Custom fixed payment
+    // Custom fixed payment. NOTE: the shared payoffMonths/payoffTotalInterest
+    // divide by ln(1+i), which is 0 at a 0% rate and yields NaN — solve that
+    // case directly here (straight division; zero interest accrues at 0%).
     const pmt = Math.max(0, customPmt);
-    const customN = valid && pmt > 0 ? payoffMonths(B, rate, pmt) : null;
-    const customInterest = valid && pmt > 0 ? payoffTotalInterest(B, rate, pmt) : null;
+    const zeroRate = rate === 0;
+    const customN = valid && pmt > 0
+      ? (zeroRate ? Math.ceil(B / pmt) : payoffMonths(B, rate, pmt))
+      : null;
+    const customInterest = valid && pmt > 0
+      ? (zeroRate ? 0 : payoffTotalInterest(B, rate, pmt))
+      : null;
     const customTotal = customInterest !== null ? B + customInterest : null;
 
     // Income-driven estimate: discretionary × 10% / 12
     const idrMonthly = (Math.max(0, discretionary) * 10) / 100 / 12;
-    const idrN = valid && idrMonthly > 0 ? payoffMonths(B, rate, idrMonthly) : null;
-    const idrInterest = valid && idrMonthly > 0 ? payoffTotalInterest(B, rate, idrMonthly) : null;
+    const idrN = valid && idrMonthly > 0
+      ? (zeroRate ? Math.ceil(B / idrMonthly) : payoffMonths(B, rate, idrMonthly))
+      : null;
+    const idrInterest = valid && idrMonthly > 0
+      ? (zeroRate ? 0 : payoffTotalInterest(B, rate, idrMonthly))
+      : null;
     const idrAmortizes = idrN !== null && idrInterest !== null;
     const idrTotal = idrAmortizes ? B + (idrInterest as number) : null;
 
@@ -125,7 +136,7 @@ export default function RepaymentCalculatorClient({ faqs }: Props) {
       },
     ];
 
-    const finiteTotals = rows.filter((r) => r.totalValue !== null).map((r) => r.totalValue as number);
+    const finiteTotals = rows.filter((r) => r.totalValue !== null && Number.isFinite(r.totalValue)).map((r) => r.totalValue as number);
     const cheapest = finiteTotals.length > 0 ? Math.min(...finiteTotals) : null;
     const chartRows = rows
       .filter((r) => r.interestValue !== null && r.interestValue > 0)

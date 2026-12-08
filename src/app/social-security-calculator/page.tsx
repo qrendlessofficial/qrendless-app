@@ -15,7 +15,7 @@ const FAQS = [
   },
   {
     q: 'What is the break-even age and how is it computed?',
-    a: 'The break-even age is where the cumulative COLA-grown benefits of one strategy overtake the other. The tool simulates payments month by month up to age 100 and reports the crossover: waiting until 67 overtakes claiming early at about age 77–79, while claiming at 70 overtakes claiming at 67 around age 80–81. Earlier break-even ages favor early claiming; later ones favor waiting.',
+    a: 'The break-even age is where the cumulative COLA-grown benefits of one strategy overtake the other. The tool simulates payments month by month up to age 100 and reports the crossover: at the default 2% COLA, waiting until 67 overtakes claiming at 62 at about age 81 (78.7 with no COLA), while claiming at 70 overtakes claiming at 67 at about age 85 (82.5 with no COLA). Earlier break-even ages favor early claiming; later ones favor waiting.',
   },
   {
     q: 'Does the COLA simulation match the SSA\'s?',

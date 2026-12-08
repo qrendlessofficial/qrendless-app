@@ -16,7 +16,7 @@ const FAQS = [
   },
   {
     q: 'Why does the calculator say "no IRR" for some projects?',
-    a: 'IRR only exists when the cashflows change sign exactly as expected — money out, then money back in. If all inflows combined never repay the initial outlay, or every year shows a loss, NPV never crosses zero at any rate and the metric is undefined. That is a genuine "this project never pays back" signal, not a bug.',
+    a: 'IRR only exists when the cashflows change sign — money out, then money back in. If every year shows a loss, or the inflows are all zero, NPV never crosses zero at any rate and the metric is undefined. If the inflows are positive but small, the solver surfaces a deeply negative IRR instead — also a genuine "this project never pays back" signal, not a bug.',
   },
   {
     q: 'Is my financial data sent anywhere?',

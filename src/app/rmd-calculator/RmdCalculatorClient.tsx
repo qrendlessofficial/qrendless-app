@@ -87,7 +87,7 @@ export default function RmdCalculatorClient({ faqs }: Props) {
       features={[
         { icon: Table2, title: 'Full Uniform Lifetime Table', desc: 'Every IRS divisor from age 72 to 90 applied to your balance, with your current age highlighted — see the required percentage climb each year.' },
         { icon: Receipt, title: 'Annual + Monthly Split', desc: 'A $500,000 IRA at 75 requires $20,325.20 for the year — or $1,693.77 per month if you spread it evenly across 12 payments.' },
-        { icon: Percent, title: 'Percent-of-Balance View', desc: 'The RMD is always balance ÷ divisor, so the withdrawal rate rises mechanically: 3.65% at 72, 4.06% at 75, 6.56% at 90.' },
+        { icon: Percent, title: 'Percent-of-Balance View', desc: 'The RMD is always balance ÷ divisor, so the withdrawal rate rises mechanically: 3.65% at 72, 4.07% at 75, 8.20% at 90.' },
         { icon: CalendarDays, title: 'December 31 Deadline Math', desc: 'Built around the rule that matters: your Dec 31 balance, your Dec 31 age, and a withdrawal due before year-end (first RMD may slip to April 1).' },
       ]}
       faqs={faqs}

@@ -49,7 +49,7 @@ export default function FhaLoanCalculatorClient({ faqs }: Props) {
     const P = Math.max(0, price);
     const dp = Math.max(0, downPct);
     const months = Math.max(1, Math.round(Math.max(0, years) * 12));
-    const valid = P > 0 && years > 0 && ratePct >= 0;
+    const valid = P > 0 && years > 0 && ratePct >= 0 && dp < 100;
     const belowMinDown = valid && dp < 3.5;
 
     const downAmt = P * (dp / 100);
@@ -206,7 +206,7 @@ export default function FhaLoanCalculatorClient({ faqs }: Props) {
                 )}
                 {!calc.valid && (
                   <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-[12px] text-red-500">
-                    Invalid input: the price must be greater than 0 and the term at least 1 year.
+                    Invalid input: the price must be greater than 0, the term at least 1 year, and the down payment below 100%.
                   </div>
                 )}
               </div>

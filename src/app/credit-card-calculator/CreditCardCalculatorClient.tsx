@@ -20,6 +20,8 @@ import { payoffMonths, payoffTotalInterest } from '@/lib/finance-math';
  *   payment    = max(minPct × balance, floor)
  *   principal  = payment − interest   (never negative → never amortizes)
  *   balance   -= principal
+ * Unpaid when the cap is exhausted → reported honestly as "never pays off"
+ * (the balance would still take centuries to clear), never as a 1,200-mo figure.
  */
 
 interface Props { faqs: { q: string; a: string }[] }
@@ -62,6 +64,9 @@ function simulateMinimumPayoff(
     ti += interest;
     if (b <= 0.005) break;
   }
+  // Cap exhausted without payoff (payment barely above the interest — decay is
+  // glacial): report "never" honestly instead of a truncated 1,200-month figure.
+  if (b > 0.005) return { months: null, interest: null, stuck: true };
   return months === null ? { months: null, interest: null, stuck: true } : { months, interest: ti, stuck: false };
 }
 
@@ -275,7 +280,7 @@ export default function CreditCardCalculatorClient({ faqs }: Props) {
                     </>
                   ) : (
                     <>
-                      <span className="font-bold">The minimum never covers the interest.</span> With {minPct}% of the balance (floor {fmtUSD(minFloor)}) against {apr || 0}% APR compounding monthly, the debt can never be paid off. Raise the floor above {fmtUSD(bal * monthlyRate)} per month.
+                      <span className="font-bold">The minimum never clears this balance.</span> With {minPct}% of the balance (floor {fmtUSD(minFloor)}) against {apr || 0}% APR compounding monthly, the debt was still unpaid after the full 1,200-month (100-year) simulation — effectively never. Raise the floor above {fmtUSD(bal * monthlyRate)} per month.
                     </>
                   )}
                 </div>

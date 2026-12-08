@@ -259,7 +259,7 @@ export default function MortgageUkCalculatorClient({ faqs }: Props) {
                   <NumberInput
                     id="uk-mortgage-term" type="number" inputMode="numeric" step="1" min={5} max={40}
                     value={termYears || ''}
-                    onChange={(e) => setTermYears(Math.min(40, Math.max(0, parseNum(e.target.value))))}
+                    onChange={(e) => setTermYears(Math.round(Math.min(40, Math.max(0, parseNum(e.target.value)))))}
                     className="h-11 text-sm" placeholder="25"
                   />
                 </div>

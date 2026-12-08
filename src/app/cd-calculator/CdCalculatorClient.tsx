@@ -13,7 +13,7 @@ import { Archive, CalendarDays, Percent, TrendingUp } from '@/components/shared/
  * CD Calculator — certificate of deposit maturity, renewals, early withdrawal.
  *
  * APY mode:  maturity = D × (1 + apy/100)^(months/12)        (yield already effective)
- * APR mode:  maturity = D × (1 + apr/100/m)^months           (nominal, m compounds/yr)
+ * APR mode:  maturity = D × (1 + apr/100/m)^(m·months/12)  (nominal, m compounds/yr — m periods per year × months/12 years)
  * Renewal:   balance rolled over k identical terms → D × growth^k
  * Penalty:   interest × (penaltyMonths / termMonths)         (months-of-interest rule)
  *
@@ -52,7 +52,7 @@ export default function CdCalculatorClient({ faqs }: Props) {
     const growth =
       rateMode === 'apy'
         ? Math.pow(1 + ratePct / 100, months / 12)
-        : Math.pow(1 + ratePct / 100 / opt.m, months);
+        : Math.pow(1 + ratePct / 100 / opt.m, (opt.m * months) / 12);
 
     const maturity = D * growth;
     const interest = maturity - D;

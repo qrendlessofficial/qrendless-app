@@ -11,7 +11,7 @@ const SEO_DESC = 'Free amortization calculator. Enter loan amount, rate, and ter
 const FAQS = [
   {
     q: 'Why do early payments go mostly to interest?',
-    a: 'Amortization front-loads interest: each month the interest charge is the remaining balance times the monthly rate, and the balance is largest at the very start. On the default $300,000 loan at 6.5% for 30 years, the first payment is about $1,625 interest and only $271 principal. The interest share shrinks every month as the balance falls, and the split does not flip to mostly principal until roughly year 15.',
+    a: 'Amortization front-loads interest: each month the interest charge is the remaining balance times the monthly rate, and the balance is largest at the very start. On the default $300,000 loan at 6.5% for 30 years, the first payment is about $1,625 interest and only $271 principal. The interest share shrinks every month as the balance falls, and the split does not flip to mostly principal until roughly year 20.',
   },
   {
     q: 'What happens if I add an extra monthly principal payment?',

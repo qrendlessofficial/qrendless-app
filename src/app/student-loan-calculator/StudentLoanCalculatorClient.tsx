@@ -192,8 +192,8 @@ export default function StudentLoanCalculatorClient({ faqs }: Props) {
                 <CompareBars
                   ariaLabel="Bar chart comparing payoff months with and without extra payments"
                   rows={[
-                    { label: 'Standard', value: calc.baseMonths, formatted: fmtPayoffLong(calc.baseMonths), color: CHART_INK },
-                    { label: 'With Extra', value: calc.extraMonths, formatted: fmtPayoffLong(calc.extraMonths), color: CHART_SIGNAL },
+                    { label: 'Standard', value: Number.isFinite(calc.baseMonths) ? calc.baseMonths : 0, formatted: fmtPayoffLong(calc.baseMonths), color: CHART_INK },
+                    { label: 'With Extra', value: Number.isFinite(calc.extraMonths) ? calc.extraMonths : 0, formatted: fmtPayoffLong(calc.extraMonths), color: CHART_SIGNAL },
                   ]}
                 />
               </div>
@@ -202,8 +202,8 @@ export default function StudentLoanCalculatorClient({ faqs }: Props) {
                 <CompareBars
                   ariaLabel="Bar chart comparing total interest with and without extra payments"
                   rows={[
-                    { label: 'Standard', value: calc.baseInterest, formatted: fmtUSD(calc.baseInterest), color: CHART_INK },
-                    { label: 'With Extra', value: calc.extraInterest, formatted: fmtUSD(calc.extraInterest), color: CHART_SIGNAL },
+                    { label: 'Standard', value: Number.isFinite(calc.baseInterest) ? calc.baseInterest : 0, formatted: fmtUSD(calc.baseInterest), color: CHART_INK },
+                    { label: 'With Extra', value: Number.isFinite(calc.extraInterest) ? calc.extraInterest : 0, formatted: fmtUSD(calc.extraInterest), color: CHART_SIGNAL },
                   ]}
                 />
               </div>

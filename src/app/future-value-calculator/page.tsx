@@ -16,7 +16,7 @@ const FAQS = [
   },
   {
     q: 'Does changing the compounding frequency really matter?',
-    a: 'Yes, but less than people expect at typical rates. $10,000 at 7% for 10 years grows to about $19,672 compounded annually, $20,097 monthly, and $20,108 daily — monthly already captures most of the benefit. Frequency matters more when contributions are involved, because each payment starts earning sooner with more frequent periods.',
+    a: 'Yes, but less than people expect at typical rates. $10,000 at 7% for 10 years grows to about $19,672 compounded annually, $20,097 monthly, and $20,136 daily — monthly already captures most of the benefit. Frequency matters more when contributions are involved, because each payment starts earning sooner with more frequent periods.',
   },
   {
     q: 'Is anything I type sent to a server?',

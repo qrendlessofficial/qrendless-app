@@ -110,19 +110,19 @@ export default function HouseAffordabilityCalculatorClient({ faqs }: Props) {
                 </div>
                 <div>
                   <label htmlFor="ha-debts" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Monthly Debt Payments ($)</label>
-                  <NumberInput id="ha-debts" type="number" inputMode="decimal" min={0} value={debts || ''} onChange={(e) => setDebts(parseNum(e.target.value))} className={inputCls} placeholder="500" />
+                  <NumberInput id="ha-debts" type="number" inputMode="decimal" min={0} value={debts || ''} onChange={(e) => setDebts(Math.max(0, parseNum(e.target.value)))} className={inputCls} placeholder="500" />
                 </div>
                 <div>
                   <label htmlFor="ha-down" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Down Payment Available ($)</label>
-                  <NumberInput id="ha-down" type="number" inputMode="decimal" min={0} value={down || ''} onChange={(e) => setDown(parseNum(e.target.value))} className={inputCls} placeholder="40000" />
+                  <NumberInput id="ha-down" type="number" inputMode="decimal" min={0} value={down || ''} onChange={(e) => setDown(Math.max(0, parseNum(e.target.value)))} className={inputCls} placeholder="40000" />
                 </div>
                 <div>
                   <label htmlFor="ha-other" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Tax + Ins + HOA Monthly ($)</label>
-                  <NumberInput id="ha-other" type="number" inputMode="decimal" min={0} value={other || ''} onChange={(e) => setOther(parseNum(e.target.value))} className={inputCls} placeholder="350" />
+                  <NumberInput id="ha-other" type="number" inputMode="decimal" min={0} value={other || ''} onChange={(e) => setOther(Math.max(0, parseNum(e.target.value)))} className={inputCls} placeholder="350" />
                 </div>
                 <div>
                   <label htmlFor="ha-rate" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Interest Rate (%)</label>
-                  <NumberInput id="ha-rate" type="number" inputMode="decimal" min={0} step="0.05" value={rate || ''} onChange={(e) => setRate(parseNum(e.target.value))} className={inputCls} placeholder="6.5" />
+                  <NumberInput id="ha-rate" type="number" inputMode="decimal" min={0} step="0.05" value={rate || ''} onChange={(e) => setRate(Math.max(0, parseNum(e.target.value)))} className={inputCls} placeholder="6.5" />
                 </div>
                 <div>
                   <label htmlFor="ha-term" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Term (Years)</label>
@@ -170,7 +170,7 @@ export default function HouseAffordabilityCalculatorClient({ faqs }: Props) {
                   {/* Primary price display */}
                   <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-center">
                     <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Affordable Home Price</div>
-                    <div className="text-3xl sm:text-4xl font-bold font-mono text-signal leading-none tabular-nums">{fmtUSD(result.price)}</div>
+                    <div className="text-3xl sm:text-4xl font-bold font-mono text-signal leading-none tabular-nums break-all">{fmtUSD(result.price)}</div>
                     <div className="text-[11px] text-muted-foreground mt-1.5">{fmtUSD(result.loanAmount)} loan + {fmtUSD(down)} down</div>
                   </div>
 
