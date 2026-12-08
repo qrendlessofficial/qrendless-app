@@ -62,7 +62,9 @@ export default function PaybackPeriodClient({ faqs }: Props) {
     return { flows, discFlows, rows, simple, discounted, totalIn, valid: validInitial };
   }, [initial, inflows, rate]);
 
-  const neverRepays = calc.simple === null;
+  // Banner only for a real outlay that is never recovered — with initial = 0 the
+  // cumulative balance starts AT zero, so "never crosses zero" would be false.
+  const neverRepays = calc.valid && calc.simple === null;
   const chartRows = calc.rows.map((row) => ({
     label: `Year ${row.year}`,
     value: row.cumulative,

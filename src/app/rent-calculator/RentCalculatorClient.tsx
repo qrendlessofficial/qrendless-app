@@ -115,7 +115,7 @@ export default function RentCalculatorClient({ faqs }: Props) {
 
               <div>
                 <label htmlFor="rent-debt" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Other Monthly Debt Payments ($)</label>
-                <NumberInput id="rent-debt" type="number" inputMode="decimal" min={0} value={debt || ''} onChange={(e) => setDebt(parseNum(e.target.value))} className="h-11 text-sm" placeholder="0" />
+                <NumberInput id="rent-debt" type="number" inputMode="decimal" min={0} value={debt || ''} onChange={(e) => setDebt(Math.max(0, parseNum(e.target.value)))} className="h-11 text-sm" placeholder="0" />
               </div>
 
               {!calc && (

@@ -5,7 +5,7 @@ import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import { NumberInput } from '@/components/ui/number-input';
 import { CompareBars, ChartLabel, CHART_INK, CHART_SIGNAL } from '@/components/shared/ToolCharts';
 import { Wallet, Home, Percent, Receipt } from '@/components/shared/sprite-icons';
-import { amortizationPayment, amortizationSchedule } from '@/lib/finance-math';
+import { amortizationSchedule } from '@/lib/finance-math';
 
 /**
  * HELOC Calculator — interest-only draw phase + amortized repayment phase.
@@ -188,7 +188,7 @@ export default function HelocCalculatorClient({ faqs }: Props) {
                     <>
                       While the line is open you pay{' '}
                       <span className="font-bold text-foreground">{fmtUSD(calc.drawPayment)}/month</span> and the balance never shrinks — when repayment starts the payment rises{' '}
-                      <span className="font-bold text-signal">{jumpPct !== null ? `${jumpPct}%` : ''}</span> to{' '}
+                      <span className="font-bold text-signal">{jumpPct !== null ? `${jumpPct}%` : '—'}</span> to{' '}
                       <span className="font-bold text-signal">{fmtUSD(calc.repayPayment)}/month</span>. Total interest across both phases is{' '}
                       <span className="font-bold text-foreground">{fmtUSD(calc.totalInterest)}</span>.
                     </>

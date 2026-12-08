@@ -138,7 +138,7 @@ export default function RentVsBuyCalculatorClient({ faqs }: Props) {
                 </div>
                 <div>
                   <label htmlFor="rvb-down" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Down Payment (%)</label>
-                  <NumberInput id="rvb-down" type="number" inputMode="decimal" min={0} max={100} step="0.5" value={downPct || ''} onChange={(e) => setDownPct(Math.min(100, parseNum(e.target.value)))} className={inputCls} placeholder="20" />
+                  <NumberInput id="rvb-down" type="number" inputMode="decimal" min={0} max={100} step="0.5" value={downPct || ''} onChange={(e) => setDownPct(Math.max(0, Math.min(100, parseNum(e.target.value))))} className={inputCls} placeholder="20" />
                 </div>
                 <div>
                   <label htmlFor="rvb-rate" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Mortgage Rate (%)</label>
@@ -166,7 +166,7 @@ export default function RentVsBuyCalculatorClient({ faqs }: Props) {
                 </div>
                 <div>
                   <label htmlFor="rvb-rent" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Monthly Rent ($)</label>
-                  <NumberInput id="rvb-rent" type="number" inputMode="decimal" min={0} value={rent || ''} onChange={(e) => setRent(parseNum(e.target.value))} className={inputCls} placeholder="2200" />
+                  <NumberInput id="rvb-rent" type="number" inputMode="decimal" min={0} value={rent || ''} onChange={(e) => setRent(Math.max(0, parseNum(e.target.value)))} className={inputCls} placeholder="2200" />
                 </div>
                 <div>
                   <label htmlFor="rvb-rentinf" className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5 block">Rent Inflation (%/yr)</label>

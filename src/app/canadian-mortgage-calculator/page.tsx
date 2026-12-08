@@ -15,7 +15,7 @@ const FAQS = [
   },
   {
     q: 'What does an accelerated bi-weekly payment actually change?',
-    a: 'Half of the monthly payment is charged every two weeks. Because a year holds 26 fortnights, you make the equivalent of 13 monthly payments instead of 12, and the extra goes straight to principal. On the default example — C$400,000 at 5.14% over 25 years — the loan clears about 3 years 7 months earlier and saves roughly C$50,800 of interest. Plain bi-weekly (26 payments sized to amortize on schedule) pays the same total; only the accelerated version shortens payoff.',
+    a: 'Half of the monthly payment is charged every two weeks. Because a year holds 26 fortnights, you make the equivalent of 13 monthly payments instead of 12, and the extra goes straight to principal. On the default example — C$400,000 at 5.14% over 25 years — the loan clears about 3 years 7 months earlier and saves roughly C$50,800 of interest. Plain bi-weekly (26 payments sized to amortize on schedule) runs the same 25-year schedule and costs nearly the same as monthly; only the accelerated version shortens payoff.',
   },
   {
     q: 'What is the minimum down payment in Canada?',

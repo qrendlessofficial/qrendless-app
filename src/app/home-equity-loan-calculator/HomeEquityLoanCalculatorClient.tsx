@@ -6,7 +6,7 @@ import { NumberInput } from '@/components/ui/number-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DonutChart, ChartLabel, CHART_INK, CHART_SIGNAL, CHART_PRIMARY } from '@/components/shared/ToolCharts';
 import { Home, Wallet, Receipt, Percent } from '@/components/shared/sprite-icons';
-import { amortizationPayment, amortizationSchedule } from '@/lib/finance-math';
+import { amortizationSchedule } from '@/lib/finance-math';
 
 /**
  * Home Equity Loan Calculator — borrowing cap by combined LTV + fixed payment.

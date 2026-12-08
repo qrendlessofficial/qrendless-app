@@ -12,7 +12,9 @@ import { PiggyBank, Home, Percent, CalendarDays } from '@/components/shared/spri
  *
  * target   = price × target% / 100
  * gap      = max(0, target − alreadySaved)
- * months   = iterate balance = balance × (1 + APY/12) + monthlySaving
+ * months   = iterate balance = balance × (1 + mRate) + monthlySaving
+ *            where mRate = (1 + APY)^(1/12) − 1 (the exact monthly rate implied
+ *            by the entered APY, so a 4% APY compounds to exactly 4%/yr)
  *            until balance ≥ target (cap 600 months)
  * pmi      = if target% < 20: loan × (PMI% / 100) / 12  (loan = price × (1 − %))
  */
@@ -62,9 +64,13 @@ export default function DownPaymentCalculatorClient({ faqs }: Props) {
     const gap = Math.max(0, target - saved);
     // Iterative monthly solve: interest posts on the opening balance, then the
     // contribution lands; cap at 600 months (50 years) so it always terminates.
-    const iM = apy / 100 / 12;
+    // The input is an APY (effective annual yield) — convert it to the exact
+    // monthly rate (1+APY)^(1/12) − 1 so yearly growth equals the entered APY
+    // exactly. Using APY/12 would over-credit interest (a nominal-APR habit).
+    const iM = Math.pow(1 + apy / 100, 1 / 12) - 1;
     let balance = saved;
     let months: number | null = null;
+    let capHit = false;
     if (balance >= target) {
       months = 0;
     } else if (iM === 0 && monthly <= 0) {
@@ -74,11 +80,12 @@ export default function DownPaymentCalculatorClient({ faqs }: Props) {
         balance = balance * (1 + iM) + monthly;
         if (balance >= target) { months = m; break; }
       }
+      if (months === null) capHit = true; // reachable but slower than 50 years
     }
     const pmiActive = pct < 20;
     const loan = price * (1 - pct / 100);
     const pmiMonthly = pmiActive ? loan * (pmiRate / 100) / 12 : 0;
-    return { target, gap, months, pmiActive, loan, pmiMonthly, pct };
+    return { target, gap, months, capHit, pmiActive, loan, pmiMonthly, pct };
   }, [price, pct, saved, monthly, apy, pmiRate]);
 
   const presets = [3, 5, 10, 15, 20];
@@ -154,7 +161,9 @@ export default function DownPaymentCalculatorClient({ faqs }: Props) {
                     </div>
                     <div className="text-[11px] text-muted-foreground mt-1.5">
                       {calc.months === null
-                        ? 'unreachable with $0 monthly saving and 0% APY — increase either input'
+                        ? (calc.capHit
+                            ? 'not reached within 50 years at this pace — raise the monthly saving or the APY'
+                            : 'unreachable with $0 monthly saving and 0% APY — increase either input')
                         : calc.months === 0
                           ? 'you have the target banked already'
                           : `${calc.months} monthly deposits of ${fmtUSD(monthly)}`}

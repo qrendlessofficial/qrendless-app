@@ -68,9 +68,9 @@ export default function MortgagePayoffCalculatorClient({ faqs }: Props) {
 
     const payoffDate = (() => {
       if (!today || !okFast || !fast) return null;
-      const d = new Date(today);
-      d.setMonth(d.getMonth() + fast.months);
-      return d;
+      // Month arithmetic anchored to day 1 so JS never rolls over
+      // (May 31 + 1 month must read June, not July).
+      return new Date(today.getFullYear(), today.getMonth() + fast.months, 1);
     })();
 
     return {
