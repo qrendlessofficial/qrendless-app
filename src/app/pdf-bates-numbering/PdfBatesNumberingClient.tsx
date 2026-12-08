@@ -517,7 +517,7 @@ export default function PdfBatesNumberingClient() {
 
                         {/* POSITION */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Position</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Position</div>
                           <p className="text-[11px] text-muted-foreground mb-2">Where the stamp lands on every page.</p>
                           <div className="grid grid-cols-3 gap-1.5">
                             {POSITIONS.map((p) => (

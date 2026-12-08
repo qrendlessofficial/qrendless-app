@@ -956,7 +956,7 @@ export default function PdfMetadataClient() {
                               <button
                                 type="button"
                                 onClick={() => {}}
-                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                                 aria-pressed={true}
                               >
                                 <div className="min-w-0 flex-1">
@@ -973,7 +973,7 @@ export default function PdfMetadataClient() {
                               <button
                                 type="button"
                                 onClick={() => {}}
-                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                                 aria-pressed={true}
                               >
                                 <div className="min-w-0 flex-1">
@@ -990,7 +990,7 @@ export default function PdfMetadataClient() {
                               <button
                                 type="button"
                                 onClick={() => {}}
-                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                                 aria-pressed={true}
                               >
                                 <div className="min-w-0 flex-1">
@@ -1007,7 +1007,7 @@ export default function PdfMetadataClient() {
                               <button
                                 type="button"
                                 onClick={() => {}}
-                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                                 aria-pressed={true}
                               >
                                 <div className="min-w-0 flex-1">
@@ -1024,7 +1024,7 @@ export default function PdfMetadataClient() {
                               <button
                                 type="button"
                                 onClick={() => {}}
-                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                                 aria-pressed={true}
                               >
                                 <div className="min-w-0 flex-1">
@@ -1042,7 +1042,7 @@ export default function PdfMetadataClient() {
                           ) : null}
 
                           {/* Editable metadata fields — each in a bordered section (compressor pattern) */}
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-title" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Title</label>
                             <Input
                               id="m-title"
@@ -1053,7 +1053,7 @@ export default function PdfMetadataClient() {
                               className="text-sm h-10"
                             />
                           </div>
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-author" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Author</label>
                             <Input
                               id="m-author"
@@ -1064,7 +1064,7 @@ export default function PdfMetadataClient() {
                               className="text-sm h-10"
                             />
                           </div>
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-subject" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Subject</label>
                             <Input
                               id="m-subject"
@@ -1075,7 +1075,7 @@ export default function PdfMetadataClient() {
                               className="text-sm h-10"
                             />
                           </div>
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-keywords" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Keywords (comma-separated)</label>
                             <Input
                               id="m-keywords"
@@ -1087,7 +1087,7 @@ export default function PdfMetadataClient() {
                             />
                             <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Separate keywords with commas. Extra spaces are trimmed.</p>
                           </div>
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="border-b border-border/70 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                               <label htmlFor="m-creator" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Creator</label>
                               <Input
@@ -1111,7 +1111,7 @@ export default function PdfMetadataClient() {
                               />
                             </div>
                           </div>
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-creation" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Creation Date (local time)</label>
                             <Input
                               id="m-creation"
@@ -1122,7 +1122,7 @@ export default function PdfMetadataClient() {
                             />
                             <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Clear the field to remove the date from the PDF.</p>
                           </div>
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-modification" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Modification Date (local time)</label>
                             <Input
                               id="m-modification"
@@ -1133,7 +1133,7 @@ export default function PdfMetadataClient() {
                             />
                             <p className="text-[10px] text-muted-foreground mt-1 leading-snug">When the file was last changed. Clear the field to remove the date from the PDF.</p>
                           </div>
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-trapped" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Trapped</label>
                             <select
                               id="m-trapped"
@@ -1150,7 +1150,7 @@ export default function PdfMetadataClient() {
                           </div>
 
                           {/* Custom document properties (PDFCraft Document Properties ▸ Custom parity) */}
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <div className="flex items-center justify-between gap-2 mb-1.5">
                               <label htmlFor="m-custom-name-0" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Custom properties ({custom.length})</label>
                               <button
@@ -1201,7 +1201,7 @@ export default function PdfMetadataClient() {
 
                           {/* Success message + Clear all — final section */}
                           {updatedOnce && (
-                            <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <div className="border-b border-border/70 py-4">
                               <div className="flex items-start gap-2 rounded-lg bg-primary/5 dark:bg-primary/30 border border-primary/20 dark:border-primary/20 px-3 py-2">
                                 <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                                 <p className="text-[11px] text-primary dark:text-primary-foreground leading-snug">
@@ -1211,13 +1211,13 @@ export default function PdfMetadataClient() {
                             </div>
                           )}
                           {error && !isProcessing && (
-                            <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <div className="border-b border-border/70 py-4">
                               <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                                 {error}
                               </div>
                             </div>
                           )}
-                          <div className="py-4 px-3 -mx-1 space-y-2">
+                          <div className="py-4 space-y-2">
                             <Button
                               type="button"
                               variant="outline"

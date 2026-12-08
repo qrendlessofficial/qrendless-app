@@ -706,7 +706,7 @@ export default function PdfUnlockClient() {
                     <div className="w-full">
                       {/* Password field — bordered section (only when encrypted) */}
                       {needsPassword ? (
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <label htmlFor="pdf-unlock-password" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Password (to open the file)</label>
                           <div className="relative">
                             <Input
@@ -732,7 +732,7 @@ export default function PdfUnlockClient() {
                           </p>
                         </div>
                       ) : (
-                        <div className="py-4 px-3 -mx-1">
+                        <div className="py-4">
                           <div className="flex items-start gap-2 rounded-lg bg-primary/5 dark:bg-primary/30 border border-primary/20 dark:border-primary/20 px-3 py-2">
                             <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                             <p className="text-[11px] text-primary dark:text-primary-foreground leading-snug">

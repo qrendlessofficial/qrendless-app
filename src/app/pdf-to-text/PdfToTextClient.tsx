@@ -478,7 +478,7 @@ export default function PdfToTextClient() {
                       <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-4">
                         {/* PAGE MARKERS */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Page markers</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Page markers</div>
                           <p className="text-[11px] text-muted-foreground mb-2">Add a "--- Page N ---" line before each page.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
@@ -510,7 +510,7 @@ export default function PdfToTextClient() {
 
                         {/* SEPARATOR */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Page separator</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Page separator</div>
                           <p className="text-[11px] text-muted-foreground mb-2">How pages join together in the output.</p>
                           <div className="flex flex-wrap gap-2">
                             {([

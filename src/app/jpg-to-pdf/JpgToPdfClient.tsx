@@ -833,7 +833,7 @@ export default function JpgToPdfClient() {
                     rightPane={
                       <div className="w-full">
                         {/* Page size — compact segmented control */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Page size</span>
                           <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Page size">
                             {([
@@ -865,7 +865,7 @@ export default function JpgToPdfClient() {
                         </div>
                         {/* Fit-mode resolution (only shown when "Fit" is selected) */}
                         {pageSize === 'fit' && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="jpg-to-pdf-fit-dpi" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Image resolution</label>
                             <input
                               id="jpg-to-pdf-fit-dpi"
@@ -881,7 +881,7 @@ export default function JpgToPdfClient() {
                         )}
                         {/* Orientation — compact segmented control (page size "Fit" decides its own shape) */}
                         {pageSize !== 'fit' && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Orientation</span>
                             <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Orientation">
                               {([
@@ -913,7 +913,7 @@ export default function JpgToPdfClient() {
                           </div>
                         )}
                         {/* Margin — compact segmented control */}
-                        <div className="py-4 px-3 -mx-1">
+                        <div className="py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Margin</span>
                           <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Margin">
                             {([

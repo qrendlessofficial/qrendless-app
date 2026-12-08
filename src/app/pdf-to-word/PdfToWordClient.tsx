@@ -1870,7 +1870,7 @@ export default function PdfToWordClient() {
                       <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-4">
                         {/* HEADINGS */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Detect headings</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Detect headings</div>
                           <p className="text-[11px] text-muted-foreground mb-2">Bigger lines become Word headings you can restyle.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
@@ -1901,7 +1901,7 @@ export default function PdfToWordClient() {
                         </div>
 
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Text styling</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Text styling</div>
                           <p className="text-[11px] text-muted-foreground mb-2">Bold, italic and the font size of each run are carried into the Word file.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
@@ -1932,7 +1932,7 @@ export default function PdfToWordClient() {
                         </div>
 
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Tables</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Tables</div>
                           <p className="text-[11px] text-muted-foreground mb-2">Grids of aligned text that the page rules draw become real Word tables.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
@@ -1963,7 +1963,7 @@ export default function PdfToWordClient() {
                         </div>
 
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Images</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Images</div>
                           <p className="text-[11px] text-muted-foreground mb-2">Pictures in the PDF are embedded in the Word file, sized to the text width.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
@@ -1994,7 +1994,7 @@ export default function PdfToWordClient() {
                         </div>
 
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Match PDF page size</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Match PDF page size</div>
                           <p className="text-[11px] text-muted-foreground mb-2">Each Word page keeps the size of its PDF page. Off uses the default page size.</p>
                           <div className="flex flex-wrap gap-2">
                             <button

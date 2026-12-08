@@ -8,10 +8,10 @@ import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
  *   LEFT (~65%) on the brand gradient: the current page rendered at full size
  *     with an 8-handle crop overlay (4 corners + 4 edges), dark mask outside
  *     the box, and rule-of-thirds guides inside.
- *   RIGHT (~35%) on white: sticky header + file badge + Crop Size W/H inputs
- *     (in points), the PAGE SLIDER (1-by-1 navigation with prev/next + range
- *     slider) right under them, Aspect Ratio dropdown, Apply-to (all /
- *     specific pages), and
+ *   RIGHT (~35%) on white: sticky header + file badge + the standard PAGE
+ *     section (prev/next + page number — top of the sidebar, same position
+ *     in every PDF tool), Crop Size W/H inputs (in points), Aspect Ratio
+ *     dropdown, Apply-to (all / specific pages), and
  *     a sticky "Crop PDF" action button.
  *
  * Per-page crops: every page can hold its OWN crop box. "All pages" applies the
@@ -51,6 +51,7 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
 import { Crop, Download, Loader2, Settings2, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Eye, Smartphone, Boxes, RotateCw, FileText, CheckCircle2,  } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -480,7 +481,7 @@ export default function PdfCropClient() {
     });
   }, []);
 
-  // ─── Page navigation (slider + prev/next) ───
+  // ─── Page navigation (standard PAGE section in the settings sidebar) ───
   const goToPage = useCallback((p: number) => {
     if (!pageCount) return;
     const c = Math.max(1, Math.min(pageCount, Math.round(p)));
@@ -1307,11 +1308,23 @@ export default function PdfCropClient() {
                     }
                     rightPane={
                       <div className="w-full">
+                        {/* ─── PAGE — standard section, same position in every PDF tool.
+                            Replaces the old "Page Navigation" slider block. ─── */}
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Page</div>
+                          <PdfSettingsPageNav
+                            page={pageNum}
+                            numPages={pageCount}
+                            onPageChange={goToPage}
+                            hint="The crop you draw belongs to the page you are viewing."
+                          />
+                        </div>
+
                         {/* ─── PAGE BOX: which of the five PDF page boxes receives
                             the drawn rectangle — CropBox by default (what every
                             viewer displays), plus TrimBox, BleedBox, ArtBox and
                             MediaBox, each with a plain-words explainer. ─── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Page box</span>
                           <div className="flex flex-wrap gap-1.5">
                             {BOX_KINDS.map((k) => (
@@ -1333,7 +1346,7 @@ export default function PdfCropClient() {
 
                         {/* Crop Size W/H in points — drives the CURRENT page's crop box */}
                         {dispPts && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Crop Size (pt) — page {pageNum}</span>
                             <div className="grid grid-cols-2 gap-3">
                               <div>
@@ -1396,53 +1409,8 @@ export default function PdfCropClient() {
                           </div>
                         )}
 
-                        {/* ── PAGE SLIDER — compact 1-by-1 navigation, in the
-                            sidebar right under Crop Size W/H; each page keeps
-                            its own crop box ── */}
-                        {pageCount != null && pageCount > 1 && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
-                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Page Navigation</span>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => goToPage(pageNum - 1)}
-                                disabled={pageNum <= 1}
-                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                                aria-label="Previous page"
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
-                              </button>
-                              <input
-                                type="range"
-                                min={1}
-                                max={pageCount}
-                                step={1}
-                                value={pageNum}
-                                onChange={(e) => goToPage(parseInt(e.target.value, 10))}
-                                className="flex-1 min-w-0 h-1.5 cursor-pointer accent-primary"
-                                aria-label="Slide through PDF pages"
-                              />
-                              <span className="shrink-0 text-xs font-bold text-foreground tabular-nums whitespace-nowrap">
-                                Page {pageNum}/{pageCount}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => goToPage(pageNum + 1)}
-                                disabled={pageNum >= pageCount}
-                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                                aria-label="Next page"
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
-                              </button>
-                            </div>
-                            <p className="mt-1.5 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
-                              Slide 1-by-1 — the crop you draw belongs to the page you are viewing.
-                            </p>
-                          </div>
-                        )}
-
                         {/* Aspect Ratio dropdown — reshapes the CURRENT page's box */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <Label htmlFor="pc-aspect" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Aspect Ratio</Label>
                           <Select value={aspectKey} onValueChange={handleAspectChange}>
                             <SelectTrigger id="pc-aspect" className="w-full h-10 text-sm">
@@ -1467,7 +1435,7 @@ export default function PdfCropClient() {
                               key={opt.value}
                               type="button"
                               onClick={() => setApplyMode(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors hover:bg-primary/5 ${active ? 'bg-primary/5' : ''}`}
                               aria-pressed={active}
                             >
                               <div className="min-w-0 flex-1">
@@ -1483,7 +1451,7 @@ export default function PdfCropClient() {
                           );
                         })}
                         {applyMode === 'specific' && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="crop-page-range" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Page range</label>
                             <input
                               id="crop-page-range"
@@ -1504,7 +1472,7 @@ export default function PdfCropClient() {
                         {/* Page dimensions preview — each page shows its own crop.
                             Capped at DIMS_PREVIEW_MAX cards so 1000-page PDFs stay lag-free. */}
                         {pageDims.length > 0 && (
-                          <div className="py-4 px-3 -mx-1">
+                          <div className="py-4">
                             <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                               <div className="flex items-center gap-2">
                                 <span className="text-[10px] sm:text-xs font-bold text-foreground uppercase tracking-wider">Page Dimensions</span>

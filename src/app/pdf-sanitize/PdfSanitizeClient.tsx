@@ -971,7 +971,7 @@ export default function PdfSanitizeClient() {
                       <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-4">
                         {/* FINDINGS */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Inspection results</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Inspection results</div>
                           <p className="text-[11px] text-muted-foreground mb-2">Untick anything you want to keep in the file.</p>
                           {inspecting && (
                             <div className="flex items-center gap-2 text-[11px] text-muted-foreground py-3">

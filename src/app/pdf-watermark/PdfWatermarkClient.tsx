@@ -14,7 +14,8 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
-import { Stamp, Download, Settings2, Zap, Shield, ArrowRight, MousePointerClick, FileDown, FileText, Smartphone, Boxes, FileType, RotateCw, CheckCircle2, ArrowLeft, Sparkles, Bold, Italic, Underline, Square, Type, Image as ImageIcon, ImagePlus, X, Loader2, ChevronLeft, ChevronRight } from '@/components/shared/sprite-icons';
+import { Stamp, Download, Settings2, Zap, Shield, ArrowRight, MousePointerClick, FileDown, FileText, Smartphone, Boxes, FileType, RotateCw, CheckCircle2, ArrowLeft, Sparkles, Bold, Italic, Underline, Square, Type, Image as ImageIcon, ImagePlus, X, Loader2 } from '@/components/shared/sprite-icons';
+import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
 
 import {
   getFontsByCategory,
@@ -2259,68 +2260,46 @@ export default function PdfWatermarkClient() {
                               );
                             })()}
                           </div>
-                          {/* Preview page navigation — flip through ANY page of the
-                              uploaded PDF (1000-page files included); the watermark
-                              overlay re-anchors to each page instantly. In custom
-                              range mode the badge says whether THIS page is stamped. */}
-                          <div className="mt-2.5 flex items-center justify-center gap-1.5" role="group" aria-label="Preview page navigation">
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
-                              disabled={previewPage <= 1}
-                              aria-label="Previous page"
-                              className="inline-flex h-8 w-8 items-center justify-center border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                            >
-                              <ChevronLeft className="h-4 w-4" />
-                            </button>
-                            <span className="inline-flex h-8 items-center gap-1 border border-border/60 bg-background pl-2 pr-2.5 text-xs font-bold text-foreground tabular-nums">
-                              <input
-                                id="wm-preview-page"
-                                type="number"
-                                min={1}
-                                max={numPages || 1}
-                                value={previewPage}
-                                onChange={(e) => {
-                                  const n = parseInt(e.target.value, 10);
-                                  if (!isNaN(n)) setPreviewPage(Math.max(1, Math.min(numPages || 1, n)));
-                                }}
-                                onBlur={(e) => {
-                                  const n = parseInt(e.target.value, 10);
-                                  setPreviewPage(Math.max(1, Math.min(numPages || 1, isNaN(n) ? previewPage : n)));
-                                }}
-                                className="h-6 w-12 bg-transparent text-center text-xs font-bold text-foreground outline-none"
-                                aria-label="Preview page number"
-                              />
-                              <span className="text-muted-foreground font-semibold">of {numPages ?? '…'}</span>
-                              {pageScope === 'custom' && wmRanges.length > 0 && (
-                                <span className={previewPageStamped ? 'text-primary' : 'text-muted-foreground font-medium'}>
-                                  · {previewPageStamped ? 'stamped' : 'clean'}
-                                </span>
-                              )}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setPreviewPage((p) => Math.min(numPages || 1, p + 1))}
-                              disabled={!numPages || previewPage >= numPages}
-                              aria-label="Next page"
-                              className="inline-flex h-8 w-8 items-center justify-center border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                            >
-                              <ChevronRight className="h-4 w-4" />
-                            </button>
-                          </div>
-                          <p className="mt-1.5 text-center text-[10px] text-muted-foreground/80 leading-snug">
-                            Drag the watermark to move it · scroll or pinch its frame to resize · click the page to jump it there. Use the arrows to preview any page.
+                          {/* Page navigation lives in the standard PAGE section at
+                              the top of the settings sidebar (shared Page control);
+                              the watermark overlay re-anchors to each page instantly.
+                              In custom range mode that section also says whether
+                              THIS page is stamped. */}
+                          <p className="mt-2.5 text-center text-[10px] text-muted-foreground/80 leading-snug">
+                            Drag the watermark to move it · scroll or pinch its frame to resize · click the page to jump it there. Flip through any page with the Page controls in the settings panel.
                           </p>
                         </div>
                       </div>
                     }
                     rightPane={
                       <div className="w-full">
+                        {/* ─── PAGE — standard section, same position in every PDF tool.
+                            Flips the live preview through ANY page of the uploaded PDF
+                            (1000-page files included); the watermark overlay re-anchors
+                            to each page instantly. In custom range mode the hint says
+                            whether THIS page is stamped. ─── */}
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Page</div>
+                          <PdfSettingsPageNav
+                            page={previewPage}
+                            numPages={numPages}
+                            onPageChange={(n) => setPreviewPage(Math.max(1, Math.min(numPages || 1, n)))}
+                          />
+                          {pageScope === 'custom' && wmRanges.length > 0 && (
+                            <p className={
+                              'mt-1.5 text-[11px] leading-snug ' +
+                              (previewPageStamped ? 'text-primary font-semibold' : 'text-muted-foreground')
+                            }>
+                              {previewPageStamped ? 'This page is stamped.' : 'This page is clean — outside your chosen ranges.'}
+                            </p>
+                          )}
+                        </div>
+
                         {/* ─── WATERMARK TYPE: Text or Logo image ───
                             Both modes share opacity, position (grid + drag),
                             rotation, and Mosaic tiling; the sections below
                             switch to match the active type. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Watermark type</span>
                           <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Watermark type">
                             <button
@@ -2345,7 +2324,7 @@ export default function PdfWatermarkClient() {
                         {wmMode === 'text' && (<>
                         {/* Text — bordered section (click Text → this input bar
                             shows right under the type picker) */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <label htmlFor="wm-text" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Watermark text</label>
                           <Input
                             id="wm-text"
@@ -2363,7 +2342,7 @@ export default function PdfWatermarkClient() {
                         {/* ─── LOGO IMAGE (image mode): upload + size (click Logo →
                             this upload box shows right under the type picker) ─── */}
                         {wmMode === 'image' && (
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center gap-1.5 mb-2">
                             <ImageIcon className="h-3 w-3 text-primary" />
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Logo image</span>
@@ -2451,7 +2430,7 @@ export default function PdfWatermarkClient() {
                             provide it, then choose the pages. Custom = From–To + Add
                             chips (Splitter pattern); chips are clamped into the
                             document, reversed ranges auto-swap, duplicates collapse. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Apply to pages</span>
                           <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Apply watermark to pages">
                             <button
@@ -2558,7 +2537,7 @@ export default function PdfWatermarkClient() {
                             and background/border — using only the controls below,
                             so anything can still be fine-tuned by hand. The chip
                             highlight clears as soon as a setting is changed. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center gap-1.5 mb-2">
                             <Sparkles className="h-3 w-3 text-primary" />
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Style presets · 15 looks</span>
@@ -2627,7 +2606,7 @@ export default function PdfWatermarkClient() {
                             Standard fonts (Helvetica/Times/Courier) are pdf-lib
                             built-ins; premium fonts are TTFs bundled on this site
                             and embedded into the PDF on apply. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center gap-1.5 mb-2">
                             <Sparkles className="h-3 w-3 text-primary" />
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font · 17 choices</span>
@@ -2676,7 +2655,7 @@ export default function PdfWatermarkClient() {
                             rendering (Tr 2 — same trick Word uses, uniform color
                             at any opacity) and italic via a 12° baseline slant.
                             Underline is always available. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Style</span>
                           <div className="flex items-center gap-1.5">
                             <button
@@ -2715,7 +2694,7 @@ export default function PdfWatermarkClient() {
                         </div>
 
                         {/* ─── BACKGROUND SECTION (box behind the watermark text) ─── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
                               <Square className="h-3 w-3" /> Background
@@ -2783,7 +2762,7 @@ export default function PdfWatermarkClient() {
                         </div>
 
                         {/* ─── BORDER SECTION (outline around the watermark text box) ─── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
                               <Square className="h-3 w-3" /> Border
@@ -2852,7 +2831,7 @@ export default function PdfWatermarkClient() {
                         </div>
 
                         {/* ─── LETTER SPACING (tracking) slider ─── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Letter spacing</span>
                             <span className="text-xs font-bold text-primary tabular-nums">{letterSpacing > 0 ? '+' : ''}{letterSpacing} pt</span>
@@ -2874,7 +2853,7 @@ export default function PdfWatermarkClient() {
                         </div>
 
                         {/* Font size — raw slider bordered section */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font size</span>
                             <span className="text-xs font-bold text-primary tabular-nums">{fontSize} pt</span>
@@ -2915,7 +2894,7 @@ export default function PdfWatermarkClient() {
                         </div>
 
                         {/* Color — bordered section */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Color</span>
                           <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
                             {PRESET_COLORS.map((c) => {
@@ -2957,7 +2936,7 @@ export default function PdfWatermarkClient() {
                         </>)}
 
                         {/* Opacity — raw slider bordered section */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Opacity</span>
                             <span className="text-xs font-bold text-primary tabular-nums">{opacity}%</span>
@@ -2985,7 +2964,7 @@ export default function PdfWatermarkClient() {
                             in the live preview places it anywhere (Custom).
                             Mosaic ignores the zone and repeats the stamp across
                             the whole page, so the grid dims while it's on. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2.5">Position</span>
                           <div className="flex items-center gap-4 sm:gap-5">
                             <div
@@ -3042,7 +3021,7 @@ export default function PdfWatermarkClient() {
 
                         {/* Rotation — slider + quick presets (fine −180°..+180° control in one
                             compact block; the classic diagonal 45° is still one tap away) */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Rotation</span>
                             <span className="text-xs font-bold text-primary tabular-nums">{rotation}°</span>
@@ -3085,7 +3064,7 @@ export default function PdfWatermarkClient() {
                         {/* ─── BEHIND PAGE CONTENT (PDFCraft behind: true) ───
                             Draws the stamp underneath the page's own text and
                             images instead of on top. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Behind page content</span>
                             <button

@@ -12,9 +12,10 @@ import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
+import { PdfSettingsPageNav, PdfSettingsZoom, PdfSettingsUndoRedo } from '@/components/shared/pdf-settings-controls';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
-import { PenTool, Calendar, Check, X, ChevronLeft, ChevronRight, Loader2, Trash2, Upload, Image as ImageIcon, Type, Shield, MousePointerClick, Settings2, FileDown, FileText, Globe, CheckCircle2, Download, RotateCw, ArrowLeft, ArrowRight, Undo2, Redo2, ZoomIn, ZoomOut, Sparkles, Square, Bold, Italic, Underline, LucideIcon } from '@/components/shared/sprite-icons';
+import { PenTool, Calendar, Check, X, Loader2, Trash2, Upload, Image as ImageIcon, Type, Shield, MousePointerClick, Settings2, FileDown, FileText, Globe, CheckCircle2, Download, RotateCw, ArrowLeft, ArrowRight, Sparkles, Square, Bold, Italic, Underline, LucideIcon } from '@/components/shared/sprite-icons';
 import {
   getFontsByCategory,
   getFontById,
@@ -894,8 +895,6 @@ export default function PdfSignClient() {
     return () => box.removeEventListener('wheel', onWheel);
   }, [originalFile]);
 
-  const zoomIn = useCallback(() => setZoom((z) => clampv(Math.round((z + 0.25) * 100) / 100, 0.5, 4)), []);
-  const zoomOut = useCallback(() => setZoom((z) => clampv(Math.round((z - 0.25) * 100) / 100, 0.5, 4)), []);
 
   // ─── Image cache for overlay previews (capped — no unbounded memory) ────────
   const getImage = useCallback((dataUrl: string): HTMLImageElement | null => {
@@ -2082,108 +2081,38 @@ export default function PdfSignClient() {
                           ) : null}
                         </div>
 
-                        {/* Floating zoom controls — zoom in / out / fit. */}
-                        <div className="absolute top-3 right-3 z-20 flex items-center gap-0.5 rounded-full bg-black/50 px-1.5 py-1 text-white shadow-lg backdrop-blur">
-                          <button
-                            type="button"
-                            onClick={zoomOut}
-                            disabled={zoom <= 0.5}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/15 disabled:opacity-40 transition-colors"
-                            aria-label="Zoom out"
-                          >
-                            <ZoomOut className="h-4 w-4" />
-                          </button>
-                          <span className="w-10 text-center text-[11px] font-bold tabular-nums" aria-label={`Zoom level ${Math.round(zoom * 100)} percent`}>
-                            {Math.round(zoom * 100)}%
-                          </span>
-                          <button
-                            type="button"
-                            onClick={zoomIn}
-                            disabled={zoom >= 4}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/15 disabled:opacity-40 transition-colors"
-                            aria-label="Zoom in"
-                          >
-                            <ZoomIn className="h-4 w-4" />
-                          </button>
-                          <span className="mx-0.5 h-4 w-px bg-white/30" aria-hidden="true" />
-                          <button
-                            type="button"
-                            onClick={() => setZoom(1)}
-                            className="px-1.5 text-[10px] font-bold uppercase tracking-wide hover:bg-white/15 rounded-full transition-colors"
-                            aria-label="Fit page to width"
-                          >
-                            Fit
-                          </button>
-                        </div>
                       </div>
                     }
                     rightPane={
                       <div className="w-full">
-                        {/* ─── WORKSPACE CONTROLS — page changer + undo/redo
-                            live in the sidebar (not under the preview). ─── */}
-                        <div className="border-b border-border/70 py-3 px-3 -mx-1">
-                          <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => goToPage(pageNum - 1)}
-                                disabled={pageNum <= 1}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
-                                aria-label="Previous page"
-                              >
-                                <ChevronLeft className="h-4 w-4" />
-                              </button>
-                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground tabular-nums">
-                                Page
-                                <input
-                                  type="number"
-                                  min={1}
-                                  max={numPages || 1}
-                                  value={pageNum}
-                                  onChange={(e) => goToPage(parseInt(e.target.value, 10) || 1)}
-                                  className="w-12 h-7 rounded-md border border-border/60 bg-background px-1 text-center text-xs text-foreground tabular-nums focus:outline-none focus:ring-1 focus:ring-primary/50"
-                                  aria-label="Go to page number"
-                                />
-                                of {numPages || '—'}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => goToPage(pageNum + 1)}
-                                disabled={numPages <= 0 || pageNum >= numPages}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
-                                aria-label="Next page"
-                              >
-                                <ChevronRight className="h-4 w-4" />
-                              </button>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={undoHistory}
-                                disabled={histLen.past === 0 || isProcessing}
-                                className="inline-flex h-8 items-center gap-1 rounded-md border border-border/60 px-2 text-xs font-bold text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
-                                aria-label="Undo the last change"
-                              >
-                                <Undo2 className="h-3.5 w-3.5" /> Undo
-                              </button>
-                              <button
-                                type="button"
-                                onClick={redoHistory}
-                                disabled={histLen.future === 0 || isProcessing}
-                                className="inline-flex h-8 items-center gap-1 rounded-md border border-border/60 px-2 text-xs font-bold text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
-                                aria-label="Redo the last undone change"
-                              >
-                                <Redo2 className="h-3.5 w-3.5" /> Redo
-                              </button>
-                            </div>
-                          </div>
+                        {/* ─── PAGE — standard section, same position in every PDF tool ─── */}
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Page</div>
+                          <PdfSettingsPageNav page={pageNum} numPages={numPages} onPageChange={goToPage} />
+                        </div>
+
+                        {/* ─── ZOOM — standard section, same position in every PDF tool ─── */}
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Zoom</div>
+                          <PdfSettingsZoom zoom={zoom} onZoomChange={(z) => setZoom(z)} min={0.5} max={4} onFit={() => setZoom(1)} />
+                        </div>
+
+                        {/* ─── UNDO / REDO — standard section ─── */}
+                        <div className="py-4 border-b border-border/70">
+                          <PdfSettingsUndoRedo
+                            canUndo={histLen.past > 0}
+                            canRedo={histLen.future > 0}
+                            onUndo={undoHistory}
+                            onRedo={redoHistory}
+                            disabled={isProcessing}
+                          />
                           {error && (
                             <p className="mt-2 text-[11px] font-semibold text-red-600 dark:text-red-400">{error}</p>
                           )}
                         </div>
 
                         {/* ─── WHAT TO PLACE ─── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">What to place</span>
                           <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="What to place">
                             {PLACE_META.map((p) => (
@@ -2203,7 +2132,7 @@ export default function PdfSignClient() {
 
                         {/* ─── SIGNATURE MAKER (Type / Draw / Upload) ─── */}
                         {placeKind === 'signature' && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Signature maker</span>
                             <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Signature style">
                               {SIG_MODES.map((m) => (
@@ -2339,7 +2268,7 @@ export default function PdfSignClient() {
 
                         {/* ─── INITIALS MAKER (Type / Draw) ─── */}
                         {placeKind === 'initials' && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Initials maker</span>
                             <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Initials style">
                               {INIT_MODES.map((m) => (
@@ -2438,7 +2367,7 @@ export default function PdfSignClient() {
 
                         {/* ─── DATE ─── */}
                         {placeKind === 'date' && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="sign-date" className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
                               Date stamp
                             </label>
@@ -2456,7 +2385,7 @@ export default function PdfSignClient() {
                         {/* ─── STYLE PRESETS (typed text) — same-to-same chip
                             pattern with the watermark's style presets ─── */}
                         {textStyleRelevant && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <div className="flex items-center gap-1.5 mb-2">
                               <Sparkles className="h-3 w-3 text-primary" />
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Style presets · 6 looks</span>
@@ -2516,7 +2445,7 @@ export default function PdfSignClient() {
                             Standard fonts use real pdf-lib Bold/Italic variants;
                             premium TTFs are embedded into the PDF on apply. ─── */}
                         {textStyleRelevant && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <div className="flex items-center gap-1.5 mb-2">
                               <Type className="h-3 w-3 text-primary" />
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font · 17 choices</span>
@@ -2561,7 +2490,7 @@ export default function PdfSignClient() {
 
                         {/* ─── STYLE: Bold / Italic / Underline (typed text) ─── */}
                         {textStyleRelevant && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Style</span>
                             <div className="flex items-center gap-1.5">
                               <button
@@ -2598,7 +2527,7 @@ export default function PdfSignClient() {
                         {/* ─── BACKGROUND (box behind typed text) — same-to-same
                             section with the watermark ─── */}
                         {textStyleRelevant && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <div className="flex items-center justify-between mb-2">
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
                                 <Square className="h-3 w-3" /> Background
@@ -2668,7 +2597,7 @@ export default function PdfSignClient() {
                         {/* ─── BORDER (outline around typed text box) — same-to-same
                             section with the watermark ─── */}
                         {textStyleRelevant && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <div className="flex items-center justify-between mb-2">
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
                                 <Square className="h-3 w-3" /> Border
@@ -2739,7 +2668,7 @@ export default function PdfSignClient() {
                         {/* ─── LETTER SPACING slider — same-to-same with the
                             watermark (-3pt tight … 15pt loose) ─── */}
                         {textStyleRelevant && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <div className="flex items-center justify-between mb-2">
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Letter spacing</span>
                               <span className="text-xs font-bold text-primary tabular-nums">{sigLetterSpacing > 0 ? '+' : ''}{sigLetterSpacing} pt</span>
@@ -2764,7 +2693,7 @@ export default function PdfSignClient() {
                         {/* ─── FONT SIZE (8–144 pt) + FIT TO PAGE — same-to-same
                             section with the watermark ─── */}
                         {textStyleRelevant && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <div className="flex items-center justify-between mb-2">
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font size</span>
                               <span className="text-xs font-bold text-primary tabular-nums">{placeKind === 'initials' && initMode === 'type' ? initTextSize : sigTextSize} pt</span>
@@ -2805,7 +2734,7 @@ export default function PdfSignClient() {
                         {/* ─── COLOR — same-to-same 8-color grid with the
                             watermark + custom hex ─── */}
                         {showInk && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Color</span>
                             <div className="grid grid-cols-4 gap-1.5">
                               {PRESET_COLORS.map((c) => {
@@ -2848,7 +2777,7 @@ export default function PdfSignClient() {
                         )}
 
                         {/* ─── OPACITY — same-to-same slider with the watermark ─── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-1.5">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Opacity</span>
                             <span className="text-xs font-bold text-primary tabular-nums">{inkOpacity}%</span>
@@ -2876,7 +2805,7 @@ export default function PdfSignClient() {
                             to place the item there on the current page; click
                             the page to place it anywhere; Mosaic repeats it
                             across the whole page. ─── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2.5">Position</span>
                           <div className="flex items-center gap-4 sm:gap-5">
                             <div
@@ -2928,7 +2857,7 @@ export default function PdfSignClient() {
                         </div>
 
                         {/* ─── ROTATION — same-to-same slider + degree chips ─── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-1.5">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Rotation</span>
                             <span className="text-xs font-bold text-primary tabular-nums">{inkRotation}°</span>
@@ -2970,7 +2899,7 @@ export default function PdfSignClient() {
 
                         {/* ─── SIGNATURE DETAILS (appearance lines) ─── */}
                         {placeKind === 'signature' && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Signature details</span>
                             <div>
                               <label htmlFor="sig-reason" className="block text-[10px] text-muted-foreground mb-0.5">Reason</label>
@@ -3016,7 +2945,7 @@ export default function PdfSignClient() {
                         )}
 
                         {/* ─── PLACED ITEMS ─── */}
-                        <div className="py-4 px-3 -mx-1">
+                        <div className="py-4">
                           <div className="flex items-center justify-between mb-1.5">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Placed items</span>
                             <span className="text-xs font-bold text-primary tabular-nums">{items.length}</span>
@@ -3047,17 +2976,39 @@ export default function PdfSignClient() {
                           )}
                         </div>
 
-                        {/* Mobile settings pill */}
-                        <button
-                          type="button"
-                          onClick={openSettingsNow}
-                          className="lg:hidden fixed bottom-20 right-4 z-[180] inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold shadow-lg"
-                        >
-                          <Settings2 className="h-4 w-4" /> Settings
-                        </button>
+                        {/* Mobile settings pill moved OUT of the drawer: it is now a
+                            sibling of the workspace (see after <PdfToolWorkspace />)
+                            so the drawer transform can never push it off-screen. */}
                       </div>
                     }
                   />
+                  {/* Mobile-only drawer controls — siblings of the workspace so the
+                      fixed-position buttons are never caught by the drawer transform. */}
+                  <div
+                    className="pdf-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45"
+                    style={{ display: settingsOpen ? 'block' : 'none' }}
+                    onClick={closeSettingsNow}
+                    aria-hidden="true"
+                  />
+                  <button
+                    type="button"
+                    onClick={closeSettingsNow}
+                    className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-card/95 dark:bg-slate-800/95 text-foreground dark:text-slate-200 shadow-lg border border-border dark:border-slate-700"
+                    style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
+                    aria-label="Close settings panel"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openSettingsNow}
+                    aria-expanded={settingsOpen}
+                    aria-label="Open settings panel"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
+                  >
+                    <Settings2 className="h-4 w-4" />
+                    Settings
+                  </button>
                 </div>
               </div>
             )}

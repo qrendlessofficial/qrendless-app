@@ -14,46 +14,58 @@ import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import {
-  Download, Loader2, Settings2, Shield, ArrowRight, MousePointerClick,
+  Download, Loader2, Settings2, Shield, MousePointerClick,
   FileDown, Eye, CheckCircle2, ArrowLeft, Eraser, PenTool,
   Type as TypeIcon, Image as ImageIcon, Pencil, Square, Circle,
-  Slash, Undo2, Redo2, Trash2, Minus, Plus, Copy,
+  Slash, Undo2, Trash2, Minus, Plus, Copy,
+  Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight,
 } from '@/components/shared/sprite-icons';
+import {
+  PdfSettingsPageNav,
+  PdfSettingsZoom,
+  PdfSettingsUndoRedo,
+} from '@/components/shared/pdf-settings-controls';
+import {
+  PDF_FONTS, getFontById, getStandardFontEnum, getPreviewFontCss, FONT_FACE_CSS,
+} from '@/lib/pdf-fonts';
+import {
+  extractPdfTextItems, findTextItemAt, itemFontSize, type PdfTextItem,
+} from '@/lib/pdf-text-items';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const FEATURE_CARDS = [
-  { icon: TypeIcon, title: 'Nine Editing Tools', desc: 'Text boxes, images, rectangles, ellipses, lines, a freehand pen, highlight boxes, whiteout boxes, and a select tool — every everyday edit in one place.', color: 'from-primary-gradient-from to-primary-gradient-to' },
+  { icon: TypeIcon, title: 'Edit Like Microsoft Word', desc: 'Click any text on the page and edit it in place, or click an empty spot and type. Sixteen fonts, bold, italic, underline, alignment, size, and color — a real Word-style formatting bar.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Undo2, title: 'Undo Everything', desc: 'Every add, move, resize, restyle, and delete is recorded. Step back with Undo, forward with Redo, or use Ctrl+Z like in any desktop app.', color: 'from-amber-600 to-amber-500' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib and pdf.js do all the work inside your browser. No uploads, no tracking, no server copy.', color: 'from-primary to-primary' },
-  { icon: Eye, title: 'See Every Page', desc: 'The filmstrip above the canvas shows every page with a badge for the number of edits. Click a page to switch — your edits stay exactly where you drew them.', color: 'from-teal-600 to-teal-500' },
+  { icon: Eye, title: 'Fast on Huge Files', desc: 'Pages render on demand, one at a time, with cancelled stale renders — so even a 1000-page document stays smooth, with no lag and no memory build-up.', color: 'from-teal-600 to-teal-500' },
 ];
 
 const USE_CASES = [
-  { icon: TypeIcon, name: 'Fill In Missing Text', desc: 'A form has a blank field. Whiteout the label that changed, add a text box, and type the new value. Save and send.' },
-  { icon: PenTool, name: 'Highlight Key Clauses', desc: 'Read a contract and drag highlight boxes over the fees, dates, and obligations you want the other side to notice.' },
-  { icon: ImageIcon, name: 'Stamp a Logo', desc: 'Drop your company logo on the cover page, resize it, and save — an instant branded document without design software.' },
-  { icon: Square, name: 'Redact by Whiteout', desc: 'Cover account numbers or names with solid white boxes before sharing a document. For permanent redaction, pair it with the PDF Redact tool.' },
-  { icon: Pencil, name: 'Sketch a Correction', desc: 'Circle a typo with the ellipse tool and draw an arrow to the fix. Reviewers see exactly what changed and where.' },
+  { icon: TypeIcon, name: 'Fix a Wrong Word', desc: 'Click the old text, type the correction in the same spot, and save. The editor covers the original and places your new text at the same size and position.' },
+  { icon: PenTool, name: 'Highlight Key Clauses', desc: 'Drag highlight boxes over the fees, dates, and obligations you want the other side to notice — or click a line of text to highlight it instantly.' },
+  { icon: ImageIcon, name: 'Stamp a Logo', desc: 'Drop your company logo anywhere on the page, resize it, and save — an instant branded document without design software.' },
+  { icon: Square, name: 'Remove Text or Images', desc: 'Click any text to remove it, or drag a whiteout box over content you want gone — old prices, images, signatures, anything.' },
+  { icon: Pencil, name: 'Sketch a Correction', desc: 'Circle a typo with the ellipse tool, draw with the pen, and add a note. Reviewers see exactly what changed and where.' },
   { icon: Copy, name: 'Annotate Homework', desc: 'Teachers mark up essays: highlight the thesis, box the paragraph to restructure, and type comments in the margin.' },
 ];
 
 const HOW_IT_WORKS = [
-  { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from clipboard. Every page shows in the filmstrip. Your file stays on your device.' },
-  { icon: Pencil, title: '2. Edit the Pages', desc: 'Pick a tool, click on the page, and create. Move, resize, restyle, or delete anything. Undo and redo keep every step safe.' },
+  { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from clipboard. The page opens in a clean preview — nothing else on screen.' },
+  { icon: Pencil, title: '2. Edit Like Word', desc: 'Click text to edit or remove it, type new text with any font, drop in images, highlight, draw. Everything is movable, resizable, and undoable.' },
   { icon: FileDown, title: '3. Save and Download', desc: 'Click "Save PDF". Your edits are drawn onto the original document and the finished file is ready to download.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF editor free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Edit one PDF or a hundred — same free price forever.' },
-  { q: 'What can I add with the PDF editor?', a: 'Nine tools cover the everyday jobs: text boxes with your chosen font size and color, images and logos from your device, rectangles, ellipses, straight lines, a freehand pen, semi-transparent highlight boxes, whiteout boxes that cover content with solid white, and a select tool to move, resize, restyle, or delete anything you placed.' },
+  { q: 'What can I do with the PDF editor?', a: 'Click existing text to edit it in place or remove it, add new text with 16 fonts and full Word-style formatting (bold, italic, underline, size, alignment, color), insert images and logos, draw rectangles, ellipses, lines, and freehand pen strokes, drag semi-transparent highlight boxes, cover content with whiteout boxes, and move, resize, or delete anything you placed.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All editing and saving happens inside your browser using pdf-lib and pdf.js. There is no upload, no server copy, no tracking. 100% private.' },
-  { q: 'Can I edit the text that is already inside my PDF?', a: 'Not directly. Existing PDF text is stored in complex page streams, so most free editors — including this one — do not rewrite it. The standard workflow is to cover the old text with a whiteout box and type the replacement next to it with the text tool. Everything you add is fully editable: move it, restyle it, or delete it at any time before you save.' },
+  { q: 'How does editing existing text work?', a: 'Click a word with the Text tool: the editor covers the original glyphs and places an editable text box at the same position and size, pre-filled with the original content. Type your change and it saves as clean new text. Click with the Whiteout tool to remove the text completely. This is the same approach professional editors use, and it works on every PDF.' },
   { q: 'Can I undo a mistake?', a: 'Yes. Every change you commit — added, moved, resized, restyled, or deleted — is recorded. Click Undo to step back and Redo to step forward, or use Ctrl+Z and Ctrl+Shift+Z on your keyboard. The history remembers dozens of steps.' },
-  { q: 'Can I edit different pages?', a: 'Yes. Click a page in the filmstrip above the canvas to switch pages. Your objects stay on the page you drew them on. When you save, every page keeps its own edits.' },
+  { q: 'Can I edit different pages?', a: 'Yes. Use the page controls in the settings panel to jump to any page — page 1 or page 1000. Your objects stay on the page you drew them on. When you save, every page keeps its own edits.' },
   { q: 'Will the edited PDF keep its quality?', a: 'Yes. The editor draws your additions onto the original PDF with pdf-lib — the original pages are not re-rendered or recompressed. Your original text and images stay exactly as they were, and your additions are saved as clean vector shapes and text.' },
-  { q: 'Which fonts can I use for added text?', a: 'The text tool uses the Helvetica font family built into every PDF viewer, in regular and bold. This keeps the saved file small and the text readable on every device — no font downloads, no missing-font surprises.' },
+  { q: 'Which fonts can I use for added text?', a: 'Sixteen fonts: Helvetica, Times, and Courier with true bold and italic variants, plus premium Google fonts — Roboto, Inter, Poppins, Montserrat, Playfair Display, Dancing Script, Great Vibes, Pacifico, Sacramento, Satisfy, Lobster, Bebas Neue, Anton, and Oswald. Premium fonts are embedded into the saved file so the text looks right on every device.' },
 ];
 
 // ─── Editor types ────────────────────────────────────────────────────────────
@@ -76,22 +88,41 @@ interface EditObj {
   size?: number;    // font size in PDF points
   text?: string;
   opacity?: number; // highlight 0..1
-  imageSrc?: string; // data URL
+  imageSrc?: string; // data URL (png or jpeg only)
+  // Word-style text properties
+  fontId?: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  align?: 'left' | 'center' | 'right';
+  // When this object is a whiteout paired with a replacement text object
+  pairId?: string;
+}
+
+interface TextStyleState {
+  fontId: string;
+  size: number;
+  bold: boolean;
+  italic: boolean;
+  underline: boolean;
+  color: string;
+  align: 'left' | 'center' | 'right';
 }
 
 const TOOL_META: { id: EditTool; label: string; icon: React.ComponentType<{ className?: string }>; hint: string }[] = [
   { id: 'select', label: 'Select', icon: MousePointerClick, hint: 'Click an object to select, drag to move, corner to resize' },
-  { id: 'text', label: 'Text', icon: TypeIcon, hint: 'Click on the page and type' },
-  { id: 'image', label: 'Image', icon: ImageIcon, hint: 'Click on the page to place an image from your device' },
+  { id: 'text', label: 'Text', icon: TypeIcon, hint: 'Click text to edit it, click empty space to add new text' },
+  { id: 'image', label: 'Image', icon: ImageIcon, hint: 'Click or drop an image onto the page' },
+  { id: 'highlight', label: 'Highlight', icon: PenTool, hint: 'Click a line of text or drag a box to highlight' },
+  { id: 'whiteout', label: 'Remove', icon: Eraser, hint: 'Click text to remove it, or drag a box to cover anything' },
+  { id: 'ink', label: 'Pen', icon: Pencil, hint: 'Draw freehand with the mouse or finger' },
   { id: 'rect', label: 'Rect', icon: Square, hint: 'Drag to draw a rectangle' },
   { id: 'ellipse', label: 'Ellipse', icon: Circle, hint: 'Drag to draw an ellipse' },
   { id: 'line', label: 'Line', icon: Slash, hint: 'Drag to draw a straight line' },
-  { id: 'ink', label: 'Pen', icon: Pencil, hint: 'Draw freehand with the mouse or finger' },
-  { id: 'highlight', label: 'Highlight', icon: PenTool, hint: 'Drag over text to add a highlight box' },
-  { id: 'whiteout', label: 'Whiteout', icon: Eraser, hint: 'Drag a box to cover content with solid white' },
 ];
 
 const COLOR_PRESETS = ['#111111', '#ffffff', '#dc2626', '#ea580c', '#d97706', '#16a34a', '#0d9488', '#7c3aed', '#db2777', '#2563eb'];
+const HIGHLIGHT_PRESETS = ['#fde047', '#facc15', '#86efac', '#7dd3fc', '#fda4af', '#d8b4fe', '#fdba74', '#e9d5ff'];
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const m = hex.replace('#', '');
@@ -108,11 +139,64 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-const MAX_FILMSTRIP = 60;
+// Standard fonts (Helvetica/Times/Courier) can only encode the WinAnsi charset.
+// Strip anything else so saving never crashes on emoji or exotic symbols.
+function sanitizeWinAnsi(s: string): string {
+  let out = '';
+  for (const ch of s) {
+    if (ch === '\t') { out += ' '; continue; }
+    const code = ch.codePointAt(0) ?? 0;
+    const ok = (code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff)
+      || '\u20AC\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u017D\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u017E\u0178'.includes(ch);
+    if (ok) out += ch;
+  }
+  return out;
+}
+
 let objSeq = 0;
 function makeObjId(): string {
   objSeq += 1;
   return `o${Date.now().toString(36)}${objSeq}`;
+}
+
+// Read an image file into a png/jpeg data URL, downscaling huge images so a
+// 20 MP photo never balloons memory or the saved file size.
+async function normalizeImageFile(file: File): Promise<{ dataUrl: string; w: number; h: number } | null> {
+  if (!file.type.startsWith('image/')) return null;
+  const rawUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement | null>((resolve) => {
+      const el = new window.Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => resolve(null);
+      el.src = rawUrl;
+    });
+    if (!img) return null;
+    const MAX_EDGE = 1600;
+    const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const keepOriginal = scale === 1 && (file.type === 'image/png' || file.type === 'image/jpeg');
+    if (keepOriginal) {
+      const dataUrl = await new Promise<string>((resolve) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result ?? ''));
+        fr.onerror = () => resolve('');
+        fr.readAsDataURL(file);
+      });
+      return dataUrl ? { dataUrl, w, h } : null;
+    }
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, w, h);
+    const mime = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+    const dataUrl = c.toDataURL(mime, 0.9);
+    return dataUrl ? { dataUrl, w, h } : null;
+  } finally {
+    URL.revokeObjectURL(rawUrl);
+  }
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -120,14 +204,15 @@ export default function PdfEditClient() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [numPages, setNumPages] = useState<number | null>(null);
   const [isReading, setIsReading] = useState<boolean>(false);
-  const [isGeneratingFilm, setIsGeneratingFilm] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
   const [progressLabel, setProgressLabel] = useState<string>('');
   const [resultBlobUrl, setResultBlobUrl] = useState<string | null>(null);
   const [resultSize, setResultSize] = useState<number>(0);
+  const [saveWarnings, setSaveWarnings] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
+  const [imageDragOver, setImageDragOver] = useState<boolean>(false);
 
   // Editor state
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -140,11 +225,10 @@ export default function PdfEditClient() {
   const [objectsByPage, setObjectsByPage] = useState<Record<number, EditObj[]>>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeTool, setActiveTool] = useState<EditTool>('select');
-  const [style, setStyle] = useState<{ color: string; strokeW: number; size: number; opacity: number }>({ color: '#dc2626', strokeW: 2, size: 14, opacity: 0.35 });
+  const [textStyle, setTextStyle] = useState<TextStyleState>({ fontId: 'helvetica', size: 14, bold: false, italic: false, underline: false, color: '#111111', align: 'left' });
+  const [style, setStyle] = useState<{ color: string; strokeW: number; opacity: number }>({ color: '#dc2626', strokeW: 2, opacity: 0.35 });
   // draft object while dragging (preview only, not committed)
   const [draft, setDraft] = useState<EditObj | null>(null);
-  // Mirror of draft in a ref so commitDrag never needs side effects inside a
-  // state updater (React StrictMode double-invokes updaters in development).
   const draftRef = useRef<EditObj | null>(null);
   const setDraftSynced = useCallback((d: EditObj | null) => {
     draftRef.current = d;
@@ -153,6 +237,9 @@ export default function PdfEditClient() {
   // text being edited inline
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
   const [editingTextValue, setEditingTextValue] = useState<string>('');
+  // hovered original-text item (fraction rect) while a text-aware tool is active
+  const [hoverItem, setHoverItem] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const hoverItemKeyRef = useRef<string>('');
 
   // History
   const historyRef = useRef<{ stack: string[]; index: number }>({ stack: [], index: -1 });
@@ -166,11 +253,14 @@ export default function PdfEditClient() {
   const pdfDocRef = useRef<any>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const loadingTaskRef = useRef<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const renderTaskRef = useRef<any>(null);
   const baseWHRef = useRef<{ w: number; h: number }>({ w: 612, h: 792 });
+  const pageWHCacheRef = useRef<Map<number, { w: number; h: number }>>(new Map());
+  const textItemsCacheRef = useRef<Map<number, PdfTextItem[] | null>>(new Map());
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
-  const filmUrlsRef = useRef<string[]>([]);
   const resultBlobUrlRef = useRef<string | null>(null);
   const dragStateRef = useRef<null | {
     kind: 'create' | 'move' | 'resize' | 'ink';
@@ -179,6 +269,8 @@ export default function PdfEditClient() {
     orig?: EditObj;
   }>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const measureCtxRef = useRef<CanvasRenderingContext2D | null>(null);
+  const fontBytesCacheRef = useRef<Map<string, ArrayBuffer>>(new Map());
 
   // Mobile settings drawer
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
@@ -204,7 +296,6 @@ export default function PdfEditClient() {
 
   useEffect(() => {
     return () => {
-      filmUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
       if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
       if (loadingTaskRef.current) { try { loadingTaskRef.current.destroy(); } catch { /* ignore */ } }
     };
@@ -216,48 +307,47 @@ export default function PdfEditClient() {
   const pushHistory = useCallback((objs: Record<number, EditObj[]>) => {
     const h = historyRef.current;
     const snap = JSON.stringify(objs);
-    // drop redo tail
     h.stack = h.stack.slice(0, h.index + 1);
     h.stack.push(snap);
-    if (h.stack.length > 60) h.stack.shift();
+    if (h.stack.length > 50) h.stack.shift();
     h.index = h.stack.length - 1;
     setHistoryMeta({ canUndo: h.index > 0, canRedo: false });
+  }, []);
+
+  const applySnapshot = useCallback((snap: string) => {
+    const parsed = JSON.parse(snap) as Record<number, EditObj[]>;
+    objectsRef.current = parsed;
+    setObjectsByPage(parsed);
+    setSelectedId(null);
+    setEditingTextId(null);
   }, []);
 
   const undo = useCallback(() => {
     const h = historyRef.current;
     if (h.index <= 0) return;
     h.index -= 1;
-    const snap = JSON.parse(h.stack[h.index]) as Record<number, EditObj[]>;
-    objectsRef.current = snap;
-    setObjectsByPage(snap);
-    setSelectedId(null);
+    applySnapshot(h.stack[h.index]);
     setHistoryMeta({ canUndo: h.index > 0, canRedo: h.index < h.stack.length - 1 });
-  }, []);
+  }, [applySnapshot]);
 
   const redo = useCallback(() => {
     const h = historyRef.current;
     if (h.index >= h.stack.length - 1) return;
     h.index += 1;
-    const snap = JSON.parse(h.stack[h.index]) as Record<number, EditObj[]>;
-    objectsRef.current = snap;
-    setObjectsByPage(snap);
-    setSelectedId(null);
+    applySnapshot(h.stack[h.index]);
     setHistoryMeta({ canUndo: h.index > 0, canRedo: h.index < h.stack.length - 1 });
-  }, []);
+  }, [applySnapshot]);
 
-  // ─── Load PDF + filmstrip ───
+  // ─── Load PDF ───
   const loadPdf = useCallback(async (file: File) => {
     const sizeErr = pdfSizeRejection(file.size, file.name);
     if (sizeErr) { setError(sizeErr); return; }
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     if (!isPdf) { setError('Please pick a PDF file (.pdf).'); return; }
     setError(null);
+    setSaveWarnings(null);
     setIsReading(true);
-    setIsGeneratingFilm(false);
-    filmUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
-    filmUrlsRef.current = [];
     setResultBlobUrl(null);
     setResultSize(0);
     setObjectsByPage({});
@@ -266,7 +356,11 @@ export default function PdfEditClient() {
     setCurrentPage(1);
     setZoom(1);
     setActiveTool('select');
-    setDraft(null);
+    setDraftSynced(null);
+    setEditingTextId(null);
+    setHoverItem(null);
+    pageWHCacheRef.current = new Map();
+    textItemsCacheRef.current = new Map();
     historyRef.current = { stack: [], index: -1 };
     setHistoryMeta({ canUndo: false, canRedo: false });
     setPdfFile(file);
@@ -285,36 +379,10 @@ export default function PdfEditClient() {
       const p1 = await pdf.getPage(1);
       const vp = p1.getViewport({ scale: 1 });
       baseWHRef.current = { w: vp.width, h: vp.height };
+      pageWHCacheRef.current.set(1, { w: vp.width, h: vp.height });
       setNumPages(pdf.numPages);
       setPdfReadyTick((t) => t + 1);
       setIsReading(false);
-      setIsGeneratingFilm(true);
-      // Render filmstrip thumbnails for first N pages
-      const total = Math.min(pdf.numPages, MAX_FILMSTRIP);
-      const urls: string[] = [];
-      for (let i = 1; i <= total; i++) {
-        const page = await pdf.getPage(i);
-        const v = page.getViewport({ scale: 0.18 });
-        const c = document.createElement('canvas');
-        c.width = Math.max(1, Math.floor(v.width));
-        c.height = Math.max(1, Math.floor(v.height));
-        const ctx = c.getContext('2d');
-        if (!ctx) throw new Error('Could not get canvas context.');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, c.width, c.height);
-        await page.render({ canvasContext: ctx, viewport: v, canvas: c }).promise;
-        const blob: Blob | null = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.7));
-        try { await page.cleanup(); } catch { /* ignore */ }
-        if (blob) {
-          const url = URL.createObjectURL(blob);
-          urls.push(url);
-          filmUrlsRef.current = urls.slice();
-          setFilmCount(i);
-        }
-      }
-      try { await pdf.cleanup(); } catch { /* ignore */ }
-      setIsGeneratingFilm(false);
-      // Seed history with the empty state
       pushHistory({});
     } catch (err) {
       // eslint-disable-next-line no-console -- intentional developer log: surfaces the real cause for unreadable files
@@ -323,12 +391,8 @@ export default function PdfEditClient() {
       setPdfFile(null);
       setNumPages(null);
       setIsReading(false);
-      setIsGeneratingFilm(false);
     }
-  }, [pushHistory]);
-
-  // filmstrip count state (progress indicator)
-  const [filmCount, setFilmCount] = useState<number>(0);
+  }, [pushHistory, setDraftSynced]);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -368,47 +432,106 @@ export default function PdfEditClient() {
     return () => window.removeEventListener('paste', handlePaste);
   }, [loadPdf]);
 
+  // ─── Page dimensions (handles mixed page sizes) ───
+  const ensurePageDims = useCallback(async (pageNo: number): Promise<{ w: number; h: number }> => {
+    const cached = pageWHCacheRef.current.get(pageNo);
+    if (cached) return cached;
+    const pdf = pdfDocRef.current;
+    if (!pdf) return baseWHRef.current;
+    const page = await pdf.getPage(Math.min(Math.max(1, pageNo), pdf.numPages));
+    const vp = page.getViewport({ scale: 1 });
+    const dims = { w: vp.width, h: vp.height };
+    pageWHCacheRef.current.set(pageNo, dims);
+    try { await page.cleanup(); } catch { /* ignore */ }
+    return dims;
+  }, []);
+
+  // When the page changes, adopt its size before the render effect runs.
+  useEffect(() => {
+    if (!pdfFile) return;
+    let cancelled = false;
+    void (async () => {
+      const dims = await ensurePageDims(currentPage);
+      if (cancelled) return;
+      baseWHRef.current = dims;
+      setPdfReadyTick((t) => t + 1); // retrigger render for the new dims
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pdfFile gate only
+  }, [currentPage]);
+
   // ─── Fit-scale computation ───
   useEffect(() => {
     if (!pdfFile) return;
     const el = canvasWrapRef.current;
     if (!el) return;
     const compute = () => {
-      const { w } = baseWHRef.current;
-      const avail = el.clientWidth - 48;
-      if (avail > 100 && w > 0) setFitScale(Math.min(2.5, Math.max(0.3, avail / w)));
+      const { w, h } = baseWHRef.current;
+      const avail = el.clientWidth - 32;
+      const availH = el.clientHeight - 32;
+      if (w > 0 && avail > 100) {
+        const byW = avail / w;
+        const byH = availH > 120 ? availH / h : Infinity;
+        setFitScale(Math.min(2.5, Math.max(0.3, Math.min(byW, byH))));
+      }
     };
     compute();
     const ro = new ResizeObserver(compute);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [pdfFile]);
+  }, [pdfFile, pdfReadyTick]);
 
   const pxPerPt = fitScale * zoom;
 
-  // ─── Render current page into canvas ───
+  // ─── Render current page into canvas (+ extract text items) ───
   useEffect(() => {
+    if (!pdfFile || !pdfDocRef.current) return;
     let cancelled = false;
+    let debounceT: ReturnType<typeof setTimeout> | null = null;
+
     const renderNow = async () => {
       const pdf = pdfDocRef.current;
       const canvas = canvasRef.current;
-      if (!pdf || !canvas || !pdfFile) return;
+      if (!pdf || !canvas) return;
+      // cancel any in-flight render first — never stack renders (no lag, no leak)
+      try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
+      renderTaskRef.current = null;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       try {
         const page = await pdf.getPage(currentPage);
         if (cancelled) return;
-        const vp = page.getViewport({ scale: pxPerPt * dpr });
-        canvas.width = Math.max(1, Math.floor(vp.width));
-        canvas.height = Math.max(1, Math.floor(vp.height));
-        canvas.style.width = `${Math.floor(vp.width / dpr)}px`;
-        canvas.style.height = `${Math.floor(vp.height / dpr)}px`;
+        const { w: Wpt, h: Hpt } = baseWHRef.current;
+        // Backing-store clamp: never exceed ~5000px on the long edge.
+        const maxBacking = 5000;
+        const renderScale = Math.min(pxPerPt * dpr, maxBacking / Math.max(Wpt, Hpt));
+        const backingW = Math.max(1, Math.floor(Wpt * renderScale));
+        const backingH = Math.max(1, Math.floor(Hpt * renderScale));
+        const vp = page.getViewport({ scale: renderScale });
+        canvas.width = backingW;
+        canvas.height = backingH;
+        canvas.style.width = `${Math.round(Wpt * pxPerPt)}px`;
+        canvas.style.height = `${Math.round(Hpt * pxPerPt)}px`;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
+        ctx.fillRect(0, 0, backingW, backingH);
+        const task = page.render({ canvasContext: ctx, viewport: vp, canvas });
+        renderTaskRef.current = task;
+        await task.promise;
+        renderTaskRef.current = null;
+        if (cancelled) return;
+        // Extract positioned text items for click-to-edit (cached per page).
+        // Runs BEFORE page.cleanup so text geometry is always available.
+        if (!textItemsCacheRef.current.has(currentPage)) {
+          const items = await extractPdfTextItems(page, Wpt, Hpt);
+          if (!cancelled) {
+            textItemsCacheRef.current.set(currentPage, items);
+            setHoverItem(null);
+          }
+        }
         try { await page.cleanup(); } catch { /* ignore */ }
       } catch (err) {
+        renderTaskRef.current = null;
         const msg = err instanceof Error ? err.message : String(err);
         if (!msg.toLowerCase().includes('cancel')) {
           // eslint-disable-next-line no-console -- unexpected render failure surfaces for debugging
@@ -416,8 +539,20 @@ export default function PdfEditClient() {
         }
       }
     };
-    void renderNow();
-    return () => { cancelled = true; };
+
+    const schedule = (delay: number) => {
+      if (debounceT) clearTimeout(debounceT);
+      debounceT = setTimeout(() => { if (!cancelled) void renderNow(); }, delay);
+    };
+    // Immediate for page changes / new file; tiny debounce for zoom drags.
+    schedule(0);
+
+    return () => {
+      cancelled = true;
+      if (debounceT) clearTimeout(debounceT);
+      try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
+      renderTaskRef.current = null;
+    };
   }, [pdfFile, currentPage, pxPerPt, pdfReadyTick]);
 
   // ─── Coordinate helpers ───
@@ -428,33 +563,8 @@ export default function PdfEditClient() {
     const { w, h } = baseWHRef.current;
     const fx = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
     const fy = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
-    return { x: fx * w, y: fy * h };
+    return { x: fx * w, y: fy * h, fx, fy };
   }, []);
-
-  // ─── Keyboard: undo/redo/delete ───
-  useEffect(() => {
-    if (!pdfFile) return;
-    const handler = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        undo();
-      } else if (((e.ctrlKey || e.metaKey) && (e.shiftKey && e.key.toLowerCase() === 'z')) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y')) {
-        e.preventDefault();
-        redo();
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
-        e.preventDefault();
-        deleteSelected();
-      } else if (e.key === 'Escape') {
-        setSelectedId(null);
-        setEditingTextId(null);
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pdfFile, undo, redo, selectedId]);
 
   // ─── Object mutation helpers ───
   // objectsRef mirrors objectsByPage so updaters read current state directly —
@@ -470,15 +580,47 @@ export default function PdfEditClient() {
 
   const deleteSelected = useCallback(() => {
     if (!selectedId) return;
+    // If deleting one half of a replace-edit pair, remove both halves.
+    const doomed = new Set<string>([selectedId]);
+    for (const arr of Object.values(objectsRef.current)) {
+      for (const o of arr) {
+        if (o.pairId === selectedId) doomed.add(o.id);
+        if (o.id === selectedId && o.pairId) doomed.add(o.pairId);
+      }
+    }
     updateObjects((prev) => {
       const next: Record<number, EditObj[]> = {};
       for (const [k, arr] of Object.entries(prev)) {
-        next[Number(k)] = arr.filter((o) => o.id !== selectedId);
+        next[Number(k)] = arr.filter((o) => !doomed.has(o.id));
       }
       return next;
     });
     setSelectedId(null);
   }, [selectedId, updateObjects]);
+
+  // ─── Text width measuring (preview + inline editor) ───
+  const measureLinePt = useCallback((line: string, o: Pick<EditObj, 'fontId' | 'bold' | 'italic' | 'size'>): number => {
+    if (!measureCtxRef.current) {
+      measureCtxRef.current = document.createElement('canvas').getContext('2d');
+    }
+    const ctx = measureCtxRef.current;
+    const size = o.size ?? 14;
+    if (!ctx) return (line || ' ').length * size * 0.5;
+    const fd = getFontById(o.fontId ?? 'helvetica');
+    const weight = fd.supportsBold && o.bold ? '700' : '400';
+    const ital = fd.supportsItalic && o.italic ? 'italic ' : '';
+    ctx.font = `${ital}${weight} ${size}px ${fd.cssFamily}`;
+    return ctx.measureText(line || ' ').width / Math.max(0.0001, pxPerPt);
+  }, [pxPerPt]);
+
+  const textObjBox = useCallback((o: EditObj): { w: number; h: number } => {
+    const lines = (o.text ?? '').split('\n');
+    const size = o.size ?? 14;
+    const lh = size * 1.25;
+    let maxW = 8;
+    for (const l of lines) maxW = Math.max(maxW, measureLinePt(l, o));
+    return { w: maxW, h: Math.max(size * 1.1, lines.length * lh) };
+  }, [measureLinePt]);
 
   // ─── Hit testing (pt space, topmost last-drawn first) ───
   const hitTest = useCallback((px: number, py: number): EditObj | null => {
@@ -488,7 +630,6 @@ export default function PdfEditClient() {
     for (let i = objs.length - 1; i >= 0; i--) {
       const o = objs[i];
       if (o.type === 'line' && o.x2 != null && o.y2 != null) {
-        // distance from point to segment
         const x1 = o.x * w, y1 = o.y * h, x2 = o.x2 * w, y2 = o.y2 * h;
         const dx = x2 - x1, dy = y2 - y1;
         const len2 = dx * dx + dy * dy;
@@ -507,14 +648,15 @@ export default function PdfEditClient() {
           if (Math.hypot(px - cx, py - cy) <= Math.max(tol, (o.strokeW ?? 2) + tol)) return o;
         }
       } else {
-        const ow = (o.w ?? 0) * w, oh = (o.h ?? 0) * h;
+        let ow = (o.w ?? 0) * w;
+        const oh = (o.h ?? 0) * h;
         const ox = o.x * w, oy = o.y * h;
         if (o.type === 'text') {
-          const estW = Math.max(ow, (o.text ?? '').split('\n').reduce((m, l) => Math.max(m, l.length), 0) * (o.size ?? 14) * 0.55);
-          const estH = Math.max(oh, (o.text ?? '').split('\n').length * (o.size ?? 14) * 1.3);
-          if (px >= ox - tol && px <= ox + estW + tol && py >= oy - tol && py <= oy + estH + tol) return o;
+          const box = textObjBox(o);
+          ow = Math.max(ow, box.w);
+          const eh = Math.max(oh, box.h);
+          if (px >= ox - tol && px <= ox + ow + tol && py >= oy - tol && py <= oy + eh + tol) return o;
         } else if (o.type === 'ellipse') {
-          // point inside ellipse test
           const cx = ox + ow / 2, cy = oy + oh / 2;
           const rx = ow / 2 + tol, ry = oh / 2 + tol;
           if (rx > 0 && ry > 0 && ((px - cx) ** 2) / (rx * rx) + ((py - cy) ** 2) / (ry * ry) <= 1) return o;
@@ -524,12 +666,49 @@ export default function PdfEditClient() {
       }
     }
     return null;
-  }, [objectsByPage, currentPage, pxPerPt]);
+  }, [objectsByPage, currentPage, pxPerPt, textObjBox]);
+
+  // ─── Replace-edit: cover original text + editable replacement ───
+  const createReplaceEdit = useCallback((t: PdfTextItem) => {
+    const { w: W, h: H } = baseWHRef.current;
+    const size = itemFontSize(t);
+    const padX = 1 / W;
+    const padY = 1 / H;
+    const textId = makeObjId();
+    const whiteout: EditObj = {
+      id: makeObjId(), type: 'whiteout', page: currentPage,
+      x: Math.max(0, t.leftF - padX),
+      y: Math.max(0, t.topF - padY),
+      w: Math.min(1, t.wF + padX * 2),
+      h: t.hF + padY * 2,
+      color: '#ffffff',
+      pairId: textId,
+    };
+    const replacement: EditObj = {
+      id: textId, type: 'text', page: currentPage,
+      x: Math.max(0, t.leftF),
+      y: Math.max(0, t.baselineTopF - size / H),
+      size,
+      text: t.str,
+      color: textStyle.color === '#ffffff' ? '#111111' : textStyle.color,
+      fontId: textStyle.fontId,
+      bold: textStyle.bold, italic: textStyle.italic, underline: textStyle.underline,
+      align: textStyle.align,
+    };
+    updateObjects((prev) => ({
+      ...prev,
+      [currentPage]: [...(prev[currentPage] ?? []), whiteout, replacement],
+    }));
+    setSelectedId(textId);
+    setEditingTextId(textId);
+    setEditingTextValue(t.str);
+    setActiveTool('select');
+    setTimeout(() => textareaRef.current?.focus(), 80);
+  }, [currentPage, textStyle, updateObjects]);
 
   // ─── Pointer interactions on the overlay ───
   const onOverlayPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if (!pdfFile) return;
-    if (editingTextId) return; // let the textarea handle its own events
+    if (!pdfFile || editingTextId) return;
     (e.currentTarget as HTMLDivElement).setPointerCapture?.(e.pointerId);
     const pt = clientToPt(e.clientX, e.clientY);
     const { w, h } = baseWHRef.current;
@@ -544,11 +723,16 @@ export default function PdfEditClient() {
     }
 
     if (activeTool === 'text') {
+      const item = findTextItemAt(textItemsCacheRef.current.get(currentPage) ?? null, pt.fx, pt.fy);
+      if (item) { createReplaceEdit(item); return; }
       const id = makeObjId();
       const obj: EditObj = {
         id, type: 'text', page: currentPage,
-        x: pt.x / w, y: pt.y / h,
-        color: style.color, size: style.size, text: '',
+        x: pt.fx, y: pt.fy,
+        color: textStyle.color, size: textStyle.size,
+        fontId: textStyle.fontId, bold: textStyle.bold, italic: textStyle.italic,
+        underline: textStyle.underline, align: textStyle.align,
+        text: '',
       };
       updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
       setSelectedId(id);
@@ -559,8 +743,30 @@ export default function PdfEditClient() {
       return;
     }
 
+    if (activeTool === 'whiteout' || activeTool === 'highlight') {
+      const item = findTextItemAt(textItemsCacheRef.current.get(currentPage) ?? null, pt.fx, pt.fy);
+      if (item) {
+        // Instant action on the clicked line of text.
+        const padX = 1 / w, padY = 0.5 / h;
+        const obj: EditObj = {
+          id: makeObjId(),
+          type: activeTool === 'whiteout' ? 'whiteout' : 'highlight',
+          page: currentPage,
+          x: Math.max(0, item.leftF - padX),
+          y: Math.max(0, item.topF - padY),
+          w: Math.min(1, item.wF + padX * 2),
+          h: item.hF + padY * 2,
+          color: activeTool === 'whiteout' ? '#ffffff' : style.color,
+          opacity: activeTool === 'highlight' ? style.opacity : undefined,
+        };
+        updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
+        return;
+      }
+      // fall through to drag-create below
+    }
+
     if (activeTool === 'image') {
-      pendingImageClickRef.current = { x: pt.x / w, y: pt.y / h };
+      pendingImageClickRef.current = { x: pt.fx, y: pt.fy };
       imageInputRef.current?.click();
       return;
     }
@@ -569,48 +775,63 @@ export default function PdfEditClient() {
       dragStateRef.current = { kind: 'ink', startX: pt.x, startY: pt.y };
       setDraftSynced({
         id: 'draft', type: 'ink', page: currentPage,
-        x: pt.x / w, y: pt.y / h,
-        points: [{ x: pt.x / w, y: pt.y / h }],
+        x: pt.fx, y: pt.fy,
+        points: [{ x: pt.fx, y: pt.fy }],
         color: style.color, strokeW: style.strokeW,
       });
       return;
     }
 
-    // drag-creation tools
+    // drag-creation tools (rect / ellipse / line / whiteout / highlight on empty space)
     dragStateRef.current = { kind: 'create', startX: pt.x, startY: pt.y };
     setDraftSynced({
       id: 'draft',
       type: activeTool,
       page: currentPage,
-      x: pt.x / w, y: pt.y / h,
+      x: pt.fx, y: pt.fy,
       w: 0, h: 0,
-      x2: pt.x / w, y2: pt.y / h,
+      x2: pt.fx, y2: pt.fy,
       color: activeTool === 'highlight' ? style.color : activeTool === 'whiteout' ? '#ffffff' : style.color,
       strokeW: style.strokeW,
       opacity: activeTool === 'highlight' ? style.opacity : undefined,
     });
-  }, [pdfFile, editingTextId, activeTool, clientToPt, hitTest, currentPage, style, updateObjects, setDraftSynced]);
+  }, [pdfFile, editingTextId, activeTool, clientToPt, hitTest, currentPage, textStyle, style, updateObjects, setDraftSynced, createReplaceEdit]);
 
   const onOverlayPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const st = dragStateRef.current;
-    if (!st) return;
     const pt = clientToPt(e.clientX, e.clientY);
     const { w, h } = baseWHRef.current;
+    const st = dragStateRef.current;
+    if (!st) {
+      // Hover highlight over original text for the text-aware tools
+      if (activeTool === 'text' || activeTool === 'whiteout' || activeTool === 'highlight') {
+        const item = findTextItemAt(textItemsCacheRef.current.get(currentPage) ?? null, pt.fx, pt.fy);
+        const key = item ? `${item.leftF},${item.topF},${item.str}` : '';
+        if (key !== hoverItemKeyRef.current) {
+          hoverItemKeyRef.current = key;
+          setHoverItem(item ? { x: item.leftF, y: item.topF, w: item.wF, h: item.hF } : null);
+        }
+      } else if (hoverItemKeyRef.current !== '') {
+        hoverItemKeyRef.current = '';
+        setHoverItem(null);
+      }
+      return;
+    }
+    setHoverItem(null);
     if (st.kind === 'create' || st.kind === 'ink') {
       const d = draftRef.current;
       if (!d) return;
       let next: EditObj;
       if (d.type === 'ink') {
-        next = { ...d, points: [...(d.points ?? []), { x: pt.x / w, y: pt.y / h }] };
+        next = { ...d, points: [...(d.points ?? []), { x: pt.fx, y: pt.fy }] };
       } else if (d.type === 'line') {
-        next = { ...d, x: st.startX / w, y: st.startY / h, x2: pt.x / w, y2: pt.y / h };
+        next = { ...d, x: st.startX / w, y: st.startY / h, x2: pt.fx, y2: pt.fy };
       } else {
         next = {
           ...d,
-          x: Math.min(st.startX / w, pt.x / w),
-          y: Math.min(st.startY / h, pt.y / h),
-          w: Math.abs(pt.x / w - st.startX / w),
-          h: Math.abs(pt.y / h - st.startY / h),
+          x: Math.min(st.startX / w, pt.fx),
+          y: Math.min(st.startY / h, pt.fy),
+          w: Math.abs(pt.fx - st.startX / w),
+          h: Math.abs(pt.fy - st.startY / h),
         };
       }
       draftRef.current = next;
@@ -646,7 +867,7 @@ export default function PdfEditClient() {
         [currentPage]: (prev[currentPage] ?? []).map((q) => (q.id === o.id ? resized : q)),
       }), false);
     }
-  }, [clientToPt, currentPage, updateObjects]);
+  }, [clientToPt, currentPage, updateObjects, activeTool]);
 
   const commitDrag = useCallback(() => {
     const st = dragStateRef.current;
@@ -671,15 +892,35 @@ export default function PdfEditClient() {
       updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), committed] }));
     } else if (st.kind === 'move' || st.kind === 'resize') {
       // Record history for the completed move/resize (state already updated without record)
-      pushHistory(objectsByPage);
+      pushHistory(objectsRef.current);
     }
-  }, [currentPage, updateObjects, pxPerPt, pushHistory, objectsByPage]);
+  }, [currentPage, updateObjects, pxPerPt, pushHistory]);
 
   const onOverlayPointerUp = useCallback(() => {
     commitDrag();
   }, [commitDrag]);
 
-  // ─── Image placement ───
+  // ─── Image placement (file picker + drop onto page) ───
+  const placeImage = useCallback((dataUrl: string, w: number, h: number, atFrac: { x: number; y: number }) => {
+    const { w: W, h: H } = baseWHRef.current;
+    // Fit within 40% of the page width, keep aspect
+    const maxW = 0.4 * W;
+    const scale = Math.min(1, maxW / w);
+    const drawWpt = w * scale;
+    const drawHpt = h * scale;
+    const obj: EditObj = {
+      id: makeObjId(), type: 'image', page: currentPage,
+      x: Math.max(0, atFrac.x - drawWpt / W / 2),
+      y: Math.max(0, atFrac.y - drawHpt / H / 2),
+      w: drawWpt / W, h: drawHpt / H,
+      color: '#111111', imageSrc: dataUrl,
+    };
+    updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
+    setSelectedId(obj.id);
+    setActiveTool('select');
+    setError(null);
+  }, [currentPage, updateObjects]);
+
   const handleImageChosen = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -688,36 +929,40 @@ export default function PdfEditClient() {
       setError('Please pick an image file (PNG, JPG, WebP, GIF).');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result ?? '');
-      const img = new window.Image();
-      img.onload = () => {
-        const clickPos = pendingImageClickRef.current ?? { x: 0.5, y: 0.5 };
-        const { w, h } = baseWHRef.current;
-        // Fit within 40% of the page width, keep aspect
-        const maxW = 0.4 * w;
-        const scale = Math.min(1, maxW / img.width);
-        const drawWpt = img.width * scale;
-        const drawHpt = img.height * scale;
-        const obj: EditObj = {
-          id: makeObjId(), type: 'image', page: currentPage,
-          x: Math.max(0, clickPos.x - drawWpt / w / 2),
-          y: Math.max(0, clickPos.y - drawHpt / h / 2),
-          w: drawWpt / w, h: drawHpt / h,
-          color: '#111111', imageSrc: dataUrl,
+    void (async () => {
+      const norm = await normalizeImageFile(file);
+      if (!norm) { setError('Could not read that image file.'); return; }
+      const at = pendingImageClickRef.current ?? { x: 0.5, y: 0.5 };
+      pendingImageClickRef.current = null;
+      placeImage(norm.dataUrl, norm.w, norm.h, at);
+    })();
+  }, [placeImage]);
+
+  const handleCanvasFileDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setImageDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) { loadPdf(file); return; }
+      setError('Drop an image file (PNG, JPG, WebP, GIF) to place it on the page.');
+      return;
+    }
+    const wrap = overlayRef.current;
+    void (async () => {
+      const norm = await normalizeImageFile(file);
+      if (!norm) { setError('Could not read that image file.'); return; }
+      let at = { x: 0.5, y: 0.5 };
+      if (wrap) {
+        const rect = wrap.getBoundingClientRect();
+        at = {
+          x: Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
+          y: Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)),
         };
-        updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
-        setSelectedId(obj.id);
-        setActiveTool('select');
-        setError(null);
-      };
-      img.onerror = () => setError('Could not read that image file.');
-      img.src = dataUrl;
-    };
-    reader.onerror = () => setError('Could not read that image file.');
-    reader.readAsDataURL(file);
-  }, [currentPage, updateObjects]);
+      }
+      placeImage(norm.dataUrl, norm.w, norm.h, at);
+    })();
+  }, [placeImage, loadPdf]);
 
   // ─── Inline text commit ───
   const commitTextEdit = useCallback(() => {
@@ -726,10 +971,14 @@ export default function PdfEditClient() {
     const value = editingTextValue;
     setEditingTextId(null);
     if (!value.trim()) {
-      // remove empty text objects
+      // remove empty text objects (and any whiteout paired to them)
+      const doomed = new Set<string>([id]);
+      for (const arr of Object.values(objectsRef.current)) {
+        for (const o of arr) if (o.pairId === id) doomed.add(o.id);
+      }
       updateObjects((prev) => {
         const next: Record<number, EditObj[]> = {};
-        for (const [k, arr] of Object.entries(prev)) next[Number(k)] = arr.filter((o) => o.id !== id);
+        for (const [k, arr] of Object.entries(prev)) next[Number(k)] = arr.filter((o) => !doomed.has(o.id));
         return next;
       });
       setSelectedId(null);
@@ -748,33 +997,94 @@ export default function PdfEditClient() {
   }, []);
 
   // ─── Restyle helpers ───
-  const restyleSelected = useCallback((patch: Partial<Pick<EditObj, 'color' | 'strokeW' | 'size' | 'opacity'>>) => {
-    setStyle((s) => ({ ...s, ...(patch.color != null ? { color: patch.color } : {}), ...(patch.strokeW != null ? { strokeW: patch.strokeW } : {}), ...(patch.size != null ? { size: patch.size } : {}), ...(patch.opacity != null ? { opacity: patch.opacity } : {}) }));
-    if (!selectedId) return;
+  const restyleSelected = useCallback((patch: Partial<EditObj>) => {
+    const sel = selectedId ? (objectsRef.current[currentPage] ?? []).find((o) => o.id === selectedId) : null;
+    // Mirror the change into the matching defaults for the next object
+    const { color, strokeW, opacity, fontId, size, bold, italic, underline, align } = patch;
+    if (color != null) setStyle((s) => ({ ...s, color }));
+    if (strokeW != null) setStyle((s) => ({ ...s, strokeW }));
+    if (opacity != null) setStyle((s) => ({ ...s, opacity }));
+    if (fontId != null || size != null || bold != null || italic != null || underline != null || align != null) {
+      setTextStyle((s) => ({
+        ...s,
+        ...(fontId != null ? { fontId } : {}),
+        ...(size != null ? { size } : {}),
+        ...(bold != null ? { bold } : {}),
+        ...(italic != null ? { italic } : {}),
+        ...(underline != null ? { underline } : {}),
+        ...(align != null ? { align } : {}),
+      }));
+    }
+    if (!sel) return;
     updateObjects((prev) => ({
       ...prev,
       [currentPage]: (prev[currentPage] ?? []).map((o) => (o.id === selectedId ? { ...o, ...patch } : o)),
-    }));
-  }, [selectedId, currentPage, updateObjects]);
+    }), false);
+    pushHistory(objectsRef.current);
+  }, [selectedId, currentPage, updateObjects, pushHistory]);
 
   const duplicateSelected = useCallback(() => {
     const objs = objectsByPage[currentPage] ?? [];
     const sel = objs.find((o) => o.id === selectedId);
     if (!sel) return;
-    const copy: EditObj = { ...sel, id: makeObjId(), x: sel.x + 0.02, y: sel.y + 0.02, x2: sel.x2 != null ? sel.x2 + 0.02 : undefined, y2: sel.y2 != null ? sel.y2 + 0.02 : undefined, points: sel.points?.map((p) => ({ x: p.x + 0.02, y: p.y + 0.02 })) };
+    const copy: EditObj = { ...sel, id: makeObjId(), pairId: undefined, x: sel.x + 0.02, y: sel.y + 0.02, x2: sel.x2 != null ? sel.x2 + 0.02 : undefined, y2: sel.y2 != null ? sel.y2 + 0.02 : undefined, points: sel.points?.map((p) => ({ x: p.x + 0.02, y: p.y + 0.02 })) };
     updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), copy] }));
     setSelectedId(copy.id);
   }, [objectsByPage, currentPage, selectedId, updateObjects]);
 
+  // ─── Keyboard: undo/redo/delete/nudge ───
+  const nudgeSelected = useCallback((dxPt: number, dyPt: number) => {
+    if (!selectedId) return;
+    const { w, h } = baseWHRef.current;
+    updateObjects((prev) => ({
+      ...prev,
+      [currentPage]: (prev[currentPage] ?? []).map((o) => (o.id === selectedId
+        ? { ...o, x: o.x + dxPt / w, y: o.y + dyPt / h, x2: o.x2 != null ? o.x2 + dxPt / w : undefined, y2: o.y2 != null ? o.y2 + dyPt / h : undefined, points: o.points?.map((p) => ({ x: p.x + dxPt / w, y: p.y + dyPt / h })) }
+        : o)),
+    }));
+  }, [selectedId, currentPage, updateObjects]);
+
+  useEffect(() => {
+    if (!pdfFile) return;
+    const handler = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undo();
+      } else if (((e.ctrlKey || e.metaKey) && (e.shiftKey && e.key.toLowerCase() === 'z')) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y')) {
+        e.preventDefault();
+        redo();
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
+        e.preventDefault();
+        deleteSelected();
+      } else if (e.key === 'ArrowLeft' && selectedId) {
+        e.preventDefault(); nudgeSelected(-1, 0);
+      } else if (e.key === 'ArrowRight' && selectedId) {
+        e.preventDefault(); nudgeSelected(1, 0);
+      } else if (e.key === 'ArrowUp' && selectedId) {
+        e.preventDefault(); nudgeSelected(0, -1);
+      } else if (e.key === 'ArrowDown' && selectedId) {
+        e.preventDefault(); nudgeSelected(0, 1);
+      } else if (e.key === 'Escape') {
+        setSelectedId(null);
+        setEditingTextId(null);
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [pdfFile, undo, redo, selectedId, deleteSelected, nudgeSelected]);
+
   // ─── Save via pdf-lib ───
   const handleSave = useCallback(async () => {
     if (!pdfFile || !numPages) return;
-    const totalObjects = Object.values(objectsByPage).reduce((m, arr) => m + arr.length, 0);
+    const totalObjects = Object.values(objectsRef.current).reduce((m, arr) => m + arr.length, 0);
     if (totalObjects === 0) {
       setError('Add something first: pick a tool and click or drag on the page.');
       return;
     }
     setError(null);
+    setSaveWarnings(null);
     setIsProcessing(true);
     setProgress(0);
     setProgressLabel('Loading PDF...');
@@ -783,18 +1093,49 @@ export default function PdfEditClient() {
     setResultSize(0);
     try {
       const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+      const fontkit = (await import('@pdf-lib/fontkit')).default;
       setProgressLabel('Reading file...');
       setProgress(15);
       const bytes = await pdfFile.arrayBuffer();
       const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
       if (doc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
-      const helv = await doc.embedFont(StandardFonts.Helvetica);
-      const helvBold = await doc.embedFont(StandardFonts.HelveticaBold);
+      doc.registerFontkit(fontkit);
       const pages = doc.getPages();
       setProgressLabel('Drawing edits...');
       setProgress(45);
+
+      // Font cache for this save: key = fontId|bold|italic
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const fontCache = new Map<string, any>();
+      const warnings: string[] = [];
+      const getFont = async (o: EditObj) => {
+        const fd = getFontById(o.fontId ?? 'helvetica');
+        const bold = !!(fd.supportsBold && o.bold);
+        const italic = !!(fd.supportsItalic && o.italic);
+        const key = `${fd.id}|${bold ? 1 : 0}|${italic ? 1 : 0}`;
+        let f = fontCache.get(key);
+        if (f) return f;
+        const stdEnum = getStandardFontEnum(fd, bold, italic);
+        if (stdEnum) {
+          f = await doc.embedFont(StandardFonts[stdEnum]);
+        } else if (fd.source === 'custom' && fd.ttfFile) {
+          let ttfBytes = fontBytesCacheRef.current.get(fd.id);
+          if (!ttfBytes) {
+            const res = await fetch(`/fonts/${fd.ttfFile}`);
+            if (!res.ok) throw new Error(`Could not load font "${fd.name}".`);
+            ttfBytes = await res.arrayBuffer();
+            fontBytesCacheRef.current.set(fd.id, ttfBytes);
+          }
+          f = await doc.embedFont(ttfBytes, { subset: true });
+        } else {
+          f = await doc.embedFont(StandardFonts.Helvetica);
+        }
+        fontCache.set(key, f);
+        return f;
+      };
+
       for (let p = 1; p <= pages.length; p++) {
-        const objs = objectsByPage[p];
+        const objs = objectsRef.current[p];
         if (!objs || objs.length === 0) continue;
         const page = pages[p - 1];
         const { width, height } = page.getSize();
@@ -807,26 +1148,66 @@ export default function PdfEditClient() {
           const col = rgb(c.r / 255, c.g / 255, c.b / 255);
           switch (o.type) {
             case 'text': {
-              const font = o.strokeW === 999 ? helvBold : helv;
-              const lines = (o.text ?? '').split('\n');
-              const size = o.size ?? 14;
-              const lh = size * 1.25;
-              lines.forEach((line, i) => {
-                page.drawText(line, {
-                  x,
-                  y: height - yTop - size - i * lh,
-                  size,
-                  font,
-                  color: col,
+              const raw = (o.text ?? '');
+              if (!raw.trim()) break;
+              try {
+                const font = await getFont(o);
+                const fd = getFontById(o.fontId ?? 'helvetica');
+                const isStandard = fd.source === 'standard';
+                const size = o.size ?? 14;
+                const lh = size * 1.25;
+                const rawLines = raw.split('\n');
+                const lines = isStandard ? rawLines.map((l) => sanitizeWinAnsi(l)) : rawLines;
+                const widths = lines.map((l) => {
+                  try { return font.widthOfTextAtSize(l, size); } catch { return l.length * size * 0.5; }
                 });
-              });
+                const maxW = Math.max(...widths, 1);
+                const align = o.align ?? 'left';
+                lines.forEach((line, i) => {
+                  let lx = x;
+                  if (align === 'center') lx = x + (maxW - widths[i]) / 2;
+                  else if (align === 'right') lx = x + maxW - widths[i];
+                  const baselineY = height - yTop - size - i * lh;
+                  page.drawText(line, { x: lx, y: baselineY, size, font, color: col });
+                  if (o.underline) {
+                    const th = Math.max(0.5, size * 0.055);
+                    page.drawRectangle({
+                      x: lx,
+                      y: baselineY - size * 0.18,
+                      width: widths[i],
+                      height: th,
+                      color: col,
+                      opacity: 1,
+                    });
+                  }
+                });
+              } catch {
+                // Custom font failed to encode this text — retry with Helvetica.
+                try {
+                  const font = await doc.embedFont(StandardFonts.Helvetica);
+                  const size = o.size ?? 14;
+                  const lh = size * 1.25;
+                  const lines = raw.split('\n').map((l) => sanitizeWinAnsi(l));
+                  lines.forEach((line, i) => {
+                    page.drawText(line, { x, y: height - yTop - size - i * lh, size, font, color: col });
+                  });
+                  warnings.push('Some text was saved with Helvetica because the chosen font could not render those characters.');
+                } catch { /* give up on this object silently */ }
+              }
               break;
             }
             case 'image': {
               if (!o.imageSrc) break;
-              const isPng = o.imageSrc.startsWith('data:image/png');
-              const img = isPng ? await doc.embedPng(o.imageSrc) : await doc.embedJpg(o.imageSrc);
-              page.drawImage(img, { x, y: height - yTop - hgt, width: w, height: hgt });
+              try {
+                const isPng = o.imageSrc.startsWith('data:image/png');
+                const img = isPng ? await doc.embedPng(o.imageSrc) : await doc.embedJpg(o.imageSrc);
+                page.drawImage(img, { x, y: height - yTop - hgt, width: w, height: hgt });
+              } catch {
+                try {
+                  const img = await doc.embedPng(o.imageSrc);
+                  page.drawImage(img, { x, y: height - yTop - hgt, width: w, height: hgt });
+                } catch { /* skip unreadable image */ }
+              }
               break;
             }
             case 'rect':
@@ -854,8 +1235,7 @@ export default function PdfEditClient() {
               break;
             }
             case 'highlight': {
-              const hc = hexToRgb(o.color);
-              page.drawRectangle({ x, y: height - yTop - hgt, width: w, height: hgt, color: rgb(hc.r / 255, hc.g / 255, hc.b / 255), opacity: o.opacity ?? 0.35 });
+              page.drawRectangle({ x, y: height - yTop - hgt, width: w, height: hgt, color: col, opacity: o.opacity ?? 0.35 });
               break;
             }
             case 'whiteout':
@@ -874,12 +1254,13 @@ export default function PdfEditClient() {
       setResultSize(blob.size);
       setProgress(100);
       setProgressLabel('Done!');
+      setSaveWarnings(warnings.length ? `${warnings[0]} (${new Set(warnings).size} item${new Set(warnings).size === 1 ? '' : 's'} affected.)` : null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong while saving. Please try again.');
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, objectsByPage]);
+  }, [pdfFile, numPages]);
 
   const handleDownload = useCallback(() => {
     if (!resultBlobUrl || !pdfFile) return;
@@ -891,10 +1272,10 @@ export default function PdfEditClient() {
   }, [resultBlobUrl, pdfFile]);
 
   const handleReset = useCallback(() => {
-    filmUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     if (loadingTaskRef.current) { try { loadingTaskRef.current.destroy(); } catch { /* ignore */ } loadingTaskRef.current = null; }
     pdfDocRef.current = null;
+    renderTaskRef.current = null;
     setPdfFile(null);
     setNumPages(null);
     setResultBlobUrl(null);
@@ -902,71 +1283,142 @@ export default function PdfEditClient() {
     setProgress(0);
     setProgressLabel('');
     setError(null);
+    setSaveWarnings(null);
     setObjectsByPage({});
     objectsRef.current = {};
     setSelectedId(null);
     setActiveTool('select');
-    setDraft(null);
+    setDraftSynced(null);
     setEditingTextId(null);
-    setFilmCount(0);
+    setHoverItem(null);
+    pageWHCacheRef.current = new Map();
+    textItemsCacheRef.current = new Map();
     historyRef.current = { stack: [], index: -1 };
     setHistoryMeta({ canUndo: false, canRedo: false });
-  }, []);
+  }, [setDraftSynced]);
 
   const selected = selectedId ? (objectsByPage[currentPage] ?? []).find((o) => o.id === selectedId) ?? null : null;
   const pageObjs = objectsByPage[currentPage] ?? [];
   const totalObjects = Object.values(objectsByPage).reduce((m, arr) => m + arr.length, 0);
+  const { w: BASE_W, h: BASE_H } = baseWHRef.current;
 
   // ─── SVG preview rendering for one object ───
   const renderObjSvg = useCallback((o: EditObj, isDraft: boolean) => {
     const common = { stroke: o.color, strokeWidth: o.strokeW ?? 2, fill: 'none' as const };
     switch (o.type) {
-      case 'text':
+      case 'text': {
+        const lines = (o.text ?? '').split('\n');
+        const size = o.size ?? 14;
+        const lh = size * 1.25;
+        const fd = getFontById(o.fontId ?? 'helvetica');
+        const weight = fd.supportsBold && o.bold ? 700 : 400;
+        const ital = fd.supportsItalic && o.italic ? 'italic' : 'normal';
+        const widths = lines.map((l) => measureLinePt(l, o));
+        const maxW = Math.max(...widths, 4);
+        const anchorX = o.x * BASE_W;
+        const align = o.align ?? 'left';
+        const tx = align === 'center' ? anchorX + maxW / 2 : align === 'right' ? anchorX + maxW : anchorX;
+        const anchor = align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start';
+        const baseY0 = o.y * BASE_H + size;
         return (
-          <text
-            key={o.id}
-            x={o.x * baseWHRef.current.w}
-            y={o.y * baseWHRef.current.h + (o.size ?? 14)}
-            fontSize={o.size ?? 14}
-            fill={o.color}
-            fontFamily="Helvetica, Arial, sans-serif"
-            fontWeight={o.strokeW === 999 ? 700 : 400}
-            opacity={isDraft ? 0.8 : 1}
-          >
-            {(o.text ?? '').split('\n').map((line, i) => (
-              <tspan key={i} x={o.x * baseWHRef.current.w} dy={i === 0 ? 0 : (o.size ?? 14) * 1.25}>{line || ' '}</tspan>
-            ))}
-          </text>
+          <g key={o.id} opacity={isDraft ? 0.8 : 1}>
+            {o.underline && lines.map((l, i) => {
+              const wl = widths[i];
+              const lx0 = align === 'center' ? tx - wl / 2 : align === 'right' ? tx - wl : tx;
+              const uy = baseY0 + i * lh + size * 0.18;
+              return <line key={`u${i}`} x1={lx0} y1={uy} x2={lx0 + wl} y2={uy} stroke={o.color} strokeWidth={Math.max(0.6, size * 0.055)} />;
+            })}
+            <text
+              x={tx}
+              y={baseY0}
+              textAnchor={anchor}
+              fontSize={size}
+              fill={o.color}
+              fontFamily={fd.cssFamily}
+              fontWeight={weight}
+              fontStyle={ital}
+            >
+              {lines.map((line, i) => (
+                <tspan key={i} x={tx} y={baseY0 + i * lh}>{line || ' '}</tspan>
+              ))}
+            </text>
+          </g>
         );
+      }
       case 'image':
         return null; // images render as absolutely-positioned <img> below
       case 'rect':
-        return <rect key={o.id} x={o.x * baseWHRef.current.w} y={o.y * baseWHRef.current.h} width={Math.max(0.5, (o.w ?? 0) * baseWHRef.current.w)} height={Math.max(0.5, (o.h ?? 0) * baseWHRef.current.h)} {...common} />;
+        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} {...common} />;
       case 'ellipse':
-        return <ellipse key={o.id} cx={(o.x + (o.w ?? 0) / 2) * baseWHRef.current.w} cy={(o.y + (o.h ?? 0) / 2) * baseWHRef.current.h} rx={Math.max(0.5, (o.w ?? 0) / 2 * baseWHRef.current.w)} ry={Math.max(0.5, (o.h ?? 0) / 2 * baseWHRef.current.h)} {...common} />;
+        return <ellipse key={o.id} cx={(o.x + (o.w ?? 0) / 2) * BASE_W} cy={(o.y + (o.h ?? 0) / 2) * BASE_H} rx={Math.max(0.5, (o.w ?? 0) / 2 * BASE_W)} ry={Math.max(0.5, (o.h ?? 0) / 2 * BASE_H)} {...common} />;
       case 'line':
-        return <line key={o.id} x1={o.x * baseWHRef.current.w} y1={o.y * baseWHRef.current.h} x2={(o.x2 ?? o.x) * baseWHRef.current.w} y2={(o.y2 ?? o.y) * baseWHRef.current.h} {...common} strokeLinecap="round" />;
+        return <line key={o.id} x1={o.x * BASE_W} y1={o.y * BASE_H} x2={(o.x2 ?? o.x) * BASE_W} y2={(o.y2 ?? o.y) * BASE_H} {...common} strokeLinecap="round" />;
       case 'ink': {
-        const pts = (o.points ?? []).map((p) => `${p.x * baseWHRef.current.w},${p.y * baseWHRef.current.h}`).join(' ');
+        const pts = (o.points ?? []).map((p) => `${p.x * BASE_W},${p.y * BASE_H}`).join(' ');
         return <polyline key={o.id} points={pts} {...common} strokeLinecap="round" strokeLinejoin="round" />;
       }
       case 'highlight':
-        return <rect key={o.id} x={o.x * baseWHRef.current.w} y={o.y * baseWHRef.current.h} width={Math.max(0.5, (o.w ?? 0) * baseWHRef.current.w)} height={Math.max(0.5, (o.h ?? 0) * baseWHRef.current.h)} fill={o.color} fillOpacity={o.opacity ?? 0.35} stroke="none" />;
+        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={o.color} fillOpacity={o.opacity ?? 0.35} stroke="none" />;
       case 'whiteout':
-        return <rect key={o.id} x={o.x * baseWHRef.current.w} y={o.y * baseWHRef.current.h} width={Math.max(0.5, (o.w ?? 0) * baseWHRef.current.w)} height={Math.max(0.5, (o.h ?? 0) * baseWHRef.current.h)} fill="#ffffff" stroke="none" />;
+        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill="#ffffff" stroke="none" />;
       default:
         return null;
     }
-  }, []);
+  }, [BASE_W, BASE_H, measureLinePt]);
+
+  const selectedBox = selected ? (selected.type === 'text' ? textObjBox(selected) : { w: (selected.w ?? 0) * BASE_W, h: (selected.h ?? 0) * BASE_H }) : null;
+
+  // ─── Context flags for the sidebar ───
+  const textContext = activeTool === 'text' || selected?.type === 'text';
+  const shapeContext = (['rect', 'ellipse', 'line', 'ink'].includes(activeTool)) || (selected ? ['rect', 'ellipse', 'line', 'ink'].includes(selected.type) : false);
+  const highlightContext = activeTool === 'highlight' || selected?.type === 'highlight';
+  const activeFontDef = getFontById(selected?.type === 'text' ? (selected.fontId ?? 'helvetica') : textStyle.fontId);
+
+  const SectionLabel = ({ children }: { children: React.ReactNode }) => (
+    <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">{children}</p>
+  );
+
+  const ColorRow = ({ value, onPick }: { value: string; onPick: (c: string) => void }) => (
+    <div className="flex flex-wrap gap-1.5">
+      {COLOR_PRESETS.map((c) => (
+        <button
+          key={c}
+          type="button"
+          onClick={() => onPick(c)}
+          className={'h-6 w-6 rounded-full border-2 transition-transform hover:scale-110 ' + (value === c ? 'border-primary ring-2 ring-primary/30' : 'border-border')}
+          style={{ backgroundColor: c }}
+          aria-label={`Color ${c}`}
+          title={c}
+        />
+      ))}
+      <label className="h-6 w-6 rounded-full border-2 border-border overflow-hidden relative cursor-pointer" title="Custom color">
+        <input
+          type="color"
+          value={value}
+          onChange={(e) => onPick(e.target.value)}
+          className="absolute inset-0 opacity-0 cursor-pointer"
+          aria-label="Custom color"
+        />
+        <span className="absolute inset-0 bg-gradient-to-br from-rose-400 via-amber-300 to-teal-400 pointer-events-none" />
+      </label>
+    </div>
+  );
+
+  const formatBtn = (activeState: boolean) =>
+    'inline-flex h-8 w-8 items-center justify-center border text-xs font-bold transition-colors ' +
+    (activeState
+      ? 'border-primary bg-primary/10 text-primary'
+      : 'border-border bg-card text-muted-foreground hover:bg-muted/50');
 
   return (
     <ContentPageShell>
+      <style dangerouslySetInnerHTML={{ __html: FONT_FACE_CSS }} />
       <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {!pdfFile && (
           <PdfToolHero
             icon={<Pencil className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="PDF Edit"
-            tagline="A real editor for everyday PDF jobs — add text, images, shapes, highlights, whiteout boxes, and freehand drawings on any page. Move, resize, undo, redo, and save. 100% browser-based — your PDF never leaves your device."
+            tagline="A Word-style PDF editor in your browser — click any text to edit or remove it, type new text with 16 fonts, bold, italic, underline and alignment, drop in images, highlight, draw, and whiteout anything. Move, resize, undo, redo, and save. 100% browser-based — your PDF never leaves your device."
           />
         )}
 
@@ -1011,6 +1463,11 @@ export default function PdfEditClient() {
                           <Download className="h-4 w-4" /> Download
                         </Button>
                       </div>
+                      {saveWarnings && (
+                        <p className="text-[11px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-lg px-3 py-2">
+                          {saveWarnings}
+                        </p>
+                      )}
                       <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
                         <Button
                           variant="outline"
@@ -1033,23 +1490,23 @@ export default function PdfEditClient() {
                 /* ── SPLIT-VIEW EDITOR with LEFT NAV RAIL ── */
                 <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
                   <PdfToolNavRail activeHref="/pdf-edit/" />
-                  <div ref={drawerWsRef} className={'flex-1 min-w-0 compressor-workspace pdf-mobile-drawer' + (settingsOpen ? ' drawer-open' : '')}>
+                  <div ref={drawerWsRef} className={'flex-1 min-w-0 editor-workspace pdf-mobile-drawer' + (settingsOpen ? ' drawer-open' : '')}>
                   <style>{`
-                    .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
-                    .compressor-workspace { overflow: hidden !important; }
-                    .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
-                    .compressor-workspace aside { overflow-y: auto !important; }
+                    .editor-workspace button, .editor-workspace div, .editor-workspace canvas, .editor-workspace aside { border-radius: 0 !important; }
+                    .editor-workspace { overflow: hidden !important; }
+                    .editor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                    .editor-workspace aside { overflow-y: auto !important; }
                     html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
-                    .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
-                    .compressor-workspace > div > div:first-child,
-                    .compressor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
+                    .editor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
+                    .editor-workspace > div > div:first-child,
+                    .editor-workspace > div > div:first-child > div { overflow: hidden !important; min-height: 0 !important; max-height: 100% !important; }
                     *::-webkit-scrollbar,
                     html::-webkit-scrollbar,
                     body::-webkit-scrollbar,
                     main::-webkit-scrollbar,
-                    .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
-                    *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
-                    .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+                    .editor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+                    *, html, body, main, .editor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    .editor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
                     @media (max-width: 1023px) {
                       .pdf-mobile-drawer aside {
                         position: fixed !important;
@@ -1107,212 +1564,176 @@ export default function PdfEditClient() {
                       </button>
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    /* ── LEFT: only the clean page. Nothing else. ── */
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0">
-                        {/* ── Filmstrip: page navigation ── */}
-                        <div className="shrink-0 border-b border-border/50 bg-background/85 backdrop-blur px-3 py-2">
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                              disabled={currentPage <= 1}
-                              className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-border bg-card hover:bg-muted/60 disabled:opacity-40 transition-colors"
-                              aria-label="Previous page"
-                            >
-                              <Minus className="h-3.5 w-3.5" />
-                            </button>
-                            <div className="flex-1 min-w-0 overflow-x-auto flex gap-1.5 items-stretch py-0.5">
-                              {Array.from({ length: Math.min(numPages ?? 0, MAX_FILMSTRIP) }).map((_, i) => {
-                                const p = i + 1;
-                                const url = filmUrlsRef.current[i];
-                                const count = (objectsByPage[p] ?? []).length;
-                                return (
-                                  <button
-                                    key={p}
-                                    type="button"
-                                    onClick={() => { setCurrentPage(p); setSelectedId(null); setEditingTextId(null); }}
-                                    className={'relative shrink-0 border bg-card transition-colors ' + (p === currentPage ? 'border-primary shadow-sm' : 'border-border hover:border-primary/50')}
-                                    aria-label={`Edit page ${p}${count > 0 ? ` — ${count} edit${count === 1 ? '' : 's'}` : ''}`}
-                                    aria-current={p === currentPage}
-                                    style={{ width: 42, minHeight: 56 }}
-                                  >
-                                    {url ? (
-                                      <img src={url} alt="" className="w-full h-[42px] object-cover object-top pointer-events-none" draggable={false} />
-                                    ) : (
-                                      <span className="flex h-[42px] items-center justify-center text-slate-300"><Loader2 className="h-3 w-3 animate-spin" /></span>
-                                    )}
-                                    <span className={'block text-center text-[9px] font-bold leading-3 py-0.5 ' + (p === currentPage ? 'text-primary' : 'text-muted-foreground')}>{p}</span>
-                                    {count > 0 && (
-                                      <span className="absolute top-0.5 right-0.5 inline-flex h-4 min-w-4 px-0.5 items-center justify-center rounded-full bg-primary text-primary-foreground text-[8px] font-bold">{count}</span>
-                                    )}
-                                  </button>
-                                );
-                              })}
-                              {numPages && numPages > MAX_FILMSTRIP && (
-                                <span className="shrink-0 self-center text-[9px] text-muted-foreground">+{numPages - MAX_FILMSTRIP} more</span>
-                              )}
-                              {isGeneratingFilm && filmCount < (numPages ?? 0) && (
-                                <span className="shrink-0 self-center text-[9px] text-muted-foreground inline-flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> loading…</span>
-                              )}
+                      <div
+                        ref={canvasWrapRef}
+                        className={'flex h-full w-full min-h-0 items-center justify-center overflow-auto p-4 transition-shadow ' + (imageDragOver ? 'ring-2 ring-inset ring-primary' : '')}
+                        onDragOver={(e) => {
+                          const hasFile = Array.from(e.dataTransfer.types).includes('Files');
+                          if (hasFile) { e.preventDefault(); setImageDragOver(true); }
+                        }}
+                        onDragLeave={(e) => { e.preventDefault(); setImageDragOver(false); }}
+                        onDrop={handleCanvasFileDrop}
+                      >
+                        <div className="relative m-auto shadow-[0_4px_24px_rgba(0,0,0,0.35)]" style={{ lineHeight: 0, flex: '0 0 auto' }}>
+                          {isReading && (
+                            <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/80">
+                              <Loader2 className="h-7 w-7 animate-spin text-primary" />
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => setCurrentPage((p) => Math.min(numPages ?? 1, p + 1))}
-                              disabled={currentPage >= (numPages ?? 1)}
-                              className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-border bg-card hover:bg-muted/60 disabled:opacity-40 transition-colors"
-                              aria-label="Next page"
+                          )}
+                          <canvas ref={canvasRef} className="block bg-white" aria-label={`PDF page ${currentPage} preview`} />
+                          {/* Overlay: SVG in pt space + interaction layer */}
+                          <div
+                            ref={overlayRef}
+                            className="absolute inset-0"
+                            style={{
+                              cursor: editingTextId ? 'text' : activeTool === 'select' ? 'default' : activeTool === 'image' ? 'copy' : 'crosshair',
+                              touchAction: activeTool === 'ink' || activeTool === 'select' ? 'none' : 'auto',
+                            }}
+                            onPointerDown={onOverlayPointerDown}
+                            onPointerMove={onOverlayPointerMove}
+                            onPointerUp={onOverlayPointerUp}
+                            onPointerCancel={onOverlayPointerUp}
+                          >
+                            <svg
+                              className="absolute inset-0 w-full h-full"
+                              viewBox={`0 0 ${BASE_W} ${BASE_H}`}
+                              preserveAspectRatio="none"
+                              aria-hidden="true"
                             >
-                              <Plus className="h-3.5 w-3.5" />
-                            </button>
-                            <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">Page {currentPage}/{numPages}</span>
-                          </div>
-                        </div>
-
-                        {/* ── Canvas area ── */}
-                        <div ref={canvasWrapRef} className="flex-1 min-h-0 overflow-auto bg-slate-700 dark:bg-slate-900 flex items-center justify-center p-6">
-                          <div className="relative shadow-[0_4px_24px_rgba(0,0,0,0.35)]" style={{ lineHeight: 0 }}>
-                            <canvas ref={canvasRef} className="block bg-white" aria-label={`PDF page ${currentPage} preview`} />
-                            {/* Overlay: SVG in pt space + interaction layer */}
-                            <div
-                              ref={overlayRef}
-                              className="absolute inset-0"
-                              style={{ cursor: activeTool === 'select' ? 'default' : 'crosshair', touchAction: activeTool === 'ink' || activeTool === 'select' ? 'none' : 'auto' }}
-                              onPointerDown={onOverlayPointerDown}
-                              onPointerMove={onOverlayPointerMove}
-                              onPointerUp={onOverlayPointerUp}
-                              onPointerCancel={onOverlayPointerUp}
-                            >
-                              <svg
-                                className="absolute inset-0 w-full h-full"
-                                viewBox={`0 0 ${baseWHRef.current.w} ${baseWHRef.current.h}`}
-                                preserveAspectRatio="none"
-                                aria-hidden="true"
-                              >
-                                {pageObjs.filter((o) => o.type !== 'image').map((o) => renderObjSvg(o, false))}
-                                {draft ? renderObjSvg(draft, true) : null}
-                                {/* selection outline */}
-                                {selected && selected.type !== 'image' && (
-                                  selected.type === 'line' || selected.type === 'ink' ? (
-                                    <rect
-                                      x={(selected.type === 'line' ? Math.min(selected.x, selected.x2 ?? selected.x) : Math.min(...(selected.points ?? [{ x: selected.x, y: selected.y }]).map((p) => p.x))) * baseWHRef.current.w - 3}
-                                      y={(selected.type === 'line' ? Math.min(selected.y, selected.y2 ?? selected.y) : Math.min(...(selected.points ?? [{ x: selected.x, y: selected.y }]).map((p) => p.y))) * baseWHRef.current.h - 3}
-                                      width={Math.max(6, (selected.type === 'line' ? Math.abs((selected.x2 ?? selected.x) - selected.x) : Math.max(...(selected.points ?? [{ x: selected.x, y: selected.y }]).map((p) => p.x)) - Math.min(...(selected.points ?? [{ x: selected.x, y: selected.y }]).map((p) => p.x)))) * baseWHRef.current.w + 6}
-                                      height={Math.max(6, (selected.type === 'line' ? Math.abs((selected.y2 ?? selected.y) - selected.y) : Math.max(...(selected.points ?? [{ x: selected.x, y: selected.y }]).map((p) => p.y)) - Math.min(...(selected.points ?? [{ x: selected.x, y: selected.y }]).map((p) => p.y)))) * baseWHRef.current.h + 6}
-                                      fill="none"
-                                      stroke="#7c3aed"
-                                      strokeWidth={1.5}
-                                      strokeDasharray="4 3"
-                                    />
-                                  ) : (
-                                    <rect
-                                      x={selected.x * baseWHRef.current.w - 3}
-                                      y={selected.y * baseWHRef.current.h - 3}
-                                      width={Math.max(8, (selected.w ?? (selected.type === 'text' ? (selected.text ?? '').split('\n').reduce((m, l) => Math.max(m, l.length), 0) * (selected.size ?? 14) * 0.55 : 0)) * baseWHRef.current.w) + 6}
-                                      height={Math.max(8, (selected.h ?? (selected.type === 'text' ? (selected.text ?? '').split('\n').length * (selected.size ?? 14) * 1.3 : 0)) * baseWHRef.current.h) + 6}
-                                      fill="none"
-                                      stroke="#7c3aed"
-                                      strokeWidth={1.5}
-                                      strokeDasharray="4 3"
-                                    />
-                                  )
-                                )}
-                                {/* resize handle */}
-                                {selected && selected.type !== 'image' && selected.type !== 'line' && selected.type !== 'ink' && (
-                                  <rect
-                                    x={selected.x * baseWHRef.current.w + Math.max(8, (selected.w ?? (selected.type === 'text' ? (selected.text ?? '').split('\n').reduce((m, l) => Math.max(m, l.length), 0) * (selected.size ?? 14) * 0.55 : 0)) * baseWHRef.current.w) - 1}
-                                    y={selected.y * baseWHRef.current.h + Math.max(8, (selected.h ?? (selected.type === 'text' ? (selected.text ?? '').split('\n').length * (selected.size ?? 14) * 1.3 : 0)) * baseWHRef.current.h) - 1}
-                                    width={12}
-                                    height={12}
-                                    fill="#7c3aed"
-                                    stroke="#ffffff"
-                                    strokeWidth={1.5}
-                                    style={{ cursor: 'nwse-resize' }}
-                                    onPointerDown={(ev) => {
-                                      ev.stopPropagation();
-                                      (overlayRef.current as HTMLDivElement)?.setPointerCapture?.(ev.pointerId);
-                                      dragStateRef.current = { kind: 'resize', startX: selected.x * baseWHRef.current.w + Math.max(8, (selected.w ?? 0) * baseWHRef.current.w), startY: selected.y * baseWHRef.current.h + Math.max(8, (selected.h ?? 0) * baseWHRef.current.h), orig: selected };
-                                    }}
-                                  />
-                                )}
-                              </svg>
-                              {/* Images render as DOM elements so dataURLs display natively */}
-                              {pageObjs.filter((o) => o.type === 'image').map((o) => (
-                                <img
-                                  key={o.id}
-                                  src={o.imageSrc}
-                                  alt="Placed image"
-                                  draggable={false}
-                                  className={'absolute pointer-events-none ' + (selectedId === o.id ? 'outline outline-2 outline-dashed outline-[#7c3aed]' : '')}
-                                  style={{
-                                    left: `${o.x * 100}%`,
-                                    top: `${o.y * 100}%`,
-                                    width: `${(o.w ?? 0) * 100}%`,
-                                    height: `${(o.h ?? 0) * 100}%`,
+                              {pageObjs.filter((o) => o.type !== 'image').map((o) => renderObjSvg(o, false))}
+                              {draft ? renderObjSvg(draft, true) : null}
+                              {/* hover highlight over original text */}
+                              {hoverItem && !draft && (
+                                <rect
+                                  x={hoverItem.x * BASE_W}
+                                  y={hoverItem.y * BASE_H}
+                                  width={hoverItem.w * BASE_W}
+                                  height={hoverItem.h * BASE_H}
+                                  fill={activeTool === 'highlight' ? style.color : activeTool === 'whiteout' ? '#f43f5e' : '#7c3aed'}
+                                  fillOpacity={0.18}
+                                  stroke={activeTool === 'highlight' ? style.color : activeTool === 'whiteout' ? '#f43f5e' : '#7c3aed'}
+                                  strokeOpacity={0.7}
+                                  strokeWidth={1}
+                                  strokeDasharray="3 2"
+                                />
+                              )}
+                              {/* selection outline */}
+                              {selected && selectedBox && selected.type !== 'image' && (
+                                <rect
+                                  x={selected.x * BASE_W - 3}
+                                  y={selected.y * BASE_H - 3}
+                                  width={Math.max(8, selectedBox.w) + 6}
+                                  height={Math.max(8, selectedBox.h) + 6}
+                                  fill="none"
+                                  stroke="#7c3aed"
+                                  strokeWidth={1.5}
+                                  strokeDasharray="4 3"
+                                />
+                              )}
+                              {/* resize handle */}
+                              {selected && selected.type !== 'image' && selected.type !== 'line' && selected.type !== 'ink' && selectedBox && (
+                                <rect
+                                  x={selected.x * BASE_W + Math.max(8, selectedBox.w) - 1}
+                                  y={selected.y * BASE_H + Math.max(8, selectedBox.h) - 1}
+                                  width={12}
+                                  height={12}
+                                  fill="#7c3aed"
+                                  stroke="#ffffff"
+                                  strokeWidth={1.5}
+                                  style={{ cursor: 'nwse-resize' }}
+                                  onPointerDown={(ev) => {
+                                    ev.stopPropagation();
+                                    (overlayRef.current as HTMLDivElement)?.setPointerCapture?.(ev.pointerId);
+                                    dragStateRef.current = {
+                                      kind: 'resize',
+                                      startX: selected.x * BASE_W + Math.max(8, selectedBox.w),
+                                      startY: selected.y * BASE_H + Math.max(8, selectedBox.h),
+                                      orig: selected,
+                                    };
                                   }}
                                 />
-                              ))}
-                              {/* Inline text editor */}
-                              {editingTextId && (() => {
-                                const te = (objectsByPage[currentPage] ?? []).find((o) => o.id === editingTextId);
-                                if (!te) return null;
-                                return (
-                                  <textarea
-                                    ref={textareaRef}
-                                    value={editingTextValue}
-                                    onChange={(ev) => setEditingTextValue(ev.target.value)}
-                                    onBlur={commitTextEdit}
-                                    onKeyDown={(ev) => {
-                                      if (ev.key === 'Enter' && !ev.shiftKey) {
-                                        ev.preventDefault();
-                                        commitTextEdit();
-                                      }
-                                      if (ev.key === 'Escape') {
-                                        ev.preventDefault();
-                                        setEditingTextId(null);
-                                      }
-                                    }}
-                                    className="absolute z-10 bg-white border-2 border-[#7c3aed] text-slate-900 resize-none overflow-hidden outline-none"
-                                    style={{
-                                      left: `${te.x * 100}%`,
-                                      top: `${te.y * 100}%`,
-                                      fontSize: `${(te.size ?? 14) * pxPerPt}px`,
-                                      lineHeight: 1.25,
-                                      fontFamily: 'Helvetica, Arial, sans-serif',
-                                      fontWeight: te.strokeW === 999 ? 700 : 400,
-                                      minWidth: '120px',
-                                      width: `${Math.max(120, (te.text?.length ?? editingTextValue.length) * (te.size ?? 14) * 0.58 * pxPerPt)}px`,
-                                      height: `${Math.max((te.size ?? 14) * 1.5 * pxPerPt, (editingTextValue.split('\n').length + 1) * (te.size ?? 14) * 1.25 * pxPerPt)}px`,
-                                      padding: 0,
-                                    }}
-                                    aria-label="Edit text content"
-                                  />
-                                );
-                              })()}
-                            </div>
-                            {/* active tool hint chip */}
-                            {activeTool !== 'select' && (
-                              <span className="absolute top-2 left-2 z-10 inline-flex items-center gap-1.5 bg-primary text-primary-foreground text-[10px] font-bold px-2 py-1 shadow">
-                                {(() => {
-                                  const meta = TOOL_META.find((t) => t.id === activeTool);
-                                  return meta ? `${meta.label}: ${meta.hint}` : '';
-                                })()}
-                              </span>
-                            )}
+                              )}
+                            </svg>
+                            {/* Images render as DOM elements so dataURLs display natively */}
+                            {pageObjs.filter((o) => o.type === 'image').map((o) => (
+                              <img
+                                key={o.id}
+                                src={o.imageSrc}
+                                alt="Placed image"
+                                draggable={false}
+                                className={'absolute pointer-events-none ' + (selectedId === o.id ? 'outline outline-2 outline-dashed outline-[#7c3aed]' : '')}
+                                style={{
+                                  left: `${o.x * 100}%`,
+                                  top: `${o.y * 100}%`,
+                                  width: `${(o.w ?? 0) * 100}%`,
+                                  height: `${(o.h ?? 0) * 100}%`,
+                                }}
+                              />
+                            ))}
+                            {/* Inline text editor */}
+                            {editingTextId && (() => {
+                              const te = (objectsByPage[currentPage] ?? []).find((o) => o.id === editingTextId);
+                              if (!te) return null;
+                              const fd = getFontById(te.fontId ?? 'helvetica');
+                              const previewCss = getPreviewFontCss(fd, !!te.bold, !!te.italic);
+                              const lines = editingTextValue.split('\n');
+                              let maxWpx = 120;
+                              for (const l of lines) maxWpx = Math.max(maxWpx, measureLinePt(l, te) * pxPerPt);
+                              const size = te.size ?? 14;
+                              const lh = size * 1.25;
+                              const align = te.align ?? 'left';
+                              return (
+                                <textarea
+                                  ref={textareaRef}
+                                  value={editingTextValue}
+                                  onChange={(ev) => setEditingTextValue(ev.target.value)}
+                                  onBlur={commitTextEdit}
+                                  onKeyDown={(ev) => {
+                                    if (ev.key === 'Escape') {
+                                      ev.preventDefault();
+                                      commitTextEdit();
+                                    }
+                                    ev.stopPropagation();
+                                  }}
+                                  className="absolute z-10 bg-white border-2 border-[#7c3aed] text-slate-900 resize-none overflow-hidden outline-none"
+                                  style={{
+                                    left: `${te.x * 100}%`,
+                                    top: `${te.y * 100}%`,
+                                    fontSize: `${size * pxPerPt}px`,
+                                    lineHeight: 1.25,
+                                    fontFamily: previewCss.fontFamily,
+                                    fontWeight: previewCss.fontWeight,
+                                    fontStyle: previewCss.fontStyle,
+                                    textDecoration: te.underline ? 'underline' : 'none',
+                                    textAlign: align,
+                                    color: te.color,
+                                    minWidth: '60px',
+                                    width: `${Math.ceil(maxWpx + 10)}px`,
+                                    height: `${Math.ceil(Math.max(lh * pxPerPt * 1.4, (lines.length + 0.4) * lh * pxPerPt))}px`,
+                                    padding: 0,
+                                  }}
+                                  aria-label="Edit text content"
+                                />
+                              );
+                            })()}
                           </div>
                         </div>
                       </div>
                     }
+                    /* ── RIGHT: full settings. Zoom + page live here. ── */
                     rightPane={
                       <div className="w-full">
-                        {/* ── Tools grid ── */}
-                        <div className="border-b border-border/70 py-3 px-3 -mx-1">
-                          <p className="text-sm font-bold uppercase tracking-wide text-foreground mb-2">Tools</p>
+                        {/* Tools */}
+                        <div className="border-b border-border/70 py-4">
+                          <SectionLabel>Tools</SectionLabel>
                           <div className="grid grid-cols-3 gap-1.5">
                             {TOOL_META.map((t) => (
                               <button
                                 key={t.id}
                                 type="button"
-                                onClick={() => { setActiveTool(t.id); if (t.id !== 'select') setSelectedId(null); }}
+                                onClick={() => { setActiveTool(t.id); if (t.id !== 'select') setSelectedId(null); setEditingTextId(null); }}
                                 aria-pressed={activeTool === t.id}
                                 title={t.hint}
                                 className={'flex flex-col items-center gap-1 px-1 py-2 rounded-lg border text-[10px] font-semibold transition-colors ' + (activeTool === t.id ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-background text-muted-foreground hover:bg-muted/50')}
@@ -1324,89 +1745,170 @@ export default function PdfEditClient() {
                           </div>
                         </div>
 
-                        {/* ── Style / properties ── */}
-                        <div className="border-b border-border/70 py-3 px-3 -mx-1">
-                          <p className="text-sm font-bold uppercase tracking-wide text-foreground mb-2">
-                            {selected ? 'Selected object' : 'Style for new objects'}
-                          </p>
-                          {/* Color swatches */}
-                          <div className="flex flex-wrap gap-1.5 mb-2.5">
-                            {COLOR_PRESETS.map((c) => (
+                        {/* Word-style text formatting */}
+                        {textContext && (
+                          <div className="border-b border-border/70 py-4">
+                            <SectionLabel>{selected?.type === 'text' ? 'Text formatting' : 'New text'}</SectionLabel>
+                            <select
+                              value={selected?.type === 'text' ? (selected.fontId ?? 'helvetica') : textStyle.fontId}
+                              onChange={(e) => restyleSelected({ fontId: e.target.value })}
+                              className="h-9 w-full rounded-lg border border-border bg-card px-2 text-xs font-semibold text-foreground mb-2"
+                              aria-label="Font family"
+                            >
+                              {PDF_FONTS.map((f) => (
+                                <option key={f.id} value={f.id}>{f.name} — {f.categoryLabel}</option>
+                              ))}
+                            </select>
+                            <div className="flex items-center gap-1.5 mb-2">
                               <button
-                                key={c}
                                 type="button"
-                                onClick={() => restyleSelected({ color: c })}
-                                className={'h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 ' + (style.color === c ? 'border-primary ring-2 ring-primary/30' : 'border-border')}
-                                style={{ backgroundColor: c }}
-                                aria-label={`Color ${c}`}
-                                title={c}
-                              />
-                            ))}
-                            <label className="h-7 w-7 rounded-full border-2 border-border overflow-hidden relative cursor-pointer" title="Custom color">
+                                onClick={() => restyleSelected({ size: Math.max(6, (selected?.type === 'text' ? (selected.size ?? 14) : textStyle.size) - 1) })}
+                                className="inline-flex h-8 w-8 items-center justify-center border border-border bg-card text-foreground hover:bg-muted/50"
+                                aria-label="Smaller text"
+                              >
+                                <Minus className="h-3.5 w-3.5" />
+                              </button>
                               <input
-                                type="color"
-                                value={style.color}
-                                onChange={(e) => restyleSelected({ color: e.target.value })}
-                                className="absolute inset-0 opacity-0 cursor-pointer"
-                                aria-label="Custom color"
-                              />
-                              <span className="absolute inset-0 bg-gradient-to-br from-rose-400 via-amber-300 to-teal-400 pointer-events-none" />
-                            </label>
-                          </div>
-                          {/* Stroke width (shapes + pen) */}
-                          {(activeTool === 'rect' || activeTool === 'ellipse' || activeTool === 'line' || activeTool === 'ink' || selected?.type === 'rect' || selected?.type === 'ellipse' || selected?.type === 'line' || selected?.type === 'ink') && (
-                            <div className="flex items-center gap-2 mb-2.5">
-                              <span className="text-[11px] font-semibold text-muted-foreground shrink-0 w-16">Stroke</span>
-                              <input
-                                type="range"
-                                min={1}
-                                max={16}
-                                step={1}
-                                value={selected?.strokeW ?? style.strokeW}
-                                onChange={(e) => restyleSelected({ strokeW: Number(e.target.value) })}
-                                className="flex-1 accent-[var(--color-primary, #7c3aed)]"
-                                aria-label="Stroke width in points"
-                              />
-                              <span className="text-xs font-bold tabular-nums w-8 text-right">{selected?.strokeW ?? style.strokeW}pt</span>
-                            </div>
-                          )}
-                          {/* Font size (text) */}
-                          {(activeTool === 'text' || selected?.type === 'text') && (
-                            <div className="flex items-center gap-2 mb-2.5">
-                              <span className="text-[11px] font-semibold text-muted-foreground shrink-0 w-16">Font size</span>
-                              <input
-                                type="range"
+                                type="number"
                                 min={6}
-                                max={72}
-                                step={1}
-                                value={selected?.size ?? style.size}
-                                onChange={(e) => restyleSelected({ size: Number(e.target.value) })}
-                                className="flex-1 accent-[var(--color-primary, #7c3aed)]"
+                                max={96}
+                                value={selected?.type === 'text' ? Math.round(selected.size ?? 14) : textStyle.size}
+                                onChange={(e) => {
+                                  const n = parseInt(e.target.value, 10);
+                                  if (Number.isFinite(n)) restyleSelected({ size: Math.min(96, Math.max(6, n)) });
+                                }}
+                                className="h-8 w-12 rounded-lg border border-border bg-card text-center text-xs font-bold tabular-nums text-foreground"
                                 aria-label="Font size in points"
                               />
-                              <span className="text-xs font-bold tabular-nums w-8 text-right">{selected?.size ?? style.size}pt</span>
+                              <button
+                                type="button"
+                                onClick={() => restyleSelected({ size: Math.min(96, (selected?.type === 'text' ? (selected.size ?? 14) : textStyle.size) + 1) })}
+                                className="inline-flex h-8 w-8 items-center justify-center border border-border bg-card text-foreground hover:bg-muted/50"
+                                aria-label="Bigger text"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="text-[10px] font-bold text-muted-foreground ml-0.5">pt</span>
                             </div>
-                          )}
-                          {/* Highlight opacity */}
-                          {(activeTool === 'highlight' || selected?.type === 'highlight') && (
-                            <div className="flex items-center gap-2 mb-2.5">
-                              <span className="text-[11px] font-semibold text-muted-foreground shrink-0 w-16">Opacity</span>
-                              <input
-                                type="range"
-                                min={10}
-                                max={90}
-                                step={5}
-                                value={Math.round((selected?.opacity ?? style.opacity) * 100)}
-                                onChange={(e) => restyleSelected({ opacity: Number(e.target.value) / 100 })}
-                                className="flex-1 accent-[var(--color-primary, #7c3aed)]"
-                                aria-label="Highlight opacity"
-                              />
-                              <span className="text-xs font-bold tabular-nums w-8 text-right">{Math.round((selected?.opacity ?? style.opacity) * 100)}%</span>
+                            <div className="flex items-center gap-1 mb-2">
+                              <button
+                                type="button"
+                                onClick={() => restyleSelected({ bold: !(selected?.type === 'text' ? !!selected.bold : textStyle.bold) })}
+                                disabled={!activeFontDef.supportsBold}
+                                title={activeFontDef.supportsBold ? 'Bold' : `${activeFontDef.name} has no bold variant`}
+                                className={formatBtn(selected?.type === 'text' ? !!selected.bold : textStyle.bold) + ' rounded-l-lg disabled:opacity-40 disabled:pointer-events-none'}
+                                aria-pressed={selected?.type === 'text' ? !!selected.bold : textStyle.bold}
+                              >
+                                <Bold className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => restyleSelected({ italic: !(selected?.type === 'text' ? !!selected.italic : textStyle.italic) })}
+                                disabled={!activeFontDef.supportsItalic}
+                                title={activeFontDef.supportsItalic ? 'Italic' : `${activeFontDef.name} has no italic variant`}
+                                className={formatBtn(selected?.type === 'text' ? !!selected.italic : textStyle.italic) + ' disabled:opacity-40 disabled:pointer-events-none'}
+                                aria-pressed={selected?.type === 'text' ? !!selected.italic : textStyle.italic}
+                              >
+                                <Italic className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => restyleSelected({ underline: !(selected?.type === 'text' ? !!selected.underline : textStyle.underline) })}
+                                title="Underline"
+                                className={formatBtn(selected?.type === 'text' ? !!selected.underline : textStyle.underline) + ' rounded-r-lg'}
+                                aria-pressed={selected?.type === 'text' ? !!selected.underline : textStyle.underline}
+                              >
+                                <Underline className="h-4 w-4" />
+                              </button>
+                              <span className="w-2" />
+                              {(['left', 'center', 'right'] as const).map((a, i) => {
+                                const IconCmp = a === 'left' ? AlignLeft : a === 'center' ? AlignCenter : AlignRight;
+                                const isOn = (selected?.type === 'text' ? (selected.align ?? 'left') : textStyle.align) === a;
+                                return (
+                                  <button
+                                    key={a}
+                                    type="button"
+                                    onClick={() => restyleSelected({ align: a })}
+                                    title={`Align ${a}`}
+                                    className={formatBtn(isOn) + (i === 0 ? ' rounded-l-lg' : i === 2 ? ' rounded-r-lg' : '')}
+                                    aria-pressed={isOn}
+                                    aria-label={`Align ${a}`}
+                                  >
+                                    <IconCmp className="h-4 w-4" />
+                                  </button>
+                                );
+                              })}
                             </div>
-                          )}
-                          {/* Selected-object actions */}
-                          {selected && (
-                            <div className="flex flex-wrap gap-1.5 mt-1">
+                            <ColorRow
+                              value={selected?.type === 'text' ? selected.color : textStyle.color}
+                              onPick={(c) => restyleSelected({ color: c })}
+                            />
+                          </div>
+                        )}
+
+                        {/* Shape / pen / highlight style */}
+                        {(shapeContext || highlightContext) && (
+                          <div className="border-b border-border/70 py-4">
+                            <SectionLabel>{selected ? 'Selected object' : 'Style for new objects'}</SectionLabel>
+                            {!(selected?.type === 'whiteout') && (
+                              <div className="mb-2.5">
+                                <ColorRow value={selected?.color ?? style.color} onPick={(c) => restyleSelected({ color: c })} />
+                              </div>
+                            )}
+                            {shapeContext && (
+                              <div className="flex items-center gap-2 mb-2.5">
+                                <span className="text-[11px] font-semibold text-muted-foreground shrink-0 w-14">Stroke</span>
+                                <input
+                                  type="range"
+                                  min={1}
+                                  max={16}
+                                  step={1}
+                                  value={selected?.strokeW ?? style.strokeW}
+                                  onChange={(e) => restyleSelected({ strokeW: Number(e.target.value) })}
+                                  className="flex-1 accent-[var(--color-primary, #7c3aed)]"
+                                  aria-label="Stroke width in points"
+                                />
+                                <span className="text-xs font-bold tabular-nums w-8 text-right">{selected?.strokeW ?? style.strokeW}pt</span>
+                              </div>
+                            )}
+                            {highlightContext && (
+                              <>
+                                <div className="flex flex-wrap gap-1.5 mb-2">
+                                  {HIGHLIGHT_PRESETS.map((c) => (
+                                    <button
+                                      key={c}
+                                      type="button"
+                                      onClick={() => restyleSelected({ color: c })}
+                                      className={'h-6 w-6 rounded-full border-2 transition-transform hover:scale-110 ' + ((selected?.color ?? style.color) === c ? 'border-primary ring-2 ring-primary/30' : 'border-border')}
+                                      style={{ backgroundColor: c }}
+                                      aria-label={`Highlight color ${c}`}
+                                      title={c}
+                                    />
+                                  ))}
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[11px] font-semibold text-muted-foreground shrink-0 w-14">Opacity</span>
+                                  <input
+                                    type="range"
+                                    min={10}
+                                    max={90}
+                                    step={5}
+                                    value={Math.round((selected?.opacity ?? style.opacity) * 100)}
+                                    onChange={(e) => restyleSelected({ opacity: Number(e.target.value) / 100 })}
+                                    className="flex-1 accent-[var(--color-primary, #7c3aed)]"
+                                    aria-label="Highlight opacity"
+                                  />
+                                  <span className="text-xs font-bold tabular-nums w-8 text-right">{Math.round((selected?.opacity ?? style.opacity) * 100)}%</span>
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Selected-object actions */}
+                        {selected && (
+                          <div className="border-b border-border/70 py-4">
+                            <div className="flex flex-wrap gap-1.5">
                               {selected.type === 'text' && (
                                 <button
                                   type="button"
@@ -1431,46 +1933,50 @@ export default function PdfEditClient() {
                                 <Trash2 className="h-3.5 w-3.5" /> Delete
                               </button>
                             </div>
-                          )}
+                          </div>
+                        )}
+
+                        {/* View: zoom — shared control, same in every tool */}
+                        <div className="py-4 border-b border-border/70">
+                          <SectionLabel>Zoom</SectionLabel>
+                          <PdfSettingsZoom
+                            zoom={zoom}
+                            onZoomChange={(z) => setZoom(z)}
+                            min={0.4}
+                            max={3}
+                            onFit={() => setZoom(1)}
+                          />
                         </div>
 
-                        {/* ── Undo / Redo ── */}
-                        <div className="border-b border-border/70 py-3 px-3 -mx-1">
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={undo}
-                              disabled={!historyMeta.canUndo}
-                              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 border border-border bg-card text-foreground hover:bg-muted/50 disabled:opacity-40 disabled:pointer-events-none transition-colors text-xs font-semibold"
-                              aria-label="Undo last change"
-                              title="Undo (Ctrl+Z)"
-                            >
-                              <Undo2 className="h-4 w-4" /> Undo
-                            </button>
-                            <button
-                              type="button"
-                              onClick={redo}
-                              disabled={!historyMeta.canRedo}
-                              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 border border-border bg-card text-foreground hover:bg-muted/50 disabled:opacity-40 disabled:pointer-events-none transition-colors text-xs font-semibold"
-                              aria-label="Redo last change"
-                              title="Redo (Ctrl+Shift+Z)"
-                            >
-                              <Redo2 className="h-4 w-4" /> Redo
-                            </button>
-                          </div>
-                          <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                            {totalObjects} edit{totalObjects === 1 ? '' : 's'} on this document · every step is undoable
+                        {/* Page navigation — shared control, same in every tool */}
+                        <div className="py-4 border-b border-border/70">
+                          <SectionLabel>Page</SectionLabel>
+                          <PdfSettingsPageNav
+                            page={currentPage}
+                            numPages={numPages}
+                            onPageChange={(n) => { setCurrentPage(n); setSelectedId(null); setEditingTextId(null); }}
+                          />
+                        </div>
+
+                        {/* Undo / Redo — shared control, same in every tool */}
+                        <div className="py-4 border-b border-border/70">
+                          <PdfSettingsUndoRedo
+                            canUndo={historyMeta.canUndo}
+                            canRedo={historyMeta.canRedo}
+                            onUndo={undo}
+                            onRedo={redo}
+                            disabled={isProcessing}
+                          />
+                          <p className="mt-1.5 text-[10px] text-muted-foreground">
+                            {totalObjects} edit{totalObjects === 1 ? '' : 's'} · page {currentPage} has {pageObjs.length}
                           </p>
                         </div>
 
-                        {/* ── Quick tips ── */}
-                        <div className="py-3 px-3 -mx-1">
-                          <ul className="text-[11px] text-muted-foreground leading-relaxed space-y-1">
-                            <li><strong className="text-foreground">Double-click</strong> text to edit it again</li>
-                            <li><strong className="text-foreground">Delete key</strong> removes the selected object</li>
-                            <li><strong className="text-foreground">Zoom</strong> with the buttons below for fine placement</li>
-                          </ul>
-                        </div>
+                        {error && !isProcessing && (
+                          <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
+                            {error}
+                          </div>
+                        )}
                       </div>
                     }
                     actionLabel="Save PDF"
@@ -1478,13 +1984,8 @@ export default function PdfEditClient() {
                     isProcessing={isProcessing}
                     actionDisabled={!numPages || totalObjects === 0}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'Your edits are drawn onto the original PDF. Nothing is re-compressed.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'Edits are drawn onto the original PDF. Nothing is re-compressed.'}
                   />
-                  {error && !isProcessing && (
-                    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
-                      {error}
-                    </div>
-                  )}
                   </div>
                 </div>
               )}
@@ -1527,11 +2028,11 @@ export default function PdfEditClient() {
         {!pdfFile && (<>
           <ToolDemoImage
           src="/images/pdf-tools/pdf-edit.webp"
-          alt="Free online PDF editor illustration showing text, highlight, and shape tools working on a document page"
+          alt="Free online PDF editor illustration showing Word-style text editing, highlight, and shape tools working on a document page"
           ariaLabel="pdf-edit illustration"
           eager={false}
           />
-        <FeatureList title='The Best Free PDF Editor' sub='Nine tools, full undo and redo, page-by-page control. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
+        <FeatureList title='The Best Free PDF Editor' sub='Word-style text editing, 16 fonts, images, shapes, highlight, whiteout, full undo. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
         <HowItWorksSteps title='Edit a PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
         <UseCaseList title='Edit PDFs for Every Job' sub='Forms, contracts, brands, homework, and corrections — one editor covers them all.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
@@ -1549,7 +2050,7 @@ export default function PdfEditClient() {
                   PDF Edit: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about editing PDFs in your browser — the nine tools, how whiteout works, what undo remembers, and why the saved file stays clean.
+                  Everything you need to know about editing PDFs in your browser — Word-style text editing, how whiteout works, what undo remembers, and why the saved file stays clean.
                 </p>
               </div>
 
@@ -1557,51 +2058,51 @@ export default function PdfEditClient() {
 
                 <h3>What Is an Online PDF Editor?</h3>
                 <p>
-                  An <strong>online PDF editor</strong> is a tool that lets you put new content onto a PDF — text, images, shapes, highlights, and corrections — without installing software. You upload nothing: the file opens in your browser, you draw and type on the pages, and the tool saves a new PDF with your changes drawn on top of the original pages.
+                  An <strong>online PDF editor</strong> is a tool that lets you change a PDF — fix text, remove content, add new text and images, highlight, and draw — without installing software. You upload nothing: the file opens in your browser, you edit right on the page, and the tool saves a new PDF with your changes drawn on top of the original pages.
                 </p>
                 <p>
-                  This editor gives you nine tools in one workspace: a select tool for moving and resizing, a text tool, an image tool, rectangles, ellipses, lines, a freehand pen, highlight boxes, and whiteout boxes. Every change is undoable, every page is editable, and the saved file stays clean — no watermarks, no recompression of your original pages.
+                  This editor works like a word processor: click any text on the page to edit it in place, or click an empty spot to type something new. A Word-style formatting bar gives you 16 fonts, size, bold, italic, underline, alignment, and color. Images, shapes, highlights, whiteout boxes, and a freehand pen cover everything else. Every change is undoable, every page is editable, and the saved file stays clean — no watermarks, no recompression of your original pages.
                 </p>
 
                 <h3>Why Use Our Free PDF Editor?</h3>
                 <p>Here are five reasons people pick our tool:</p>
                 <ul>
                   <li>
-                    <strong>Nine tools, one screen.</strong> Text, images, rectangles, ellipses, lines, pen, highlight, whiteout, and select — the jobs people actually do, without hunting through menus.
+                    <strong>Click-to-edit text.</strong> Select the Text tool and click a word: the editor covers the original glyphs and opens an editable box at the same position and size, pre-filled with the original content. Type your correction and save.
+                  </li>
+                  <li>
+                    <strong>Word-style formatting.</strong> Sixteen fonts with true bold and italic for the standard families, font size, underline, alignment, and color — the text controls you already know.
                   </li>
                   <li>
                     <strong>Full undo and redo.</strong> Every add, move, resize, restyle, and delete is recorded. Ctrl+Z steps back, Ctrl+Shift+Z steps forward — dozens of steps deep.
                   </li>
                   <li>
-                    <strong>Page-by-page control.</strong> The filmstrip shows every page with a badge counting the edits on it. Switch pages freely; your objects stay exactly where you drew them.
+                    <strong>Fast on big documents.</strong> Pages render one at a time on demand with stale renders cancelled, so a 1000-page file stays smooth — no lag, no crash, no memory build-up.
                   </li>
                   <li>
                     <strong>100% browser-based.</strong> No software to install, no account, no upload. pdf-lib and pdf.js do all the work inside your browser.
-                  </li>
-                  <li>
-                    <strong>Clean output.</strong> Your original pages are never re-rendered or recompressed. The additions are drawn on top as crisp vector shapes and text, and the file has no watermark.
                   </li>
                 </ul>
 
                 <h3>How the Editor Works: A Simple Explanation</h3>
                 <p>
-                  The editor uses two libraries together. <strong>pdf.js</strong> draws the current page onto the screen so you can see exactly where everything sits. <strong>pdf-lib</strong> does the saving: it takes the original PDF and, for every object you placed, draws it onto the real page with real PDF drawing commands — text with the Helvetica font, images embedded at their placed size, shapes as vector outlines, highlights as translucent rectangles.
+                  The editor uses two libraries together. <strong>pdf.js</strong> draws the current page onto the screen so you can see exactly where everything sits, and also maps every run of text so the editor knows what you clicked. <strong>pdf-lib</strong> does the saving: it takes the original PDF and, for every object you placed, draws it onto the real page with real PDF drawing commands — text with embedded fonts, images at their placed size, shapes as vector outlines, highlights as translucent rectangles, whiteout as solid white.
                 </p>
                 <p>
-                  Because the objects you draw are stored separately until you save, nothing is permanent while you work. Move a box ten times, undo six steps, delete the rest — the original PDF is untouched the whole time. Only when you click Save PDF does the tool write your final objects into a new file.
+                  Because the objects you create are stored separately until you save, nothing is permanent while you work. Move a box ten times, undo six steps, delete the rest — the original PDF is untouched the whole time. Only when you click Save PDF does the tool write your final objects into a new file.
                 </p>
 
                 <h3>Step-by-Step: Editing a PDF</h3>
                 <p>Follow these four steps for a typical edit:</p>
                 <ol>
                   <li>
-                    <strong>Add your PDF.</strong> Click the drop zone, drag a file in, or paste from clipboard. The first page appears with the filmstrip above it.
+                    <strong>Add your PDF.</strong> Click the drop zone, drag a file in, or paste from clipboard. The first page opens in a clean preview.
                   </li>
                   <li>
-                    <strong>Pick a tool and place an object.</strong> For example, click Text, then click on the page where the text should go, and type. Click Rect, then drag a box. Every tool shows a hint chip on the page so you always know what a click will do.
+                    <strong>Edit text.</strong> Pick the Text tool and click a word to change it, or click empty space to add new text. Use the formatting panel for font, size, bold, italic, underline, alignment, and color. Pick Remove and click a word to delete it.
                   </li>
                   <li>
-                    <strong>Adjust and fix.</strong> Use the Select tool to click any object — drag to move, pull the corner handle to resize, change the color, stroke width, or font size in the panel. Double-click text to retype it. Made a mistake? Undo, or press Delete on the selected object.
+                    <strong>Adjust and fix.</strong> Use the Select tool to click anything you placed — drag to move, pull the corner handle to resize, restyle in the panel, press Delete to remove. Zoom and page controls live in the settings panel.
                   </li>
                   <li>
                     <strong>Save and download.</strong> Click Save PDF. The tool draws every object onto the real pages and offers the finished file. Download it and open it in any viewer to confirm.
@@ -1612,13 +2113,13 @@ export default function PdfEditClient() {
                 <p>Here are three real jobs the editor handles:</p>
                 <ul>
                   <li>
-                    <strong>Fixing a wrong date on a form.</strong> A renter spots last month&apos;s date on a rental form. They whiteout the old date, click the text tool, type the correct one in the same spot, and save. Thirty seconds, no design software.
+                    <strong>Fixing a wrong date on a form.</strong> A renter clicks the old date, types the correct one in the same spot, and saves. Thirty seconds, no design software.
                   </li>
                   <li>
                     <strong>Reviewing a contract.</strong> A consultant highlights the payment clause, boxes the deadline with an ellipse, and types &quot;please confirm before signing&quot; next to it. The marked-up file goes back to the client the same hour.
                   </li>
                   <li>
-                    <strong>Branding a handout.</strong> A tutor places the academy logo on the cover page of a worksheet, resizes it to fit the top corner, and saves. Every future handout starts from the branded copy.
+                    <strong>Branding a handout.</strong> A tutor drops the academy logo on the cover page of a worksheet, resizes it to fit the top corner, and saves. Every future handout starts from the branded copy.
                   </li>
                 </ul>
 
@@ -1632,134 +2133,47 @@ export default function PdfEditClient() {
                     <strong>Teachers and students.</strong> Marking up essays, highlighting key passages, and adding comments in the margin.
                   </li>
                   <li>
-                    <strong>Lawyers and paralegals.</strong> Marking up contracts, redlining clauses with shapes, and flagging dates before signing.
+                    <strong>Freelancers and consultants.</strong> Updating contract numbers and marking changes before sending drafts back to clients.
                   </li>
                   <li>
-                    <strong>Small businesses.</strong> Adding logos, stamps, and corrections to quotes, delivery notes, and certificates.
+                    <strong>Small businesses.</strong> Adding a logo to quotes and delivery notes, and whiteing out last month&apos;s prices.
                   </li>
                   <li>
-                    <strong>Freelancers.</strong> Annotating design proofs and briefs for clients without needing a desktop suite.
+                    <strong>Anyone with a form.</strong> Typing into PDFs that were never designed to be filled in, then printing or sharing the result.
                   </li>
                 </ul>
 
-                <h3>PDF Editing Glossary: Key Terms Explained</h3>
-                <p>These six words show up a lot when people talk about editing PDFs. Here is what each one means:</p>
-                <dl>
-                  <div>
-                    <dt><strong>Object</strong></dt>
-                    <dd>Anything you place on a page with a tool — a text box, an image, a shape, a pen stroke, a highlight, or a whiteout. Objects stay editable until you save.</dd>
-                  </div>
-                  <div>
-                    <dt><strong>Whiteout</strong></dt>
-                    <dd>A solid white box that covers whatever is under it. The standard trick for hiding a wrong label or number before typing the correction next to it.</dd>
-                  </div>
-                  <div>
-                    <dt><strong>Highlight</strong></dt>
-                    <dd>A translucent colored rectangle laid over text so it stands out — the digital version of a marker pen.</dd>
-                  </div>
-                  <div>
-                    <dt><strong>Undo / Redo</strong></dt>
-                    <dd>Stepping backwards and forwards through your changes. Undo takes back the last committed step; Redo brings it back.</dd>
-                  </div>
-                  <div>
-                    <dt><strong>Filmstrip</strong></dt>
-                    <dd>The row of small page previews above the canvas. Click a page to edit it; the badge shows how many objects sit on that page.</dd>
-                  </div>
-                  <div>
-                    <dt><strong>Vector drawing</strong></dt>
-                    <dd>Shapes stored as math instead of dots. Your rectangles, ellipses, and text are saved as vectors, so they print sharp at any size.</dd>
-                  </div>
-                </dl>
-
-                <h3>Tips for Getting the Best Results</h3>
-                <p>Follow these five tips and your edits will look professional:</p>
+                <h3>Tips for Clean, Reliable Edits</h3>
                 <ul>
                   <li>
-                    <strong>Zoom in before fine placement.</strong> Use the zoom buttons to work at 150–200% when placing small text or tight boxes, then zoom back out to check the whole page.
+                    <strong>Match the original look.</strong> After clicking existing text, set the color to match the document before you retype — the editor cannot read the original color, so it starts with your chosen color.
                   </li>
                   <li>
-                    <strong>Match the font size to the document.</strong> Body text in most PDFs is 10–12 pt. Start at 12 pt when typing over forms so the replacement blends in, and use the slider to fine-tune.
+                    <strong>Zoom in for fine placement.</strong> Drag the zoom slider in the settings panel to 150–200% when placing small text or aligning a highlight with a line.
                   </li>
                   <li>
-                    <strong>Use whiteout before replacing text.</strong> Type the correction, then slide a whiteout box under the old text — order matters, so whiteout first and place text after for a clean look.
+                    <strong>Use whiteout for permanent removal.</strong> A whiteout box covers content with solid white, which is exactly what most &quot;text removal&quot; in free editors does. For legally safe redaction, pair it with the PDF Redact tool.
                   </li>
                   <li>
-                    <strong>Duplicate instead of redrawing.</strong> Placing the same logo or checkbox on many pages? Duplicate the object and switch pages, or place it once per page — the filmstrip keeps count for you.
-                  </li>
-                  <li>
-                    <strong>Check the saved file in another viewer.</strong> Open the download in a different PDF app before you send it. What you see in the editor is a faithful preview, but a final look catches any last placement tweak.
+                    <strong>Undo is your safety net.</strong> Every step is recorded, so experiment freely — the original file is never modified until you save.
                   </li>
                 </ul>
 
-                <h3>Common Mistakes to Avoid</h3>
-                <p>These four mistakes cause most edit frustrations:</p>
-                <ul>
-                  <li>
-                    <strong>Expecting to retype original text.</strong> Text that is already inside the PDF cannot be retyped by free editors. Cover it with whiteout and add a fresh text box — the result looks the same and stays editable until you save.
-                  </li>
-                  <li>
-                    <strong>Placing objects on the wrong page.</strong> Check the page number next to the filmstrip before you click. Objects always land on the page you are viewing; the badge on each thumbnail shows where your edits live.
-                  </li>
-                  <li>
-                    <strong>Using whiteout for secret content.</strong> A white box hides content visually. For information that must be truly removed from the file — contracts, IDs, medical data — use the PDF Redact tool, which deletes the content underneath.
-                  </li>
-                  <li>
-                    <strong>Forgetting to save.</strong> Edits live in the browser only. If you close the tab before clicking Save PDF, your changes are gone. Save first, then keep the downloaded file.
-                  </li>
-                </ul>
-
-                <h3>PDF Edit vs the Other Editing Tools</h3>
+                <h3>Frequently Asked Questions About Editing PDFs</h3>
                 <p>
-                  The <strong>PDF Edit</strong> tool is the all-in-one workbench — text, images, shapes, highlights, whiteout, and pen in a single screen with undo and redo. Use it when a job needs more than one kind of mark.
+                  People usually ask whether the tool can change text that is already in the file. Yes — click it with the Text tool and type over it; the editor covers the original glyphs and places your new text at the same position and size. They also ask about privacy: the PDF is processed entirely in your browser with pdf.js and pdf-lib, so it is never uploaded anywhere. And about quality: your original pages are never re-compressed, so the saved file looks exactly like the original plus your edits.
                 </p>
-                <p>
-                  Single-purpose tools go deeper on one job: <strong>Add Text</strong> and <strong>Add Image</strong> place one object type with extra placement controls, <strong>PDF Annotate</strong> focuses on review marks, and <strong>PDF Redact</strong> permanently removes hidden content. And when you only need to read, the <strong>PDF Reader</strong> gives you a comfortable book-style reading experience. All of them are free and run fully in your browser.
-                </p>
-
-                <h3>Ready to Edit Your PDF?</h3>
-                <p>
-                  You now know what the editor does, how the nine tools work, and how undo keeps every step safe. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, pick a tool, and make your first edit. It is free, private, and runs fully inside your browser.
-                </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF editor above ↑</a>
-                </p>
-
               </article>
             </div>
           </div>
         </section>
 
-        <RelatedPdfTools currentHref="/pdf-edit/" />
-        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
+        <ToolFaq title='PDF Edit FAQ' faqs={FAQ_ITEMS} />
 
-        <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
-            <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">
-              Ready to Edit Your PDF?
-            </h2>
-            <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no watermark. Nine tools, full undo and redo, clean output. 100% browser-based.
-            </p>
-            <a
-              href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
-            >
-              <Pencil className="h-4 w-4" /> Start Editing
-              <ArrowRight className="h-3.5 w-3.5 ml-1" />
-            </a>
-            <div className="mt-4 text-[10px] sm:text-[11px] text-white/50">
-              More free PDF tools —{' '}
-              <a href="/pdf-add-text/" className="text-white/80 underline underline-offset-2 hover:text-white">Add Text</a>{' · '}
-              <a href="/pdf-annotate/" className="text-white/80 underline underline-offset-2 hover:text-white">PDF Annotate</a>{' · '}
-              <a href="/pdf-reader/" className="text-white/80 underline underline-offset-2 hover:text-white">PDF Reader</a>{' · '}
-              <a href="/pdf-compressor/" className="text-white/80 underline underline-offset-2 hover:text-white">PDF Compressor</a>{' · '}
-              <a href="/pdf-merger/" className="text-white/80 underline underline-offset-2 hover:text-white">PDF Merger</a>
-            </div>
-          </div>
-        </section>
+        <RelatedPdfTools currentHref="/pdf-edit/" />
+        </>)}
 
         <PremiumFooter />
-        </>)}
       </div>
     </ContentPageShell>
   );

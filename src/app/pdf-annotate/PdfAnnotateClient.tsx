@@ -14,7 +14,8 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
-import { Brush, PenTool, StickyNote, Square, Circle, Minus, ArrowRight, Undo2, Trash2, Download, ChevronLeft, ChevronRight, Loader2, Shield, Layers, MousePointerClick, Settings2, FileDown, FileText, Globe, Move, CheckCircle2, RotateCw, ArrowLeft, Check, X, Spline, Type, LucideIcon } from '@/components/shared/sprite-icons';
+import { PdfSettingsPageNav, PdfSettingsZoom } from '@/components/shared/pdf-settings-controls';
+import { Brush, PenTool, StickyNote, Square, Circle, Minus, ArrowRight, Undo2, Trash2, Download, Loader2, Shield, Layers, MousePointerClick, Settings2, FileDown, FileText, Globe, Move, CheckCircle2, RotateCw, ArrowLeft, Check, X, Spline, Type, LucideIcon } from '@/components/shared/sprite-icons';
 
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -743,6 +744,9 @@ export default function PdfAnnotateClient() {
   const [isRendering, setIsRendering] = useState(false);
   const [renderTick, setRenderTick] = useState(0);
   const [fitTick, setFitTick] = useState(0);
+  // View-only zoom multiplier (1 = fit width). Affects the preview render and
+  // the markup overlay together; never touches the exported PDF coordinates.
+  const [zoom, setZoom] = useState(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Marks + settings
@@ -832,6 +836,7 @@ export default function PdfAnnotateClient() {
     setNoteDraft(null);
     draftRef.current = null;
     setPageNum(1);
+    setZoom(1);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
       try {
@@ -927,7 +932,14 @@ export default function PdfAnnotateClient() {
         const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
         const box = pageBoxRef.current;
         const cssW = Math.max(220, Math.min((box?.clientWidth ?? 640) - 24, 900));
-        const scale = Math.min(3, Math.max(0.5, (cssW * dpr) / Math.max(1, vp1.width)));
+        const fitScale = Math.min(3, Math.max(0.5, (cssW * dpr) / Math.max(1, vp1.width)));
+        // View-only zoom: canvas and markup overlay scale together from one
+        // px-per-point value. Pointer hit-testing stays accurate at any zoom
+        // because it normalizes against the displayed canvas size (clientToPdf).
+        // At zoom 1 this is the exact fit scale the tool has always rendered.
+        const pxPerPt = fitScale * zoom;
+        // Backing-store clamp: never blow past ~5000px on the long edge.
+        const scale = Math.min(pxPerPt, Math.max(fitScale, 5000 / Math.max(vp1.width, vp1.height)));
         renderScaleRef.current = scale;
         const vp = page.getViewport({ scale });
         const canvas = canvasRef.current;
@@ -940,8 +952,8 @@ export default function PdfAnnotateClient() {
         canvas.height = Math.max(1, Math.floor(vp.height));
         overlay.width = canvas.width;
         overlay.height = canvas.height;
-        canvas.style.width = `${Math.round(vp.width / dpr)}px`;
-        canvas.style.height = `${Math.round(vp.height / dpr)}px`;
+        canvas.style.width = `${Math.round((vp1.width * pxPerPt) / dpr)}px`;
+        canvas.style.height = `${Math.round((vp1.height * pxPerPt) / dpr)}px`;
         overlay.style.width = canvas.style.width;
         overlay.style.height = canvas.style.height;
         const ctx = canvas.getContext('2d');
@@ -967,7 +979,7 @@ export default function PdfAnnotateClient() {
       cancelled = true;
       try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
     };
-  }, [originalFile, numPages, pageNum, fitTick]);
+  }, [originalFile, numPages, pageNum, fitTick, zoom]);
 
   // Re-render on container resize (keeps fit-width correct)
   useEffect(() => {
@@ -1626,6 +1638,7 @@ export default function PdfAnnotateClient() {
     setFiles([]);
     setNumPages(0);
     setPageNum(1);
+    setZoom(1);
     setMarks([]);
     setNoteDraft(null);
     draftRef.current = null;
@@ -1786,40 +1799,8 @@ export default function PdfAnnotateClient() {
                     infoText="Marks are drawn into the pages, so they show in every PDF reader. Nothing is uploaded."
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0">
-                        {/* Page nav + per-page mark actions */}
+                        {/* Per-page mark actions (page changer + zoom live in the sidebar) */}
                         <div className="flex items-center justify-center gap-2 py-2 px-3 border-b border-white/15 bg-black/10 shrink-0 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => goToPage(pageNum - 1)}
-                            disabled={pageNum <= 1}
-                            className={navBtnCls}
-                            aria-label="Previous page"
-                          >
-                            <ChevronLeft className="h-3.5 w-3.5" /> Prev
-                          </button>
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-white tabular-nums">
-                            Page
-                            <input
-                              type="number"
-                              min={1}
-                              max={numPages || 1}
-                              value={pageNum}
-                              onChange={(e) => goToPage(parseInt(e.target.value, 10) || 1)}
-                              className="w-14 h-7 rounded-md border border-white/30 bg-white/10 px-1.5 text-center text-xs text-white tabular-nums focus:outline-none focus:ring-1 focus:ring-white/50"
-                              aria-label="Go to page number"
-                            />
-                            of {numPages || '—'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => goToPage(pageNum + 1)}
-                            disabled={numPages <= 0 || pageNum >= numPages}
-                            className={navBtnCls}
-                            aria-label="Next page"
-                          >
-                            Next <ChevronRight className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="w-px h-5 bg-white/25 mx-1" aria-hidden="true" />
                           <button
                             type="button"
                             onClick={undoLast}
@@ -1925,10 +1906,22 @@ export default function PdfAnnotateClient() {
                       </div>
                     }
                     rightPane={
-                      <div className="w-full space-y-5">
+                      <div className="w-full">
+                        {/* ─── PAGE — standard section, same position in every PDF tool ─── */}
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Page</div>
+                          <PdfSettingsPageNav page={pageNum} numPages={numPages} onPageChange={goToPage} />
+                        </div>
+
+                        {/* ─── ZOOM — standard section, same position in every PDF tool ─── */}
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Zoom</div>
+                          <PdfSettingsZoom zoom={zoom} onZoomChange={(z) => setZoom(z)} min={0.5} max={4} onFit={() => setZoom(1)} />
+                        </div>
+
                         {/* Markup tool */}
-                        <div>
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Markup tool</div>
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Markup tool</div>
                           <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Pick a tool, then drag on the page. Note places text where you click.</p>
                           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Markup tool">
                             {TOOL_META.map((t) => (
@@ -1956,8 +1949,8 @@ export default function PdfAnnotateClient() {
                         </div>
 
                         {/* Color */}
-                        <div>
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Color</div>
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Color</div>
                           <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Shapes, lines, ink, and the note chip use this color.</p>
                           <div className="flex items-center gap-2" role="radiogroup" aria-label="Mark color">
                             {COLORS.map((c) => (
@@ -1981,8 +1974,8 @@ export default function PdfAnnotateClient() {
                         </div>
 
                         {/* Shape fill — PDFCraft Style::fill parity */}
-                        <div>
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Shape fill</div>
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Shape fill</div>
                           <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Interior color for rectangles, ellipses, polygons, text boxes, and stamps. None keeps them see-through.</p>
                           <div className="flex items-center gap-2" role="radiogroup" aria-label="Shape fill color">
                             <button
@@ -2019,9 +2012,9 @@ export default function PdfAnnotateClient() {
                         </div>
 
                         {/* Stroke width */}
-                        <div>
+                        <div className="py-4 border-b border-border/70">
                           <div className="flex items-center justify-between">
-                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Stroke width</div>
+                            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Stroke width</div>
                             <span className="text-[11px] font-bold text-primary tabular-nums">{strokeW} pt</span>
                           </div>
                           <Slider
@@ -2038,8 +2031,8 @@ export default function PdfAnnotateClient() {
 
                         {/* Line endings — PDFCraft /LE parity */}
                         {(tool === 'line' || tool === 'arrow' || tool === 'polyline') && (
-                          <div>
-                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Line endings</div>
+                          <div className="py-4 border-b border-border/70">
+                            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Line endings</div>
                             <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">The style drawn at each end of the line.</p>
                             <div className="grid grid-cols-2 gap-2">
                               <div>
@@ -2077,8 +2070,8 @@ export default function PdfAnnotateClient() {
 
                         {/* Stamp wording — PDFCraft stamp palette parity */}
                         {tool === 'stamp' && (
-                          <div>
-                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Stamp wording</div>
+                          <div className="py-4 border-b border-border/70">
+                            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Stamp wording</div>
                             <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">The standard business stamps, colored green for approval, red for refusal, blue for the rest.</p>
                             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Stamp wording">
                               {STAMPS.map((s, i) => (
@@ -2102,9 +2095,9 @@ export default function PdfAnnotateClient() {
                         )}
 
                         {/* Line opacity — PDFCraft Style::opacity parity */}
-                        <div>
+                        <div className="py-4 border-b border-border/70">
                           <div className="flex items-center justify-between">
-                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Line opacity</div>
+                            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Line opacity</div>
                             <span className="text-[11px] font-bold text-primary tabular-nums">{lineOpacity}%</span>
                           </div>
                           <Slider
@@ -2120,9 +2113,9 @@ export default function PdfAnnotateClient() {
                         </div>
 
                         {/* Highlight opacity */}
-                        <div>
+                        <div className="py-4 border-b border-border/70">
                           <div className="flex items-center justify-between">
-                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Highlight opacity</div>
+                            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Highlight opacity</div>
                             <span className="text-[11px] font-bold text-primary tabular-nums">{highlightOpacity}%</span>
                           </div>
                           <Slider
@@ -2138,9 +2131,9 @@ export default function PdfAnnotateClient() {
                         </div>
 
                         {/* Note font size */}
-                        <div>
+                        <div className="py-4 border-b border-border/70">
                           <div className="flex items-center justify-between">
-                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Note font size</div>
+                            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Note font size</div>
                             <span className="text-[11px] font-bold text-primary tabular-nums">{noteFontSize} pt</span>
                           </div>
                           <Slider
@@ -2155,17 +2148,36 @@ export default function PdfAnnotateClient() {
                           <p className="text-[11px] text-muted-foreground mt-1">Text size drawn beside the note chip.</p>
                         </div>
 
-                        {/* Mobile settings pill */}
-                        <button
-                          type="button"
-                          onClick={openSettingsNow}
-                          className="lg:hidden fixed bottom-20 right-4 z-[180] inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold shadow-lg"
-                        >
-                          <Settings2 className="h-4 w-4" /> Settings
-                        </button>
                       </div>
                     }
                   />
+                  {/* Mobile-only drawer controls — siblings of the workspace so the
+                      fixed-position buttons are never caught by the drawer transform. */}
+                  <div
+                    className="pdf-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45"
+                    style={{ display: settingsOpen ? 'block' : 'none' }}
+                    onClick={closeSettingsNow}
+                    aria-hidden="true"
+                  />
+                  <button
+                    type="button"
+                    onClick={closeSettingsNow}
+                    className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-card/95 dark:bg-slate-800/95 text-foreground dark:text-slate-200 shadow-lg border border-border dark:border-slate-700"
+                    style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
+                    aria-label="Close settings panel"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openSettingsNow}
+                    aria-expanded={settingsOpen}
+                    aria-label="Open settings panel"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
+                  >
+                    <Settings2 className="h-4 w-4" />
+                    Settings
+                  </button>
                 </div>
               </div>
             )}

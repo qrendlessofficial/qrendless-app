@@ -14,6 +14,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { PdfSettingsPageNav, PdfSettingsZoom } from '@/components/shared/pdf-settings-controls';
 import {
   ImagePlus,
   Upload,
@@ -21,8 +22,6 @@ import {
   Trash2,
   Undo2,
   Download,
-  ChevronLeft,
-  ChevronRight,
   Loader2,
   Shield,
   Layers,
@@ -246,6 +245,9 @@ export default function PdfAddImageClient() {
   const [progress, setProgress] = useState(0);
   const [fitTick, setFitTick] = useState(0);
   const [renderTick, setRenderTick] = useState(0);
+  // View-only zoom multiplier (1 = fit width). Scales the preview render and
+  // the placement layer together; exported PDF coordinates are untouched.
+  const [zoom, setZoom] = useState(1);
   const [hasResult, setHasResult] = useState(false);
   const [resultBytes, setResultBytes] = useState<Uint8Array | null>(null);
   const [resultName, setResultName] = useState('');
@@ -335,6 +337,7 @@ export default function PdfAddImageClient() {
     setFiles([pdfs[0]]);
     setPlacements([]);
     setPageNum(1);
+    setZoom(1);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
       try {
@@ -449,7 +452,14 @@ export default function PdfAddImageClient() {
         const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
         const box = pageBoxRef.current;
         const cssW = Math.max(220, Math.min((box?.clientWidth ?? 640) - 24, 900));
-        const scale = Math.min(3, Math.max(0.5, (cssW * dpr) / Math.max(1, vp1.width)));
+        const fitScale = Math.min(3, Math.max(0.5, (cssW * dpr) / Math.max(1, vp1.width)));
+        // View-only zoom: canvas and placement layer scale together from one
+        // px-per-point value. Click hit-testing stays accurate at any zoom
+        // because placements are fractions of the displayed canvas rect.
+        // At zoom 1 this is the exact fit scale the tool has always rendered.
+        const pxPerPt = fitScale * zoom;
+        // Backing-store clamp: never blow past ~5000px on the long edge.
+        const scale = Math.min(pxPerPt, Math.max(fitScale, 5000 / Math.max(vp1.width, vp1.height)));
         renderScaleRef.current = scale;
         const vp = page.getViewport({ scale });
         const canvas = canvasRef.current;
@@ -459,8 +469,8 @@ export default function PdfAddImageClient() {
         }
         canvas.width = Math.max(1, Math.floor(vp.width));
         canvas.height = Math.max(1, Math.floor(vp.height));
-        canvas.style.width = `${Math.round(vp.width / dpr)}px`;
-        canvas.style.height = `${Math.round(vp.height / dpr)}px`;
+        canvas.style.width = `${Math.round((vp1.width * pxPerPt) / dpr)}px`;
+        canvas.style.height = `${Math.round((vp1.height * pxPerPt) / dpr)}px`;
         const ctx = canvas.getContext('2d');
         if (!ctx || cancelled) {
           try { await loadingTask.destroy(); } catch { /* ignore */ }
@@ -484,7 +494,7 @@ export default function PdfAddImageClient() {
       cancelled = true;
       try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
     };
-  }, [originalFile, numPages, pageNum, fitTick]);
+  }, [originalFile, numPages, pageNum, fitTick, zoom]);
 
   // Re-render on container resize (keeps fit-width correct)
   useEffect(() => {
@@ -729,6 +739,7 @@ export default function PdfAddImageClient() {
     setFiles([]);
     setNumPages(0);
     setPageNum(1);
+    setZoom(1);
     setImages([]);
     setActiveImageId(null);
     setPlacements([]);
@@ -898,40 +909,8 @@ export default function PdfAddImageClient() {
                     infoText="Images are embedded into the pages, so they show in every PDF reader. Nothing is uploaded."
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0">
-                        {/* Page nav + per-page placement actions */}
+                        {/* Per-page placement actions (page changer + zoom live in the sidebar) */}
                         <div className="flex items-center justify-center gap-2 py-2 px-3 border-b border-white/15 bg-black/10 shrink-0 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => goToPage(pageNum - 1)}
-                            disabled={pageNum <= 1}
-                            className={navBtnCls}
-                            aria-label="Previous page"
-                          >
-                            <ChevronLeft className="h-3.5 w-3.5" /> Prev
-                          </button>
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-white tabular-nums">
-                            Page
-                            <input
-                              type="number"
-                              min={1}
-                              max={numPages || 1}
-                              value={pageNum}
-                              onChange={(e) => goToPage(parseInt(e.target.value, 10) || 1)}
-                              className="w-14 h-7 rounded-md border border-white/30 bg-white/10 px-1.5 text-center text-xs text-white tabular-nums focus:outline-none focus:ring-1 focus:ring-white/50"
-                              aria-label="Go to page number"
-                            />
-                            of {numPages || '—'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => goToPage(pageNum + 1)}
-                            disabled={numPages <= 0 || pageNum >= numPages}
-                            className={navBtnCls}
-                            aria-label="Next page"
-                          >
-                            Next <ChevronRight className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="w-px h-5 bg-white/25 mx-1" aria-hidden="true" />
                           <button
                             type="button"
                             onClick={undoLast}
@@ -1053,10 +1032,22 @@ export default function PdfAddImageClient() {
                       </div>
                     }
                     rightPane={
-                      <div className="w-full space-y-5">
+                      <div className="w-full">
+                        {/* ─── PAGE — standard section, same position in every PDF tool ─── */}
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Page</div>
+                          <PdfSettingsPageNav page={pageNum} numPages={numPages} onPageChange={goToPage} />
+                        </div>
+
+                        {/* ─── ZOOM — standard section, same position in every PDF tool ─── */}
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Zoom</div>
+                          <PdfSettingsZoom zoom={zoom} onZoomChange={(z) => setZoom(z)} min={0.5} max={4} onFit={() => setZoom(1)} />
+                        </div>
+
                         {/* Images */}
-                        <div>
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Images</div>
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Images</div>
                           <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">PNG, JPG, WebP, GIF, BMP, or SVG. Transparent PNG keeps its transparency.</p>
                           <Button
                             type="button"
@@ -1116,9 +1107,9 @@ export default function PdfAddImageClient() {
                         </div>
 
                         {/* Size */}
-                        <div>
+                        <div className="py-4 border-b border-border/70">
                           <div className="flex items-center justify-between">
-                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Image size</div>
+                            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Image size</div>
                             <span className="text-[11px] font-bold text-primary tabular-nums">{sizePct}% of page width</span>
                           </div>
                           <Slider
@@ -1134,9 +1125,9 @@ export default function PdfAddImageClient() {
                         </div>
 
                         {/* Opacity */}
-                        <div>
+                        <div className="py-4 border-b border-border/70">
                           <div className="flex items-center justify-between">
-                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Opacity</div>
+                            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Opacity</div>
                             <span className="text-[11px] font-bold text-primary tabular-nums">{opacityPct}%</span>
                           </div>
                           <Slider
@@ -1152,9 +1143,9 @@ export default function PdfAddImageClient() {
                         </div>
 
                         {/* Rotation */}
-                        <div>
+                        <div className="py-4 border-b border-border/70">
                           <div className="flex items-center justify-between">
-                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Rotation</div>
+                            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Rotation</div>
                             <span className="text-[11px] font-bold text-primary tabular-nums">{rotationDeg}°</span>
                           </div>
                           <Slider
@@ -1170,8 +1161,8 @@ export default function PdfAddImageClient() {
                         </div>
 
                         {/* ─── Flip (PDFCraft content_update flip_h / flip_v) ─── */}
-                        <div>
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Flip</div>
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Flip</div>
                           <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Mirror the picture inside its box — the next click uses the flipped image.</p>
                           <div className="flex gap-1.5">
                             <button
@@ -1204,8 +1195,8 @@ export default function PdfAddImageClient() {
                         </div>
 
                         {/* ─── Crop (PDFCraft content_update crop fractions) ─── */}
-                        <div>
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Crop picture</div>
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Crop picture</div>
                           <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Trim each side by a percent of the picture. The pixels stay in place — the rest is clipped away.</p>
                           <div className="grid grid-cols-2 gap-2">
                             {([
@@ -1235,8 +1226,8 @@ export default function PdfAddImageClient() {
                         </div>
 
                         {/* Place on */}
-                        <div>
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Place on</div>
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Place on</div>
                           <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Every page stamps the image at the same spot on all pages.</p>
                           <div className="flex gap-1.5" role="radiogroup" aria-label="Where to place the image">
                             <button
@@ -1277,9 +1268,9 @@ export default function PdfAddImageClient() {
 
                         {/* Placements list */}
                         {placements.length > 0 && (
-                          <div>
+                          <div className="py-4 border-b border-border/70">
                             <div className="flex items-center justify-between">
-                              <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Placements</div>
+                              <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Placements</div>
                               <span className="text-[11px] font-bold text-primary tabular-nums">{placements.length} total</span>
                             </div>
                             <div className="mt-2 space-y-1.5 max-h-44 overflow-y-auto pr-1">
@@ -1310,17 +1301,36 @@ export default function PdfAddImageClient() {
                           </div>
                         )}
 
-                        {/* Mobile settings pill */}
-                        <button
-                          type="button"
-                          onClick={openSettingsNow}
-                          className="lg:hidden fixed bottom-20 right-4 z-[180] inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold shadow-lg"
-                        >
-                          <Settings2 className="h-4 w-4" /> Settings
-                        </button>
                       </div>
                     }
                   />
+                  {/* Mobile-only drawer controls — siblings of the workspace so the
+                      fixed-position buttons are never caught by the drawer transform. */}
+                  <div
+                    className="pdf-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45"
+                    style={{ display: settingsOpen ? 'block' : 'none' }}
+                    onClick={closeSettingsNow}
+                    aria-hidden="true"
+                  />
+                  <button
+                    type="button"
+                    onClick={closeSettingsNow}
+                    className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-card/95 dark:bg-slate-800/95 text-foreground dark:text-slate-200 shadow-lg border border-border dark:border-slate-700"
+                    style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
+                    aria-label="Close settings panel"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openSettingsNow}
+                    aria-expanded={settingsOpen}
+                    aria-label="Open settings panel"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
+                  >
+                    <Settings2 className="h-4 w-4" />
+                    Settings
+                  </button>
                 </div>
               </div>
             )}

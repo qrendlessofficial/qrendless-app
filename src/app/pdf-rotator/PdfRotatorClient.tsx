@@ -642,7 +642,7 @@ export default function PdfRotatorClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors hover:bg-primary/5 -mx-1 bg-primary/5"
                           aria-pressed
                         >
                           <div className="min-w-0 flex-1">
@@ -661,7 +661,7 @@ export default function PdfRotatorClient() {
                             opposite arrow runs the stack backwards — perfect balance.
                             Each tap spins its arrow icon 90° in the direction it turns,
                             so the repeated-tap behaviour is visible at a glance. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
                               <p className="text-sm font-bold uppercase tracking-wide text-foreground">Rotate all pages</p>

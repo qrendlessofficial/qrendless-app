@@ -1909,7 +1909,7 @@ export default function PdfToHtmlClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1923,7 +1923,7 @@ export default function PdfToHtmlClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1937,7 +1937,7 @@ export default function PdfToHtmlClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1949,7 +1949,7 @@ export default function PdfToHtmlClient() {
                           </div>
                         </button>
                         {/* PDFCraft parity options (create.export-html) */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1 bg-primary/5">
+                        <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Styling</p>
                           <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Rich keeps the stylesheet; simple writes headings, paragraphs and tables with no CSS.</p>
                           <div className="flex flex-wrap gap-2">
@@ -1975,7 +1975,7 @@ export default function PdfToHtmlClient() {
                             </button>
                           </div>
                         </div>
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1 bg-primary/5">
+                        <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Headings</p>
                           <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Lines set noticeably larger than the body text become h1 or h2 headings.</p>
                           <div className="flex flex-wrap gap-2">
@@ -2001,7 +2001,7 @@ export default function PdfToHtmlClient() {
                             </button>
                           </div>
                         </div>
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1 bg-primary/5">
+                        <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Bold and italic</p>
                           <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Words set in a bold or italic font keep their style as strong or em.</p>
                           <div className="flex flex-wrap gap-2">
@@ -2027,7 +2027,7 @@ export default function PdfToHtmlClient() {
                             </button>
                           </div>
                         </div>
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1 bg-primary/5">
+                        <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Tables</p>
                           <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Grids of aligned text that the page rules draw become real table elements.</p>
                           <div className="flex flex-wrap gap-2">
@@ -2053,7 +2053,7 @@ export default function PdfToHtmlClient() {
                             </button>
                           </div>
                         </div>
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1 bg-primary/5">
+                        <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Images</p>
                           <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Pictures in the PDF are embedded inline as data URIs (up to 1000 per file).</p>
                           <div className="flex flex-wrap gap-2">

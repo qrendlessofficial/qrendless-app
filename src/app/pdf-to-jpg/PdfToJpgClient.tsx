@@ -974,7 +974,7 @@ export default function PdfToJpgClient() {
                             </div>
                             {/* ── Pages to export: visual picker below the bulk cards ── */}
                             <div className="mt-3 shrink-0">
-                              <p className="text-xs font-bold uppercase tracking-wide text-foreground mb-1.5">Pages to export — tap cards below</p>
+                              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Pages to export — tap cards below</p>
                               {pagePicker}
                             </div>
                           </div>
@@ -994,7 +994,7 @@ export default function PdfToJpgClient() {
                               key={opt.value}
                               type="button"
                               onClick={() => setFormat(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
                               aria-pressed={active}
                             >
                               <div className="min-w-0 flex-1">

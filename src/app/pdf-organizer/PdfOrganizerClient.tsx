@@ -1249,7 +1249,7 @@ export default function PdfOrganizerClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1266,7 +1266,7 @@ export default function PdfOrganizerClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1283,7 +1283,7 @@ export default function PdfOrganizerClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1300,7 +1300,7 @@ export default function PdfOrganizerClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1315,7 +1315,7 @@ export default function PdfOrganizerClient() {
                           </div>
                         </button>
                         {/* Insert from file + Reverse order — additive sequence actions */}
-                        <div className="py-4 px-3 -mx-1 space-y-2">
+                        <div className="py-4 space-y-2">
                           <Button
                             variant="outline"
                             onClick={handleReverseOrder}
@@ -1337,7 +1337,7 @@ export default function PdfOrganizerClient() {
                           </p>
                         </div>
                         {/* Blank page size — PDFCraft insert_blank defaults to the neighbouring page */}
-                        <div className="border-t border-border/70 py-4 px-3 -mx-1 space-y-2">
+                        <div className="border-t border-border/70 py-4 space-y-2">
                           <div className="flex items-start gap-2">
                             <Checkbox
                               id="organizer-blank-neighbour"
@@ -1354,7 +1354,7 @@ export default function PdfOrganizerClient() {
                           </p>
                         </div>
                         {/* Quick selection actions — PDFCraft organize select (odd/even) + delete */}
-                        <div className="border-t border-border/70 py-4 px-3 -mx-1 space-y-2">
+                        <div className="border-t border-border/70 py-4 space-y-2">
                           <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Quick select</p>
                           <div className="flex flex-wrap gap-2">
                             <Button
@@ -1393,7 +1393,7 @@ export default function PdfOrganizerClient() {
                           </p>
                         </div>
                         {/* Reset all changes — outline action */}
-                        <div className="py-4 px-3 -mx-1">
+                        <div className="py-4">
                           <Button
                             variant="outline"
                             onClick={handleResetPages}

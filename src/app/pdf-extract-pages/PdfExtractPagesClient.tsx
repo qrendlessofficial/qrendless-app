@@ -964,7 +964,7 @@ export default function PdfExtractPagesClient() {
                     rightPane={
                       <div className="w-full">
                         {/* Pages to extract input — bordered section (compressor pattern) */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <label htmlFor="page-range" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
                             Pages to extract
                           </label>
@@ -1003,7 +1003,7 @@ export default function PdfExtractPagesClient() {
                           )}
                         </div>
                         {/* Output mode selector — One PDF (default) vs Separate files (PDFCraft parity) */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">
                             Output
                           </label>
@@ -1043,7 +1043,7 @@ export default function PdfExtractPagesClient() {
                           </div>
                         </div>
                         {/* Delete after extract — PDFCraft page_extract delete: true */}
-                        <div className="py-4 px-3 -mx-1 space-y-2">
+                        <div className="py-4 space-y-2">
                           <div className="flex items-start gap-2">
                             <input
                               id="extract-delete-after"

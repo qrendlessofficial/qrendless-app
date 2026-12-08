@@ -714,7 +714,7 @@ export default function PdfProtectClient() {
                   rightPane={
                     <div className="w-full">
                       {/* Password field — bordered section */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                      <div className="border-b border-border/70 py-4">
                         <label htmlFor="pdf-protect-password" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Password</label>
                         <div className="relative">
                           <Input
@@ -747,7 +747,7 @@ export default function PdfProtectClient() {
                       </div>
 
                       {/* Confirm password field — bordered section */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                      <div className="border-b border-border/70 py-4">
                         <label htmlFor="pdf-protect-confirm" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Confirm password</label>
                         <div className="relative">
                           <Input

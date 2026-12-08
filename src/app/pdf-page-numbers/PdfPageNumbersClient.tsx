@@ -2361,7 +2361,7 @@ export default function PdfPageNumbersClient() {
                             below. All nine formats, each with a live sample, in a
                             compact 3-column grid (3×3 — every row properly filled,
                             nothing dangling on its own). ─── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Number format</span>
                           <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Number format">
                             {formatList.map((f) => {
@@ -2396,7 +2396,7 @@ export default function PdfPageNumbersClient() {
                             auto-swap, and the pages each chip grabs light up in the
                             preview with their real number drawn on the page — live as
                             the numbers change. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Apply to pages</span>
                           <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Apply page numbers to pages">
                             <button
@@ -2531,7 +2531,7 @@ export default function PdfPageNumbersClient() {
                             (Helvetica/Times/Courier) are pdf-lib built-ins; premium
                             fonts are TTFs bundled on this site and embedded into the
                             PDF on apply. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center gap-1.5 mb-2">
                             <Sparkles className="h-3 w-3 text-primary" />
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font · {fontCount} choices</span>
@@ -2580,7 +2580,7 @@ export default function PdfPageNumbersClient() {
                             rendering (Tr 2 — same trick Word uses, uniform color
                             at any opacity) and italic via a 12° baseline slant.
                             Underline is always available. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Style</span>
                           <div className="flex items-center gap-1.5">
                             <button
@@ -2622,7 +2622,7 @@ export default function PdfPageNumbersClient() {
                         </div>
 
                         {/* ─── BACKGROUND SECTION (box behind the page number) ─── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
                               <Square className="h-3 w-3" /> Background
@@ -2736,7 +2736,7 @@ export default function PdfPageNumbersClient() {
                         </div>
 
                         {/* ─── BORDER SECTION (outline around the page number box) ─── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
                               <Square className="h-3 w-3" /> Border
@@ -2805,7 +2805,7 @@ export default function PdfPageNumbersClient() {
                         </div>
 
                         {/* ─── LETTER SPACING (tracking) slider ─── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Letter spacing</span>
                             <span className="text-xs font-bold text-primary tabular-nums">{letterSpacing > 0 ? '+' : ''}{letterSpacing} pt</span>
@@ -2827,7 +2827,7 @@ export default function PdfPageNumbersClient() {
                         </div>
 
                         {/* Font size — raw slider bordered section */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font size</span>
                             <span className="text-xs font-bold text-primary tabular-nums">{fontSize} pt</span>
@@ -2851,7 +2851,7 @@ export default function PdfPageNumbersClient() {
                         </div>
 
                         {/* Color — bordered section */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Color</span>
                           <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
                             {PRESET_COLORS.map((c) => {
@@ -2892,7 +2892,7 @@ export default function PdfPageNumbersClient() {
                         </div>
 
                         {/* Opacity — raw slider bordered section */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Opacity</span>
                             <span className="text-xs font-bold text-primary tabular-nums">{opacity}%</span>
@@ -2923,7 +2923,7 @@ export default function PdfPageNumbersClient() {
                             page, or drag the frame in the live preview. Mosaic ignores
                             the zone and margin (whole-page tiling), so both dim while
                             it's on. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2.5">Position</span>
                           <div className="flex items-center gap-4 sm:gap-5">
                             <div
@@ -3008,7 +3008,7 @@ export default function PdfPageNumbersClient() {
 
                         {/* Rotation — slider + quick presets (fine −180°..+180° control in one
                             compact block; the classic diagonal 45° is still one tap away) */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Rotation</span>
                             <span className="text-xs font-bold text-primary tabular-nums">{rotation}°</span>

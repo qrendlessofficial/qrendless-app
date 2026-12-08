@@ -26,6 +26,9 @@ const nextConfig: NextConfig = {
    allowedDevOrigins: [
     // Sandbox preview panel sends requests from these origins
     "preview-chat-73718452-1d9a-4a05-98cc-24e5d01d333c.space-z.ai",
+    // Local browser automation / curl checks (dev-only; production static export ignores this)
+    "127.0.0.1",
+    "localhost",
   ],
 
   // ─── Image Optimization ───────────────────────────────────────────────────

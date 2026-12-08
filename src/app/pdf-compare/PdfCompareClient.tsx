@@ -1449,7 +1449,7 @@ export default function PdfCompareClient() {
                     rightPane={
                       <div className="w-full">
                         {/* ── COMPARE MODE + PAGES (PDFCraft parity) ── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <label htmlFor="pc-mode" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
                             Compare mode
                           </label>
@@ -1494,14 +1494,14 @@ export default function PdfCompareClient() {
                           )}
                         </div>
                         {/* Summary placeholder */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <p className="text-sm font-bold uppercase tracking-wide text-foreground mb-1.5">Diff summary</p>
                           <p className="text-xs text-muted-foreground leading-snug">
                             Click "Compare PDFs" below to extract text from both PDFs and run the LCS line diff. The summary (added, removed, unchanged counts) will appear here.
                           </p>
                         </div>
                         {/* Swap files button */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <button
                             type="button"
                             onClick={handleSwap}
@@ -1515,7 +1515,7 @@ export default function PdfCompareClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1529,7 +1529,7 @@ export default function PdfCompareClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">

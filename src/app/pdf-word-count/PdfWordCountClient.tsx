@@ -612,7 +612,7 @@ export default function PdfWordCountClient() {
                       <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-4">
                         {/* PAGES TO COUNT */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-2">Pages to count</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Pages to count</div>
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"

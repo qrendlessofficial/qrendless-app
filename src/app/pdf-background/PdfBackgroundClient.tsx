@@ -670,7 +670,7 @@ export default function PdfBackgroundClient() {
                       <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-4">
                         {/* MODE */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Background type</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Background type</div>
                           <p className="text-[11px] text-muted-foreground mb-2">A flat color tint, or your own image.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
@@ -704,7 +704,7 @@ export default function PdfBackgroundClient() {
                             one page of an uploaded PDF becomes the background
                             picture. When set it overrides the color/image. */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Background from a PDF page</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Background from a PDF page</div>
                           <p className="text-[11px] text-muted-foreground mb-2">Use a page of another PDF as the background picture.</p>
                           <input
                             ref={pdfBgInputRef}
@@ -741,7 +741,7 @@ export default function PdfBackgroundClient() {
 
                         {mode === 'color' ? (
                           <div>
-                            <label htmlFor="pdfbg-color" className="block text-xs font-bold uppercase tracking-wide text-foreground mb-1">Color</label>
+                            <label htmlFor="pdfbg-color" className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Color</label>
                             <p className="text-[11px] text-muted-foreground mb-2">Any color — light tones work best.</p>
                             <div className="flex items-center gap-2">
                               <input
@@ -758,7 +758,7 @@ export default function PdfBackgroundClient() {
                         ) : (
                           <>
                             <div>
-                              <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Background image</div>
+                              <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Background image</div>
                               <p className="text-[11px] text-muted-foreground mb-2">PNG, JPG, WebP, GIF, BMP, or SVG.</p>
                               <input ref={imageInputRef} type="file" accept="image/*,.svg" onChange={onImageInput} className="hidden" aria-hidden="true" />
                               <Button type="button" variant="outline" onClick={() => imageInputRef.current?.click()} className="w-full min-h-[44px]">
@@ -815,7 +815,7 @@ export default function PdfBackgroundClient() {
 
                         {/* APPLY TO */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Apply to</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Apply to</div>
                           <p className="text-[11px] text-muted-foreground mb-2">All pages, or just one page.</p>
                           <div className="flex flex-wrap gap-2">
                             <button

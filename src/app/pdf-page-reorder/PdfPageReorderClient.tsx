@@ -690,7 +690,7 @@ export default function PdfPageReorderClient() {
                       <button
                         type="button"
                         onClick={() => {}}
-                        className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 bg-primary/5"
+                        className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors hover:bg-primary/5 -mx-1 bg-primary/5"
                         aria-pressed
                       >
                         <div className="min-w-0 flex-1">
@@ -707,7 +707,7 @@ export default function PdfPageReorderClient() {
                         type="button"
                         onClick={handleReverse}
                         disabled={isProcessing || order.length === 0}
-                        className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 disabled:opacity-50 disabled:pointer-events-none"
+                        className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors hover:bg-primary/5 -mx-1 disabled:opacity-50 disabled:pointer-events-none"
                       >
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-bold uppercase tracking-wide text-foreground">Reverse order</p>
@@ -723,7 +723,7 @@ export default function PdfPageReorderClient() {
                         type="button"
                         onClick={handleResetOrder}
                         disabled={isProcessing || isOriginalOrder}
-                        className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 disabled:opacity-50 disabled:pointer-events-none last:border-b-0"
+                        className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors hover:bg-primary/5 -mx-1 disabled:opacity-50 disabled:pointer-events-none last:border-b-0"
                       >
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-bold uppercase tracking-wide text-foreground">Reset to original</p>
@@ -735,7 +735,7 @@ export default function PdfPageReorderClient() {
                       </button>
 
                       {/* Move pages to a position — PDFCraft page_move parity */}
-                      <div className="py-4 px-3 -mx-1 space-y-2 border-b border-border/70">
+                      <div className="py-4 space-y-2 border-b border-border/70">
                         <p className="text-sm font-bold uppercase tracking-wide text-foreground">Move pages to a position</p>
                         <div className="flex items-end gap-2">
                           <div className="flex-1 min-w-0">
@@ -780,7 +780,7 @@ export default function PdfPageReorderClient() {
                       </div>
 
                       {/* Reverse only some pages — PDFCraft page_reverse parity */}
-                      <div className="py-4 px-3 -mx-1 space-y-2">
+                      <div className="py-4 space-y-2">
                         <p className="text-sm font-bold uppercase tracking-wide text-foreground">Reverse only some pages</p>
                         <div className="flex items-end gap-2">
                           <div className="flex-1 min-w-0">

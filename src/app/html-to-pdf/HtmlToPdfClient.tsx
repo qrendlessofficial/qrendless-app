@@ -825,7 +825,7 @@ export default function HtmlToPdfClient() {
                               key={opt.value}
                               type="button"
                               onClick={() => onModeChange(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
                               aria-pressed={active}
                             >
                               <div className="min-w-0 flex-1">
@@ -842,7 +842,7 @@ export default function HtmlToPdfClient() {
                         })}
                         {/* Textarea (paste mode) OR URL input (url mode) */}
                         {mode === 'paste' ? (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <div className="flex items-center justify-between gap-2 mb-1.5">
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">HTML code</span>
                               <button
@@ -864,7 +864,7 @@ export default function HtmlToPdfClient() {
                             />
                           </div>
                         ) : (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Web page URL</span>
                             <input
                               type="url"
@@ -894,7 +894,7 @@ export default function HtmlToPdfClient() {
                               key={opt.value}
                               type="button"
                               onClick={() => onPageSizeChange(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
                               aria-pressed={active}
                             >
                               <div className="min-w-0 flex-1">
@@ -921,7 +921,7 @@ export default function HtmlToPdfClient() {
                               key={opt.value}
                               type="button"
                               onClick={() => onOrientationChange(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
                               aria-pressed={active}
                             >
                               <div className="min-w-0 flex-1">
@@ -949,7 +949,7 @@ export default function HtmlToPdfClient() {
                               key={opt.value}
                               type="button"
                               onClick={() => onMarginChange(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
                               aria-pressed={active}
                             >
                               <div className="min-w-0 flex-1">
@@ -968,7 +968,7 @@ export default function HtmlToPdfClient() {
                         <button
                           type="button"
                           onClick={() => onImagesChange(!imagesOn)}
-                          className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${imagesOn ? 'bg-primary/5' : ''}`}
+                          className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${imagesOn ? 'bg-primary/5' : ''}`}
                           aria-pressed={imagesOn}
                         >
                           <div className="min-w-0 flex-1">

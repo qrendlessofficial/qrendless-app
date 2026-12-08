@@ -14,6 +14,7 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
 import {
   getFontsByCategory,
   getFontById,
@@ -1442,54 +1443,44 @@ export default function PdfAddTextClient() {
                             </div>
                           </div>
                         </div>
-                        {/* Page navigator + hint — hidden on mobile (<lg) to
-                            give the preview maximum space; Prev/Next moved into
-                            the bottom tab bar instead. Desktop (lg+) keeps them. */}
+                        {/* Hint only — the page navigator itself moved into
+                            the settings sidebar (standard PAGE section, top of
+                            rightPane). Hidden on mobile (<lg) to give the
+                            preview maximum space; Prev/Next live in the bottom
+                            tab bar on mobile. */}
                         <div className="hidden lg:block">
-                        <div className="flex flex-wrap items-center justify-center gap-2 px-2 py-1.5">
-                          <div className="inline-flex items-center gap-0.5 sm:gap-1 bg-background/95 dark:bg-card/95 border border-border/60 shadow-md px-1.5 py-1">
-                            <button
-                              type="button"
-                              onClick={onPrevPage}
-                              disabled={!numPages || selectedPage <= 1}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                              aria-label="Previous page"
-                            >
-                              <ArrowLeft className="h-3.5 w-3.5" /> Prev
-                            </button>
-                            <span className="text-[11px] text-muted-foreground tabular-nums px-1.5 whitespace-nowrap">
-                              Page {selectedPage} of {numPages ?? '?'} · {Math.round(pageVpRef.current.width)}×{Math.round(pageVpRef.current.height)} pt
-                            </span>
-                            <button
-                              type="button"
-                              onClick={onNextPage}
-                              disabled={!numPages || selectedPage >= (numPages ?? 1)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                              aria-label="Next page"
-                            >
-                              Next <ArrowRight className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                          {/* All-pages indicator — always shows what the text
-                              will be applied to while flipping through pages,
-                              so "All Pages" mode is never confusing. */}
-                          {applyMode === 'all' && numPages ? (
-                            <span className="inline-flex items-center gap-1.5 bg-background text-primary border border-primary/50 shadow-md px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
-                              <Boxes className="h-3 w-3" />
-                              Applied to all {numPages} page{numPages === 1 ? '' : 's'}
-                            </span>
-                          ) : null}
-                        </div>
-                        <p className="text-[11px] text-primary-foreground/90 text-center leading-snug px-2 [text-shadow:0_1px_3px_rgba(0,0,0,0.45)]">
-                          Drag the text to any spot, or click anywhere on the page to jump it there. 1 point = 1/72 inch.
-                        </p>
+                          <p className="text-[11px] text-primary-foreground/90 text-center leading-snug px-2 [text-shadow:0_1px_3px_rgba(0,0,0,0.45)]">
+                            Drag the text to any spot, or click anywhere on the page to jump it there. 1 point = 1/72 inch.
+                          </p>
                         </div>
                       </div>
                     }
                     rightPane={
                       <div className="w-full" data-active-tab={activeMobileTab}>
+                        {/* ─── PAGE — standard section, same position in every PDF tool ─── */}
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Page</div>
+                          <PdfSettingsPageNav
+                            page={selectedPage}
+                            numPages={numPages}
+                            onPageChange={onPageChange}
+                            hint={numPages && pageVpRef.current.width > 0
+                              ? `Page size: ${Math.round(pageVpRef.current.width)}×${Math.round(pageVpRef.current.height)} pt`
+                              : undefined}
+                          />
+                          {/* All-pages indicator — always shows what the text
+                              will be applied to while flipping through pages,
+                              so "All Pages" mode is never confusing. */}
+                          {applyMode === 'all' && numPages ? (
+                            <span className="mt-1.5 inline-flex items-center gap-1.5 bg-background text-primary border border-primary/50 px-2 py-1 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
+                              <Boxes className="h-3 w-3" />
+                              Applied to all {numPages} page{numPages === 1 ? '' : 's'}
+                            </span>
+                          ) : null}
+                        </div>
+
                         {/* Text content input */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="text">
+                        <div className="border-b border-border/70 py-4" data-mobile-tab="text">
                           <label htmlFor="text-input" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Text content</label>
                           <Input
                             id="text-input"
@@ -1506,7 +1497,7 @@ export default function PdfAddTextClient() {
                             so the text input is clean and the symbol picker has
                             room for bigger, easier-to-tap buttons). Tapping a
                             symbol appends it to the text at the cursor end. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="symbols">
+                        <div className="border-b border-border/70 py-4" data-mobile-tab="symbols">
                           <div className="flex items-center gap-1.5 mb-2">
                             <Hash className="h-3 w-3 text-primary" />
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Insert symbol</span>
@@ -1531,7 +1522,7 @@ export default function PdfAddTextClient() {
                             use cases: DRAFT, CONFIDENTIAL, PAID, APPROVED,
                             Date, Signature, Page X of Y. Lets users skip the
                             manual styling for the most popular cases. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="presets">
+                        <div className="border-b border-border/70 py-4" data-mobile-tab="presets">
                           <div className="flex items-center gap-1.5 mb-2">
                             <Zap className="h-3 w-3 text-primary" />
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Quick presets</span>
@@ -1554,7 +1545,7 @@ export default function PdfAddTextClient() {
                             Categorized grid: Sans / Serif / Signature / Display / Mono.
                             Each font button is rendered in its own typeface so users
                             see exactly what they're picking — like Canva / Word. */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="font">
+                        <div className="border-b border-border/70 py-4" data-mobile-tab="font">
                           <div className="flex items-center gap-1.5 mb-2">
                             <Sparkles className="h-3 w-3 text-primary" />
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Font · 17 premium choices</span>
@@ -1602,7 +1593,7 @@ export default function PdfAddTextClient() {
                             are disabled but U (underline) is always available.
                             Alignment (left/center/right) affects how posX is
                             interpreted (left edge / center / right edge of text). */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="style">
+                        <div className="border-b border-border/70 py-4" data-mobile-tab="style">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Style</span>
                           <div className="flex items-center gap-1.5">
                             <button
@@ -1687,7 +1678,7 @@ export default function PdfAddTextClient() {
                           )}
                         </div>
                         {/* ─── BACKGROUND SECTION (text background color + padding) ─── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="background">
+                        <div className="border-b border-border/70 py-4" data-mobile-tab="background">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
                               <Square className="h-3 w-3" /> Background
@@ -1754,7 +1745,7 @@ export default function PdfAddTextClient() {
                           )}
                         </div>
                         {/* ─── BORDER SECTION (outline around the text box) ─── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="border">
+                        <div className="border-b border-border/70 py-4" data-mobile-tab="border">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
                               <Square className="h-3 w-3" /> Border
@@ -1838,7 +1829,7 @@ export default function PdfAddTextClient() {
                                 key={opt.value}
                                 type="button"
                                 onClick={() => onApplyModeChange(opt.value)}
-                                className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                                className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 hover:bg-primary/5 ${active ? 'bg-primary/5' : ''}`}
                                 aria-pressed={active}
                               >
                                 <div className="min-w-0 flex-1">
@@ -1856,7 +1847,7 @@ export default function PdfAddTextClient() {
                         </div>
                         {/* Page number input (only when applyMode === 'specific') */}
                         {applyMode === 'specific' && numPages && (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="page">
+                          <div className="border-b border-border/70 py-4" data-mobile-tab="page">
                             <label htmlFor="page-input" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Page number (1-{numPages})</label>
                             <Input
                               id="page-input"
@@ -1873,7 +1864,7 @@ export default function PdfAddTextClient() {
                           </div>
                         )}
                         {/* Position X/Y inputs */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="position">
+                        <div className="border-b border-border/70 py-4" data-mobile-tab="position">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Position (X, Y in points)</span>
                           <div className="flex items-center gap-2">
                             <div className="flex items-center gap-1.5">
@@ -1909,7 +1900,7 @@ export default function PdfAddTextClient() {
                           </div>
                         </div>
                         {/* Color input */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="color">
+                        <div className="border-b border-border/70 py-4" data-mobile-tab="color">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1 mb-1.5">
                             <Palette className="h-3 w-3" /> Color <span className="text-muted-foreground font-mono">{color.toUpperCase()}</span>
                           </span>
@@ -2007,7 +1998,7 @@ export default function PdfAddTextClient() {
                           </div>
                         </div>
                         {/* Font size slider (raw input range) */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="size">
+                        <div className="border-b border-border/70 py-4" data-mobile-tab="size">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-xs font-bold uppercase tracking-wide text-foreground">Font size</span>
                             <span className="text-xs font-bold text-primary">{fontSize}pt</span>
@@ -2027,7 +2018,7 @@ export default function PdfAddTextClient() {
                           </div>
                         </div>
                         {/* Letter spacing slider (tracking) */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="spacing">
+                        <div className="border-b border-border/70 py-4" data-mobile-tab="spacing">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-xs font-bold uppercase tracking-wide text-foreground">Letter spacing</span>
                             <span className="text-xs font-bold text-primary">{letterSpacing > 0 ? '+' : ''}{letterSpacing}pt</span>
@@ -2083,7 +2074,7 @@ export default function PdfAddTextClient() {
                           )}
                         </div>
                         {/* Opacity slider (raw input range) */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1" data-mobile-tab="opacity">
+                        <div className="border-b border-border/70 py-4" data-mobile-tab="opacity">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-xs font-bold uppercase tracking-wide text-foreground">Opacity</span>
                             <span className="text-xs font-bold text-primary">{opacity}%</span>
@@ -2103,7 +2094,7 @@ export default function PdfAddTextClient() {
                           </div>
                         </div>
                         {/* Rotation slider (raw input range) */}
-                        <div className="py-4 px-3 -mx-1" data-mobile-tab="rotation">
+                        <div className="py-4" data-mobile-tab="rotation">
                           <div className="flex items-center justify-between mb-2">
                             <span className="text-xs font-bold uppercase tracking-wide text-foreground">Rotation</span>
                             <span className="text-xs font-bold text-primary">{rotation}°</span>

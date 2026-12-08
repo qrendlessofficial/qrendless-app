@@ -795,7 +795,7 @@ export default function PdfCompressorClient() {
                               key={lv}
                               type="button"
                               onClick={() => { setMode('preset'); setLevel(lv); }}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
                               aria-pressed={active}
                             >
                               <div className="min-w-0 flex-1">
@@ -817,7 +817,7 @@ export default function PdfCompressorClient() {
                         <button
                           type="button"
                           onClick={() => setMode('manual')}
-                          className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${mode === 'manual' ? 'bg-primary/5' : ''}`}
+                          className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors hover:bg-primary/5 -mx-1 ${mode === 'manual' ? 'bg-primary/5' : ''}`}
                           aria-pressed={mode === 'manual'}
                         >
                           <div className="min-w-0 flex-1">

@@ -1855,7 +1855,7 @@ export default function PdfToMarkdownClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1869,7 +1869,7 @@ export default function PdfToMarkdownClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1883,7 +1883,7 @@ export default function PdfToMarkdownClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1894,7 +1894,7 @@ export default function PdfToMarkdownClient() {
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
                           </div>
                         </button>
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1 bg-primary/5">
+                        <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Headings</p>
                           <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Lines set noticeably larger than the body text become # or ## headings (PDFCraft size thresholds).</p>
                           <div className="flex flex-wrap gap-2">
@@ -1920,7 +1920,7 @@ export default function PdfToMarkdownClient() {
                             </button>
                           </div>
                         </div>
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1 bg-primary/5">
+                        <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Bold and italic</p>
                           <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Words set in a bold or italic font keep their style as ** or * markers.</p>
                           <div className="flex flex-wrap gap-2">
@@ -1946,7 +1946,7 @@ export default function PdfToMarkdownClient() {
                             </button>
                           </div>
                         </div>
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1 bg-primary/5">
+                        <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Tables</p>
                           <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Grids of aligned text that the page rules draw become GitHub pipe tables.</p>
                           <div className="flex flex-wrap gap-2">
@@ -1972,7 +1972,7 @@ export default function PdfToMarkdownClient() {
                             </button>
                           </div>
                         </div>
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1 bg-primary/5">
+                        <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Escape markup</p>
                           <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Characters Markdown would read as markup (backticks, asterisks, brackets) are escaped.</p>
                           <div className="flex flex-wrap gap-2">
@@ -1998,7 +1998,7 @@ export default function PdfToMarkdownClient() {
                             </button>
                           </div>
                         </div>
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1 bg-primary/5">
+                        <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Page separator</p>
                           <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Each page starts with a Page N heading, or with a --- rule between pages (PDFCraft style).</p>
                           <div className="flex flex-wrap gap-2">

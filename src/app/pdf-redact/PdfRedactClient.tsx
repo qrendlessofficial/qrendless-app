@@ -17,6 +17,7 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
+import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
 import { EyeOff, Download, Settings2, Shield, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Search, Smartphone, Briefcase, Lock, Eraser, Mail, X, Type, CheckCircle2, RotateCw,  } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -706,6 +707,12 @@ export default function PdfRedactClient() {
     renderPreview();
     return () => { cancelled = true; };
   }, [pdfFile, previewPageNum]);
+
+  // ─── Standard page navigation (settings sidebar PAGE section) ───
+  const goToPage = useCallback((n: number) => {
+    if (!numPages) return;
+    setPreviewPageNum(Math.min(Math.max(1, n), numPages));
+  }, [numPages]);
 
   // Add a manual rectangle from the new-rect form inputs.
   const handleAddManualRect = useCallback(() => {
@@ -1539,30 +1546,6 @@ export default function PdfRedactClient() {
                             {numPages != null ? ` · ${numPages} page${numPages === 1 ? '' : 's'}` : ''}
                           </p>
                         </div>
-                        {/* Page navigation — draw boxes 1-by-1 on any page */}
-                        <div className="px-4 pb-3 flex items-center justify-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setPreviewPageNum((p) => Math.max(1, p - 1))}
-                            disabled={previewPageNum <= 1}
-                            className="inline-flex items-center gap-1 rounded-none border border-slate-200 dark:border-slate-700 bg-muted/60 dark:bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                            aria-label="Previous page"
-                          >
-                            ← Prev
-                          </button>
-                          <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
-                            Page {previewPageNum}{numPages != null ? ` of ${numPages}` : ''}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setPreviewPageNum((p) => Math.min(numPages ?? p, p + 1))}
-                            disabled={numPages == null || previewPageNum >= numPages}
-                            className="inline-flex items-center gap-1 rounded-none border border-slate-200 dark:border-slate-700 bg-muted/60 dark:bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                            aria-label="Next page"
-                          >
-                            Next →
-                          </button>
-                        </div>
                         <p className="px-4 pb-3 text-center text-[10px] text-slate-400 dark:text-slate-500">
                           Drag on the page to draw a redaction box. Boxes land on the page you are viewing.
                         </p>
@@ -1601,8 +1584,14 @@ export default function PdfRedactClient() {
                   }
                   rightPane={
                     <div className="w-full">
+                      {/* ─── PAGE — standard section, same position in every PDF tool ─── */}
+                      <div className="py-4 border-b border-border/70">
+                        <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Page</div>
+                        <PdfSettingsPageNav page={previewPageNum} numPages={numPages} onPageChange={goToPage} />
+                      </div>
+
                       {/* Keyword search — bordered section */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                      <div className="border-b border-border/70 py-4">
                         <label htmlFor="redact-keyword" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Word or phrase to redact (optional)</label>
                         <Input
                           id="redact-keyword"
@@ -1621,7 +1610,7 @@ export default function PdfRedactClient() {
                       </div>
 
                       {/* Pages to search — bordered section (PDFCraft page/pages selection) */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                      <div className="border-b border-border/70 py-4">
                         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Pages to search</span>
                         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Pages to search">
                           <button
@@ -1674,7 +1663,7 @@ export default function PdfRedactClient() {
                       </div>
 
                       {/* Match options — bordered section (checkboxes for independent toggles) */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                      <div className="border-b border-border/70 py-4">
                         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Match options</span>
                         <div className="grid grid-cols-1 gap-2">
                           <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
@@ -1689,7 +1678,7 @@ export default function PdfRedactClient() {
                       </div>
 
                       {/* More ways to find text — bordered section (PDFCraft words / patterns / regex / whole pages) */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                      <div className="border-b border-border/70 py-4">
                         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">More ways to find text (optional)</span>
                         <div className="space-y-3">
                           <div>
@@ -1754,7 +1743,7 @@ export default function PdfRedactClient() {
                       </div>
 
                       {/* Add redaction box — bordered section */}
-                      <div className="py-4 px-3 -mx-1">
+                      <div className="py-4">
                         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Add redaction box</span>
                         <div className="grid grid-cols-5 gap-1.5">
                           <div>
@@ -1831,7 +1820,7 @@ export default function PdfRedactClient() {
                       </div>
 
                       {/* Box appearance — bordered section (PDFCraft overlay / code_set / fill) */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                      <div className="border-b border-border/70 py-4">
                         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Box appearance</span>
                         <div className="grid grid-cols-2 gap-2">
                           <div>

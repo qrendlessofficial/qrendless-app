@@ -1082,7 +1082,7 @@ export default function PdfAttachmentsClient() {
 
                         {/* REMOVE */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Remove Attachments</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Remove Attachments</div>
                           <PdfOptionItem
                             title="Remove all attachments"
                             subtitle="Strips every embedded file out when you save. Pages stay untouched."

@@ -1161,7 +1161,7 @@ export default function PdfBookmarksClient() {
                       <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-4">
                         {/* ADD */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground">Add Bookmark</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Add Bookmark</div>
                           <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
                             A new entry lands at the end of the list — then rename it, set its page and move it into place.
                           </p>
@@ -1194,7 +1194,7 @@ export default function PdfBookmarksClient() {
                         </div>
 
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Import / Export</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Import / Export</div>
                           <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
                             Save the list as a JSON file or load one back — the same file shape PDFCraft writes.
                           </p>
@@ -1222,7 +1222,7 @@ export default function PdfBookmarksClient() {
                         </div>
 
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Auto-bookmarks</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Auto-bookmarks</div>
                           <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
                             Reads the text styles and adds a bookmark for every heading larger than the body text — a starting point you can trim.
                           </p>
@@ -1260,7 +1260,7 @@ export default function PdfBookmarksClient() {
 
                         {/* HOW NESTING WORKS */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">How Nesting Works</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">How Nesting Works</div>
                           <p className="text-[11px] text-muted-foreground leading-relaxed">
                             An &quot;Indented&quot; entry nests under the nearest &quot;Top level&quot; entry above it in the list. Use the up and down arrows to place it right after its parent.
                           </p>

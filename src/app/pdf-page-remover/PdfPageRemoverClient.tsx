@@ -945,7 +945,7 @@ export default function PdfPageRemoverClient() {
                     rightPane={
                       <div className="w-full">
                         {/* Quick actions — outline buttons */}
-                        <div className="py-4 px-3 -mx-1">
+                        <div className="py-4">
                           <div className="flex flex-wrap gap-2">
                             <Button
                               type="button"
@@ -975,7 +975,7 @@ export default function PdfPageRemoverClient() {
                             middle of the document — can be marked and deleted, even pages
                             with no rendered thumbnail yet. "Mark pages" merges everything
                             at once; out-of-window pages auto-render so the marks are seen. */}
-                        <div className="border-t border-border/70 py-4 px-3 -mx-1 space-y-2">
+                        <div className="border-t border-border/70 py-4 space-y-2">
                           <Label htmlFor="remove-range-from" className="text-[10px] font-semibold">
                             Pages to remove
                           </Label>
