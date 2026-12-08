@@ -12,7 +12,8 @@ import { jsPDF } from 'jspdf';
  *
  * Blur types:
  *  - Gaussian: uses the Canvas 2D `ctx.filter = 'blur(Npx)'` (native, fast,
- *    smooth).
+ *    smooth). Browsers without ctx.filter support (Safari < 18) fall back to
+ *    the manual box blur so the image is still actually blurred.
  *  - Box: manual separable box-blur. Two passes (horizontal then vertical),
  *    each pass averages a 2*radius+1 neighborhood per pixel. O(w*h*radius)
  *    per pass.
@@ -309,38 +310,51 @@ export default function ImageToBlurClient() {
 
           const radius = Math.max(1, Math.min(50, Math.floor(blurRadius)));
 
+          // Safari < 18 does not implement ctx.filter — assigning it is a
+          // silent no-op, so "Gaussian" would output the UNBLURRED image.
+          // Detect support and fall back to the manual separable box blur
+          // (a close approximation) so every browser gets a real blur.
+          const supportsCanvasFilter = typeof ctx.filter === 'string';
+          const manualType: 'box' | 'motion' | 'radial' =
+            blurType === 'gaussian' ? 'box' : blurType;
+
           // Ops-budget guard for the manual JS modes (O(w·h·r) — at 4096px
           // and a large radius this can reach ~1e9 ops / multi-second freeze).
-          // Cap the effective radius for the image and tell the user.
+          // Cap the effective radius for the image and tell the user. Also
+          // applies when Gaussian falls back to the manual box blur.
           let effectiveRadius = radius;
-          let notice: string | null = null;
-          if (blurType !== 'gaussian') {
-            const capped = capRadiusForBudget(outW, outH, radius, blurType);
+          const notices: string[] = [];
+          if (blurType === 'gaussian' && !supportsCanvasFilter) {
+            notices.push('This browser does not support the native Gaussian canvas filter — using a box blur approximation instead.');
+          }
+          if (blurType !== 'gaussian' || !supportsCanvasFilter) {
+            const capped = capRadiusForBudget(outW, outH, radius, manualType);
             if (capped < radius) {
               effectiveRadius = capped;
-              notice = `Large image — ${blurType} blur radius limited to ${capped}px (requested ${radius}px) to keep the preview responsive.`;
+              notices.push(`Large image — ${blurType === 'gaussian' ? 'blur' : blurType} radius limited to ${capped}px (requested ${radius}px) to keep the preview responsive.`);
             }
           }
-          setNoticeMsg(notice);
+          setNoticeMsg(notices.length > 0 ? notices.join(' ') : null);
 
           // Yield to the event loop so the UI can paint before the heavy
           // pixel loops block the main thread.
           await new Promise<void>((resolve) => setTimeout(resolve, 0));
           if (cancelled) return;
 
-          if (blurType === 'gaussian') {
+          if (blurType === 'gaussian' && supportsCanvasFilter) {
             // Native Canvas filter — fast, smooth
             ctx.filter = `blur(${radius}px)`;
             ctx.drawImage(imgRef.current, 0, 0, outW, outH);
             ctx.filter = 'none';
           } else {
-            // Manual pixel algorithms (box / motion / radial)
+            // Manual pixel algorithms (box / motion / radial, or the box-blur
+            // fallback for browsers without ctx.filter support)
             ctx.drawImage(imgRef.current, 0, 0, outW, outH);
             const imageData = ctx.getImageData(0, 0, outW, outH);
             let out: Uint8ClampedArray;
-            if (blurType === 'box') {
+            if (manualType === 'box') {
               out = boxBlur(imageData.data, outW, outH, effectiveRadius);
-            } else if (blurType === 'motion') {
+            } else if (manualType === 'motion') {
               out = motionBlur(imageData.data, outW, outH, effectiveRadius);
             } else {
               out = radialBlur(imageData.data, outW, outH, effectiveRadius);

@@ -178,8 +178,14 @@ function rotateImage(img: HTMLImageElement, angle: number): HTMLCanvasElement {
   const cos = Math.abs(Math.cos(rad));
   const w = img.naturalWidth || img.width;
   const h = img.naturalHeight || img.height;
-  canvas.width = Math.max(1, Math.round(w * cos + h * sin));
-  canvas.height = Math.max(1, Math.round(w * sin + h * cos));
+  // Ceil (with a tiny fp tolerance so exact 90/180/270° still land on the
+  // exact integer size despite sin/cos rounding) — Math.round could round the
+  // bounding box DOWN and silently clip up to half a pixel of the image edge
+  // on non-90° angles. Ceil guarantees the whole rotated image fits.
+  const boundW = w * cos + h * sin;
+  const boundH = w * sin + h * cos;
+  canvas.width = Math.max(1, Math.ceil(boundW - 1e-9));
+  canvas.height = Math.max(1, Math.ceil(boundH - 1e-9));
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
   ctx.translate(canvas.width / 2, canvas.height / 2);

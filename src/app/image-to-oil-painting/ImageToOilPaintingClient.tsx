@@ -244,11 +244,14 @@ export default function ImageToOilPaintingClient() {
       (async () => {
         try {
           setErrorMsg(null);
-          // Working-canvas cap: Oil/Impasto 800px (Kuwahara is O(w*h*r²)),
-          // Watercolor 1200px (separable box blur is fast).
+          // Working-canvas cap on the LONG side: Oil/Impasto 800px (Kuwahara is
+          // O(w*h*r²)), Watercolor 1200px (separable box blur is fast).
+          // The old code capped width only, so portrait images got working
+          // canvases far above the documented cap and a much smaller radius.
           const cap = style === 'watercolor' ? 1200 : 800;
-          const w = Math.min(originalDims.width, cap);
-          const h = Math.round((originalDims.height / originalDims.width) * w);
+          const scale = Math.min(1, cap / Math.max(originalDims.width, originalDims.height));
+          const w = Math.max(1, Math.round(originalDims.width * scale));
+          const h = Math.max(1, Math.round(originalDims.height * scale));
           if (w <= 0 || h <= 0) {
             setErrorMsg('Image dimensions could not be read. Please try a different file.');
             return;
@@ -353,8 +356,21 @@ export default function ImageToOilPaintingClient() {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       return;
     }
-    // For PDF/BMP: use shared download utility (renders to a fresh canvas first)
-    if (format === 'pdf' || format === 'bmp') {
+    // For BMP: browsers don't support toDataURL('image/bmp') and the spec
+    // silently re-encodes as PNG — download with the honest extension,
+    // same behavior as image-to-blur / image-to-pixel.
+    if (format === 'bmp') {
+      const isPngFallback = resultUrl.startsWith('data:image/png');
+      const a = document.createElement('a');
+      a.href = resultUrl;
+      a.download = `${originalFile?.name?.replace(/\.[^.]+$/, '') || 'image'}-${style}-painting.${isPngFallback ? 'png' : 'bmp'}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return;
+    }
+    // For PDF: use shared download utility (renders to a fresh canvas first)
+    if (format === 'pdf') {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');

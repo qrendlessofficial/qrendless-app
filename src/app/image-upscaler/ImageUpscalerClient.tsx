@@ -548,8 +548,15 @@ async function runTiledEsrgan(opts: TiledRunOptions): Promise<HTMLCanvasElement>
         return outMul === 1 ? sliced : tf.mul(tf.clipByValue(sliced, 0, outMax), outMul);
       });
 
-      const arr = await out.data();
-      out.dispose();
+      // Dispose the result tensor EVEN IF .data() rejects (WebGL context loss,
+      // OOM) — a skipped dispose on this async boundary is a real GPU/heap
+      // memory leak that accumulates tile after tile.
+      let arr: Float32Array;
+      try {
+        arr = (await out.data()) as Float32Array;
+      } finally {
+        out.dispose();
+      }
       if (isCancelled?.()) throw new Error(CANCEL_ERR);
 
       const out8 = new Uint8ClampedArray(tw * s * th * s * 4);
@@ -800,6 +807,26 @@ export default function ImageUpscalerClient() {
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); if (e.dataTransfer.files?.[0]) loadFile(e.dataTransfer.files[0]); }, [loadFile]);
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
+  // Paste-from-clipboard handler (document-level) — the dropzone label and the
+  // step-by-step guide promise Ctrl/Cmd + V, so wire it for real (same
+  // pattern as the rotator/flipper/cropper clients).
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (!e.clipboardData) return;
+      const items = e.clipboardData.items;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) {
+          const file = items[i].getAsFile();
+          if (file) {
+            loadFile(file);
+            break;
+          }
+        }
+      }
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [loadFile]);
   const handleReset = useCallback(() => {
     abortRef.current?.abort();
     if (originalUrlRef.current && originalUrlRef.current.startsWith('blob:')) URL.revokeObjectURL(originalUrlRef.current);

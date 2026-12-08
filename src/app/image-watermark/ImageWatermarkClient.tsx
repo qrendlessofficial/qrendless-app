@@ -14,7 +14,8 @@ import {
   ArrowDownLeft, ArrowDown, ArrowDownRight,
   Circle, type LucideIcon,
 } from '@/components/shared/sprite-icons';
-import { jsPDF } from 'jspdf';
+// jsPDF is dynamically imported in handleDownload (PDF format only) so it is
+// not pulled into the route's initial bundle — same pattern as Image to PDF.
 
 /**
  * Image Watermark — add a text watermark to an image to an image, 100% browser-based.
@@ -81,6 +82,49 @@ function extForFormat(format: OutFormat): string {
     case 'pdf': return 'pdf';
     case 'original': return 'original';
   }
+}
+
+// Canvas ignores invalid fillStyle values (silently keeps the previous one),
+// so a hand-typed hex without "#" (e.g. "fff") would silently fall back to the
+// previous color. Normalize "#rgb"/"#rrggbb" (with or without "#") and fall
+// back to the control's default on anything else.
+function normalizeHexColor(input: string, fallback: string): string {
+  let v = input.trim();
+  if (v && !v.startsWith('#')) v = `#${v}`;
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) return v;
+  return fallback;
+}
+
+// "Original" keeps the SOURCE format for the watermarked output when the
+// browser can encode it (JPEG/PNG/WebP); GIF/BMP/etc. fall back to PNG
+// (same fallback as the explicit BMP option).
+function mimeForOutput(format: OutFormat, origMime: string): string {
+  if (format === 'original') {
+    return origMime === 'image/jpeg' || origMime === 'image/webp' || origMime === 'image/png'
+      ? origMime
+      : 'image/png';
+  }
+  return mimeForFormat(format);
+}
+
+function qualityForOutput(format: OutFormat, origMime: string): number | undefined {
+  if (format === 'jpg' || format === 'webp') return 0.92;
+  if (format === 'original' && (origMime === 'image/jpeg' || origMime === 'image/webp')) return 0.92;
+  return undefined;
+}
+
+// Derive the file extension from the ACTUAL encoded data URL, so BMP→PNG and
+// GIF→PNG fallbacks (and "Original" re-encodes) always get a correct name.
+function extFromDataUrl(dataUrl: string, format: OutFormat): string {
+  if (format === 'original') {
+    const m = dataUrl.slice(5, dataUrl.indexOf(';'));
+    if (m === 'image/jpeg') return 'jpg';
+    if (m === 'image/webp') return 'webp';
+    if (m === 'image/bmp') return 'bmp';
+    return 'png';
+  }
+  if (format === 'bmp' && dataUrl.startsWith('data:image/png')) return 'png';
+  return extForFormat(format);
 }
 
 const FONT_FAMILIES: { key: FontFamily; label: string; stack: string }[] = [
@@ -334,8 +378,11 @@ export default function ImageWatermarkClient() {
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
 
-        // White background for JPG/BMP (no transparency support).
-        const needsBg = format === 'jpg' || format === 'bmp';
+        // "Original" re-encodes in the source format (JPEG sources need the
+        // white background — no transparency support).
+        const origMime = originalFile?.type ?? '';
+        // White background for JPEG output (no transparency support).
+        const needsBg = mimeForOutput(format, origMime) === 'image/jpeg';
         if (needsBg) {
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, outW, outH);
@@ -348,7 +395,7 @@ export default function ImageWatermarkClient() {
         const actualFontSize = Math.max(1, fontSize * scale);
         const fontStack = FONT_FAMILIES.find((f) => f.key === fontFamily)?.stack ?? 'sans-serif';
         ctx.font = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${actualFontSize}px ${fontStack}`;
-        ctx.fillStyle = color;
+        ctx.fillStyle = normalizeHexColor(color, '#ffffff');
         ctx.globalAlpha = opacity / 100;
 
         const textLines = text.split('\n');
@@ -418,8 +465,8 @@ export default function ImageWatermarkClient() {
 
         ctx.globalAlpha = 1.0;
 
-        const mime = mimeForFormat(format);
-        const quality = (format === 'jpg' || format === 'webp') ? 0.92 : undefined;
+        const mime = mimeForOutput(format, origMime);
+        const quality = qualityForOutput(format, origMime);
         let dataUrl: string;
         try {
           dataUrl = canvas.toDataURL(mime, quality);
@@ -438,33 +485,21 @@ export default function ImageWatermarkClient() {
       }
     }, 150);
     return () => clearTimeout(timer);
-  }, [originalDims, text, fontFamily, fontSize, color, bold, italic, position, opacity, tile, tileAngle, format]);
+  }, [originalDims, originalFile, text, fontFamily, fontSize, color, bold, italic, position, opacity, tile, tileAngle, format]);
 
-  const handleDownload = useCallback(() => {
+  const handleDownload = useCallback(async () => {
     if (loadFailed) return;
     const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
     const suffix = tile ? 'watermark' : 'text';
 
     try {
-      // Original format — download the actual original file bytes (no re-encoding).
-      if (format === 'original' && originalFile) {
-        const url = URL.createObjectURL(originalFile);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = originalFile.name;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        return;
-      }
-
       if (!resultUrl || !resultDims) return;
 
       // PDF — use jsPDF with the PNG data URL of the processed canvas.
       if (format === 'pdf') {
         const { w, h } = resultDims;
         const orientation = w >= h ? 'landscape' : 'portrait';
+        const { jsPDF } = await import('jspdf');
         const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
         pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
         const filename = `${baseName}-${suffix}.pdf`;
@@ -472,12 +507,12 @@ export default function ImageWatermarkClient() {
         return;
       }
 
-      // PNG / JPG / WebP / BMP — download the data URL directly.
-      const isBmpFallback = format === 'bmp' && resultUrl.startsWith('data:image/png');
-      const ext = isBmpFallback ? 'png' : extForFormat(format);
+      // PNG / JPG / WebP / BMP / Original — download the data URL directly.
+      // Extension derived from the ACTUAL encoded mime (handles BMP→PNG and
+      // GIF→PNG fallbacks and the "Original" source-format re-encode).
       const a = document.createElement('a');
       a.href = resultUrl;
-      a.download = `${baseName}-${suffix}.${ext}`;
+      a.download = `${baseName}-${suffix}.${extFromDataUrl(resultUrl, format)}`;
       a.click();
     } catch {
       // jsPDF / encoding failures must not be silent
@@ -740,7 +775,7 @@ export default function ImageWatermarkClient() {
 
           {/* Download */}
           <div className="border-t border-border/40 pt-4">
-            <Button onClick={handleDownload} disabled={!resultUrl && format !== 'original'} className="w-full h-11 font-semibold">
+            <Button onClick={handleDownload} disabled={!resultUrl} className="w-full h-11 font-semibold">
               <Download className="h-4 w-4 mr-2" /> Download {FORMAT_LABELS[format]}
             </Button>
           </div>

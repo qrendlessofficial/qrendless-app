@@ -498,6 +498,26 @@ export default function ExifViewerClient() {
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
   }, []);
+  // Paste-from-clipboard handler (document-level) — the dropzone label and the
+  // step-by-step guide promise Ctrl/Cmd + V, so wire it for real (same
+  // pattern as the rotator/flipper/cropper clients).
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (!e.clipboardData) return;
+      const items = e.clipboardData.items;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) {
+          const file = items[i].getAsFile();
+          if (file) {
+            loadFile(file);
+            break;
+          }
+        }
+      }
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [loadFile]);
   const handleReset = useCallback(() => {
     if (originalUrl) URL.revokeObjectURL(originalUrl);
     originalUrlRef.current = null;
@@ -685,16 +705,23 @@ export default function ExifViewerClient() {
 
     const altitude = gps[0x0006] as [number, number] | undefined;
     if (altitude) {
+      // GPSAltitudeRef (0x0005): BYTE 0 = above sea level, 1 = below sea level.
+      const altRef = gps[0x0005] as number | undefined;
+      const below = altRef === 1;
+      const meters = altitude[0] / altitude[1];
       rows.push({
         label: 'GPS Altitude',
-        value: `${(altitude[0] / altitude[1]).toFixed(1)} m above sea level`,
+        value: `${below ? '-' : ''}${Math.abs(meters).toFixed(1)} m ${below ? 'below' : 'above'} sea level`,
       });
     }
   }
 
   const hasImage = !!originalUrl;
   const hasExif = !!exifData && rows.length > 0;
-  const showNoExif = !parseError && (!exifData || rows.length === 0);
+  // A valid EXIF block was parsed but none of the tags we display were found —
+  // say so honestly instead of the misleading "No EXIF metadata found".
+  const showExifUnrecognized = !!exifData && rows.length === 0 && !parseError;
+  const showNoExif = !parseError && !exifData;
 
   return (
     <ImageToolShell
@@ -738,7 +765,7 @@ export default function ExifViewerClient() {
             </div>
           )}
 
-          {showNoExif && !parseError && (
+          {showNoExif && (
             <div className="rounded-md border border-border/40 bg-muted/30 p-4 text-center">
               <AlertCircle className="h-5 w-5 mx-auto mb-2 text-muted-foreground/70" />
               <p className="text-xs font-semibold text-foreground">
@@ -748,6 +775,21 @@ export default function ExifViewerClient() {
                 PNG and WebP usually don&apos;t carry EXIF. JPEGs that have
                 been re-saved through most image editors or social platforms
                 are also stripped. Try a JPEG straight from a camera or phone.
+              </p>
+            </div>
+          )}
+
+          {showExifUnrecognized && (
+            <div className="rounded-md border border-border/40 bg-muted/30 p-4 text-center">
+              <AlertCircle className="h-5 w-5 mx-auto mb-2 text-muted-foreground/70" />
+              <p className="text-xs font-semibold text-foreground">
+                EXIF metadata is present, but it contains none of the standard
+                tags this viewer displays.
+              </p>
+              <p className="text-[10px] text-muted-foreground/70 mt-1.5 leading-relaxed">
+                The APP1 EXIF block parsed successfully — it just holds only
+                non-standard or vendor-specific tags this viewer has no row
+                formatter for.
               </p>
             </div>
           )}

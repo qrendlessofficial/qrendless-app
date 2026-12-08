@@ -816,8 +816,11 @@ export default function ImageCropperClient() {
       try {
         const srcX = Math.round(cf.x * imageDims.w);
         const srcY = Math.round(cf.y * imageDims.h);
-        const srcW = Math.round(cf.w * imageDims.w);
-        const srcH = Math.round(cf.h * imageDims.h);
+        // Clamp the rounded source rect to the image bounds — rounding can push
+        // it 1px past the edge (e.g. x*W=100.5→101, w*W=899.5→900 on W=1000),
+        // which drawImage would sample as transparent (1px fringe on PNG/WebP).
+        const srcW = Math.min(Math.round(cf.w * imageDims.w), imageDims.w - srcX);
+        const srcH = Math.min(Math.round(cf.h * imageDims.h), imageDims.h - srcY);
         const mime = effectiveMime();
         const dataUrl =
           cropShape === 'circle'
@@ -864,8 +867,10 @@ export default function ImageCropperClient() {
         try {
           const srcX = Math.round(cropFrac.x * imageDims.w);
           const srcY = Math.round(cropFrac.y * imageDims.h);
-          const srcW = Math.round(cropFrac.w * imageDims.w);
-          const srcH = Math.round(cropFrac.h * imageDims.h);
+          // Same 1px rounding clamp as the live preview — keeps the download
+          // pixel-identical to the preview and free of transparent fringe.
+          const srcW = Math.min(Math.round(cropFrac.w * imageDims.w), imageDims.w - srcX);
+          const srcH = Math.min(Math.round(cropFrac.h * imageDims.h), imageDims.h - srcY);
           const mime = effectiveMime();
           downloadDataUrl = cropShape === 'circle'
             ? cropCircle(img, srcX, srcY, srcW, srcH, mime, QUALITY)

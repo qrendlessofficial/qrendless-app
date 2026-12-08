@@ -364,6 +364,9 @@ export default function BulkImageResizerClient() {
   const [error, setError] = useState<string | null>(null);
   const [failures, setFailures] = useState<FailedImage[]>([]);
 
+  // ── Cancel flag for a running batch (cooperative abort between images) ──
+  const cancelProcessingRef = useRef(false);
+
   // ── Track object URLs we create so we can revoke them on cleanup ──
   const objectUrlsRef = useRef<Set<string>>(new Set());
 
@@ -648,6 +651,7 @@ export default function BulkImageResizerClient() {
     }
     setError(null);
     setFailures([]);
+    cancelProcessingRef.current = false;
     setProcessing(true);
     setProgress({ current: 0, total: images.length });
     // Clean up previous results
@@ -749,15 +753,40 @@ export default function BulkImageResizerClient() {
               } catch {
                 // BMP fallback — some browsers cannot encode image/bmp.
                 if (mime === 'image/bmp') {
-                  blob = await canvasToBlob(canvas, 'image/png');
-                  const pngName = `${up.file.name.replace(/\.[^/.]+$/, '') || `image-${i + 1}`}_${outW}x${outH}.png`;
-                  outFailures.push({
+                  blob = await canvasToBlob(canvas, 'image/png', quality / 100);
+                  // Dedupe the PNG fallback name against usedNames — JSZip
+                  // silently REPLACES same-named entries, so a raw name could
+                  // overwrite another result and lose a file from the ZIP.
+                  const pngBase = up.file.name.replace(/\.[^/.]+$/, '') || `image-${i + 1}`;
+                  let pngName = `${pngBase}_${outW}x${outH}.png`;
+                  let pn = 1;
+                  while (usedNames.has(pngName)) {
+                    pn += 1;
+                    pngName = `${pngBase}_${outW}x${outH}_${pn}.png`;
+                  }
+                  usedNames.add(pngName);
+                  const pngUrl = URL.createObjectURL(blob);
+                  objectUrlsRef.current.add(pngUrl);
+                  zip.file(pngName, blob);
+                  // Count it as a processed result so the results list, the
+                  // ZIP file count, and the saved-bytes math all match.
+                  outResults.push({
                     id: `${up.id}-bmp`,
+                    sourceId: up.id,
+                    name: pngName,
+                    url: pngUrl,
+                    width: outW,
+                    height: outH,
+                    size: blob.size,
+                    origWidth: up.origWidth,
+                    origHeight: up.origHeight,
+                    origSize: up.origSize,
+                  });
+                  outFailures.push({
+                    id: `${up.id}-bmpf`,
                     name: up.file.name,
                     message: 'Browser cannot encode BMP — this image was saved as PNG instead.',
                   });
-                  objectUrlsRef.current.add(URL.createObjectURL(blob));
-                  zip.file(pngName, blob);
                   setProgress({ current: i + 1, total: images.length });
                   await new Promise<void>((resolve) => setTimeout(resolve, 0));
                   continue;
@@ -808,6 +837,8 @@ export default function BulkImageResizerClient() {
       // Yield to the event loop after EVERY image so the UI thread never
       // freezes for long during bulk processing (progress stays animated).
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      // Cooperative cancel — stop between images when the user taps Cancel.
+      if (cancelProcessingRef.current) break;
     }
 
     setResults(outResults);
@@ -816,15 +847,21 @@ export default function BulkImageResizerClient() {
     if (outResults.length === 0) {
       const firstFail = outFailures[0];
       setError(
-        firstFail
-          ? `No images were resized — ${outFailures.length} of ${images.length} failed. Example: ${firstFail.name}: ${firstFail.message}`
-          : 'No images could be resized. Check that your files are valid image formats (JPG, PNG, WebP, GIF, BMP).'
+        cancelProcessingRef.current
+          ? 'Batch canceled — no images were processed.'
+          : firstFail
+            ? `No images were resized — ${outFailures.length} of ${images.length} failed. Example: ${firstFail.name}: ${firstFail.message}`
+            : 'No images could be resized. Check that your files are valid image formats (JPG, PNG, WebP, GIF, BMP).'
       );
       setProcessing(false);
       return;
     }
 
-    if (outFailures.length > 0) {
+    if (cancelProcessingRef.current) {
+      setError(
+        `Batch canceled — ${outResults.length} of ${images.length} images processed. Download the partial ZIP below.`
+      );
+    } else if (outFailures.length > 0) {
       setError(
         `${outResults.length} processed · ${outFailures.length} failed — failed files were excluded from the ZIP.`
       );
@@ -852,6 +889,11 @@ export default function BulkImageResizerClient() {
     a.click();
     document.body.removeChild(a);
   }, [zipUrl]);
+
+  // ── Cancel the running batch (checked between images in the loop) ──
+  const handleCancelProcessing = useCallback(() => {
+    cancelProcessingRef.current = true;
+  }, []);
 
   // Enlarged preview target (grid ↔ single view)
   const selectedImage = useMemo(
@@ -1234,6 +1276,16 @@ export default function BulkImageResizerClient() {
                           {processing
                             ? 'Processing…'
                             : `Process ${images.length} Image${images.length === 1 ? '' : 's'} & ZIP`}
+                        </button>
+                      )}
+                      {processing && (
+                        <button
+                          type="button"
+                          onClick={handleCancelProcessing}
+                          className="mt-2 w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 text-white text-sm font-bold active:scale-[0.98] transition-transform"
+                          aria-label="Cancel the running batch"
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" /> Cancel
                         </button>
                       )}
                     </div>
@@ -1940,6 +1992,17 @@ export default function BulkImageResizerClient() {
                           </>
                         )}
                       </Button>
+                      {processing && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleCancelProcessing}
+                          className="w-full h-12 rounded-xl font-bold text-base gap-2"
+                          aria-label="Cancel the running batch"
+                        >
+                          <X className="h-5 w-5" aria-hidden="true" /> Cancel
+                        </Button>
+                      )}
                       <p className="text-[10px] text-muted-foreground leading-relaxed text-center">
                         Output: <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">{outputFormat === 'original' ? 'ORIGINAL' : outputFormat.toUpperCase()}</code>
                         {` · ${targetWidth}×${targetHeight}px target`}

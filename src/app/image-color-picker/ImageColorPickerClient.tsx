@@ -4,6 +4,7 @@ import ImageToolShell from '@/components/shared/ImageToolShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Pipette, Copy, Check, Star, Shield, Palette, AlertTriangle } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 
 /**
  * Image Color Picker — eyedropper to pick colors from an image, 100% browser-based.
@@ -174,6 +175,26 @@ export default function ImageColorPickerClient() {
   }, [loadFile]);
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
+  // Paste-from-clipboard handler (document-level) — the dropzone label and the
+  // guide promise Ctrl/Cmd + V, so wire it for real (same pattern as the
+  // rotator/flipper/cropper clients).
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (!e.clipboardData) return;
+      const items = e.clipboardData.items;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) {
+          const file = items[i].getAsFile();
+          if (file) {
+            loadFile(file);
+            break;
+          }
+        }
+      }
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [loadFile]);
   const handleReset = useCallback(() => {
     setOriginalUrl(null);
     setOriginalFile(null);
@@ -242,6 +263,10 @@ export default function ImageColorPickerClient() {
         setTimeout(() => {
           setCopiedKey((cur) => (cur === key ? null : cur));
         }, 1800);
+      } else {
+        // Honest failure feedback (same pattern as the EXIF viewer's copy
+        // button) — never leave a dead copy button silent.
+        toast.error('Could not copy — your browser may block clipboard access.');
       }
     });
   }, []);

@@ -424,6 +424,17 @@ export default function ImageToPixelClient() {
   const hasImage = !!originalUrl || loadFailed;
   const showThreshold = pixelType === 'threshold' || pixelType === 'floyd';
   const showColorCount = pixelType === 'palette';
+  // Block-count label must mirror the processing math, which caps the output
+  // canvas at 4096px on the longest side before computing cols/rows — using
+  // raw originalDims showed wrong counts for images larger than 4096px.
+  const blockLabel = (() => {
+    if (!originalDims) return '';
+    const longest = Math.max(originalDims.width, originalDims.height);
+    const scale = longest > 4096 ? 4096 / longest : 1;
+    const w = Math.max(1, Math.floor(originalDims.width * scale));
+    const h = Math.max(1, Math.floor(originalDims.height * scale));
+    return `${Math.max(1, Math.floor(w / pixelSize))}×${Math.max(1, Math.floor(h / pixelSize))} blocks`;
+  })();
 
   return (
     <ImageToolShell icon={Grid3x3} title="Image to Pixel Art" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
@@ -460,7 +471,7 @@ export default function ImageToPixelClient() {
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Pixel Size</label>
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-foreground">{pixelSize}px blocks</span>
-            <span className="text-[10px] text-muted-foreground">{originalDims ? `${Math.max(1, Math.floor(originalDims.width / pixelSize))}×${Math.max(1, Math.floor(originalDims.height / pixelSize))} blocks` : ''}</span>
+            <span className="text-[10px] text-muted-foreground">{blockLabel}</span>
           </div>
           <Slider value={[pixelSize]} min={2} max={32} step={1} onValueChange={(v) => setPixelSize(v[0] ?? 8)} />
         </div>

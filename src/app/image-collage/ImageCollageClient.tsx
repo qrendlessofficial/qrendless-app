@@ -105,6 +105,15 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+// The background hex comes from a free-text input (user can be mid-typing).
+// An invalid CSS color is silently ignored by canvas fillStyle, which would
+// leave the canvas BLACK on first render — so fall back to the documented
+// default (#ffffff) whenever the string is not a valid hex color.
+const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+function safeBgColor(c: string): string {
+  return HEX_COLOR_RE.test(c) ? c : '#ffffff';
+}
+
 export default function ImageCollageClient() {
   const [images, setImages] = useState<ImageItem[]>([]);
   const [gridLayout, setGridLayout] = useState<GridLayout>('2x2');
@@ -165,6 +174,22 @@ export default function ImageCollageClient() {
     };
     img.src = url;
   }, []);
+
+  // Paste-from-clipboard support (the shared dropzone copy advertises
+  // "paste from your clipboard") — multi-image, mirrors sibling image tools.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (!e.clipboardData) return;
+      Array.from(e.clipboardData.items)
+        .filter((it) => it.type.startsWith('image/'))
+        .forEach((it) => {
+          const f = it.getAsFile();
+          if (f) loadFile(f);
+        });
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [loadFile]);
 
   const handleFileInput = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -253,7 +278,7 @@ export default function ImageCollageClient() {
         ctx.imageSmoothingQuality = 'high';
 
         // Fill with background color (covers entire canvas — gaps + letterbox bars).
-        ctx.fillStyle = bgColor;
+        ctx.fillStyle = safeBgColor(bgColor);
         ctx.fillRect(0, 0, outW, outH);
 
         const gapPx = Math.max(0, Math.floor(gap));
@@ -284,7 +309,7 @@ export default function ImageCollageClient() {
             ctx2.imageSmoothingEnabled = true;
             ctx2.imageSmoothingQuality = 'high';
             // Re-fill in case the canvas was resized since.
-            ctx2.fillStyle = bgColor;
+            ctx2.fillStyle = safeBgColor(bgColor);
             ctx2.fillRect(0, 0, outW, outH);
             loaded.forEach((img, idx) => {
               if (!img) return;
@@ -330,7 +355,16 @@ export default function ImageCollageClient() {
               }
 
               try {
+                // Clip to the cell rectangle: in Cover mode the draw rect is
+                // intentionally larger than the cell (centered overflow), and
+                // without a clip it bleeds over the gap and into neighbouring
+                // cells. Contain mode is unaffected (already inside the cell).
+                ctx2.save();
+                ctx2.beginPath();
+                ctx2.rect(cellX, cellY, cellW, cellH);
+                ctx2.clip();
                 ctx2.drawImage(img, dx, dy, dw, dh);
+                ctx2.restore();
               } catch {
                 // Single-image draw failure (tainted / decode) → skip silently.
               }

@@ -95,7 +95,8 @@ function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '—';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
 type OutputFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
@@ -223,6 +224,11 @@ const CHECKERBOARD_STYLE: React.CSSProperties = {
   backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0',
 };
 
+// ─── Load limits (module scope — stable identities, no useCallback dep churn) ──
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB — reasonable for any image
+const MAX_DIMENSION = 50000; // 50,000px — browsers cap at ~32k-65k anyway
+const MAX_TOTAL_PIXELS = 100000000; // 100MP total area — matches the 10000×10000 canvas clamp; larger canvases render blank/crash in many browsers (e.g. iOS Safari)
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function ImageResizerClient() {
   // original image state
@@ -266,6 +272,7 @@ export default function ImageResizerClient() {
   const cropImgRef = useRef<HTMLImageElement | null>(null);
   // UI state
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [isDownloading, setIsDownloading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   // Zoom slider — 1x to 10x image zoom (view control, NOT resize). Pannable when zoomed in.
@@ -326,14 +333,16 @@ export default function ImageResizerClient() {
     return canvas;
   }, [originalDims, deferredWidth, deferredHeight, rotation, flipH, flipV, outputFormat, brightness, contrast, saturation]);
 
-  // ─── Load file: validate, create object URL, decode image dimensions ───
-  // Security: MIME type validation + file size limit (50MB DoS protection) +
-  // dimension limit (prevent browser crash from extremely large images)
-  const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB — reasonable for any image
-  const MAX_DIMENSION = 50000; // 50,000px — browsers cap at ~32k-65k anyway
+// ─── Load file: validate, create object URL, decode image dimensions ───
+// Security: MIME type validation + file size limit (50MB DoS protection) +
+// dimension limit (prevent browser crash from extremely large images)
   const loadFile = useCallback((file: File) => {
     if (!file.type.startsWith('image/')) {
       setError('Please pick an image file (JPG, PNG, WebP, GIF, or BMP).');
+      return;
+    }
+    if (file.type === 'image/svg+xml') {
+      setError('SVG files are not supported — please pick a raster image (JPG, PNG, WebP, GIF, or BMP).');
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
@@ -369,16 +378,39 @@ export default function ImageResizerClient() {
     const url = URL.createObjectURL(file);
     setOriginalUrl(url);
     originalUrlRef.current = url;
+    // Shared failure path: revoke the blob URL and clear the half-loaded file
+    // state so the user returns to the upload view where the error is visible
+    // (previously a corrupt/oversized file left a stuck empty workspace).
+    const fail = (msg: string) => {
+      setError(msg);
+      setIsProcessing(false);
+      URL.revokeObjectURL(url);
+      originalUrlRef.current = null;
+      setOriginalUrl(null);
+      setOriginalFile(null);
+      setOriginalSize(0);
+    };
     const img = new Image();
     img.onload = () => {
       const w = img.naturalWidth;
       const h = img.naturalHeight;
+      if (!w || !h) {
+        fail("Could not read that image's dimensions. Try a different file.");
+        return;
+      }
       // Security: reject extremely large images (DoS protection — prevents browser crash)
       if (w > MAX_DIMENSION || h > MAX_DIMENSION) {
-        setError(`Image dimensions too large (${w}×${h}). Maximum is ${MAX_DIMENSION}px per side.`);
-        setIsProcessing(false);
-        URL.revokeObjectURL(url);
+        fail(`Image dimensions too large (${w}×${h}). Maximum is ${MAX_DIMENSION}px per side.`);
         return;
+      }
+      // Security: reject images beyond the total-pixel area the canvas can render
+      // (drawToCanvas caps at 10000×10000 = 100MP; beyond that canvases go blank)
+      if (w * h > MAX_TOTAL_PIXELS) {
+        fail(`Image is too large to process (${w}×${h} ≈ ${Math.round((w * h) / 1000000)} megapixels). Maximum is 100 MP.`);
+        return;
+      }
+      if (w * h > 50000000) {
+        toast.info('Very large image — resizing may take a moment.');
       }
       setOriginalDims({ width: w, height: h });
       setTargetWidth(w);
@@ -387,8 +419,7 @@ export default function ImageResizerClient() {
       setIsProcessing(false);
     };
     img.onerror = () => {
-      setError('Could not load that image. Try a different file.');
-      setIsProcessing(false);
+      fail('Could not load that image. Try a different file.');
     };
     img.src = url;
   }, []);
@@ -519,7 +550,10 @@ export default function ImageResizerClient() {
     if (originalDims && (editMode === 'crop' || cropAspect !== 'free')) {
       setCrop(computeDefaultCrop(originalDims, cropAspect));
     }
-  }, [editMode, originalDims, cropAspect, computeDefaultCrop, crop.width]);
+    // NOTE: crop.width/crop.height intentionally NOT dependencies — including
+    // them re-ran this effect on every drag/keyboard crop change and snapped
+    // the crop rect back to the default 80% box mid-edit (crop was unusable).
+  }, [editMode, originalDims, cropAspect, computeDefaultCrop]);
 
   // Measure the displayed crop image's clientWidth/Height + track with ResizeObserver
   // so the crop overlay stays aligned when the layout changes
@@ -646,15 +680,17 @@ export default function ImageResizerClient() {
   const handleDownload = useCallback(async () => {
     const canvas = drawToCanvas();
     if (!canvas || !originalDims) return;
-    const w = Math.max(1, Math.min(10000, targetWidth || originalDims.width));
-    const h = Math.max(1, Math.min(10000, targetHeight || originalDims.height));
     const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
     const ext = extForFormat(outputFormat, originalMimeRef.current);
 
+    setIsDownloading(true);
     try {
       // ── Original format + no transformation: download actual original file bytes (no re-encoding) ──
       // This preserves EXIF, original quality, and file size — no canvas compression.
-      const isUntransformed = w === originalDims.width && h === originalDims.height &&
+      // Compares the RAW target dims (not the 10000px canvas-clamped ones) so an
+      // untouched large image keeps its original bytes instead of being silently
+      // re-encoded smaller.
+      const isUntransformed = targetWidth === originalDims.width && targetHeight === originalDims.height &&
         rotation === 0 && !flipH && !flipV &&
         brightness === 0 && contrast === 0 && saturation === 0;
       if (outputFormat === 'original' && isUntransformed && originalFile) {
@@ -665,7 +701,11 @@ export default function ImageResizerClient() {
       }
 
       if (outputFormat === 'pdf') {
-        // Generate PDF using jsPDF — page sized to image dimensions
+        // Generate PDF using jsPDF — page sized to the CANVAS dimensions.
+        // canvas.width/height swap when rotated 90°/270°, so the page must match
+        // the rendered image or it gets stretched (target w×h would be wrong).
+        const canvasW = canvas.width;
+        const canvasH = canvas.height;
         const dataMime = needsWhiteBackground(outputFormat, originalMimeRef.current) ? 'image/jpeg' : 'image/png';
         const dataQuality = dataMime === 'image/jpeg' ? Math.min(1, Math.max(0.5, quality / 100)) : undefined;
         let dataUrl: string;
@@ -674,17 +714,17 @@ export default function ImageResizerClient() {
         } catch {
           dataUrl = canvas.toDataURL('image/png');
         }
-        const orientation = w >= h ? 'landscape' : 'portrait';
+        const orientation = canvasW >= canvasH ? 'landscape' : 'portrait';
         const pdf = new jsPDF({
           orientation,
           unit: 'px',
-          format: [w, h],
+          format: [canvasW, canvasH],
           compress: true,
         });
         // addImage supports PNG and JPEG; pick the right format string
         const pdfImgFormat = dataMime === 'image/jpeg' ? 'JPEG' : 'PNG';
-        pdf.addImage(dataUrl, pdfImgFormat, 0, 0, w, h, undefined, 'FAST');
-        const filename = `${baseName}-${w}x${h}.${ext}`;
+        pdf.addImage(dataUrl, pdfImgFormat, 0, 0, canvasW, canvasH, undefined, 'FAST');
+        const filename = `${baseName}-${canvasW}x${canvasH}.${ext}`;
         pdf.save(filename);
         toast.success(`Downloaded ${filename}`);
         return;
@@ -699,6 +739,7 @@ export default function ImageResizerClient() {
       // Original format uses 100% quality (no compression) when transformed; other formats use 92%
       const q = needsQ ? (outputFormat === 'original' ? 1.0 : quality / 100) : undefined;
       let blob: Blob;
+      let usedMime = mime;
       try {
         blob = await canvasToBlob(canvas, mime, q);
       } catch {
@@ -706,82 +747,120 @@ export default function ImageResizerClient() {
         if (mime === 'image/bmp') {
           toast.info('Your browser does not export BMP — saved as PNG instead.');
           blob = await canvasToBlob(canvas, 'image/png');
+          usedMime = 'image/png';
         } else {
           throw new Error('Conversion failed');
         }
       }
-      const filename = `${baseName}-${w}x${h}.${ext}`;
+      // Some browsers (older Safari) silently encode PNG when the requested
+      // type is unsupported (e.g. WebP/BMP) — detect via blob.type and warn.
+      if (blob.type && blob.type !== usedMime) {
+        toast.info('Your browser does not support that format — saved as PNG instead.');
+        blob = await canvasToBlob(canvas, 'image/png');
+        usedMime = 'image/png';
+      }
+      const finalExt = usedMime === mime ? ext : 'png';
+      const filename = `${baseName}-${canvas.width}x${canvas.height}.${finalExt}`;
       triggerDownload(blob, filename);
       toast.success(`Downloaded ${filename}`);
     } catch (err) {
       console.error('Download failed', err);
       toast.error('Download failed. Please try a different format.');
+    } finally {
+      setIsDownloading(false);
     }
-  }, [drawToCanvas, originalDims, targetWidth, targetHeight, outputFormat, quality, originalFile, canvasToBlob, triggerDownload]);
+  }, [drawToCanvas, originalDims, targetWidth, targetHeight, outputFormat, quality, rotation, flipH, flipV, brightness, contrast, saturation, originalFile, canvasToBlob, triggerDownload]);
 
   // ─── Download All (ZIP): generate PNG, JPG, WebP, PDF, BMP and bundle ───
   const handleDownloadAll = useCallback(async () => {
     const canvas = drawToCanvas();
     if (!canvas || !originalDims) return;
-    const w = Math.max(1, Math.min(10000, targetWidth || originalDims.width));
-    const h = Math.max(1, Math.min(10000, targetHeight || originalDims.height));
     const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
     const q = Math.min(1, Math.max(0.5, quality / 100));
+    // Filenames + PDF page must use the CANVAS dims (rotated 90°/270° swaps w/h)
+    const outW = canvas.width;
+    const outH = canvas.height;
 
+    setIsDownloading(true);
     try {
       const zip = new JSZip();
       const folder = zip.folder('resized-images');
       if (!folder) throw new Error('Could not create ZIP folder');
 
+      // JPEG and PDF have no alpha channel — flatten onto WHITE first so a
+      // transparent PNG doesn't turn BLACK in those exports (canvas JPEG
+      // encoding composites onto black, not white).
+      const flat = document.createElement('canvas');
+      flat.width = outW;
+      flat.height = outH;
+      const flatCtx = flat.getContext('2d');
+      let flatCanvas = canvas;
+      if (flatCtx) {
+        flatCtx.fillStyle = '#ffffff';
+        flatCtx.fillRect(0, 0, outW, outH);
+        flatCtx.drawImage(canvas, 0, 0);
+        flatCanvas = flat;
+      }
+
       // 1. PNG
       try {
         const pngBlob = await canvasToBlob(canvas, 'image/png');
-        folder.file(`${baseName}-${w}x${h}.png`, pngBlob);
+        folder.file(`${baseName}-${outW}x${outH}.png`, pngBlob);
       } catch (e) { console.warn('PNG export failed', e); }
 
-      // 2. JPG
+      // 2. JPG (flattened — JPEG has no alpha)
       try {
-        const jpgBlob = await canvasToBlob(canvas, 'image/jpeg', q);
-        folder.file(`${baseName}-${w}x${h}.jpg`, jpgBlob);
+        const jpgBlob = await canvasToBlob(flatCanvas, 'image/jpeg', q);
+        folder.file(`${baseName}-${outW}x${outH}.jpg`, jpgBlob);
       } catch (e) { console.warn('JPG export failed', e); }
 
-      // 3. WebP
+      // 3. WebP (keeps transparency; skip if browser silently returns PNG)
       try {
         const webpBlob = await canvasToBlob(canvas, 'image/webp', q);
-        folder.file(`${baseName}-${w}x${h}.webp`, webpBlob);
+        if (webpBlob.type === 'image/webp') {
+          folder.file(`${baseName}-${outW}x${outH}.webp`, webpBlob);
+        } else {
+          console.warn('WebP export unsupported — browser silently encoded PNG; skipped (PNG entry already included)');
+        }
       } catch (e) { console.warn('WebP export failed', e); }
 
-      // 4. BMP
+      // 4. BMP (skip if browser silently returned PNG — PNG entry already included)
       try {
         const bmpBlob = await canvasToBlob(canvas, 'image/bmp');
-        folder.file(`${baseName}-${w}x${h}.bmp`, bmpBlob);
+        if (bmpBlob.type === 'image/bmp') {
+          folder.file(`${baseName}-${outW}x${outH}.bmp`, bmpBlob);
+        } else {
+          console.warn('BMP export unsupported — browser silently encoded PNG; skipped (PNG entry already included)');
+        }
       } catch (e) { console.warn('BMP export failed (browser may not support)', e); }
 
-      // 5. PDF
+      // 5. PDF (flattened JPEG — no alpha in PDF embedding)
       try {
-        const pdfDataUrl = canvas.toDataURL('image/jpeg', q);
-        const orientation = w >= h ? 'landscape' : 'portrait';
+        const pdfDataUrl = flatCanvas.toDataURL('image/jpeg', q);
+        const orientation = outW >= outH ? 'landscape' : 'portrait';
         const pdf = new jsPDF({
           orientation,
           unit: 'px',
-          format: [w, h],
+          format: [outW, outH],
           compress: true,
         });
-        pdf.addImage(pdfDataUrl, 'JPEG', 0, 0, w, h, undefined, 'FAST');
+        pdf.addImage(pdfDataUrl, 'JPEG', 0, 0, outW, outH, undefined, 'FAST');
         const pdfBlob = pdf.output('blob');
-        folder.file(`${baseName}-${w}x${h}.pdf`, pdfBlob);
+        folder.file(`${baseName}-${outW}x${outH}.pdf`, pdfBlob);
       } catch (e) { console.warn('PDF export failed', e); }
 
       // Generate ZIP
       const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
-      const filename = `${baseName}-${w}x${h}-all-formats.zip`;
+      const filename = `${baseName}-${outW}x${outH}-all-formats.zip`;
       triggerDownload(zipBlob, filename);
       toast.success(`Downloaded ${filename}`);
     } catch (err) {
       console.error('ZIP download failed', err);
       toast.error('Could not generate ZIP. Please try downloading formats individually.');
+    } finally {
+      setIsDownloading(false);
     }
-  }, [drawToCanvas, originalDims, targetWidth, targetHeight, quality, originalFile, canvasToBlob, triggerDownload]);
+  }, [drawToCanvas, originalDims, quality, originalFile, canvasToBlob, triggerDownload]);
 
   // ─── Reset: clear all state and pick another image ───
   const handleReset = useCallback(() => {
@@ -2009,12 +2088,23 @@ export default function ImageResizerClient() {
                     </button>
                   </div>
                 ) : (
-                  <button
-                    onClick={handleDownload}
-                    className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base shadow-lg inline-flex items-center justify-center gap-2 active:scale-95 transition-transform"
-                  >
-                    <Download className="h-5 w-5" /> Download
-                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={handleDownload}
+                      disabled={isDownloading}
+                      className="flex-1 h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base shadow-lg inline-flex items-center justify-center gap-2 active:scale-95 transition-transform disabled:opacity-60"
+                    >
+                      {isDownloading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />} Download
+                    </button>
+                    <button
+                      onClick={handleDownloadAll}
+                      disabled={isDownloading}
+                      title="Download PNG, JPG, WebP, PDF, and BMP in one ZIP file"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 h-12 rounded-xl border border-border bg-card text-foreground hover:bg-muted font-semibold text-sm active:scale-95 transition-transform disabled:opacity-60"
+                    >
+                      <FileDown className="h-4 w-4" /> ZIP
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -2165,8 +2255,7 @@ function CropOverlay({
       }
       // Clamp to image bounds
       if (newX < 0) {
-        if (aspectRatio) newW += newX; // shrink width by overflow
-        newW += newX;
+        newW += newX; // shrink width by the overflow amount (was previously applied twice — 2× the overflow)
         newX = 0;
         if (aspectRatio) newH = newW / aspectRatio;
       }

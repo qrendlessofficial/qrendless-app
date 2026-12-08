@@ -27,7 +27,9 @@ type Margin = 'none' | 'small' | 'medium' | 'large';
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB per image
 const MAX_SIDE = 2048; // cap embedded image resolution
 
-const MARGIN_PX: Record<Margin, number> = {
+// Margin presets in POINTS (applied on A4/Letter pages, which use pt units).
+// Fit pages ignore margins entirely (page == image).
+const MARGIN_PT: Record<Margin, number> = {
   none: 0,
   small: 10,
   medium: 24,
@@ -193,7 +195,7 @@ export default function ImageToPdfClient() {
       const { jsPDF } = await import('jspdf');
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let pdf: any = null;
-      const m = MARGIN_PX[margin];
+      const m = MARGIN_PT[margin];
 
       for (let i = 0; i < images.length; i++) {
         const item = images[i];
@@ -261,7 +263,7 @@ export default function ImageToPdfClient() {
       pdf.save(filename);
     } catch (err) {
       console.error('PDF generation failed:', err);
-      setError('Failed to generate PDF. Try fewer or smaller images, or a higher quality setting.');
+      setError('Failed to generate PDF. Try fewer or smaller images.');
     } finally {
       setIsProcessing(false);
     }

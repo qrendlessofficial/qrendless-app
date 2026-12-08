@@ -190,8 +190,21 @@ export default function ImageToBwClient() {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         return;
       }
-      // For PDF/BMP: use shared download utility (renders to a fresh canvas first)
-      if (format === 'pdf' || format === 'bmp') {
+      // For BMP: browsers don't support toDataURL('image/bmp') and the spec
+      // silently re-encodes as PNG — download with the honest extension,
+      // same behavior as image-to-blur / image-to-pixel.
+      if (format === 'bmp') {
+        const isPngFallback = resultUrl.startsWith('data:image/png');
+        const a = document.createElement('a');
+        a.href = resultUrl;
+        a.download = `${originalFile?.name?.replace(/\.[^.]+$/, '') || 'image'}-bw.${isPngFallback ? 'png' : 'bmp'}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        return;
+      }
+      // For PDF: use shared download utility (renders to a fresh canvas first)
+      if (format === 'pdf') {
         const img = new Image();
         img.onload = () => {
           try {

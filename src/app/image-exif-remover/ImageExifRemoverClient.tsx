@@ -6,6 +6,7 @@ import {
   Download, Zap, Star, ShieldCheck, Lock, ArrowRight, MapPin, Camera, Calendar,
 } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
 import { jsPDF } from 'jspdf';
 import { toast } from 'sonner';
 
@@ -249,6 +250,10 @@ export default function ImageExifRemoverClient() {
   const [resultDims, setResultDims] = useState<{ w: number; h: number } | null>(null);
   const [cleanedSize, setCleanedSize] = useState<number | null>(null);
   const [exifInfo, setExifInfo] = useState<ExifInfo>(null);
+  // JPG/WebP encoder quality in percent (default 92 — the historical value).
+  // PNG is lossless and ignores this. Makes the documented "pick a quality
+  // level" option real; 100 = maximum-quality re-encode.
+  const [qualityPct, setQualityPct] = useState(92);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   // Tracks the current preview object URL so it can be revoked on replace,
@@ -277,6 +282,11 @@ export default function ImageExifRemoverClient() {
     setResultUrl(null);
     setCleanedSize(null);
     setExifInfo(null);
+    // Invalidate the previous decoded image + dims NOW: the re-encode effect
+    // below must never run against the OLD image while the new file is still
+    // decoding (it would briefly present stale pixels/size as the result).
+    imgRef.current = null;
+    setOriginalDims(null);
     const img = new Image();
     img.onload = () => {
       setOriginalDims({ width: img.naturalWidth, height: img.naturalHeight });
@@ -305,6 +315,26 @@ export default function ImageExifRemoverClient() {
   }, [loadFile]);
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
+  // Paste-from-clipboard handler (document-level) — the dropzone and the guide
+  // both promise Ctrl/Cmd + V, so wire it for real (same pattern as the
+  // rotator/flipper/cropper clients).
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (!e.clipboardData) return;
+      const items = e.clipboardData.items;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) {
+          const file = items[i].getAsFile();
+          if (file) {
+            loadFile(file);
+            break;
+          }
+        }
+      }
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [loadFile]);
   const handleReset = useCallback(() => {
     if (originalUrl) URL.revokeObjectURL(originalUrl);
     originalUrlRef.current = null;
@@ -379,7 +409,9 @@ export default function ImageExifRemoverClient() {
         // For PDF preview we render as PNG (the actual PDF is generated at
         // download time by jsPDF).
         const mime = targetMime;
-        const quality = (mime === 'image/jpeg' || mime === 'image/webp') ? 0.92 : undefined;
+        const quality = (mime === 'image/jpeg' || mime === 'image/webp')
+          ? Math.min(1, Math.max(0.4, qualityPct / 100))
+          : undefined;
 
         canvas.toBlob(
           (blob) => {
@@ -413,7 +445,7 @@ export default function ImageExifRemoverClient() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [originalDims, format, originalUrl, originalFile]);
+  }, [originalDims, format, originalUrl, originalFile, qualityPct]);
 
   // Revoke blob URL on unmount.
   useEffect(() => {
@@ -667,6 +699,30 @@ export default function ImageExifRemoverClient() {
               ))}
             </div>
           </div>
+
+          {/* JPG/WebP quality (PNG/BMP/PDF are pixel-exact or ignore it) */}
+          {(format === 'jpg' ||
+            format === 'webp' ||
+            (format === 'original' &&
+              (originalFile?.type === 'image/jpeg' || originalFile?.type === 'image/webp'))) && (
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center justify-between">
+                <span>JPG/WebP Quality</span>
+                <span className="tabular-nums font-bold text-foreground">{qualityPct}%</span>
+              </label>
+              <Slider
+                min={40}
+                max={100}
+                step={1}
+                value={[qualityPct]}
+                onValueChange={(v) => setQualityPct(Array.isArray(v) ? (v[0] ?? 92) : 92)}
+                aria-label="JPG and WebP encoding quality"
+              />
+              <p className="mt-1.5 text-[10px] text-muted-foreground">
+                100 = maximum quality. PNG output is always lossless and ignores this.
+              </p>
+            </div>
+          )}
 
           {/* Size reduction */}
           {cleanedSize != null && originalFile && (

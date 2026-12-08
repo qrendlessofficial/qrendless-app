@@ -356,6 +356,9 @@ export default function ImageFlipperClient() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const originalFileRef = useRef<File | null>(null);
+  // State mirror of the original file's name (refs must not be read during
+  // render). Kept in sync wherever originalFileRef.current is assigned/cleared.
+  const [originalFileName, setOriginalFileName] = useState<string | null>(null);
 
   // ── Apply a flip toggle ──
   const handleToggleFlipH = useCallback(() => {
@@ -370,6 +373,7 @@ export default function ImageFlipperClient() {
     setStatus('loading');
     setErrorMessage(null);
     originalFileRef.current = file;
+    setOriginalFileName(file.name || null);
     try {
       const state = await readImageFile(file);
       setImageState(state);
@@ -428,7 +432,7 @@ export default function ImageFlipperClient() {
   useEffect(() => {
     const onPaste = async (e: ClipboardEvent) => {
       // If the user is typing in an input, let the default paste happen.
-      const target = e.target as Element | null;
+      const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
         return;
       }
@@ -438,6 +442,11 @@ export default function ImageFlipperClient() {
           e.preventDefault();
           setStatus('loading');
           setErrorMessage(null);
+          // Clear any stale original-file ref — the pasted image is not the
+          // previously uploaded file, and a stale ref would make the
+          // "Original" download shortcut save the OLD file instead.
+          originalFileRef.current = null;
+          setOriginalFileName(null);
           setImageState(pastedImage);
           setStatus('ready');
           if (pastedImage.scaledTo) {
@@ -472,41 +481,65 @@ export default function ImageFlipperClient() {
     (format: DownloadFormat) => {
       if (!imageState) return;
       // ── Download actual original file (no re-encoding) ──
-      // Skipped when the source was downscaled at load — the preview shows the
-      // scaled working image, so the download must match it.
-      if (format === 'original' || (!flipH && !flipV && !imageState.scaledTo && originalFileRef.current)) {
-        if (originalFileRef.current) {
-          const file = originalFileRef.current;
-          const url = URL.createObjectURL(file);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = file.name;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-          return;
-        }
+      // ONLY when "Original" is selected AND no flip is active AND the working
+      // image was not downscaled at load. Otherwise the download must match the
+      // preview (or the explicitly chosen format) — the old condition ignored
+      // `format` and the flip state here, so a flipped image downloaded as
+      // "Original" silently saved the UNFLIPPED original bytes, and an explicit
+      // PNG/PDF choice with no flip saved the raw source file instead.
+      if (
+        format === 'original' &&
+        !flipH &&
+        !flipV &&
+        !imageState.scaledTo &&
+        originalFileRef.current
+      ) {
+        const file = originalFileRef.current;
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
       }
-      // ── For PDF/BMP/Original: use shared download utility ──
+      // ── For PDF/BMP: use shared download utility ──
       if (format === 'pdf' || format === 'bmp') {
         const canvas = flipToCanvas(imageState.img, flipH, flipV, formatNeedsBg(format));
         if (!canvas) {
           setErrorMessage('Your browser could not export the image. Try a different format.');
           setStatus('error');
+          toast.error('Your browser could not export the image. Try a different format.');
           return;
         }
-        downloadCanvasAsFormat(canvas, format, imageState.baseName, originalFileRef.current, imageState.mimeType);
+        // downloadCanvasAsFormat names the file `${baseName}.${ext}` — append
+        // the flip tag ourselves when a flip is active so PDF/BMP downloads
+        // keep the same `-flipped-h/-v` naming as the PNG/JPG/WebP path.
+        const pdfBmpTag = [flipH ? 'h' : '', flipV ? 'v' : ''].filter(Boolean).join('');
+        const pdfBmpBase = pdfBmpTag
+          ? `${imageState.baseName}-flipped-${pdfBmpTag}`
+          : imageState.baseName;
+        downloadCanvasAsFormat(canvas, format, pdfBmpBase, originalFileRef.current, imageState.mimeType);
         return;
       }
-      // ── For PNG/JPG/WebP: use data URL download ──
-      const url = flipAndExport(imageState.img, flipH, flipV, format);
+      // ── For PNG/JPG/WebP/Original-with-flips: data URL download ──
+      // "Original" that reaches this point (a flip is active, or the source was
+      // downscaled at load) re-encodes in the uploaded file's own format —
+      // a JPG upload stays JPG, no silent format change.
+      const effFormat: DownloadFormat =
+        format === 'original'
+          ? (imageState.mimeType === 'image/jpeg' ? 'jpg' : imageState.mimeType === 'image/webp' ? 'webp' : 'png')
+          : format;
+      const url = flipAndExport(imageState.img, flipH, flipV, effFormat);
       if (!url) {
         setErrorMessage('Your browser could not export the image. Try a different format.');
         setStatus('error');
+        toast.error('Your browser could not export the image. Try a different format.');
         return;
       }
-      const ext = format === 'jpg' ? 'jpg' : format === 'webp' ? 'webp' : format === 'bmp' ? 'bmp' : format === 'pdf' ? 'pdf' : 'png';
+      const ext = effFormat === 'jpg' ? 'jpg' : effFormat === 'webp' ? 'webp' : 'png';
       const flipTag = [flipH ? 'h' : '', flipV ? 'v' : ''].filter(Boolean).join('') || 'orig';
       const filename = `${imageState.baseName}-flipped-${flipTag}.${ext}`;
       const a = document.createElement('a');
@@ -522,13 +555,13 @@ export default function ImageFlipperClient() {
   // ── Copy the flipped image to the clipboard (PNG only — clipboard supports PNG) ──
   const handleCopyToClipboard = useCallback(async () => {
     if (!imageState) return;
-    const url = flipAndExport(imageState.img, flipH, flipV, 'image/png');
+    const url = flipAndExport(imageState.img, flipH, flipV, 'png');
     if (!url) return;
     try {
       const resp = await fetch(url);
       const blob = await resp.blob();
       // Clipboard API supports PNG writes on modern Chromium / Firefox / Safari
-      type ClipboardItemLike = { new (items: Record<string, Blob>): { write: () => Promise<void> } };
+      type ClipboardItemLike = { new (items: Record<string, Blob>): ClipboardItem };
       const ClipboardItemCtor = (window as unknown as { ClipboardItem?: ClipboardItemLike }).ClipboardItem;
       if (ClipboardItemCtor && navigator.clipboard?.write) {
         const item = new ClipboardItemCtor({ [blob.type]: blob });
@@ -538,10 +571,12 @@ export default function ImageFlipperClient() {
       } else {
         setErrorMessage('Your browser does not support copying images to the clipboard. Use Download instead.');
         setStatus('error');
+        toast.error('Your browser does not support copying images to the clipboard. Use Download instead.');
       }
     } catch {
       setErrorMessage('Could not copy the image to the clipboard. Use Download instead.');
       setStatus('error');
+      toast.error('Could not copy the image to the clipboard. Use Download instead.');
     }
   }, [imageState, flipH, flipV]);
 
@@ -581,6 +616,7 @@ export default function ImageFlipperClient() {
     setIsDragging(false);
     setCopiedHint(false);
     setNotice(null);
+    setOriginalFileName(null);
     // Close the mobile settings drawer so the next upload starts fresh
     // (the drawer DOM unmounts with the workspace, but the flag persists).
     setSettingsOpen(false);
@@ -590,6 +626,32 @@ export default function ImageFlipperClient() {
   const hasImage = !!imageState;
 
   const downloadExtLabel = (fmt: DownloadFormat) => FORMAT_LABELS[fmt];
+
+  // Filename preview for the sticky footer — mirrors handleDownload's real
+  // naming: original-bytes shortcut → the original file's own name; flipped
+  // downloads → `-flipped-h/-v` tag; 'original' format → re-encoded in the
+  // upload's own extension; PDF/BMP without a flip → no tag (matches
+  // downloadCanvasAsFormat's `${baseName}.${ext}` naming).
+  const downloadNamePreview = (() => {
+    const base = imageState?.baseName || 'image';
+    const noFlip = !flipH && !flipV;
+    const tag = [flipH ? 'h' : '', flipV ? 'v' : ''].filter(Boolean).join('') || 'orig';
+    if (downloadFormat === 'original' && noFlip && !imageState?.scaledTo) {
+      return originalFileName ?? `${base}-original.png`;
+    }
+    const ext =
+      downloadFormat === 'original'
+        ? (imageState?.mimeType === 'image/jpeg' ? 'jpg' : imageState?.mimeType === 'image/webp' ? 'webp' : 'png')
+        : downloadFormat === 'jpg'
+          ? 'jpg'
+          : downloadFormat === 'webp'
+            ? 'webp'
+            : downloadFormat; // png | pdf | bmp — same name as the format key
+    if ((downloadFormat === 'pdf' || downloadFormat === 'bmp') && noFlip) {
+      return `${base}.${ext}`;
+    }
+    return `${base}-flipped-${tag}.${ext}`;
+  })();
 
   return (
     <ContentPageShell>
@@ -924,9 +986,7 @@ export default function ImageFlipperClient() {
                       <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed text-center">
                         File:{' '}
                         <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">
-                          {(imageState?.baseName || 'image')}-flipped-
-                          {[flipH ? 'h' : '', flipV ? 'v' : ''].filter(Boolean).join('') || 'orig'}.
-                          {downloadExtLabel(downloadFormat).toLowerCase()}
+                          {downloadNamePreview}
                         </code>
                       </p>
                     </div>

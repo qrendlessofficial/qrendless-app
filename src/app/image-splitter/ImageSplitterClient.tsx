@@ -101,6 +101,26 @@ export default function ImageSplitterClient() {
     };
   }, []);
 
+  // Paste-from-clipboard support (the shared dropzone copy advertises
+  // "paste from your clipboard") — mirrors image-rotator / image-resizer.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (!e.clipboardData) return;
+      const items = e.clipboardData.items;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) {
+          const file = items[i].getAsFile();
+          if (file) {
+            loadFile(file);
+            break;
+          }
+        }
+      }
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [loadFile]);
+
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) loadFile(e.target.files[0]);
   }, [loadFile]);
@@ -185,9 +205,10 @@ export default function ImageSplitterClient() {
           const blob = await new Promise<Blob | null>((res) =>
             canvas.toBlob(res, 'image/png'),
           );
-          if (blob) {
-            folder.file(`${baseName}-row${r}-col${c}.png`, blob);
-          }
+          // Never ship a silently incomplete ZIP — a failed tile export must
+          // surface as an error (caught below) instead of a missing file.
+          if (!blob) throw new Error(`Tile export failed (row ${r}, col ${c})`);
+          folder.file(`${baseName}-row${r}-col${c}.png`, blob);
         }
       }
 
@@ -241,7 +262,7 @@ export default function ImageSplitterClient() {
       seoTitle="Image Splitter"
       seoDescription="Split an image into grid pieces (2×2 to 5×5). Download all pieces as a ZIP for Instagram 9-grid posts. Live preview with grid lines. 100% browser-based, free."
       leftPane={
-        loadFailed && errorMsg ? (
+        loadFailed && errorMsg && !originalUrl ? (
           <div role="alert" className="max-w-sm rounded-2xl bg-black/30 border border-white/20 px-6 py-8 text-center">
             <AlertTriangle className="h-8 w-8 mx-auto mb-3 text-white/80" aria-hidden="true" />
             <p className="text-sm font-bold text-white leading-snug">{errorMsg}</p>
