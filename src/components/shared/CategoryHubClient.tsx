@@ -139,13 +139,13 @@ export default function CategoryHubClient({ kind }: { kind: HubKind }) {
 
                 {/* CTAs */}
                 <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 sm:gap-3 mb-6 sm:mb-8">
-                  <a
+                  <Link
                     href={hub.hero.ctaPrimary.href}
                     className="inline-flex items-center gap-1.5 px-6 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-transform shadow-lg shadow-primary/30 no-underline"
                   >
                     {hub.hero.ctaPrimary.label}
                     <ArrowRight className="h-3.5 w-3.5" />
-                  </a>
+                  </Link>
                   <Link
                     href={hub.hero.ctaSecondary.href}
                     className="inline-flex items-center gap-1.5 px-6 py-3 bg-background border border-border hover:border-primary/60 hover:bg-muted text-foreground text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-all no-underline"

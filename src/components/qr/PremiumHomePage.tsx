@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useInViewViewport } from '@/lib/scroll-root-context';
@@ -93,7 +95,7 @@ const TOOL_HREF: Record<string, string> = {
   converter: '/qr-enhancer/',
   decoder: '/qr-decoder/',
   // v50 SEO FIX: 'expiry' card existed in FEATURE_CARDS but had no entry here,
-  // so its <a href={TOOL_HREF['expiry']}> rendered WITHOUT an href — an
+  // so its <Link href={TOOL_HREF['expiry']}> rendered WITHOUT an href — an
   // uncrawlable anchor (Lighthouse crawlable-anchors failure) and the only
   // tool card Googlebot couldn't follow. Real destination, same as the tool.
   expiry: '/qr-expiry-checker/',
@@ -2397,17 +2399,17 @@ export default function PremiumHomePage() {
                     <QrCode className="h-4.5 w-4.5 mr-2" />
                     Create QR Code
                     <ArrowRight className="h-4 w-4 ml-1.5" />
-                  </a>
+                  </Link>
                 </Button>
                 <Button
                   asChild
                   size="lg"
                   className="h-11 px-6 text-sm font-semibold bg-white/10 border border-white/25 text-white hover:bg-white/15 hover:border-white/40 shadow-[0_4px_14px_-6px_rgba(0,0,0,0.35)] rounded-lg active:scale-95 transition-all"
                 >
-                  <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
+                  <Link href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
                     <Palette className="h-4 w-4 mr-2" />
                     Customize Design
-                  </a>
+                  </Link>
                 </Button>
               </div>
 
@@ -2812,7 +2814,7 @@ export default function PremiumHomePage() {
                         );
                       })}
                     </div>
-                    <a
+                    <Link
                       href={TOOL_HREF.customize}
                       onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
                       className="w-full flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
@@ -2822,7 +2824,7 @@ export default function PremiumHomePage() {
                       <Palette className="h-3 w-3" />
                       Customize &amp; more options
                       <ArrowRight className="h-2.5 w-2.5" />
-                    </a>
+                    </Link>
                   </div>
                 </div>
 
@@ -2943,7 +2945,7 @@ export default function PremiumHomePage() {
                         );
                       })}
                     </div>
-                    <a
+                    <Link
                       href={TOOL_HREF.customize}
                       onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
                       className="w-full flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
@@ -2953,7 +2955,7 @@ export default function PremiumHomePage() {
                       <Palette className="h-3 w-3" />
                       Customize &amp; more options
                       <ArrowRight className="h-2.5 w-2.5" />
-                    </a>
+                    </Link>
                   </div>
                 </div>
 
@@ -2983,21 +2985,21 @@ export default function PremiumHomePage() {
                 size="lg"
                 className="h-11 px-6 text-sm font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
               >
-                <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
+                <Link href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
                   <QrCode className="h-4.5 w-4.5 mr-2" />
                   Create QR Code
                   <ArrowRight className="h-4 w-4 ml-1.5" />
-                </a>
+                </Link>
               </Button>
               <Button
                 asChild
                 size="lg"
                 className="h-11 px-6 text-sm font-semibold bg-muted border-2 border-border text-foreground hover:bg-accent hover:border-border/80 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
               >
-                <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
+                <Link href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
                   <Palette className="h-4 w-4 mr-2" />
                   Customize Design
-                </a>
+                </Link>
               </Button>
             </div>
 
@@ -3114,7 +3116,7 @@ export default function PremiumHomePage() {
               if (isToolMode) {
                 // Tool-mode card — instant client nav (setMode + pushState, no RSC fetch)
                 return (
-                  <a
+                  <Link
                     key={card.title}
                     href={card.href}
                     onClick={(e) => { e.preventDefault(); handleFeatureClick(card.mode); }}
@@ -3122,11 +3124,11 @@ export default function PremiumHomePage() {
                     style={{ touchAction: 'manipulation' }}
                   >
                     {inner}
-                  </a>
+                  </Link>
                 );
               }
 
-              // Regular internal route (e.g. /chrome-extension/, /wordpress-plugin/) — real <a href>,
+              // Regular internal route (e.g. /chrome-extension/, /wordpress-plugin/) — real <Link href>,
               // Next.js handles client-side RSC navigation. Honest, SEO-friendly,
               // Googlebot can follow it directly.
               return (
@@ -3137,7 +3139,7 @@ export default function PremiumHomePage() {
                   style={{ touchAction: 'manipulation' }}
                 >
                   {inner}
-                </a>
+                </Link>
               );
             })}
             {/* Popular Tools card — 5th grid item; quick access to the most-used tools.
@@ -3159,10 +3161,10 @@ export default function PremiumHomePage() {
                 {POPULAR_TOOLS.slice(0, 6).map((t) => {
                   const Icon = t.icon;
                   return (
-                    <a key={t.href} href={t.href} className="flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors no-underline min-h-[44px] sm:min-h-[26px]" style={{ touchAction: 'manipulation' }}>
+                    <Link key={t.href} href={t.href} className="flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors no-underline min-h-[44px] sm:min-h-[26px]" style={{ touchAction: 'manipulation' }}>
                       <Icon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">{t.name}</span>
-                    </a>
+                    </Link>
                   );
                 })}
               </div>
@@ -3223,7 +3225,7 @@ export default function PremiumHomePage() {
             {FEATURE_CARDS.map((feature, i) => {
               const Icon = feature.icon;
               return (
-                <a
+                <Link
                   key={feature.title}
                   href={TOOL_HREF[feature.mode]}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
@@ -3237,7 +3239,7 @@ export default function PremiumHomePage() {
                     <h3 className="text-xs sm:text-sm font-bold text-foreground leading-tight group-hover:text-primary transition-colors">{feature.title}</h3>
                     <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-snug line-clamp-2 mt-0.5">{feature.description}</p>
                   </div>
-                </a>
+                </Link>
               );
             })}
           </div>
@@ -3313,7 +3315,7 @@ export default function PremiumHomePage() {
                     </span>
                   </div>
                   {/* Hidden crawlable link for Googlebot — points to specific category URL */}
-                  <a href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</a>
+                  <Link href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</Link>
                 </button>
               ))}
             </div>
@@ -3407,7 +3409,7 @@ export default function PremiumHomePage() {
                   {type.name}
                 </span>
                 {/* Hidden crawlable link for Googlebot */}
-                <a href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Create {type.name} QR code</a>
+                <Link href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Create {type.name} QR code</Link>
               </button>
             ))}
           </div>
@@ -3445,7 +3447,7 @@ export default function PremiumHomePage() {
                   </span>
                 </div>
                 {/* Hidden crawlable link for Googlebot — points to specific category URL */}
-                <a href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</a>
+                <Link href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</Link>
               </button>
             ))}
           </div>
@@ -3674,20 +3676,20 @@ export default function PremiumHomePage() {
                   size="lg"
                   className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 hover:-translate-y-0.5 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.35)] hover:shadow-[0_8px_22px_-6px_rgba(0,0,0,0.4)] rounded-lg active:scale-95 transition-all w-full sm:w-auto"
                 >
-                  <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }}>
+                  <Link href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }}>
                     <QrCode className="h-5 w-5 mr-2" />
                     Create QR Code Now
-                  </a>
+                  </Link>
                 </Button>
                 <Button
                   asChild
                   size="lg"
                   className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 shadow-[0_4px_14px_-6px_rgba(0,0,0,0.35)] rounded-lg active:scale-95 transition-all w-full sm:w-auto"
                 >
-                  <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }}>
+                  <Link href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }}>
                     <Layers className="h-4.5 w-4.5 mr-2" />
                     Try Bulk Mode
-                  </a>
+                  </Link>
                 </Button>
               </div>
 
@@ -3708,7 +3710,7 @@ export default function PremiumHomePage() {
                   </span>
                 </div>
                 <p className="text-[10px] sm:text-[11px] text-white/60">
-                  Need many codes at once? Try our <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</a>
+                  Need many codes at once? Try our <Link href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</Link>
                 </p>
               </div>
             </div>
@@ -3717,7 +3719,7 @@ export default function PremiumHomePage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          HIDDEN SEO NAV — crawlable <a href> links for Googlebot
+          HIDDEN SEO NAV — crawlable <Link href> links for Googlebot
           Visible section with crawlable links to all tools + popular categories.
           Googlebot can follow these real <a href> links to discover all pages.
           ═══════════════════════════════════════════════════════════════════ */}
@@ -3736,13 +3738,13 @@ export default function PremiumHomePage() {
                 >
                   <Icon className="h-3.5 w-3.5" />
                   {feature.title}
-                </a>
+                </Link>
               );
             })}
           </div>
           <div className="mt-3 sm:mt-4 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] sm:text-xs text-muted-foreground/70">
             {QUICK_CATEGORIES.map((cat) => (
-              <a
+              <Link
                 key={cat.id}
                 href={TOOL_HREF.single}
                 onClick={(e) => { e.preventDefault(); handleCategoryClick(cat.id); }}
@@ -3750,7 +3752,7 @@ export default function PremiumHomePage() {
               >
                 <span>{cat.icon}</span>
                 {cat.name} QR Codes
-              </a>
+              </Link>
             ))}
           </div>
         </div>
@@ -3759,7 +3761,7 @@ export default function PremiumHomePage() {
       {/* ═══════════════════════════════════════════════════════════════════
           FROM THE BLOG — newest 6 articles + "View all" link.
           Marketing + user access: surfaces the full /blog/ library (51
-          guides) right on the homepage. Crawlable <a href> links (same
+          guides) right on the homepage. Crawlable <Link href> links (same
           pattern as the SEO nav above — real links Googlebot can follow).
           Card design mirrors the /blog/ listing (BlogPage) exactly.
           ═══════════════════════════════════════════════════════════════════ */}
@@ -3782,7 +3784,7 @@ export default function PremiumHomePage() {
             >
               View all {BLOG_POSTS_META.length} articles
               <ArrowRight className="h-4 w-4" />
-            </a>
+            </Link>
           </div>
 
           {/* Article grid — mirrors the /blog/ listing card design */}
@@ -3790,7 +3792,7 @@ export default function PremiumHomePage() {
             {LATEST_BLOG_POSTS.map((post) => {
               const Icon = post.icon;
               return (
-                <a
+                <Link
                   key={post.slug}
                   href={`/blog/${post.slug}/`}
                   className="group block min-h-[44px] sm:min-h-0 rounded-xl border border-border/50 bg-card hover:bg-accent/5 content-visibility-auto hover:border-primary/20 hover:shadow-md transition-all overflow-hidden no-underline"
@@ -3836,19 +3838,19 @@ export default function PremiumHomePage() {
                       <Badge variant="secondary" className="text-[10px] font-medium">{post.category}</Badge>
                     </div>
                   </div>
-                </a>
+                </Link>
               );
             })}
           </div>
 
           {/* Mobile "view all" — full-width 44px touch target */}
-          <a
+          <Link
             href="/blog/"
             className="sm:hidden mt-5 flex items-center justify-center gap-1.5 w-full min-h-[44px] rounded-xl border border-border/50 bg-card text-sm font-medium text-primary hover:bg-accent/5 transition-colors no-underline"
           >
             View all {BLOG_POSTS_META.length} articles
             <ArrowRight className="h-4 w-4" />
-          </a>
+          </Link>
         </div>
       </section>
 

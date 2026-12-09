@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import {
   QrCode,
   Shield,
@@ -90,7 +92,7 @@ export function PrivacyPolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">5. Chrome Extension &amp; WordPress Plugin</h3>
-        <p>QREndless is also available as a <a href="/chrome-extension/" className="text-primary underline">Chrome extension</a> and a <a href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</a>. Both follow the same privacy-first rules as this site:</p>
+        <p>QREndless is also available as a <Link href="/chrome-extension/" className="text-primary underline">Chrome extension</Link> and a <Link href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</Link>. Both follow the same privacy-first rules as this site:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li><strong className="text-foreground">Chrome Extension</strong> — 100% offline. Every QR code is generated and scanned inside your own browser. The extension does not send any data to our servers, does not include analytics or ads, and does not set cookies. Your settings stay in your browser&apos;s local storage and are never uploaded.</li>
           <li><strong className="text-foreground">WordPress Plugin</strong> — runs entirely on your own WordPress site. All QR codes are created in your browser; no QR data is ever sent to us. The plugin only talks to WordPress.org to receive standard plugin updates, which is handled by WordPress under its own privacy policy.</li>
@@ -144,7 +146,7 @@ export function PrivacyPolicyContent() {
           </div>
         </div>
 
-        <p className="mt-4">You can change or withdraw your consent anytime via the <strong className="text-foreground">Privacy Options</strong> link in our footer (EU/EEA/UK/CH) — see our <a href="/cookies/" className="text-primary underline">Cookie Policy</a> for details. This setup is fully compliant with GDPR and ePrivacy laws. <a href="https://policies.google.com/technologies/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google AdSense NPA →</a></p>
+        <p className="mt-4">You can change or withdraw your consent anytime via the <strong className="text-foreground">Privacy Options</strong> link in our footer (EU/EEA/UK/CH) — see our <Link href="/cookies/" className="text-primary underline">Cookie Policy</Link> for details. This setup is fully compliant with GDPR and ePrivacy laws. <a href="https://policies.google.com/technologies/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google AdSense NPA →</a></p>
 
         <p className="mt-3">You can opt out of personalized ads anytime through these links:</p>
         <ul className="list-disc pl-5 mt-2 space-y-1">
@@ -218,7 +220,7 @@ export function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">3. Chrome Extension &amp; WordPress Plugin</h3>
-        <p>These Terms also cover the QREndless <a href="/chrome-extension/" className="text-primary underline">Chrome extension</a> and <a href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</a>:</p>
+        <p>These Terms also cover the QREndless <Link href="/chrome-extension/" className="text-primary underline">Chrome extension</Link> and <Link href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</Link>:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li><strong className="text-foreground">Chrome Extension</strong> — free, GPL open-source, provided &quot;as is&quot;. Install it at your own risk and follow your browser&apos;s extension policies.</li>
           <li><strong className="text-foreground">WordPress Plugin</strong> — free, GPL v2, listed on WordPress.org. You are responsible for your own WordPress site, backups, and compatibility with other plugins and themes.</li>
@@ -269,7 +271,7 @@ export function TermsOfServiceContent() {
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li><strong className="text-foreground">Google Analytics 4</strong> — helps us understand site usage, traffic sources, and popular pages. Gated by consent for EU/EEA/UK/CH visitors via Google&apos;s consent message (Consent Mode v2)</li>
           <li><strong className="text-foreground">Google Search Console</strong> — helps us understand how Google sees our site</li>
-          <li><strong className="text-foreground">Google AdSense</strong> — shows ads to keep the site free. Non-EU visitors see personalized ads. EU/EEA/UK/CH visitors decide in Google&apos;s consent message: those who consent see personalized ads; those who do not consent see non-personalized (or no) ads. See our <a href="/cookies/" className="text-primary underline">Cookie Policy</a> for details</li>
+          <li><strong className="text-foreground">Google AdSense</strong> — shows ads to keep the site free. Non-EU visitors see personalized ads. EU/EEA/UK/CH visitors decide in Google&apos;s consent message: those who consent see personalized ads; those who do not consent see non-personalized (or no) ads. See our <Link href="/cookies/" className="text-primary underline">Cookie Policy</Link> for details</li>
         </ul>
         <p className="mt-3">By using our site, you also agree to <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> and <a href="https://policies.google.com/terms" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Terms of Service</a>.</p>
       </section>
@@ -424,20 +426,20 @@ export function AboutUsContent() {
       <div>
         <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">Beyond the Website</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <a href="/chrome-extension/" className="block rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md hover:border-primary/30 transition-all no-underline group">
+          <Link href="/chrome-extension/" className="block rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md hover:border-primary/30 transition-all no-underline group">
             <p className="text-foreground font-semibold text-sm flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
               Chrome Extension
             </p>
             <p className="text-xs text-muted-foreground/80 mt-1.5 leading-relaxed group-hover:text-foreground/80">QREndless QR Toolkit for Chrome, Edge, and Brave — generate and scan QR codes from any page. 100% offline, no tracking, 96KB.</p>
-          </a>
-          <a href="/wordpress-plugin/" className="block rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md hover:border-primary/30 transition-all no-underline group">
+          </Link>
+          <Link href="/wordpress-plugin/" className="block rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md hover:border-primary/30 transition-all no-underline group">
             <p className="text-foreground font-semibold text-sm flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
               WordPress Plugin
             </p>
             <p className="text-xs text-muted-foreground/80 mt-1.5 leading-relaxed group-hover:text-foreground/80">QREndless QR Tools for WordPress — 6 tools, Gutenberg blocks, shortcodes, and auto-created SEO pages. Live on WordPress.org.</p>
-          </a>
+          </Link>
         </div>
       </div>
 
@@ -499,7 +501,7 @@ export function DisclaimerContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">6. Chrome Extension &amp; WordPress Plugin</h3>
-        <p>The QREndless <a href="/chrome-extension/" className="text-primary underline">Chrome extension</a> and <a href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</a> are provided free of charge, &quot;as is&quot;, without any guarantee of perfect functioning on every browser, device, or WordPress setup.</p>
+        <p>The QREndless <Link href="/chrome-extension/" className="text-primary underline">Chrome extension</Link> and <Link href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</Link> are provided free of charge, &quot;as is&quot;, without any guarantee of perfect functioning on every browser, device, or WordPress setup.</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li>Always test QR codes created with the extension or plugin before relying on them in production.</li>
           <li>We are not responsible for conflicts between the WordPress plugin and other plugins, themes, or hosting configurations.</li>
@@ -749,7 +751,7 @@ export function CookiePolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">8. Chrome Extension &amp; WordPress Plugin — No Cookies</h3>
-        <p>The QREndless <a href="/chrome-extension/" className="text-primary underline">Chrome extension</a> and <a href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</a> do <strong className="text-foreground">not</strong> set any cookies and do not include analytics or advertising. The extension saves your settings in your browser&apos;s local storage; the plugin saves settings in your own WordPress database. Neither product sends data to us.</p>
+        <p>The QREndless <Link href="/chrome-extension/" className="text-primary underline">Chrome extension</Link> and <Link href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</Link> do <strong className="text-foreground">not</strong> set any cookies and do not include analytics or advertising. The extension saves your settings in your browser&apos;s local storage; the plugin saves settings in your own WordPress database. Neither product sends data to us.</p>
       </section>
 
       <section>
@@ -759,7 +761,7 @@ export function CookiePolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">10. Questions?</h3>
-        <p>Email us at <strong className="text-foreground">hello@qrendless.pro</strong> or visit our <a href="/privacy/" className="text-primary underline">Privacy Policy</a> for more details.</p>
+        <p>Email us at <strong className="text-foreground">hello@qrendless.pro</strong> or visit our <Link href="/privacy/" className="text-primary underline">Privacy Policy</Link> for more details.</p>
       </section>
     </div>
   );
@@ -844,7 +846,7 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
         </div>
         <div className="mt-3 rounded-xl bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/20 border border-primary/20 p-4 text-center">
           <p className="text-xs text-muted-foreground">
-            <strong className="text-foreground">Privacy &amp; data:</strong> Questions about how we handle your data. Your QR data is never uploaded — the tools run entirely in your browser. Full details in our <a href="/privacy/" className="text-primary underline">Privacy Policy</a>.
+            <strong className="text-foreground">Privacy &amp; data:</strong> Questions about how we handle your data. Your QR data is never uploaded — the tools run entirely in your browser. Full details in our <Link href="/privacy/" className="text-primary underline">Privacy Policy</Link>.
           </p>
         </div>
       </div>
@@ -860,7 +862,7 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
           <div key={info.label} className="rounded-xl bg-muted/50 border border-border/30 p-3 text-center">
             <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">{info.label}</p>
             {info.href ? (
-              <a href={info.href} className="text-xs font-medium text-primary underline hover:text-primary/80">{info.value}</a>
+              <Link href={info.href} className="text-xs font-medium text-primary underline hover:text-primary/80">{info.value}</Link>
             ) : (
               <p className="text-xs font-medium text-foreground">{info.value}</p>
             )}

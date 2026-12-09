@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 /**
  * P3.2 below-fold island — sections 2..9 of the premium home experience.
  * Split out of PremiumHomePage so the SSR HTML carries ONLY the first screen
@@ -68,21 +70,21 @@ export default function PremiumHomeBelowFold({
                 size="lg"
                 className="h-11 px-6 text-sm font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
               >
-                <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
+                <Link href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
                   <QrCode className="h-4.5 w-4.5 mr-2" />
                   Create QR Code
                   <ArrowRight className="h-4 w-4 ml-1.5" />
-                </a>
+                </Link>
               </Button>
               <Button
                 asChild
                 size="lg"
                 className="h-11 px-6 text-sm font-semibold bg-muted border-2 border-border text-foreground hover:bg-accent hover:border-border/80 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
               >
-                <a href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
+                <Link href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
                   <Palette className="h-4 w-4 mr-2" />
                   Customize Design
-                </a>
+                </Link>
               </Button>
             </div>
 
@@ -199,7 +201,7 @@ export default function PremiumHomeBelowFold({
               if (isToolMode) {
                 // Tool-mode card — instant client nav (setMode + pushState, no RSC fetch)
                 return (
-                  <a
+                  <Link
                     key={card.title}
                     href={card.href}
                     onClick={(e) => { e.preventDefault(); handleFeatureClick(card.mode); }}
@@ -207,11 +209,11 @@ export default function PremiumHomeBelowFold({
                     style={{ touchAction: 'manipulation' }}
                   >
                     {inner}
-                  </a>
+                  </Link>
                 );
               }
 
-              // Regular internal route (e.g. /chrome-extension/, /wordpress-plugin/) — real <a href>,
+              // Regular internal route (e.g. /chrome-extension/, /wordpress-plugin/) — real <Link href>,
               // Next.js handles client-side RSC navigation. Honest, SEO-friendly,
               // Googlebot can follow it directly.
               return (
@@ -222,7 +224,7 @@ export default function PremiumHomeBelowFold({
                   style={{ touchAction: 'manipulation' }}
                 >
                   {inner}
-                </a>
+                </Link>
               );
             })}
           </div>
@@ -280,7 +282,7 @@ export default function PremiumHomeBelowFold({
             {FEATURE_CARDS.map((feature, i) => {
               const Icon = feature.icon;
               return (
-                <a
+                <Link
                   key={feature.title}
                   href={TOOL_HREF[feature.mode]}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
@@ -295,7 +297,7 @@ export default function PremiumHomeBelowFold({
                     <p className="text-[9px] sm:text-[11px] text-muted-foreground leading-relaxed hidden sm:block">{feature.description}</p>
                     <p className="text-[9px] sm:text-[11px] text-muted-foreground leading-snug sm:hidden line-clamp-2">{feature.description}</p>
                   </div>
-                </a>
+                </Link>
               );
             })}
           </div>
@@ -371,7 +373,7 @@ export default function PremiumHomeBelowFold({
                     </span>
                   </div>
                   {/* Hidden crawlable link for Googlebot — points to specific category URL */}
-                  <a href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</a>
+                  <Link href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</Link>
                 </button>
               ))}
             </div>
@@ -465,7 +467,7 @@ export default function PremiumHomeBelowFold({
                   {type.name}
                 </span>
                 {/* Hidden crawlable link for Googlebot */}
-                <a href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Create {type.name} QR code</a>
+                <Link href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Create {type.name} QR code</Link>
               </button>
             ))}
           </div>
@@ -503,7 +505,7 @@ export default function PremiumHomeBelowFold({
                   </span>
                 </div>
                 {/* Hidden crawlable link for Googlebot — points to specific category URL */}
-                <a href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</a>
+                <Link href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</Link>
               </button>
             ))}
           </div>
@@ -732,20 +734,20 @@ export default function PremiumHomeBelowFold({
                   size="lg"
                   className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
                 >
-                  <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }}>
+                  <Link href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }}>
                     <QrCode className="h-5 w-5 mr-2" />
                     Create QR Code Now
-                  </a>
+                  </Link>
                 </Button>
                 <Button
                   asChild
                   size="lg"
                   className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
                 >
-                  <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }}>
+                  <Link href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }}>
                     <Layers className="h-4.5 w-4.5 mr-2" />
                     Try Bulk Mode
-                  </a>
+                  </Link>
                 </Button>
               </div>
 
@@ -766,7 +768,7 @@ export default function PremiumHomeBelowFold({
                   </span>
                 </div>
                 <p className="text-[10px] sm:text-[11px] text-white/60">
-                  Need many codes at once? Try our <a href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</a>
+                  Need many codes at once? Try our <Link href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</Link>
                 </p>
               </div>
             </div>
@@ -775,7 +777,7 @@ export default function PremiumHomeBelowFold({
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          HIDDEN SEO NAV — crawlable <a href> links for Googlebot
+          HIDDEN SEO NAV — crawlable <Link href> links for Googlebot
           Visible section with crawlable links to all tools + popular categories.
           Googlebot can follow these real <a href> links to discover all pages.
           ═══════════════════════════════════════════════════════════════════ */}
@@ -794,13 +796,13 @@ export default function PremiumHomeBelowFold({
                 >
                   <Icon className="h-3.5 w-3.5" />
                   {feature.title}
-                </a>
+                </Link>
               );
             })}
           </div>
           <div className="mt-3 sm:mt-4 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] sm:text-xs text-muted-foreground/70">
             {QUICK_CATEGORIES.map((cat) => (
-              <a
+              <Link
                 key={cat.id}
                 href={TOOL_HREF.single}
                 onClick={(e) => { e.preventDefault(); handleCategoryClick(cat.id); }}
@@ -808,7 +810,7 @@ export default function PremiumHomeBelowFold({
               >
                 <span>{cat.icon}</span>
                 {cat.name} QR Codes
-              </a>
+              </Link>
             ))}
           </div>
         </div>

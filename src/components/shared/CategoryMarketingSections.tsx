@@ -15,6 +15,7 @@
  * QR hero section is NOT touched — this renders below it.
  */
 
+import Link from 'next/link';
 import { ArrowRight, Barcode, Calculator, Check, FileText, KeyRound, Maximize } from '@/components/shared/sprite-icons';
 import { MockVisual, type MockKind } from '@/components/shared/CategoryMockups';
 
@@ -186,13 +187,13 @@ export default function CategoryMarketingSections() {
                   </ul>
 
                   {/* CTA → category hub page */}
-                  <a
+                  <Link
                     href={section.ctaLink}
                     className="inline-flex items-center min-h-[44px] sm:min-h-0 gap-1.5 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform no-underline shadow-sm"
                   >
                     {section.ctaText}
                     <ArrowRight className="h-3.5 w-3.5" />
-                  </a>
+                  </Link>
                 </div>
 
                 {/* ── Visual side: clean product-UI mockup + real tool links ── */}
@@ -204,24 +205,24 @@ export default function CategoryMarketingSections() {
                   {/* Compact tool quick-links — real crawlable anchors */}
                   <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                     {section.tools.map((tool) => (
-                      <a
+                      <Link
                         key={tool.name}
                         href={tool.link}
                         className="flex items-center gap-2 px-2.5 py-2 rounded-lg bg-card border border-border/30 hover:border-primary/40 hover:bg-primary/5 text-[11px] sm:text-xs font-medium text-foreground hover:text-primary transition-colors no-underline min-w-0"
                       >
                         <span className="h-1.5 w-1.5 rounded-full bg-primary/40 shrink-0" />
                         <span className="truncate">{tool.name}</span>
-                      </a>
+                      </Link>
                     ))}
                   </div>
                   <div className="mt-1.5 flex justify-center">
-                    <a
+                    <Link
                       href={section.ctaLink}
                       className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline no-underline"
                     >
                       {section.moreLabel} — browse all
                       <ArrowRight className="h-3 w-3" />
-                    </a>
+                    </Link>
                   </div>
                 </div>
 
