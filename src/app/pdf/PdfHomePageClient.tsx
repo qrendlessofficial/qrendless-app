@@ -35,7 +35,6 @@
 
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
 import Link from 'next/link';
 import {
   Minimize2, Merge, Scissors, FileImage, FileText, RotateCw,
@@ -51,6 +50,7 @@ import {
 } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { MockVisual, StepsVisual } from '@/components/shared/CategoryMockups';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -304,7 +304,7 @@ export default function PdfHomePageClient() {
               <div className="text-center lg:text-left max-w-xl mx-auto lg:mx-0">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] sm:text-xs font-semibold uppercase tracking-wider mb-4 sm:mb-5">
                   <Sparkles className="h-3.5 w-3.5" />
-                  22 Free Browser-Based PDF Tools
+                  45 Free Browser-Based PDF Tools
                 </div>
                 <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-[-0.03em] text-foreground leading-[1.05] mb-4 sm:mb-5">
                   PDF tools that{' '}
@@ -326,7 +326,7 @@ export default function PdfHomePageClient() {
                   <br className="hidden sm:block" /> In your browser.
                 </h1>
                 <p className="text-sm sm:text-base md:text-lg text-muted-foreground leading-relaxed mb-6 sm:mb-8 max-w-lg mx-auto lg:mx-0">
-                  Compress, merge, split, convert, edit, protect — 23 tools that run entirely on your device. No uploads, no sign-up, no watermark. Your PDF never leaves your browser.
+                  Compress, merge, split, convert, edit, protect — 45 tools that run entirely on your device. No uploads, no sign-up, no watermark. Your PDF never leaves your browser.
                 </p>
 
                 {/* CTAs */}
@@ -335,7 +335,7 @@ export default function PdfHomePageClient() {
                     href="#categories"
                     className="inline-flex items-center gap-1.5 px-6 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-transform shadow-lg shadow-primary/30 no-underline"
                   >
-                    Browse all 23 tools
+                    Browse all 45 tools
                     <ArrowRight className="h-3.5 w-3.5" />
                   </a>
                   <Link
@@ -363,39 +363,30 @@ export default function PdfHomePageClient() {
                 </div>
               </div>
 
-              {/* RIGHT: Premium illustration with floating effect */}
+              {/* RIGHT: clean product mockup (replaces AI-generated cartoon
+                  illustration — real UI with written labels, premium not AI) */}
               <div className="relative mx-auto max-w-md lg:max-w-lg w-full">
-                <div className="relative aspect-square">
-                  {/* Glow background behind image */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary-gradient-from/30 to-primary-gradient-to/30 rounded-3xl blur-2xl scale-110 opacity-70" aria-hidden="true" />
+                <div className="absolute inset-0 bg-gradient-to-br from-primary-gradient-from/25 to-primary-gradient-to/25 rounded-3xl blur-2xl scale-105 opacity-60" aria-hidden="true" />
 
-                  {/* The illustration */}
-                  <div className="relative w-full h-full rounded-3xl overflow-hidden shadow-2xl ring-1 ring-border/40 bg-gradient-to-br from-primary-gradient-from/5 to-primary-gradient-to/10">
-                    <Image
-                      src="/images/pdf-home/hero-illustration.png"
-                      alt="Animated illustration of a PDF document with motion lines and floating tool icons — compression, merge, split, convert, edit, protect. Clean, browser-based, no upload to server."
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 50vw"
-                      className="object-contain p-3 sm:p-4"
-                      priority
-                    />
-                  </div>
+                {/* The mockup */}
+                <div className="relative">
+                  <MockVisual kind="pdf" />
+                </div>
 
-                  {/* Floating tool chip — top right */}
-                  <div className="absolute top-4 -right-2 sm:-right-4 bg-card border border-border/60 rounded-full pl-2 pr-3 py-1.5 shadow-xl flex items-center gap-1.5">
-                    <div className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">
-                      <Minimize2 className="h-3 w-3" />
-                    </div>
-                    <span className="text-[10px] font-semibold text-foreground">Compress</span>
+                {/* Floating tool chip — top right */}
+                <div className="absolute -top-3 -right-2 sm:-right-4 bg-card border border-border/60 rounded-full pl-2 pr-3 py-1.5 shadow-xl flex items-center gap-1.5">
+                  <div className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">
+                    <Minimize2 className="h-3 w-3" />
                   </div>
+                  <span className="text-[10px] font-semibold text-foreground">Compress</span>
+                </div>
 
-                  {/* Floating tool chip — bottom left */}
-                  <div className="absolute bottom-6 -left-2 sm:-left-4 bg-card border border-border/60 rounded-full pl-2 pr-3 py-1.5 shadow-xl flex items-center gap-1.5">
-                    <div className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                      <Shield className="h-3 w-3" />
-                    </div>
-                    <span className="text-[10px] font-semibold text-foreground">100% Private</span>
+                {/* Floating tool chip — bottom left */}
+                <div className="absolute -bottom-3 -left-2 sm:-left-4 bg-card border border-border/60 rounded-full pl-2 pr-3 py-1.5 shadow-xl flex items-center gap-1.5">
+                  <div className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                    <Shield className="h-3 w-3" />
                   </div>
+                  <span className="text-[10px] font-semibold text-foreground">100% Private</span>
                 </div>
               </div>
 
@@ -628,17 +619,19 @@ export default function PdfHomePageClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-10 sm:py-14">
             <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
 
-              {/* Left: Workflow illustration */}
+              {/* Left: clean written steps visual (replaces the AI-generated
+                  workflow cartoon — real labels, on-brand, no illustration) */}
               <div className="relative order-2 lg:order-1">
-                <div className="relative aspect-[1344/768] w-full max-w-xl mx-auto">
+                <div className="relative w-full max-w-xl mx-auto">
                   <div className="absolute inset-0 bg-gradient-to-br from-primary-gradient-from/20 to-primary-gradient-to/20 rounded-2xl blur-2xl scale-110 opacity-60" aria-hidden="true" />
-                  <div className="relative w-full h-full rounded-2xl overflow-hidden shadow-2xl ring-1 ring-border/40 bg-card">
-                    <Image
-                      src="/images/pdf-home/workflow-illustration.png"
-                      alt="Three-step workflow: upload your PDF, pick a tool, download the result"
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 50vw"
-                      className="object-cover"
+                  <div className="relative">
+                    <StepsVisual
+                      title="pdf-workflow"
+                      steps={[
+                        { title: 'Pick a Tool', desc: 'Browse the 6 groups above and pick the tool that matches your task. Every tool page shows you exactly what to do.' },
+                        { title: 'Drop Your PDF', desc: 'Click the dropzone, drag and drop, or paste from clipboard. Your PDF stays on your device — no upload to any server.' },
+                        { title: 'Get the Result', desc: 'Pick your options, click the action button, and the new PDF is ready in seconds. Download it straight to your device.' },
+                      ]}
                     />
                   </div>
                 </div>
@@ -1155,7 +1148,7 @@ export default function PdfHomePageClient() {
               Your PDF is one click away.
             </h2>
             <p className="text-xs sm:text-sm md:text-base text-white/80 mb-6 sm:mb-8 max-w-xl mx-auto leading-relaxed">
-              Pick any of the 22 free PDF tools. No sign-up, no upload, no watermark. Your PDF never leaves your device.
+              Pick any of the 45 free PDF tools. No sign-up, no upload, no watermark. Your PDF never leaves your device.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
               <Link
@@ -1169,7 +1162,7 @@ export default function PdfHomePageClient() {
                 href="#categories"
                 className="inline-flex items-center gap-1.5 px-6 py-3 bg-white/10 text-white border border-white/30 hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-all no-underline"
               >
-                Browse all 23 tools
+                Browse all 45 tools
               </a>
             </div>
           </div>
