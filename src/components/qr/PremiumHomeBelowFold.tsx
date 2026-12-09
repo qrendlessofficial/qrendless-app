@@ -217,7 +217,7 @@ export default function PremiumHomeBelowFold({
               // Next.js handles client-side RSC navigation. Honest, SEO-friendly,
               // Googlebot can follow it directly.
               return (
-                <a
+                <Link
                   key={card.title}
                   href={card.href}
                   className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card hover:border-border/80 hover:bg-accent/40 transition-all no-underline active:scale-[0.99]"
@@ -788,7 +788,7 @@ export default function PremiumHomeBelowFold({
             {FEATURE_CARDS.map((feature) => {
               const Icon = feature.icon;
               return (
-                <a
+                <Link
                   key={feature.mode}
                   href={TOOL_HREF[feature.mode]}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}

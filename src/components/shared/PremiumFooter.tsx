@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 /**
  * QREndless — Premium AdSense-Approval Footer
  *
@@ -92,7 +94,7 @@ import {
   Database,
   Bot,
   Tag,
-  Link,
+  Link as LinkIcon,
   Pipette,
   Camera,
   // ── Icons for the 15 new calculator tools ──
@@ -378,13 +380,13 @@ export default function PremiumFooter() {
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 {TOOLS_LIST.map((tool) => (
                   <li key={tool.mode}>
-                    <a
+                    <Link
                       href={TOOL_HREF[tool.mode]}
                       className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px]"
                     >
                       <ChevronRight className="h-2.5 w-2.5 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
                       {tool.label}
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -399,7 +401,7 @@ export default function PremiumFooter() {
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 {FOOTER_CATEGORIES.map((cat) => (
                   <li key={cat.id}>
-                    <a
+                    <Link
                       href={`/qr-generator/${getCategorySlugById(cat.id) || ''}/`}
                       className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px]"
                     >
@@ -409,17 +411,17 @@ export default function PremiumFooter() {
                           keeps its full text as min-content and pushes the footer
                           column 7px past the viewport on 390px phones. */}
                       <span className="truncate min-w-0">{cat.name}</span>
-                    </a>
+                    </Link>
                   </li>
                 ))}
                 <li>
-                  <a
+                  <Link
                     href="/qr-generator/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-primary font-medium hover:text-primary/80 transition-colors min-h-[44px] sm:min-h-[28px]"
                   >
                     <span className="text-[13px] leading-none shrink-0">📂</span>
                     All 38 Categories
-                  </a>
+                  </Link>
                 </li>
               </ul>
             </div>
@@ -435,7 +437,7 @@ export default function PremiumFooter() {
                     Placed first so clicking "Blog" under "Blog & Resources" lands on
                     https://qrendless.pro/blog/ simply, instead of a direct article. */}
                 <li>
-                  <a
+                  <Link
                     href="/blog/"
                     className="group flex items-center min-h-[44px] sm:min-h-0"
                   >
@@ -452,11 +454,11 @@ export default function PremiumFooter() {
                         </p>
                       </div>
                     </div>
-                  </a>
+                  </Link>
                 </li>
                 {BLOG_POSTS.map((post) => (
                   <li key={post.slug}>
-                    <a
+                    <Link
                       href={`/blog/${post.slug}/`}
                       className="group flex items-center min-h-[44px] sm:min-h-0"
                     >
@@ -473,7 +475,7 @@ export default function PremiumFooter() {
                           </p>
                         </div>
                       </div>
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -489,22 +491,22 @@ export default function PremiumFooter() {
               </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 <li>
-                  <a
+                  <Link
                     href="/wordpress-plugin/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Download className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     WordPress Plugin
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/chrome-extension/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <QrCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Chrome Extension
-                  </a>
+                  </Link>
                 </li>
               </ul>
               <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3 mt-5">
@@ -512,58 +514,58 @@ export default function PremiumFooter() {
               </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
                 <li>
-                  <a
+                  <Link
                     href={LEGAL_HREF.about}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <QrCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     About Us
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href={LEGAL_HREF.contact}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Mail className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Contact Us
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href={LEGAL_HREF.privacy}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     Privacy Policy
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href={LEGAL_HREF.terms}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     Terms of Service
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href={LEGAL_HREF.disclaimer}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <AlertCircle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     Disclaimer
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href={LEGAL_HREF.cookies}
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Cookie className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     Cookie Policy
-                  </a>
+                  </Link>
                 </li>
                 {/* Privacy Options: Google CMP revocation entrypoint (EU/EEA/UK/CH only).
                     Reopens Google's certified consent message via googlefc.showRevocationMessage(). */}
@@ -604,122 +606,122 @@ export default function PremiumFooter() {
               </h3>
               <ExpandableUl groupKey="barcode" cap={10} unit="barcode tools">
                 <li>
-                  <a
+                  <Link
                     href="/barcode-generator/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Barcode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Barcode Generator
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/barcode-scanner/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <ScanLine className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Barcode Scanner
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/barcode-embed/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Code2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Barcode Embed Widget
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/barcode-lookup/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Search className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Barcode Lookup
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/bulk-barcode/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Bulk Barcode Generator
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/barcode-labels/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <FileDown className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Barcode Label Generator
-                  </a>
+                  </Link>
                 </li>
                 {/* ── New Tier 1 compliance & utility tools (Sep 2026) ── */}
                 <li>
-                  <a
+                  <Link
                     href="/check-digit-calculator/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Calculator className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Check Digit Calculator
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/gs1-prefix-lookup/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <MapPin className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     GS1 Prefix Lookup
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/barcode-validator/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <ShieldCheck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Barcode Validator
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/sscc-generator/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Package className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     SSCC-18 Generator
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/gs1-digital-link/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Link2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     GS1 Digital Link
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/zpl-generator/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Code2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     ZPL Generator
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/barcode-verifier/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Gauge className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Barcode Verifier
-                  </a>
+                  </Link>
                 </li>
               </ExpandableUl>
             </div>
@@ -732,94 +734,94 @@ export default function PremiumFooter() {
               </h3>
               <ExpandableUl groupKey="generators" cap={10} unit="generators">
                 <li>
-                  <a href="/password-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/password-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <KeyRound className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Password Generator
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/passphrase-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/passphrase-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <ShieldCheck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Passphrase Generator
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/uuid-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/uuid-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Fingerprint className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     UUID Generator
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/lorem-ipsum-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/lorem-ipsum-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <AlignLeft className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Lorem Ipsum
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/color-palette-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/color-palette-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Palette className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Color Palette
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/css-gradient-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/css-gradient-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Blend className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     CSS Gradient
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/box-shadow-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/box-shadow-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Square className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Box Shadow
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/hash-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/hash-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Hash className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Hash Generator
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/base64-encoder-decoder/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/base64-encoder-decoder/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Binary className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Base64 Encode/Decode
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/url-encoder-decoder/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
-                    <Link className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                  <Link href="/url-encoder-decoder/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                    <LinkIcon className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     URL Encoder
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/slug-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/slug-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Link2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Slug Generator
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/text-case-converter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/text-case-converter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Type className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Text Case Converter
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/dummy-data-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/dummy-data-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Database className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Dummy Data
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/robots-txt-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/robots-txt-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Bot className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Robots.txt
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/meta-tag-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/meta-tag-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Tag className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Meta Tags
-                  </a>
+                  </Link>
                 </li>
               </ExpandableUl>
             </div>
@@ -831,207 +833,207 @@ export default function PremiumFooter() {
               </h3>
               <ExpandableUl groupKey="pdf" cap={10} unit="PDF tools">
                 <li>
-                  <a href="/pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground hover:text-primary transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground hover:text-primary transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <FileText className="h-3 w-3 text-primary/60 group-hover:text-primary transition-colors shrink-0" />
                     PDF Tools Home
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/pdf-compressor/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/pdf-compressor/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Minimize2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Compressor
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/pdf-merger/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/pdf-merger/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Merge className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Merger
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/pdf-splitter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/pdf-splitter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Scissors className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Splitter
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/pdf-to-jpg/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/pdf-to-jpg/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <FileImage className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF to JPG
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/jpg-to-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/jpg-to-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     JPG to PDF
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/pdf-rotator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/pdf-rotator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <RotateCw className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Rotator
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/pdf-to-html/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/pdf-to-html/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF to HTML
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/html-to-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/html-to-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Code2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     HTML to PDF
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a href="/pdf-crop/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
+                  <Link href="/pdf-crop/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <Crop className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Crop
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/pdf-page-remover/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Trash2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Page Remover
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/pdf-page-reorder/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <ArrowUpDown className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Page Reorder
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/pdf-watermark/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Droplets className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Watermark
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/pdf-page-numbers/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Hash className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Page Numbers
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/pdf-protect/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Lock className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Protect
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/pdf-unlock/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Unlock className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Unlock
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/pdf-metadata/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Info className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Metadata
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/pdf-organizer/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <LayoutGrid className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Organizer
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/pdf-redact/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Eraser className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Redact
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/pdf-compare/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Search className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Compare
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/pdf-to-markdown/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Braces className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF to Markdown
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/pdf-extract-pages/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <FileInput className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     PDF Extract Pages
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/pdf-add-text/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Type className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Add Text to PDF
-                  </a>
+                  </Link>
                 </li>
-                <li><a href="/pdf-annotate/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Brush className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Annotate</a></li>
-                <li><a href="/pdf-sign/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Fingerprint className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Sign</a></li>
-                <li><a href="/pdf-form-filler/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FileInput className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Form Filler</a></li>
-                <li><a href="/pdf-form-maker/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><LayoutGrid className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Form Maker</a></li>
-                <li><a href="/pdf-add-image/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Images className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Add Image to PDF</a></li>
-                <li><a href="/pdf-image-extract/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FileImage className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Extract PDF Images</a></li>
-                <li><a href="/pdf-ocr/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Search className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF OCR</a></li>
-                <li><a href="/pdf-viewer/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ZoomIn className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Viewer</a></li>
-                <li><a href="/pdf-reader/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BookOpen className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Reader</a></li>
-                <li><a href="/pdf-edit/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Pencil className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Edit</a></li>
-                <li><a href="/pdf-flipper/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FlipHorizontal className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Flipper</a></li>
-                <li><a href="/pdf-bookmarks/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BookOpen className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Bookmarks</a></li>
-                <li><a href="/pdf-booklet/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Booklet</a></li>
-                <li><a href="/pdf-grayscale/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Contrast className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Grayscale</a></li>
-                <li><a href="/pdf-header-footer/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><AlignLeft className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Header &amp; Footer</a></li>
-                <li><a href="/pdf-links/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Link2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Links</a></li>
-                <li><a href="/pdf-attachments/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Package className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Attachments</a></li>
-                <li><a href="/pdf-word-count/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Sigma className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Word Count</a></li>
-                <li><a href="/text-to-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FileCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Text to PDF</a></li>
-                <li><a href="/blank-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Square className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Blank PDF</a></li>
-                <li><a href="/pdf-to-word/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FileType className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF to Word</a></li>
-                <li><a href="/pdf-to-text/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF to Text</a></li>
-                <li><a href="/pdf-bates-numbering/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Hash className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Bates Numbering</a></li>
-                <li><a href="/pdf-background/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Droplets className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Background</a></li>
-                <li><a href="/pdf-sanitize/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Eraser className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Sanitizer</a></li>
+                <li><Link href="/pdf-annotate/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Brush className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Annotate</Link></li>
+                <li><Link href="/pdf-sign/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Fingerprint className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Sign</Link></li>
+                <li><Link href="/pdf-form-filler/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FileInput className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Form Filler</Link></li>
+                <li><Link href="/pdf-form-maker/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><LayoutGrid className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Form Maker</Link></li>
+                <li><Link href="/pdf-add-image/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Images className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Add Image to PDF</Link></li>
+                <li><Link href="/pdf-image-extract/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FileImage className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Extract PDF Images</Link></li>
+                <li><Link href="/pdf-ocr/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Search className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF OCR</Link></li>
+                <li><Link href="/pdf-viewer/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ZoomIn className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Viewer</Link></li>
+                <li><Link href="/pdf-reader/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BookOpen className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Reader</Link></li>
+                <li><Link href="/pdf-edit/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Pencil className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Edit</Link></li>
+                <li><Link href="/pdf-flipper/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FlipHorizontal className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Flipper</Link></li>
+                <li><Link href="/pdf-bookmarks/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BookOpen className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Bookmarks</Link></li>
+                <li><Link href="/pdf-booklet/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Booklet</Link></li>
+                <li><Link href="/pdf-grayscale/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Contrast className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Grayscale</Link></li>
+                <li><Link href="/pdf-header-footer/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><AlignLeft className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Header &amp; Footer</Link></li>
+                <li><Link href="/pdf-links/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Link2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Links</Link></li>
+                <li><Link href="/pdf-attachments/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Package className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Attachments</Link></li>
+                <li><Link href="/pdf-word-count/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Sigma className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Word Count</Link></li>
+                <li><Link href="/text-to-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FileCode className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Text to PDF</Link></li>
+                <li><Link href="/blank-pdf/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Square className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Blank PDF</Link></li>
+                <li><Link href="/pdf-to-word/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FileType className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF to Word</Link></li>
+                <li><Link href="/pdf-to-text/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF to Text</Link></li>
+                <li><Link href="/pdf-bates-numbering/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Hash className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Bates Numbering</Link></li>
+                <li><Link href="/pdf-background/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Droplets className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Background</Link></li>
+                <li><Link href="/pdf-sanitize/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Eraser className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />PDF Sanitizer</Link></li>
               </ExpandableUl>
             </div>
 
@@ -1042,169 +1044,169 @@ export default function PremiumFooter() {
                 Calculators
               </h3>
               <ExpandableUl groupKey="calculators" cap={10} unit="calculators">
-                <li><a href="/calculators/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground/80 hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Calculator className="h-3 w-3 text-primary/60 group-hover:text-primary transition-colors shrink-0" />All Calculators (hub)</a></li>
-                <li><a href="/basic-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Calculator className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Basic Calculator</a></li>
-                <li><a href="/percentage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Percent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Percentage Calculator</a></li>
-                <li><a href="/scientific-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FunctionSquare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Scientific Calculator</a></li>
-                <li><a href="/bmi-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />BMI Calculator</a></li>
-                <li><a href="/age-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Age Calculator</a></li>
-                <li><a href="/loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><DollarSign className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Loan Calculator</a></li>
-                <li><a href="/mortgage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Landmark className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mortgage Calculator</a></li>
-                <li><a href="/compound-interest-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Compound Interest</a></li>
-                <li><a href="/tip-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Receipt className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Tip Calculator</a></li>
-                <li><a href="/discount-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Discount Calculator</a></li>
-                <li><a href="/fraction-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Divide className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Fraction Calculator</a></li>
-                <li><a href="/gpa-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><GraduationCap className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />GPA Calculator</a></li>
-                <li><a href="/date-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Date Calculator</a></li>
-                <li><a href="/unit-converter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Ruler className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Unit Converter</a></li>
-                <li><a href="/statistics-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BarChart3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Statistics Calculator</a></li>
-                <li><a href="/retirement-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><PiggyBank className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Retirement Calculator</a></li>
-                <li><a href="/auto-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Car className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Auto Loan Calculator</a></li>
-                <li><a href="/salary-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Wallet className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Salary Calculator</a></li>
-                <li><a href="/roi-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />ROI Calculator</a></li>
-                <li><a href="/income-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Receipt className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Income Tax Calculator</a></li>
-                <li><a href="/sales-tax-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Sales Tax Calculator</a></li>
-                <li><a href="/markup-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Tag className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Markup Calculator</a></li>
-                <li><a href="/square-footage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Ruler className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Square Footage</a></li>
-                <li><a href="/concrete-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Hammer className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Concrete Calculator</a></li>
-                <li><a href="/quadratic-equation-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FunctionSquare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Quadratic Equation</a></li>
-                <li><a href="/time-card-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Clock className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Time Card Calculator</a></li>
-                <li><a href="/fuel-cost-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Fuel className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Fuel Cost Calculator</a></li>
-                              <li><a href="/401k-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Briefcase className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />401K Calculator</a></li>
-                <li><a href="/amortization-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Table2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Amortization Calculator</a></li>
-                <li><a href="/annuity-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Repeat className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Annuity Calculator</a></li>
-                <li><a href="/annuity-payout-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Annuity Payout Calculator</a></li>
-                <li><a href="/apr-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />APR Calculator</a></li>
-                <li><a href="/area-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Crop className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Area Calculator</a></li>
-                <li><a href="/auto-lease-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Car className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Auto Lease Calculator</a></li>
-                <li><a href="/average-return-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BarChart3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Average Return Calculator</a></li>
-                <li><a href="/bandwidth-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Wifi className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Bandwidth Calculator</a></li>
-                <li><a href="/big-number-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Hash className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Big Number Calculator</a></li>
-                <li><a href="/binary-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Binary className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Binary Calculator</a></li>
-                <li><a href="/boat-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Car className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Boat Loan Calculator</a></li>
-                <li><a href="/bond-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ScrollText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Bond Calculator</a></li>
-                <li><a href="/btu-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Thermometer className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />BTU Calculator</a></li>
-                <li><a href="/budget-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Wallet className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Budget Calculator</a></li>
-                <li><a href="/business-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Building className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Business Loan Calculator</a></li>
-                <li><a href="/canadian-mortgage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Building2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Canadian Mortgage Calculator</a></li>
-                <li><a href="/cash-back-or-low-interest-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Cash Back or Low Interest Calculator</a></li>
-                <li><a href="/cd-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Archive className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />CD Calculator</a></li>
-                <li><a href="/circle-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Circle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Circle Calculator</a></li>
-                <li><a href="/college-cost-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BookOpen className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />College Cost Calculator</a></li>
-                <li><a href="/commission-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ShoppingBag className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Commission Calculator</a></li>
-                <li><a href="/confidence-interval-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><SlidersHorizontal className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Confidence Interval Calculator</a></li>
-                <li><a href="/credit-card-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CreditCard className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Credit Card Calculator</a></li>
-                <li><a href="/credit-card-payoff-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CalendarRange className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Credit Cards Payoff Calculator</a></li>
-                <li><a href="/currency-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ArrowRightLeft className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Currency Calculator</a></li>
-                <li><a href="/day-counter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Day Counter</a></li>
-                <li><a href="/day-of-the-week-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Day of the Week Calculator</a></li>
-                <li><a href="/debt-consolidation-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Merge className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Debt Consolidation Calculator</a></li>
-                <li><a href="/debt-payoff-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><TrendingDown className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Debt Payoff Calculator</a></li>
-                <li><a href="/debt-ratio-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Debt-to-Income Ratio Calculator</a></li>
-                <li><a href="/density-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Beaker className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Density Calculator</a></li>
-                <li><a href="/depreciation-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Factory className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Depreciation Calculator</a></li>
-                <li><a href="/dew-point-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Droplets className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Dew Point Calculator</a></li>
-                <li><a href="/dice-roller/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Gamepad2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Dice Roller</a></li>
-                <li><a href="/distance-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><MapPin className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Distance Calculator</a></li>
-                <li><a href="/down-payment-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><PiggyBank className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Down Payment Calculator</a></li>
-                <li><a href="/electricity-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Lightbulb className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Electricity Calculator</a></li>
-                <li><a href="/engine-horsepower-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Wrench className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Engine Horsepower Calculator</a></li>
-                <li><a href="/estate-tax-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Estate Tax Calculator</a></li>
-                <li><a href="/exponent-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FunctionSquare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Exponent Calculator</a></li>
-                <li><a href="/factor-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Grid3X3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Factor Calculator</a></li>
-                <li><a href="/fha-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Landmark className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />FHA Loan Calculator</a></li>
-                <li><a href="/finance-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Calculator className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Finance Calculator</a></li>
-                <li><a href="/future-value-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ArrowUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Future Value Calculator</a></li>
-                <li><a href="/gas-mileage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Fuel className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Gas Mileage Calculator</a></li>
-                <li><a href="/gdp-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Activity className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />GDP Calculator</a></li>
-                <li><a href="/golf-handicap-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CircleDot className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Golf Handicap Calculator</a></li>
-                <li><a href="/grade-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Award className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Grade Calculator</a></li>
-                <li><a href="/gravel-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Truck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Gravel Calculator</a></li>
-                <li><a href="/gcf-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><GitCompare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Greatest Common Factor Calculator</a></li>
-                <li><a href="/half-life-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Atom className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Half-Life Calculator</a></li>
-                <li><a href="/heat-index-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Sun className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Heat Index Calculator</a></li>
-                <li><a href="/height-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Maximize2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Height Calculator</a></li>
-                <li><a href="/heloc-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Wallet className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />HELOC Calculator</a></li>
-                <li><a href="/hex-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Code2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Hex Calculator</a></li>
-                <li><a href="/home-equity-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Home className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Home Equity Loan Calculator</a></li>
-                <li><a href="/horsepower-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Settings className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Horsepower Calculator</a></li>
-                <li><a href="/hours-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Hourglass className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Hours Calculator</a></li>
-                <li><a href="/house-affordability-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Home className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />House Affordability Calculator</a></li>
-                <li><a href="/inflation-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Activity className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Inflation Calculator</a></li>
-                <li><a href="/interest-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Coins className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Interest Calculator</a></li>
-                <li><a href="/interest-rate-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Percent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Interest Rate Calculator</a></li>
-                <li><a href="/investment-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Investment Calculator</a></li>
-                <li><a href="/ip-subnet-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Network className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />IP Subnet Calculator</a></li>
-                <li><a href="/ira-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Landmark className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />IRA Calculator</a></li>
-                <li><a href="/irr-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><LineChart className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />IRR Calculator</a></li>
-                <li><a href="/lease-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ClipboardList className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Lease Calculator</a></li>
-                <li><a href="/lcm-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Combine className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Least Common Multiple Calculator</a></li>
-                <li><a href="/log-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Sigma className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Log Calculator</a></li>
-                <li><a href="/long-division-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Divide className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Long Division Calculator</a></li>
-                <li><a href="/margin-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Margin Calculator</a></li>
-                <li><a href="/mass-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Weight className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mass Calculator</a></li>
-                <li><a href="/matrix-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Sliders className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Matrix Calculator</a></li>
-                <li><a href="/mean-median-mode-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BarChart3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mean, Median, Mode, Range Calculator</a></li>
-                <li><a href="/mileage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Route className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mileage Calculator</a></li>
-                <li><a href="/molarity-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FlaskConical className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Molarity Calculator</a></li>
-                <li><a href="/molecular-weight-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Pipette className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Molecular Weight Calculator</a></li>
-                <li><a href="/mortgage-payoff-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><TrendingDown className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mortgage Payoff Calculator</a></li>
-                <li><a href="/mortgage-calculator-uk/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><House className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />UK Mortgage Calculator</a></li>
-                <li><a href="/mulch-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Leaf className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mulch Calculator</a></li>
-                <li><a href="/mutual-fund-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Boxes className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mutual Fund Calculator</a></li>
-                <li><a href="/number-sequence-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ListOrdered className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Number Sequence Calculator</a></li>
-                <li><a href="/ohms-law-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Gauge className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Ohm's Law Calculator</a></li>
-                <li><a href="/payback-period-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Hourglass className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Payback Period Calculator</a></li>
-                <li><a href="/payment-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Receipt className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Payment Calculator</a></li>
-                <li><a href="/pension-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Award className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Pension Calculator</a></li>
-                <li><a href="/percent-error-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><PercentCircle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Percent Error Calculator</a></li>
-                <li><a href="/permutation-combination-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Columns2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Permutation and Combination Calculator</a></li>
-                <li><a href="/p-value-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><PercentCircle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />P-Value Calculator</a></li>
-                <li><a href="/personal-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Banknote className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Personal Loan Calculator</a></li>
-                <li><a href="/present-value-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Coins className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Present Value Calculator</a></li>
-                <li><a href="/probability-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Sparkles className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Probability Calculator</a></li>
-                <li><a href="/pythagorean-theorem-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Square className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Pythagorean Theorem Calculator</a></li>
-                <li><a href="/random-number-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Shuffle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Random Number Generator</a></li>
-                <li><a href="/ratio-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><SplitSquareHorizontal className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Ratio Calculator</a></li>
-                <li><a href="/real-estate-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><House className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Real Estate Calculator</a></li>
-                <li><a href="/refinance-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><RefreshCw className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Refinance Calculator</a></li>
-                <li><a href="/rent-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Building2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Rent Calculator</a></li>
-                <li><a href="/rent-vs-buy-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ArrowLeftRight className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Rent vs. Buy Calculator</a></li>
-                <li><a href="/rental-property-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Warehouse className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Rental Property Calculator</a></li>
-                <li><a href="/repayment-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><RefreshCcw className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Repayment Calculator</a></li>
-                <li><a href="/resistor-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Sliders className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Resistor Color Code Calculator</a></li>
-                <li><a href="/right-triangle-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Ruler className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Right Triangle Calculator</a></li>
-                <li><a href="/rmd-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Table2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />RMD Calculator</a></li>
-                <li><a href="/roman-numeral-converter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Languages className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Roman Numeral Converter</a></li>
-                <li><a href="/roofing-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><HardHat className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Roofing Calculator</a></li>
-                <li><a href="/root-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Spline className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Root Calculator</a></li>
-                <li><a href="/roth-ira-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ShieldCheck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Roth IRA Calculator</a></li>
-                <li><a href="/rounding-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CircleDot className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Rounding Calculator</a></li>
-                <li><a href="/sample-size-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Scan className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Sample Size Calculator</a></li>
-                <li><a href="/savings-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><PiggyBank className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Savings Calculator</a></li>
-                <li><a href="/scientific-notation-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Type className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Scientific Notation Calculator</a></li>
-                <li><a href="/shoe-size-conversion/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ShoppingBag className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Shoe Size Conversion</a></li>
-                <li><a href="/simple-interest-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><DollarSign className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Simple Interest Calculator</a></li>
-                <li><a href="/sleep-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Moon className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Sleep Calculator</a></li>
-                <li><a href="/slope-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Slope Calculator</a></li>
-                <li><a href="/social-security-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Users className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Social Security Calculator</a></li>
-                <li><a href="/speed-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Zap className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Speed Calculator</a></li>
-                <li><a href="/stair-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><MoveVertical className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Stair Calculator</a></li>
-                <li><a href="/student-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><GraduationCap className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Student Loan Calculator</a></li>
-                <li><a href="/surface-area-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Surface Area Calculator</a></li>
-                <li><a href="/tile-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><LayoutGrid className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Tile Calculator</a></li>
-                <li><a href="/time-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Clock className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Time Calculator</a></li>
-                <li><a href="/time-duration-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CalendarRange className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Time Duration Calculator</a></li>
-                <li><a href="/time-zone-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Globe className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Time Zone Calculator</a></li>
-                <li><a href="/tire-size-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Circle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Tire Size Calculator</a></li>
-                <li><a href="/triangle-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Shapes className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Triangle Calculator</a></li>
-                <li><a href="/va-mortgage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Shield className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />VA Mortgage Calculator</a></li>
-                <li><a href="/vat-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Stamp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />VAT Calculator</a></li>
-                <li><a href="/voltage-drop-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Zap className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Voltage Drop Calculator</a></li>
-                <li><a href="/volume-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Package className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Volume Calculator</a></li>
-                <li><a href="/weight-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Weight Calculator</a></li>
-                <li><a href="/wind-chill-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Cloud className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Wind Chill Calculator</a></li>
-                <li><a href="/z-score-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Gauge className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Z-score Calculator</a></li>
+                <li><Link href="/calculators/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground/80 hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Calculator className="h-3 w-3 text-primary/60 group-hover:text-primary transition-colors shrink-0" />All Calculators (hub)</Link></li>
+                <li><Link href="/basic-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Calculator className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Basic Calculator</Link></li>
+                <li><Link href="/percentage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Percent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Percentage Calculator</Link></li>
+                <li><Link href="/scientific-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FunctionSquare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Scientific Calculator</Link></li>
+                <li><Link href="/bmi-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />BMI Calculator</Link></li>
+                <li><Link href="/age-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Age Calculator</Link></li>
+                <li><Link href="/loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><DollarSign className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Loan Calculator</Link></li>
+                <li><Link href="/mortgage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Landmark className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mortgage Calculator</Link></li>
+                <li><Link href="/compound-interest-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Compound Interest</Link></li>
+                <li><Link href="/tip-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Receipt className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Tip Calculator</Link></li>
+                <li><Link href="/discount-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Discount Calculator</Link></li>
+                <li><Link href="/fraction-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Divide className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Fraction Calculator</Link></li>
+                <li><Link href="/gpa-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><GraduationCap className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />GPA Calculator</Link></li>
+                <li><Link href="/date-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Date Calculator</Link></li>
+                <li><Link href="/unit-converter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Ruler className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Unit Converter</Link></li>
+                <li><Link href="/statistics-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BarChart3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Statistics Calculator</Link></li>
+                <li><Link href="/retirement-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><PiggyBank className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Retirement Calculator</Link></li>
+                <li><Link href="/auto-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Car className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Auto Loan Calculator</Link></li>
+                <li><Link href="/salary-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Wallet className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Salary Calculator</Link></li>
+                <li><Link href="/roi-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />ROI Calculator</Link></li>
+                <li><Link href="/income-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Receipt className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Income Tax Calculator</Link></li>
+                <li><Link href="/sales-tax-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Sales Tax Calculator</Link></li>
+                <li><Link href="/markup-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Tag className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Markup Calculator</Link></li>
+                <li><Link href="/square-footage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Ruler className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Square Footage</Link></li>
+                <li><Link href="/concrete-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Hammer className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Concrete Calculator</Link></li>
+                <li><Link href="/quadratic-equation-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FunctionSquare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Quadratic Equation</Link></li>
+                <li><Link href="/time-card-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Clock className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Time Card Calculator</Link></li>
+                <li><Link href="/fuel-cost-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Fuel className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Fuel Cost Calculator</Link></li>
+                              <li><Link href="/401k-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Briefcase className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />401K Calculator</Link></li>
+                <li><Link href="/amortization-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Table2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Amortization Calculator</Link></li>
+                <li><Link href="/annuity-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Repeat className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Annuity Calculator</Link></li>
+                <li><Link href="/annuity-payout-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Annuity Payout Calculator</Link></li>
+                <li><Link href="/apr-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />APR Calculator</Link></li>
+                <li><Link href="/area-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Crop className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Area Calculator</Link></li>
+                <li><Link href="/auto-lease-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Car className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Auto Lease Calculator</Link></li>
+                <li><Link href="/average-return-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BarChart3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Average Return Calculator</Link></li>
+                <li><Link href="/bandwidth-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Wifi className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Bandwidth Calculator</Link></li>
+                <li><Link href="/big-number-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Hash className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Big Number Calculator</Link></li>
+                <li><Link href="/binary-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Binary className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Binary Calculator</Link></li>
+                <li><Link href="/boat-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Car className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Boat Loan Calculator</Link></li>
+                <li><Link href="/bond-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ScrollText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Bond Calculator</Link></li>
+                <li><Link href="/btu-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Thermometer className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />BTU Calculator</Link></li>
+                <li><Link href="/budget-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Wallet className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Budget Calculator</Link></li>
+                <li><Link href="/business-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Building className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Business Loan Calculator</Link></li>
+                <li><Link href="/canadian-mortgage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Building2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Canadian Mortgage Calculator</Link></li>
+                <li><Link href="/cash-back-or-low-interest-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BadgePercent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Cash Back or Low Interest Calculator</Link></li>
+                <li><Link href="/cd-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Archive className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />CD Calculator</Link></li>
+                <li><Link href="/circle-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Circle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Circle Calculator</Link></li>
+                <li><Link href="/college-cost-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BookOpen className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />College Cost Calculator</Link></li>
+                <li><Link href="/commission-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ShoppingBag className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Commission Calculator</Link></li>
+                <li><Link href="/confidence-interval-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><SlidersHorizontal className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Confidence Interval Calculator</Link></li>
+                <li><Link href="/credit-card-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CreditCard className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Credit Card Calculator</Link></li>
+                <li><Link href="/credit-card-payoff-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CalendarRange className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Credit Cards Payoff Calculator</Link></li>
+                <li><Link href="/currency-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ArrowRightLeft className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Currency Calculator</Link></li>
+                <li><Link href="/day-counter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Day Counter</Link></li>
+                <li><Link href="/day-of-the-week-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CalendarDays className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Day of the Week Calculator</Link></li>
+                <li><Link href="/debt-consolidation-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Merge className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Debt Consolidation Calculator</Link></li>
+                <li><Link href="/debt-payoff-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><TrendingDown className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Debt Payoff Calculator</Link></li>
+                <li><Link href="/debt-ratio-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Debt-to-Income Ratio Calculator</Link></li>
+                <li><Link href="/density-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Beaker className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Density Calculator</Link></li>
+                <li><Link href="/depreciation-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Factory className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Depreciation Calculator</Link></li>
+                <li><Link href="/dew-point-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Droplets className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Dew Point Calculator</Link></li>
+                <li><Link href="/dice-roller/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Gamepad2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Dice Roller</Link></li>
+                <li><Link href="/distance-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><MapPin className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Distance Calculator</Link></li>
+                <li><Link href="/down-payment-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><PiggyBank className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Down Payment Calculator</Link></li>
+                <li><Link href="/electricity-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Lightbulb className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Electricity Calculator</Link></li>
+                <li><Link href="/engine-horsepower-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Wrench className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Engine Horsepower Calculator</Link></li>
+                <li><Link href="/estate-tax-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Estate Tax Calculator</Link></li>
+                <li><Link href="/exponent-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FunctionSquare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Exponent Calculator</Link></li>
+                <li><Link href="/factor-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Grid3X3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Factor Calculator</Link></li>
+                <li><Link href="/fha-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Landmark className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />FHA Loan Calculator</Link></li>
+                <li><Link href="/finance-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Calculator className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Finance Calculator</Link></li>
+                <li><Link href="/future-value-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ArrowUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Future Value Calculator</Link></li>
+                <li><Link href="/gas-mileage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Fuel className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Gas Mileage Calculator</Link></li>
+                <li><Link href="/gdp-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Activity className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />GDP Calculator</Link></li>
+                <li><Link href="/golf-handicap-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CircleDot className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Golf Handicap Calculator</Link></li>
+                <li><Link href="/grade-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Award className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Grade Calculator</Link></li>
+                <li><Link href="/gravel-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Truck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Gravel Calculator</Link></li>
+                <li><Link href="/gcf-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><GitCompare className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Greatest Common Factor Calculator</Link></li>
+                <li><Link href="/half-life-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Atom className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Half-Life Calculator</Link></li>
+                <li><Link href="/heat-index-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Sun className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Heat Index Calculator</Link></li>
+                <li><Link href="/height-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Maximize2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Height Calculator</Link></li>
+                <li><Link href="/heloc-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Wallet className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />HELOC Calculator</Link></li>
+                <li><Link href="/hex-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Code2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Hex Calculator</Link></li>
+                <li><Link href="/home-equity-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Home className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Home Equity Loan Calculator</Link></li>
+                <li><Link href="/horsepower-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Settings className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Horsepower Calculator</Link></li>
+                <li><Link href="/hours-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Hourglass className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Hours Calculator</Link></li>
+                <li><Link href="/house-affordability-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Home className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />House Affordability Calculator</Link></li>
+                <li><Link href="/inflation-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Activity className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Inflation Calculator</Link></li>
+                <li><Link href="/interest-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Coins className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Interest Calculator</Link></li>
+                <li><Link href="/interest-rate-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Percent className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Interest Rate Calculator</Link></li>
+                <li><Link href="/investment-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Investment Calculator</Link></li>
+                <li><Link href="/ip-subnet-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Network className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />IP Subnet Calculator</Link></li>
+                <li><Link href="/ira-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Landmark className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />IRA Calculator</Link></li>
+                <li><Link href="/irr-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><LineChart className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />IRR Calculator</Link></li>
+                <li><Link href="/lease-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ClipboardList className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Lease Calculator</Link></li>
+                <li><Link href="/lcm-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Combine className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Least Common Multiple Calculator</Link></li>
+                <li><Link href="/log-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Sigma className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Log Calculator</Link></li>
+                <li><Link href="/long-division-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Divide className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Long Division Calculator</Link></li>
+                <li><Link href="/margin-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Margin Calculator</Link></li>
+                <li><Link href="/mass-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Weight className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mass Calculator</Link></li>
+                <li><Link href="/matrix-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Sliders className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Matrix Calculator</Link></li>
+                <li><Link href="/mean-median-mode-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><BarChart3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mean, Median, Mode, Range Calculator</Link></li>
+                <li><Link href="/mileage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Route className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mileage Calculator</Link></li>
+                <li><Link href="/molarity-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><FlaskConical className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Molarity Calculator</Link></li>
+                <li><Link href="/molecular-weight-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Pipette className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Molecular Weight Calculator</Link></li>
+                <li><Link href="/mortgage-payoff-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><TrendingDown className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mortgage Payoff Calculator</Link></li>
+                <li><Link href="/mortgage-calculator-uk/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><House className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />UK Mortgage Calculator</Link></li>
+                <li><Link href="/mulch-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Leaf className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mulch Calculator</Link></li>
+                <li><Link href="/mutual-fund-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Boxes className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Mutual Fund Calculator</Link></li>
+                <li><Link href="/number-sequence-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ListOrdered className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Number Sequence Calculator</Link></li>
+                <li><Link href="/ohms-law-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Gauge className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Ohm's Law Calculator</Link></li>
+                <li><Link href="/payback-period-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Hourglass className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Payback Period Calculator</Link></li>
+                <li><Link href="/payment-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Receipt className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Payment Calculator</Link></li>
+                <li><Link href="/pension-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Award className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Pension Calculator</Link></li>
+                <li><Link href="/percent-error-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><PercentCircle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Percent Error Calculator</Link></li>
+                <li><Link href="/permutation-combination-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Columns2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Permutation and Combination Calculator</Link></li>
+                <li><Link href="/p-value-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><PercentCircle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />P-Value Calculator</Link></li>
+                <li><Link href="/personal-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Banknote className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Personal Loan Calculator</Link></li>
+                <li><Link href="/present-value-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Coins className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Present Value Calculator</Link></li>
+                <li><Link href="/probability-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Sparkles className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Probability Calculator</Link></li>
+                <li><Link href="/pythagorean-theorem-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Square className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Pythagorean Theorem Calculator</Link></li>
+                <li><Link href="/random-number-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Shuffle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Random Number Generator</Link></li>
+                <li><Link href="/ratio-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><SplitSquareHorizontal className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Ratio Calculator</Link></li>
+                <li><Link href="/real-estate-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><House className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Real Estate Calculator</Link></li>
+                <li><Link href="/refinance-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><RefreshCw className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Refinance Calculator</Link></li>
+                <li><Link href="/rent-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Building2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Rent Calculator</Link></li>
+                <li><Link href="/rent-vs-buy-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ArrowLeftRight className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Rent vs. Buy Calculator</Link></li>
+                <li><Link href="/rental-property-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Warehouse className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Rental Property Calculator</Link></li>
+                <li><Link href="/repayment-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><RefreshCcw className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Repayment Calculator</Link></li>
+                <li><Link href="/resistor-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Sliders className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Resistor Color Code Calculator</Link></li>
+                <li><Link href="/right-triangle-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Ruler className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Right Triangle Calculator</Link></li>
+                <li><Link href="/rmd-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Table2 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />RMD Calculator</Link></li>
+                <li><Link href="/roman-numeral-converter/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Languages className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Roman Numeral Converter</Link></li>
+                <li><Link href="/roofing-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><HardHat className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Roofing Calculator</Link></li>
+                <li><Link href="/root-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Spline className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Root Calculator</Link></li>
+                <li><Link href="/roth-ira-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ShieldCheck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Roth IRA Calculator</Link></li>
+                <li><Link href="/rounding-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CircleDot className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Rounding Calculator</Link></li>
+                <li><Link href="/sample-size-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Scan className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Sample Size Calculator</Link></li>
+                <li><Link href="/savings-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><PiggyBank className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Savings Calculator</Link></li>
+                <li><Link href="/scientific-notation-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Type className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Scientific Notation Calculator</Link></li>
+                <li><Link href="/shoe-size-conversion/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><ShoppingBag className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Shoe Size Conversion</Link></li>
+                <li><Link href="/simple-interest-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><DollarSign className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Simple Interest Calculator</Link></li>
+                <li><Link href="/sleep-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Moon className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Sleep Calculator</Link></li>
+                <li><Link href="/slope-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><TrendingUp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Slope Calculator</Link></li>
+                <li><Link href="/social-security-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Users className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Social Security Calculator</Link></li>
+                <li><Link href="/speed-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Zap className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Speed Calculator</Link></li>
+                <li><Link href="/stair-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><MoveVertical className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Stair Calculator</Link></li>
+                <li><Link href="/student-loan-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><GraduationCap className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Student Loan Calculator</Link></li>
+                <li><Link href="/surface-area-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Surface Area Calculator</Link></li>
+                <li><Link href="/tile-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><LayoutGrid className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Tile Calculator</Link></li>
+                <li><Link href="/time-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Clock className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Time Calculator</Link></li>
+                <li><Link href="/time-duration-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><CalendarRange className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Time Duration Calculator</Link></li>
+                <li><Link href="/time-zone-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Globe className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Time Zone Calculator</Link></li>
+                <li><Link href="/tire-size-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Circle className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Tire Size Calculator</Link></li>
+                <li><Link href="/triangle-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Shapes className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Triangle Calculator</Link></li>
+                <li><Link href="/va-mortgage-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Shield className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />VA Mortgage Calculator</Link></li>
+                <li><Link href="/vat-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Stamp className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />VAT Calculator</Link></li>
+                <li><Link href="/voltage-drop-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Zap className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Voltage Drop Calculator</Link></li>
+                <li><Link href="/volume-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Package className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Volume Calculator</Link></li>
+                <li><Link href="/weight-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Scale className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Weight Calculator</Link></li>
+                <li><Link href="/wind-chill-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Cloud className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Wind Chill Calculator</Link></li>
+                <li><Link href="/z-score-calculator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><Gauge className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />Z-score Calculator</Link></li>
             </ExpandableUl>
             </div>
 
@@ -1216,184 +1218,184 @@ export default function PremiumFooter() {
               </h3>
               <ExpandableUl groupKey="image" cap={10} unit="image tools">
                 <li>
-                  <a
+                  <Link
                     href="/image-resizer/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Maximize className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Image Resizer
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-cropper/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Crop className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Image Cropper
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-rotator/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <RotateCw className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Image Rotator
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-flipper/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <FlipHorizontal className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Image Flipper
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/bulk-image-resizer/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Images className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Bulk Image Resizer
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-to-pixel/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Grid3x3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Pixel Art Converter
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-to-bw/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Contrast className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     B&amp;W Converter
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-to-blur/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Aperture className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Image Blur
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-upscaler/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <ZoomIn className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Image Upscaler
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-to-oil-painting/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Brush className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Oil Painting
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/book-cover-designer/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <BookOpen className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Book Cover Designer
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-to-pdf/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <FileText className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Image to PDF
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-watermark/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Type className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Watermark
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-border/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Square className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Image Border
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-color-picker/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Pipette className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Color Picker
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-combiner/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Layers className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Image Combiner
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-collage/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <LayoutGrid className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Image Collage
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-splitter/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Grid3x3 className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     Image Splitter
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-exif-remover/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <ShieldCheck className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     EXIF Remover
-                  </a>
+                  </Link>
                 </li>
                 <li>
-                  <a
+                  <Link
                     href="/image-exif-viewer/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
                     <Camera className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
                     EXIF Viewer
-                  </a>
+                  </Link>
                 </li>
               </ExpandableUl>
             </div>
@@ -1411,54 +1413,54 @@ export default function PremiumFooter() {
               &copy; {new Date().getFullYear()} QREndless. All rights reserved. Free, open-source QR code toolkit. 100% browser-based.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-2">
-              <a
+              <Link
                 href={LEGAL_HREF.about}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 About
-              </a>
+              </Link>
               <span className="text-muted-foreground/30">|</span>
-              <a
+              <Link
                 href={LEGAL_HREF.contact}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Contact Us
-              </a>
+              </Link>
               <span className="text-muted-foreground/30">|</span>
-              <a
+              <Link
                 href={LEGAL_HREF.privacy}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Privacy
-              </a>
+              </Link>
               <span className="text-muted-foreground/30">|</span>
-              <a
+              <Link
                 href={LEGAL_HREF.terms}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Terms
-              </a>
+              </Link>
               <span className="text-muted-foreground/30">|</span>
-              <a
+              <Link
                 href={LEGAL_HREF.disclaimer}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Disclaimer
-              </a>
+              </Link>
               <span className="text-muted-foreground/30">|</span>
-              <a
+              <Link
                 href={LEGAL_HREF.cookies}
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Cookies
-              </a>
+              </Link>
               <span className="text-muted-foreground/30">|</span>
-              <a
+              <Link
                 href="/sitemap-page/"
                 className="text-[10px] sm:text-[11px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[44px] sm:min-h-[28px] px-2 sm:px-0 no-underline"
               >
                 Sitemap
-              </a>
+              </Link>
             </div>
           </div>
         </div>

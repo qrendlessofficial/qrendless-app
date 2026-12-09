@@ -2395,7 +2395,7 @@ export default function PremiumHomePage() {
                   size="lg"
                   className="h-11 px-6 text-sm font-semibold bg-white text-primary hover:bg-white/90 hover:-translate-y-0.5 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.35)] hover:shadow-[0_8px_22px_-6px_rgba(0,0,0,0.4)] rounded-lg active:scale-95 transition-all"
                 >
-                  <a href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
+                  <Link href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
                     <QrCode className="h-4.5 w-4.5 mr-2" />
                     Create QR Code
                     <ArrowRight className="h-4 w-4 ml-1.5" />
@@ -3132,7 +3132,7 @@ export default function PremiumHomePage() {
               // Next.js handles client-side RSC navigation. Honest, SEO-friendly,
               // Googlebot can follow it directly.
               return (
-                <a
+                <Link
                   key={card.title}
                   href={card.href}
                   className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card shadow-sm hover:border-primary/30 hover:bg-accent/30 hover:-translate-y-1 hover:shadow-lg transition-all no-underline active:scale-[0.99]"
@@ -3730,7 +3730,7 @@ export default function PremiumHomePage() {
             {FEATURE_CARDS.map((feature) => {
               const Icon = feature.icon;
               return (
-                <a
+                <Link
                   key={feature.mode}
                   href={TOOL_HREF[feature.mode]}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
@@ -3778,7 +3778,7 @@ export default function PremiumHomePage() {
                 Practical guides on QR codes, barcodes, and business use — written to help you get more from every scan.
               </p>
             </div>
-            <a
+            <Link
               href="/blog/"
               className="hidden sm:inline-flex items-center gap-1.5 shrink-0 text-sm font-medium text-primary hover:text-primary/80 transition-colors no-underline"
             >

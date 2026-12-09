@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 /**
  * QREndless — SiteNav: THE single global header + mobile navigation drawer.
  *
@@ -113,7 +115,7 @@ import {
   Database,
   Bot,
   Tag,
-  Link,
+  Link as LinkIcon,
   Info,
   Pipette,
   Camera,
@@ -461,7 +463,7 @@ export const GENERATOR_TOOLS_NAV: ToolItem[] = [
   { href: '/box-shadow-generator/', label: 'Box Shadow', icon: Square, title: 'Free Box Shadow Generator' },
   { href: '/lorem-ipsum-generator/', label: 'Lorem Ipsum', icon: AlignLeft, title: 'Free Lorem Ipsum Generator' },
   { href: '/base64-encoder-decoder/', label: 'Base64', icon: Binary, title: 'Free Base64 Encoder/Decoder' },
-  { href: '/url-encoder-decoder/', label: 'URL Encoder', icon: Link, title: 'Free URL Encoder/Decoder' },
+  { href: '/url-encoder-decoder/', label: 'URL Encoder', icon: LinkIcon, title: 'Free URL Encoder/Decoder' },
   { href: '/slug-generator/', label: 'Slug', icon: Link2, title: 'Free Slug Generator' },
   { href: '/text-case-converter/', label: 'Text Case', icon: Type, title: 'Free Text Case Converter' },
   { href: '/dummy-data-generator/', label: 'Dummy Data', icon: Database, title: 'Free Dummy Data Generator' },
@@ -662,11 +664,11 @@ function CategoryDropdown({ label, icon: Icon, items, currentPath }: { label: st
           const active = currentPath === tool.href;
           return (
             <DropdownMenuItem key={tool.href} asChild className="gap-2 cursor-pointer">
-              <a href={tool.href} title={tool.title}>
+              <Link href={tool.href} title={tool.title}>
                 <ToolIcon className="h-4 w-4 shrink-0" />
                 <span className="flex-1">{tool.label}</span>
                 {active && <Check className="h-3.5 w-3.5 text-primary" />}
-              </a>
+              </Link>
             </DropdownMenuItem>
           );
         })}
@@ -716,11 +718,11 @@ function QrToolsDropdown({ qrMode, currentPath }: { qrMode?: QrModeNav; currentP
             : currentPath === tool.href;
           return (
             <DropdownMenuItem key={tool.href} asChild className="gap-2 cursor-pointer">
-              <a href={tool.href} title={tool.title} onClick={(e) => handleItemClick(e, tool.href)}>
+              <Link href={tool.href} title={tool.title} onClick={(e) => handleItemClick(e, tool.href)}>
                 <ToolIcon className="h-4 w-4 shrink-0" />
                 <span className="flex-1">{tool.label}</span>
                 {active && <Check className="h-3.5 w-3.5 text-primary" />}
-              </a>
+              </Link>
             </DropdownMenuItem>
           );
         })}
@@ -851,7 +853,7 @@ function SiteMobileDrawer({
                   ? QR_HREF_TO_MODE[tool.href] === qrMode.mode
                   : currentPath === tool.href;
                 return (
-                  <a
+                  <Link
                     key={tool.href}
                     href={tool.href}
                     title={tool.title}
@@ -860,7 +862,7 @@ function SiteMobileDrawer({
                   >
                     <ToolIcon className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">{tool.label}</span>
-                  </a>
+                  </Link>
                 );
               })}
             </div>
@@ -875,7 +877,7 @@ function SiteMobileDrawer({
                   const ToolIcon = tool.icon;
                   const active = currentPath === tool.href;
                   return (
-                    <a
+                    <Link
                       key={tool.href}
                       href={tool.href}
                       title={tool.title}
@@ -883,7 +885,7 @@ function SiteMobileDrawer({
                     >
                       <ToolIcon className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">{tool.label}</span>
-                    </a>
+                    </Link>
                   );
                 })}
               </div>
@@ -922,7 +924,7 @@ function SiteHeaderImpl({ qrMode }: { qrMode?: QrModeNav }) {
         <header className="sticky top-0 shrink-0 w-full bg-background/95 backdrop-blur-sm border-b border-border/70 z-50 pt-[max(0px,env(safe-area-inset-top))]" style={{ contain: 'style paint' }}>
           <div className="flex h-14 sm:h-14 w-full items-center px-2 sm:px-4 lg:px-6 xl:px-8 gap-1 sm:gap-3">
             {/* Brand / Home link */}
-            <a
+            <Link
               href="/"
               onClick={qrMode?.onHomeClick}
               className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-[0.97] transition-transform duration-100 touch-manipulation min-h-[44px] sm:min-h-[36px] no-underline"
@@ -934,7 +936,7 @@ function SiteHeaderImpl({ qrMode }: { qrMode?: QrModeNav }) {
                   (Bookmarks · History · Theme · Menu) can never overflow the
                   viewport on the smallest phones (320px). Icon logo stays. */}
               <span className="hidden min-[360px]:inline text-xs sm:text-sm font-bold tracking-[-0.03em] text-foreground leading-none">QREndless</span>
-            </a>
+            </Link>
 
             {/* ── Desktop navigation: QR tools + category dropdowns ── */}
             <nav className="hidden lg:flex items-center gap-1 ml-4" role="navigation" aria-label="Tool navigation">
