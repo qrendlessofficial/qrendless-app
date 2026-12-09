@@ -17,6 +17,8 @@ import { PWAAnalyticsInit } from "@/components/shared/PWAAnalyticsInit";
 import { GoogleAnalytics } from "@/components/shared/GoogleAnalytics";
 import { CrashMonitor } from "@/components/crash/CrashMonitor";
 import { CrashBoundary } from "@/components/crash/CrashBoundary";
+import { CookieConsentProvider } from "@/components/shared/CookieConsentProvider";
+import CookieConsentBanner from "@/components/shared/CookieConsentBanner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -542,6 +544,9 @@ export default async function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          {/* Cookie consent (GDPR): owns the banner UI + consent storage.
+              gtag consent is updated instantly on user choice (see Provider). */}
+          <CookieConsentProvider>
           <StoragePersistenceInit />
           <OfflineBanner />
           <BrowserCompatBanner />
@@ -571,6 +576,10 @@ export default async function RootLayout({
           <Script id="clean-dead-hash" src="/js/clean-dead-hash.js" strategy="afterInteractive" />
           <Toaster richColors position="bottom-right" />
           <PWAInstallBanner />
+          {/* GDPR cookie banner — mobile: bottom bar; desktop: top-right card.
+              Renders only for GDPR/unknown regions or until a choice is stored. */}
+          <CookieConsentBanner />
+          </CookieConsentProvider>
         </ThemeProvider>
       </body>
     </html>
