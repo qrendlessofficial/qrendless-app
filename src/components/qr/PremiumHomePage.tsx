@@ -3204,20 +3204,21 @@ export default function PremiumHomePage() {
           ═══════════════════════════════════════════════════════════════════ */}
       <section data-scroll-section className="relative bg-muted/30">
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-          {/* Editorial left-aligned header — varies from centered pattern on other sections */}
+          {/* Editorial left-aligned header — marketing hook first, brand name in sub */}
           <div className="max-w-2xl mb-5 sm:mb-8">
-            <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">7 Free Tools</div>
+            <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">7 QR Tools · Free Forever</div>
             <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
-              Everything You Need to Create QR Codes
+              Create Your First QR Code in 30 Seconds
             </h2>
             <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-              Professional QR code tools, completely free. Click any tool to get started — no sign-up, no watermarks.
+              Generate, customize, scan, decode and repair QR codes with the complete QREndless toolkit. No sign-up, no watermark — your data stays on your device.
             </p>
           </div>
 
-          {/* Tool cards — all clickable, open real tools */}
+          {/* Tool cards — compact horizontal style (icon tile left + title right),
+              matches the owner-approved reference grid. All clickable, open real tools. */}
           <div
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-2.5 sm:gap-4 mt-5 sm:mt-8"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 mt-5 sm:mt-8"
           >
             {FEATURE_CARDS.map((feature, i) => {
               const Icon = feature.icon;
@@ -3226,16 +3227,15 @@ export default function PremiumHomePage() {
                   key={feature.title}
                   href={TOOL_HREF[feature.mode]}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
-                  className="group flex flex-col items-center sm:items-start gap-2 sm:gap-3 p-3 sm:p-5 rounded-xl border border-border/40 bg-card shadow-sm hover:bg-accent/40 hover:border-primary/30 hover:-translate-y-1 hover:shadow-lg transition-all text-center sm:text-left active:scale-[0.98] no-underline"
+                  className="group flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3.5 rounded-lg border border-border/40 bg-card shadow-sm hover:bg-accent/30 hover:border-primary/40 hover:shadow-md transition-all text-left active:scale-[0.98] no-underline min-w-0"
                   style={{ touchAction: 'manipulation' }}
                 >
-                  <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${feature.color} text-white shadow-sm`}>
-                    <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <div className={`inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md bg-gradient-to-br ${feature.color} text-white shadow-sm`}>
+                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-[11px] sm:text-sm font-bold text-foreground mb-0.5 sm:mb-1">{feature.title}</h3>
-                    <p className="text-[9px] sm:text-[11px] text-muted-foreground leading-relaxed hidden sm:block">{feature.description}</p>
-                    <p className="text-[9px] sm:text-[11px] text-muted-foreground leading-snug sm:hidden line-clamp-2">{feature.description}</p>
+                    <h3 className="text-xs sm:text-sm font-bold text-foreground leading-tight group-hover:text-primary transition-colors">{feature.title}</h3>
+                    <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-snug line-clamp-2 mt-0.5">{feature.description}</p>
                   </div>
                 </a>
               );

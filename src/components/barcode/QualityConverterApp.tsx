@@ -802,6 +802,10 @@ const UploadZone = memo(function UploadZone() {
 
   return (
     <div className="w-full h-full flex flex-col items-center justify-center relative">
+      {/* Same-to-same with the /barcode-scanner/ Upload tab box: identical
+          rounded-xl dashed surface, identical circular icon tile (static
+          bg-primary/10), identical idle/drag copy and classes. Only the
+          processing label stays enhancer-specific ("Enhancing barcodes…"). */}
       <div
         onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
         onDragLeave={() => setDragActive(false)}
@@ -812,17 +816,13 @@ const UploadZone = memo(function UploadZone() {
           if (files.length > 0) handleFiles(files);
         }}
         onClick={() => !isBulkProcessing && fileInputRef.current?.click()}
-        className={`
-          flex w-full flex-col items-center justify-center text-center gap-2
-          cursor-pointer transition-all duration-300
-          px-4 py-14 sm:px-10 sm:py-16
-          rounded-xl border-2 border-dashed
-          ${isBulkProcessing ? 'pointer-events-none cursor-wait' : ''}
-          ${dragActive
+        className={`h-full min-h-[16rem] sm:min-h-[20rem] w-full flex flex-col items-center justify-center text-center cursor-pointer rounded-xl border-2 border-dashed p-4 transition-all ${
+          isBulkProcessing ? 'pointer-events-none cursor-wait' : ''
+        } ${
+          dragActive
             ? 'border-primary bg-primary/10 scale-[1.01]'
             : 'border-primary/40 bg-primary/5 hover:border-primary hover:bg-primary/10'
-          }
-        `}
+        }`}
         role="button"
         tabIndex={0}
         aria-label="Upload barcode images"
@@ -833,34 +833,6 @@ const UploadZone = memo(function UploadZone() {
           }
         }}
       >
-        {isBulkProcessing ? (
-          <div className="flex flex-col items-center gap-3 relative z-10">
-            <div className="mx-auto mb-1 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10">
-              <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-full border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
-            </div>
-            <p className="text-sm font-semibold text-foreground mb-1">Enhancing barcodes…</p>
-            <p className="text-[11px] text-muted-foreground max-w-xs">Processing batch</p>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-1.5 relative z-10">
-            {/* Icon tile — same-to-same with the QR Scanner upload box: circular
-                tile, primary Upload glyph, scales only while dragging. */}
-            <div
-              className={`mx-auto mb-3 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full transition-all duration-200 ${
-                dragActive ? 'bg-primary/20 scale-105' : 'bg-primary/10'
-              }`}
-            >
-              <Upload className="h-6 w-6 sm:h-7 sm:w-7 text-primary" aria-hidden="true" />
-            </div>
-            <p className="text-sm font-semibold text-foreground mb-1">
-              {dragActive ? 'Drop barcode image here' : 'Drop barcode image or click to upload'}
-            </p>
-            <p className="text-[11px] text-muted-foreground max-w-xs">
-              PNG · JPG · WebP · GIF · BMP · screenshots supported
-            </p>
-          </div>
-        )}
-
         <input
           ref={fileInputRef}
           type="file"
@@ -874,6 +846,19 @@ const UploadZone = memo(function UploadZone() {
           className="hidden"
           aria-hidden="true"
         />
+        <div className="mx-auto mb-3 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10">
+          {isBulkProcessing ? (
+            <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-full border-[2px] border-muted-foreground/15 border-t-primary animate-spin" aria-hidden="true" />
+          ) : (
+            <Upload className="h-6 w-6 sm:h-7 sm:w-7 text-primary" aria-hidden="true" />
+          )}
+        </div>
+        <p className="text-sm font-semibold text-foreground mb-1">
+          {isBulkProcessing ? 'Enhancing barcodes…' : dragActive ? 'Drop barcode images here' : 'Drop barcode images or click to upload'}
+        </p>
+        <p className="text-[11px] text-muted-foreground max-w-xs">
+          {isBulkProcessing ? 'Processing batch — this finishes automatically' : 'PNG · JPG · WebP · GIF · BMP · 500+ bulk upload supported'}
+        </p>
       </div>
     </div>
   );
@@ -2389,12 +2374,10 @@ export function QualityConverterApp() {
                 <UploadJsonButton store={useConverterStore} label="Enhancer" size="sm" className="text-[11px] sm:text-xs" />
               </div>
 
-              {/* Upload Zone — same-to-same with the QR Scanner upload box
-                  (user request): circular icon tile, rounded-xl dashed surface,
-                  identical idle/drag/processing states. */}
-              <div className="rounded-2xl overflow-hidden relative shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
-                <UploadZone />
-              </div>
+              {/* Upload Zone — same-to-same with the /barcode-scanner/ Upload
+                  tab box (user request): dashed rounded-xl surface sits DIRECTLY
+                  on the page background — no extra card/shadow wrapper. */}
+              <UploadZone />
 
               {/* Before & After Social Proof */}
               <div className="grid grid-cols-2 gap-2 mt-3">
