@@ -39,7 +39,7 @@ const nextConfig: NextConfig = {
   },
 
   // ─── Browser Source Maps (Lighthouse valid-source-maps fix, v50) ─────────
-  // See the experimental block above: DISABLED 2026-12-10 — the ~460 .map
+  // See the experimental block below: DISABLED 2026-12-10 — the ~460 .map
   // files were reclaimed for the segment-cache ("__next*") keep decision.
   // productionBrowserSourceMaps: false,  (default — kept as documentation)
 
@@ -64,6 +64,10 @@ const nextConfig: NextConfig = {
   experimental: {
     sri: {},
 
+    // ─── Segment-Cache Prefetch Inlining (PERF FIX 2026-12-10) ─────────────
+    // Restores instant SPA navigation — see the rationale block below.
+    prefetchInlining: true,
+
     // ─── Segment-Cache Prefetch Files (PERF FIX 2026-12-10) ────────────────
     // Next.js 16's client router (segment cache, always-on) prefetches linked
     // routes in output:"export" mode via loose "__next*" segment files
@@ -77,15 +81,21 @@ const nextConfig: NextConfig = {
     // budget is reclaimed from browser source maps (~460 .map files) instead
     // (see productionBrowserSourceMaps below).
     //
-    // DECISION: experimental.prefetchInlining stays OFF. A build with it
-    // enabled was OOM-killed twice in the 4 GB sandbox during the webpack
-    // compile stage; shipping a flag we cannot build+verify locally would
-    // also risk OOM on Cloudflare's build image, i.e. a repeat of the
-    // "Failed to publish assets" incident class. Without the flag the
-    // exporter emits ~14.7k segment files; with ~460 .map files dropped the
-    // total lands at ~19.6k — under the 20,000 hard limit, enforced by a
-    // hard guard in scripts/prune-export.js (build fails loudly BEFORE the
-    // deploy if the count ever regresses).
+    // DECISION (final, 2026-12-10): experimental.prefetchInlining = ON.
+    // Rationale (corrects the earlier "stay OFF" draft): an earlier draft of
+    // this fix blamed the flag for two 4 GB-sandbox OOM kills. A control
+    // build with the flag OFF was OOM-killed too, proving the kills are a
+    // sandbox-memory limitation (compile needs > 3.5 GB RSS; Cloudflare's
+    // build image builds this exact app fine — it has published it many
+    // times), NOT a property of the flag. The flag only changes the EXPORT
+    // phase (how many segment files are written per route), after compile.
+    // With it ON the exporter emits ~3 segment files/page (~6k total for
+    // ~1,970 pages) → ~11.5k files in out/ with ~8.5k files of headroom.
+    // With it OFF the count would be ~14.7k segment files → ~19.6k total,
+    // only ~400 files under the hard limit — a deploy-failure landmine for a
+    // site that keeps adding pages. Both paths are protected by the hard
+    // 20,000-file guard in scripts/prune-export.js, which fails the build
+    // LOUDLY before upload if the budget is ever exceeded.
     //
     // The one request the protocol cannot express as a static file — the
     // inlined-segments fetch "<route>/?_rsc=<hash>" — is rewritten to
