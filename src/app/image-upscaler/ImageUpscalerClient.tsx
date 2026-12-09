@@ -9,11 +9,17 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Progress } from '@/components/ui/progress';
 import { jsPDF } from 'jspdf';
 // AI engine (100% on-device): Real-ESRGAN model definitions via UpscalerJS (MIT).
-// The neural network weights are self-hosted under /public/models — nothing is
-// sent to any server, and no API route is involved at any point. Inference runs
-// through a custom tiled TensorFlow.js pipeline that yields to the browser
-// between tiles, so the UI (progress bar, Stop button, scroll) stays live even
-// on very large jobs.
+// Neural-network weights are served as immutable static files from jsDelivr's
+// npm CDN (byte-identical to the @upscalerjs/esrgan-* npm packages) — nothing
+// is sent to any server, no API route is involved at any point, and user
+// images NEVER leave the device. Inference runs through a custom tiled
+// TensorFlow.js pipeline that yields to the browser between tiles, so the UI
+// (progress bar, Stop button, scroll) stays live even on very large jobs.
+// WHY CDN: self-hosting the ~58 MB of shards under public/models pushed the
+// Cloudflare Pages deployment past the publish-assets failure threshold
+// (INCIDENT 2026-12-07/09: 658 MB deployments died with "Failed to publish
+// assets"). jsDelivr serves the same files with `access-control-allow-origin: *`
+// and `immutable` caching, so browser behaviour is identical.
 import { x2 as slimX2, x4 as slimX4 } from '@upscalerjs/esrgan-slim';
 import { x4 as thickX4, x8 as thickX8 } from '@upscalerjs/esrgan-thick';
 import type * as TfNs from '@tensorflow/tfjs';
@@ -82,17 +88,19 @@ interface AiDef {
 }
 
 /**
- * Real-ESRGAN models, self-hosted weights (TF.js layers format, sharded bins).
+ * Real-ESRGAN models (TF.js layers format, sharded bins).
  * Definitions come from the official UpscalerJS model packages (MIT) so the
  * custom rrdn layers (MultiplyBeta / PixelShuffle) are registered correctly;
- * the top-level `path` makes the loader fetch weights from our own static
- * hosting instead of a CDN.
+ * the top-level `path` points at the byte-identical model files on the
+ * jsDelivr npm CDN (relative shard paths inside model.json resolve against
+ * that URL, so no other change is needed).
  */
+const CDN_BASE = 'https://cdn.jsdelivr.net/npm';
 const AI_MODELS: Record<AiModelKey, { def: AiDef; scale: number; weightsMB: number; autoPatch: number }> = {
-  'slim-x2': { def: { ...(slimX2 as unknown as AiDef), path: '/models/esrgan-slim-x2/model.json' }, scale: 2, weightsMB: 0.9, autoPatch: 128 },
-  'slim-x4': { def: { ...(slimX4 as unknown as AiDef), path: '/models/esrgan-slim-x4/model.json' }, scale: 4, weightsMB: 1.0, autoPatch: 128 },
-  'thick-x4': { def: { ...(thickX4 as unknown as AiDef), path: '/models/esrgan-thick-x4/model.json' }, scale: 4, weightsMB: 28.5, autoPatch: 96 },
-  'thick-x8': { def: { ...(thickX8 as unknown as AiDef), path: '/models/esrgan-thick-x8/model.json' }, scale: 8, weightsMB: 29.0, autoPatch: 96 },
+  'slim-x2': { def: { ...(slimX2 as unknown as AiDef), path: `${CDN_BASE}/@upscalerjs/esrgan-slim@1.0.0/models/x2/model.json` }, scale: 2, weightsMB: 0.9, autoPatch: 128 },
+  'slim-x4': { def: { ...(slimX4 as unknown as AiDef), path: `${CDN_BASE}/@upscalerjs/esrgan-slim@1.0.0/models/x4/model.json` }, scale: 4, weightsMB: 1.0, autoPatch: 128 },
+  'thick-x4': { def: { ...(thickX4 as unknown as AiDef), path: `${CDN_BASE}/@upscalerjs/esrgan-thick@1.0.0/models/x4/model.json` }, scale: 4, weightsMB: 28.5, autoPatch: 96 },
+  'thick-x8': { def: { ...(thickX8 as unknown as AiDef), path: `${CDN_BASE}/@upscalerjs/esrgan-thick@1.0.0/models/x8/model.json` }, scale: 8, weightsMB: 29.0, autoPatch: 96 },
 };
 
 /**
@@ -880,9 +888,9 @@ export default function ImageUpscalerClient() {
   }, []);
 
   /**
-   * Lazily load (and cache) a self-hosted Real-ESRGAN layers model.
-   * Weight shards come from /public/models — same-origin, HTTP-cached after
-   * the first download. Memory-safety eviction: at most 2 models resident;
+   * Lazily load (and cache) a Real-ESRGAN layers model from the jsDelivr CDN.
+   * Weights are HTTP-cached (immutable, 1y) after the first download.
+   * Memory-safety eviction: at most 2 models resident;
    * the least-recently-used instance is disposed.
    */
   const loadModel = useCallback(async (modelKey: AiModelKey, onProgress?: (p: number) => void): Promise<TfLayersModel> => {
