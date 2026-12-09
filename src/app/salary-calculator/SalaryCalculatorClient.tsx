@@ -134,7 +134,7 @@ export default function SalaryCalculatorClient() {
       inlineNav={<ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/salary-calculator/" family="Calculators" />}
       features={[
         { icon: Wallet, title: 'All 6 Frequencies', desc: 'Enter your pay in any one frequency (hourly, daily, weekly, bi-weekly, monthly, annual) and instantly see the equivalent in all six — no separate calculations needed.' },
-        { icon: Clock, title: 'Hours per Week', desc: 'Adjust hours per week (default 40) to accurately convert hourly wages to annual salary, including part-time and overtime scenarios.' },
+        { icon: Clock, title: 'Hours per Week', desc: 'Adjust hours per week (default 40) to convert hourly wages to annual salary — covers part-time schedules and longer work weeks at a straight rate (hours × rate; no overtime premium is applied).' },
         { icon: Calendar, title: 'Bi-Weekly Aware', desc: 'Knows that bi-weekly = 26 paychecks/year (not 24) and that monthly = annual ÷ 12. Most pay-converter tools miss this detail and over- or under-count your paychecks.' },
         { icon: Percent, title: 'Take-Home Pay', desc: 'Set an effective tax rate (default 22% US federal-average) and see estimated take-home pay annually, monthly, weekly, and hourly after tax.' },
       ]}
