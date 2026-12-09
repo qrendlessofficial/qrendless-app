@@ -39,13 +39,9 @@ const nextConfig: NextConfig = {
   },
 
   // ─── Browser Source Maps (Lighthouse valid-source-maps fix, v50) ─────────
-  // Emits .map files next to production client chunks. Lighthouse Best
-  // Practices requires source maps for large first-party JavaScript (it
-  // flagged a >100KB chunk with "Large JavaScript file is missing a source
-  // map"). Zero runtime cost: maps are only downloaded when DevTools is
-  // open. The project is GPL open-source, so there is no source-exposure
-  // concern, and static export just ships them as extra static files.
-  productionBrowserSourceMaps: true,
+  // See the experimental block above: DISABLED 2026-12-10 — the ~460 .map
+  // files were reclaimed for the segment-cache ("__next*") keep decision.
+  // productionBrowserSourceMaps: false,  (default — kept as documentation)
 
   // Skip TypeScript checking during build to reduce memory usage
   // (the dev server already checks types in real-time)
@@ -67,6 +63,43 @@ const nextConfig: NextConfig = {
   // Next.js 16 syntax: experimental.sri (renamed from subresourceIntegrity in v14)
   experimental: {
     sri: {},
+
+    // ─── Segment-Cache Prefetch Files (PERF FIX 2026-12-10) ────────────────
+    // Next.js 16's client router (segment cache, always-on) prefetches linked
+    // routes in output:"export" mode via loose "__next*" segment files
+    // (_tree, _head, _index, _full, per-layout segments, __PAGE__) — ~7 files
+    // per page. The previous deploy deleted them to fit the 20,000-file
+    // limit, which silently broke the prefetch protocol: every prefetch and
+    // navigation probe 404'd (each miss downloading the full 48 KB 404.html)
+    // and navigations degraded to full-page (MPA) reloads — the reported
+    // "very lag / very delay to open any tool" regression after the Dec 9
+    // deploy. scripts/prune-export.js now KEEPS these files, and the file
+    // budget is reclaimed from browser source maps (~460 .map files) instead
+    // (see productionBrowserSourceMaps below).
+    //
+    // DECISION: experimental.prefetchInlining stays OFF. A build with it
+    // enabled was OOM-killed twice in the 4 GB sandbox during the webpack
+    // compile stage; shipping a flag we cannot build+verify locally would
+    // also risk OOM on Cloudflare's build image, i.e. a repeat of the
+    // "Failed to publish assets" incident class. Without the flag the
+    // exporter emits ~14.7k segment files; with ~460 .map files dropped the
+    // total lands at ~19.6k — under the 20,000 hard limit, enforced by a
+    // hard guard in scripts/prune-export.js (build fails loudly BEFORE the
+    // deploy if the count ever regresses).
+    //
+    // The one request the protocol cannot express as a static file — the
+    // inlined-segments fetch "<route>/?_rsc=<hash>" — is rewritten to
+    // <route>/index.txt by the Pages Function functions/[[path]].ts.
+
+    // ─── Browser Source Maps (Lighthouse valid-source-maps fix, v50) ───────
+    // DISABLED (perf fix 2026-12-10): the ~460 .map files (one per chunk)
+    // are reclaimed for the segment-cache keep decision above — the 20,000
+    // file deployment budget is the binding constraint now. Source maps were
+    // only fetched with DevTools open (zero runtime cost) and only affected
+    // the Lighthouse "valid source maps" Best Practices audit; instant,
+    // prefetch-backed SPA navigation for real users wins over that single
+    // audit point. Revisit if the file-count pressure ever disappears.
+
     // ─── Turbopack dev memory guard (sandbox has 4 GB RAM) ─────────────────
     // Turbopack's default memory cap is ~15 GB, far above this sandbox's
     // physical memory — heavy routes (image-upscaler pulls TensorFlow.js)
