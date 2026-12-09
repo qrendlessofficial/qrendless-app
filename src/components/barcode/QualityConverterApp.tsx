@@ -54,6 +54,7 @@ import {
 } from '@/lib/barcode-enhancer-engine';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import { Share2 } from '@/components/shared/sprite-icons';
 import {
   sanitizeFilename,
@@ -801,11 +802,13 @@ const UploadZone = memo(function UploadZone() {
   }, [handleFiles]);
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center relative">
+    <div className="w-full flex flex-col items-center justify-center relative">
       {/* Same-to-same with the /barcode-scanner/ Upload tab box: identical
           rounded-xl dashed surface, identical circular icon tile (static
-          bg-primary/10), identical idle/drag copy and classes. Only the
-          processing label stays enhancer-specific ("Enhancing barcodes…"). */}
+          bg-primary/10), identical idle/drag copy and classes, and identical
+          effective height (26rem mobile / 20rem desktop — the scanner's zone
+          is 30rem/24rem minus its ~4rem tab bar). Only the processing label
+          stays enhancer-specific ("Enhancing barcodes…"). */}
       <div
         onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
         onDragLeave={() => setDragActive(false)}
@@ -816,7 +819,7 @@ const UploadZone = memo(function UploadZone() {
           if (files.length > 0) handleFiles(files);
         }}
         onClick={() => !isBulkProcessing && fileInputRef.current?.click()}
-        className={`h-full min-h-[16rem] sm:min-h-[20rem] w-full flex flex-col items-center justify-center text-center cursor-pointer rounded-xl border-2 border-dashed p-4 transition-all ${
+        className={`h-[26rem] sm:h-[20rem] w-full flex flex-col items-center justify-center text-center cursor-pointer rounded-xl border-2 border-dashed p-4 transition-all ${
           isBulkProcessing ? 'pointer-events-none cursor-wait' : ''
         } ${
           dragActive
@@ -2359,25 +2362,41 @@ export function QualityConverterApp() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-4 sm:pt-6 pb-4">
             <div className="max-w-3xl mx-auto">
 
-              {/* Title bar — Blueprint Bench parity: brand icon tile beside the H2.
+              {/* Title bar — same-to-same with the /barcode-scanner/ header:
+                  icon tile + title side by side, tagline below, and on the
+                  right the "100% on-device" pill + StarButton.
                   (h2 not h1: the page's primary h1 is server-rendered for SEO.) */}
-              <div className="mb-4 flex items-center gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground sm:h-11 sm:w-11">
-                  <Sparkles className="h-5 w-5" />
-                </div>
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                 <div className="min-w-0">
-                  <h2 className="text-left text-2xl font-bold tracking-[-0.025em] text-foreground leading-[1.15] sm:text-3xl">Barcode Enhancer</h2>
-                  <p className="mt-1 text-[13px] text-muted-foreground leading-relaxed">Transform blurry, low-res, or damaged barcodes into flawless, high-resolution prints.</p>
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                      <Sparkles className="h-5 w-5" />
+                    </div>
+                    <h2 className="text-left text-2xl font-bold tracking-tight text-foreground leading-[1.15] sm:text-3xl">Barcode Enhancer</h2>
+                  </div>
+                  <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Transform blurry, low-res, or damaged barcodes into flawless, high-resolution prints.</p>
                 </div>
-              </div>
-              <div className="mb-4 flex justify-start">
-                <UploadJsonButton store={useConverterStore} label="Enhancer" size="sm" className="text-[11px] sm:text-xs" />
+                <div className="mt-1 flex shrink-0 items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                  <StarButton />
+                </div>
               </div>
 
-              {/* Upload Zone — same-to-same with the /barcode-scanner/ Upload
-                  tab box (user request): dashed rounded-xl surface sits DIRECTLY
-                  on the page background — no extra card/shadow wrapper. */}
-              <UploadZone />
+              {/* Input card — same-to-same with the /barcode-scanner/ LEFT input
+                  card (user request): identical rounded-xl border bg-card p-5
+                  wrapper with the mono "Input" header row. The saved-design
+                  loader sits in the header's right slot — the same place the
+                  scanner puts its sound/camera toggles. */}
+              <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
+                  <UploadJsonButton store={useConverterStore} label="Enhancer" size="sm" className="text-[11px] sm:text-xs" />
+                </div>
+
+                {/* Upload Zone — same-to-same with the /barcode-scanner/ Upload
+                    tab box. */}
+                <UploadZone />
+              </div>
 
               {/* Before & After Social Proof */}
               <div className="grid grid-cols-2 gap-2 mt-3">
