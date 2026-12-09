@@ -42,6 +42,13 @@ export const TOOL_ROUTES: ToolRoute[] = [
  */
 export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'calculators', path: '/calculators/', priority: 0.8 },
+  // Category hub pages — premium marketing landings for each tool family.
+  // /barcode/ is the index for the /barcode/<type>/ landing tree; /image-tools/
+  // and /generators/ group the image + generator tools. All three are new
+  // URLs (no existing route conflicts) — they only ADD sitemap entries.
+  { mode: 'barcode-hub', path: '/barcode/', priority: 0.8 },
+  { mode: 'image-tools-hub', path: '/image-tools/', priority: 0.8 },
+  { mode: 'generators-hub', path: '/generators/', priority: 0.8 },
   { mode: 'barcode-generator', path: '/barcode-generator/', priority: 0.9 },
   { mode: 'barcode-scanner', path: '/barcode-scanner/', priority: 0.8 },
   // Barcode Billing Scanner (renamed from /billing-app/ — old URL fully removed, never indexed).
@@ -329,7 +336,7 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   // SEO audit F8: /pdf/ hub was on disk + footer-linked but missing from the
   // registry → absent from sitemap.xml and the HTML sitemap-page. Registered
   // here so it is discovered automatically by both.
-  { mode: 'pdf-hub', path: '/pdf/', priority: 0.6 },
+  { mode: 'pdf-hub', path: '/pdf/', priority: 0.8 },
   { mode: 'privacy', path: '/privacy/', priority: 0.4 },
   { mode: 'terms', path: '/terms/', priority: 0.4 },
   { mode: 'disclaimer', path: '/disclaimer/', priority: 0.4 },
