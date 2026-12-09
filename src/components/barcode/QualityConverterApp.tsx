@@ -2360,7 +2360,7 @@ export function QualityConverterApp() {
         {itemCount === 0 ? (
           /* ── Empty State — Premium Landing ── */
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-4 sm:pt-6 pb-4">
-            <div className="max-w-3xl mx-auto">
+            <div className="w-full">
 
               {/* Title bar — same-to-same with the /barcode-scanner/ header:
                   icon tile + title side by side, tagline below, and on the
@@ -2382,6 +2382,11 @@ export function QualityConverterApp() {
                 </div>
               </div>
 
+              {/* TOOL SPLIT VIEW — same-to-same with the /barcode-scanner/
+                  tool section: input card (left) | results card (right),
+                  stacked on mobile, equal-height two columns on desktop. */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
+
               {/* Input card — same-to-same with the /barcode-scanner/ LEFT input
                   card (user request): identical rounded-xl border bg-card p-5
                   wrapper with the mono "Input" header row. The saved-design
@@ -2398,8 +2403,48 @@ export function QualityConverterApp() {
                 <UploadZone />
               </div>
 
-              {/* Before & After Social Proof */}
-              <div className="grid grid-cols-2 gap-2 mt-3">
+              {/* RIGHT: Results card — same-to-same with the /barcode-scanner/
+                  RIGHT results card: mono "Results" header, stats row with
+                  actions on the border line, and the empty-state placeholder. */}
+              <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Results</div>
+                <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-border/60">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-semibold text-foreground">0 enhanced</span>
+                    <span className="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> 0
+                    </span>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled
+                      className="gap-1.5 border-primary/30 text-primary h-7 px-2 text-[11px]"
+                    >
+                      <Download className="h-3 w-3" /> Download All
+                    </Button>
+                    <Button size="sm" variant="ghost" disabled className="gap-1.5 h-7 px-2 text-[11px]">
+                      <Trash2 className="h-3 w-3" /> Clear
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex-1 min-h-0 p-2">
+                  <div className="h-full min-h-[12rem] flex flex-col items-center justify-center text-center gap-2 p-4">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted/60">
+                      <ScanLine className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      No barcodes yet — upload an image to enhance.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              </div>
+
+              {/* Before & After Social Proof — below the split tool area, the
+                  same slot the scanner keeps its sections in. */}
+              <div className="grid grid-cols-2 gap-2 mt-3 max-w-3xl mx-auto w-full">
                 <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-muted/40 border border-muted-foreground/10">
                   <div className="h-10 w-10 rounded-lg bg-muted-foreground/10 flex items-center justify-center">
                     <ImageOff className="h-5 w-5 text-muted-foreground/40" />
@@ -2417,7 +2462,7 @@ export function QualityConverterApp() {
               </div>
 
               {/* Expectation Box — Shown after Before/After for context */}
-              <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+              <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 max-w-3xl mx-auto w-full">
                 <div className="flex items-start gap-2">
                   <Info className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400 shrink-0 mt-0.5" />
                   <p className="text-[10px] sm:text-[11px] text-blue-700 dark:text-blue-300 leading-relaxed">
