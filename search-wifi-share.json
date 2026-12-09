@@ -1,0 +1,65 @@
+[
+  {
+    "url": "https://www.reddit.com/r/LifeProTips/comments/fd13bl/lpt_make_a_qr_code_so_your_guests_can_easily",
+    "name": "LPT: Make a QR code so your guests can easily connect to",
+    "snippet": "In Android 10, you can \"share\" WiFi networks with qr codes. Tap the gear icon and tap share , then authenticate with pw or fingerprint. Read more",
+    "host_name": "www.reddit.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://play.google.com/store/apps/details?id=com.frhyphenlab.apps.qrcodewifishare&hl=en_US",
+    "name": "QR Code Wi-Fi Share - Apps on Google Play",
+    "snippet": "Tired of typing long Wi-Fi passwords ? With \" QR Code Wi-Fi Share ,\" you can turn your Wi-Fi details into a QR code . Just scan, connect, and you're online—fast ... Read more",
+    "host_name": "play.google.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.qr-code-generator.com/solutions/wifi-qr-code",
+    "name": "WiFi QR Code Generator",
+    "snippet": "Use our WiFi QR Code generator to create a QR Code to connect and share a WiFi network without revealing or typing a password. Create your free QR Code now!",
+    "host_name": "www.qr-code-generator.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.asurion.com/connect/tech-tips/how-to-share-home-network-info-with-qr-code",
+    "name": "How to create and share a Wi-Fi QR code",
+    "snippet": "Open the Settings app. Tap Wi-Fi or Network & internet > Internet. Tap the gear icon next to your network name. Tap QR code or Share . Enter your phone password",
+    "host_name": "www.asurion.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.youtube.com/watch?v=WN__CnJF2bM",
+    "name": "How to share your Wi-Fi password on iPhone | Apple Support",
+    "snippet": "You can share your Wi-Fi password with a friend directly from your iPhone , Use the Passwords app to create, manage, and share passwords and ...",
+    "host_name": "www.youtube.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://scanqr.org/wifi-qr-code-scanner",
+    "name": "WiFi QR Code Scanner Online | ScanQR",
+    "snippet": "The online WiFi QR code scanner tool helps you easily connect to a WiFi network by decoding details from a WiFi QR code, such as SSID and password.",
+    "host_name": "scanqr.org",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.t-mobile.com/home-internet/the-signal/internet-help/how-to-share-wifi-password",
+    "name": "How to Share Your Wi-Fi Password on iPhone & Android",
+    "snippet": "Oct 21, 2025 — Open Settings > Network & Internet > Wi-Fi. Tap the active network. Tap Share or the QR code icon . Authenticate if prompted. Show the QR code ... Read more",
+    "host_name": "www.t-mobile.com",
+    "rank": 6,
+    "date": "Oct 21, 2025",
+    "favicon": ""
+  }
+]

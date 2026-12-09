@@ -1,0 +1,83 @@
+[
+  {
+    "url": "https://security.duke.edu/security-guides/qr-code-security-guide",
+    "name": "QR Code Security Guide",
+    "snippet": "Check the code for suspicious elements: Does the text or message around the code appear appropriate? · Don't use third-party applications to scan the QR code : ...",
+    "host_name": "security.duke.edu",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.cyber.gc.ca/en/guidance/security-considerations-qr-codes-itsap00141",
+    "name": "Security considerations for QR codes ITSAP.00.141",
+    "snippet": "Jan 16, 2024 — You should use the camera built into your device or a secure code reader application to scan QR codes . Reducing the risks of using QR codes .",
+    "host_name": "www.cyber.gc.ca",
+    "rank": 1,
+    "date": "Jan 16, 2024",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/ComputerSecurity/comments/vvxm4z/is_there_a_site_that_can_verify_the",
+    "name": "Is there a site that can verify the security/validity of a QR",
+    "snippet": "How to test QR codes . A QR code is typically a URL (an internet address). So, put your phone in airplane mode and disable wifi, then take the ...",
+    "host_name": "www.reddit.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.ncsc.gov.uk/blog-post/qr-codes-whats-real-risk",
+    "name": "QR Codes - what's the real risk?",
+    "snippet": "Feb 8, 2024 — Users are more likely to use their personal phone to scan the QR code . Personal devices may not have the same security protections as a computer ...",
+    "host_name": "www.ncsc.gov.uk",
+    "rank": 3,
+    "date": "Feb 8, 2024",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.facebook.com/PIEGCooperative/posts/qr-codes-can-be-convenient-but-they-can-also-pose-risks-here-are-some-tips-to-st/1166792722119830",
+    "name": "QR codes can be convenient, but they can also pose risks.",
+    "snippet": "Jan 31, 2025 — Always verify the source of a QR code before scanning. Stick to trusted platforms and avoid codes from unknown or suspicious sources. Stay ...",
+    "host_name": "www.facebook.com",
+    "rank": 4,
+    "date": "Jan 31, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://pl.qr-code-generator.com/blog/qr-code-testing",
+    "name": "QR Code Testing Checklist: 3 Things To Assess in a",
+    "snippet": "Nov 21, 2024 — 1. Conduct a scan test to check basic functionality · 2. Test on different devices to ensure a positive user experience · 3. Assess how QR Code ...",
+    "host_name": "pl.qr-code-generator.com",
+    "rank": 5,
+    "date": "Nov 21, 2024",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.kaspersky.com/resource-center/definitions/what-is-a-qr-code-how-to-scan",
+    "name": "What is a QR code and are they safe?",
+    "snippet": "The QR codes themselves can't be hacked – the security risks associated with QR codes derive from the destination of QR codes rather than the codes themselves.",
+    "host_name": "www.kaspersky.com",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://qrcodesaustralia.com.au/qr-code-security",
+    "name": "QR Code Security",
+    "snippet": "The most effective way to check is by using a QR Code Security Plugin , which helps detect malicious or tampered QR codes before scanning.",
+    "host_name": "qrcodesaustralia.com.au",
+    "rank": 7,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://informationsecurity.wustl.edu/qr-code-safety",
+    "name": "QR Code Safety - Office of Information Security - WashU",
+    "snippet": "Oct 17, 2024 — You should never scan a QR code if you are not sure of the source. If a stranger tells you to scan a QR code – whether in an email, letter ...",
+    "host_name": "informationsecurity.wustl.edu",
+    "rank": 8,
+    "date": "Oct 17, 2024",
+    "favicon": ""
+  }
+]

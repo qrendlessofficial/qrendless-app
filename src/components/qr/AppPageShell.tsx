@@ -33,6 +33,7 @@ import { useScannerStore } from '@/lib/scanner-store';
 import { useDecoderStore } from '@/lib/decoder-store';
 import { useExpiryStore } from '@/lib/expiry-store';
 import { useAutoSaveRestore } from '@/hooks/use-auto-save-restore';
+import { syncServerSnapshot } from '@/lib/auto-save';
 import { loadCustomizeFonts } from '@/lib/lazy-fonts';
 import { ToolPersistenceUI } from '@/components/shared/ToolPersistenceUI';
 import { GlobalPersistenceUI } from '@/components/shared/GlobalPersistenceUI';
@@ -610,35 +611,77 @@ export default function AppPageShell({ initialMode, initialCategory, initialType
     initSignatureRef.current = initSignature;
 
     // ── Sync mode ──
+    // syncServerSnapshot: updates BOTH the frozen initial-state object (what
+    // zustand v5's useSyncExternalStore getServerSnapshot reads during server
+    // render + client hydration — see src/lib/auto-save.ts) AND the live
+    // store state (post-hydration reactivity). Without the initial-state
+    // half, the static export ignores everything set here and bakes the
+    // default home view into every page (~450 KB × ~1,971 pages).
     if (initialMode) {
-      const currentMode = useModeStore.getState().mode;
-      if (currentMode !== initialMode) {
-        useModeStore.setState({ mode: initialMode });
+      syncServerSnapshot(useModeStore, { mode: initialMode });
+    } else {
+      // ── SSR determinism reset ──
+      // Static export renders pages sequentially in the same build worker,
+      // so module-level store state PERSISTS between pages. Pages without
+      // initialMode are always the home view — reset everything the previous
+      // page (e.g. a type page) may have left behind.
+      if (useModeStore.getState().mode !== 'home') {
+        syncServerSnapshot(useModeStore, { mode: 'home' });
+      }
+      const qr = useQRStore.getState();
+      if (qr.selectedCategoryId !== null || qr.selectedTypeId !== null || qr.step !== 'choose-type' || qr.showCategoryGrid) {
+        syncServerSnapshot(useQRStore, {
+          selectedCategoryId: null,
+          selectedTypeId: null,
+          step: 'choose-type',
+          showCategoryGrid: false,
+        });
+      }
+      const bulk = useBulkStore.getState();
+      if (bulk.selectedCategoryId !== null || bulk.selectedTypeId !== null || bulk.step !== 'choose-type') {
+        syncServerSnapshot(useBulkStore, {
+          selectedCategoryId: null,
+          selectedTypeId: null,
+          step: 'choose-type',
+        });
+      }
+      const cust = useCustomizeStore.getState();
+      if (cust.selectedCategoryId !== null || cust.selectedTypeId !== null || cust.step !== 'choose-type') {
+        syncServerSnapshot(useCustomizeStore, {
+          selectedCategoryId: null,
+          selectedTypeId: null,
+          step: 'choose-type',
+        });
       }
     }
 
     // ── Sync category across all 3 stores ──
     if (initialCategory != null) {
       // QR Generator store (setSelectedCategory equivalent)
+      // step is set EXPLICITLY (not left to whatever the previous page left
+      // behind) — hub pages must always land on the category's type list.
       if (useQRStore.getState().selectedCategoryId !== initialCategory) {
-        useQRStore.setState({
+        syncServerSnapshot(useQRStore, {
           selectedCategoryId: initialCategory,
           selectedTypeId: null,
           showCategoryGrid: false,
+          step: 'choose-type',
         });
       }
       // Bulk QR store
       if (useBulkStore.getState().selectedCategoryId !== initialCategory) {
-        useBulkStore.setState({
+        syncServerSnapshot(useBulkStore, {
           selectedCategoryId: initialCategory,
           selectedTypeId: null,
+          step: 'choose-type',
         });
       }
       // Customize store
       if (useCustomizeStore.getState().selectedCategoryId !== initialCategory) {
-        useCustomizeStore.setState({
+        syncServerSnapshot(useCustomizeStore, {
           selectedCategoryId: initialCategory,
           selectedTypeId: null,
+          step: 'choose-type',
         });
       }
     } else if (initialMode === 'single' || initialMode === 'bulk' || initialMode === 'customize') {
@@ -646,7 +689,7 @@ export default function AppPageShell({ initialMode, initialCategory, initialType
       if (initialMode === 'single') {
         const qr = useQRStore.getState();
         if (qr.selectedCategoryId !== null || qr.step !== 'choose-type' || !qr.showCategoryGrid) {
-          useQRStore.setState({
+          syncServerSnapshot(useQRStore, {
             selectedCategoryId: null,
             selectedTypeId: null,
             step: 'choose-type',
@@ -655,18 +698,20 @@ export default function AppPageShell({ initialMode, initialCategory, initialType
         }
       } else if (initialMode === 'bulk') {
         const bulk = useBulkStore.getState();
-        if (bulk.selectedCategoryId !== null) {
-          useBulkStore.setState({
+        if (bulk.selectedCategoryId !== null || bulk.selectedTypeId !== null || bulk.step !== 'choose-type') {
+          syncServerSnapshot(useBulkStore, {
             selectedCategoryId: null,
             selectedTypeId: null,
+            step: 'choose-type',
           });
         }
       } else if (initialMode === 'customize') {
         const cust = useCustomizeStore.getState();
-        if (cust.selectedCategoryId !== null) {
-          useCustomizeStore.setState({
+        if (cust.selectedCategoryId !== null || cust.selectedTypeId !== null || cust.step !== 'choose-type') {
+          syncServerSnapshot(useCustomizeStore, {
             selectedCategoryId: null,
             selectedTypeId: null,
+            step: 'choose-type',
           });
         }
       }
@@ -676,7 +721,7 @@ export default function AppPageShell({ initialMode, initialCategory, initialType
     if (initialType != null) {
       // QR Generator store (setSelectedType + step='enter-data')
       if (useQRStore.getState().selectedTypeId !== initialType) {
-        useQRStore.setState({
+        syncServerSnapshot(useQRStore, {
           selectedTypeId: initialType,
           step: 'enter-data',
           showCategoryGrid: false,
@@ -684,14 +729,14 @@ export default function AppPageShell({ initialMode, initialCategory, initialType
       }
       // Bulk QR store
       if (useBulkStore.getState().selectedTypeId !== initialType) {
-        useBulkStore.setState({
+        syncServerSnapshot(useBulkStore, {
           selectedTypeId: initialType,
           step: 'bulk-data',
         });
       }
       // Customize store
       if (useCustomizeStore.getState().selectedTypeId !== initialType) {
-        useCustomizeStore.setState({
+        syncServerSnapshot(useCustomizeStore, {
           selectedTypeId: initialType,
           step: 'customize-data',
         });

@@ -144,8 +144,29 @@ function walk(dir) {
 
 walk(OUT);
 
+/* ── Dead-weight asset exclusion (DEPLOY-SIZE FIX 2026-12-09) ─────────────
+   public/samples/ (test-heavy-20p.pdf 13.5 MiB + 9 more test PDFs/JPG) is
+   referenced NOWHERE in src/, sw.js, blog content or dev scripts — it was a
+   one-off manual test fixture that shipped to production on every deploy.
+   Removing it from out/ (not from public/, so local tooling keeps working)
+   cuts ~15 MB from the deployment. */
+function removeDirIfDead(rel) {
+  const dir = path.join(OUT, rel);
+  if (!fs.existsSync(dir)) return 0;
+  let count = 0;
+  try {
+    count = removeTree(dir);
+  } catch {}
+  if (count > 0) {
+    console.log(`[prune-export] removed dead-weight ${rel}/ (${count} files)`);
+  }
+  return count;
+}
+const removedSamples = removeDirIfDead('samples');
+
 console.log(
   `[prune-export] renamed ${renamedRsc} *.rsc -> *.txt; ` +
     `deleted ${removedMeta} *.meta; ` +
-    `deleted ${removedSegmentDirs} *.segments dirs + ${removedSegmentFiles} __next*.txt segment-cache files`
+    `deleted ${removedSegmentDirs} *.segments dirs + ${removedSegmentFiles} __next*.txt segment-cache files` +
+    (removedSamples ? `; removed samples/ dead weight (${removedSamples} files)` : '')
 );

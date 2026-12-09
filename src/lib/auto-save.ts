@@ -90,6 +90,58 @@ export interface AutoSaveStoreApi<T = unknown> {
   subscribe: (listener: (state: T, prevState: T) => void) => () => void;
 }
 
+// ─── syncServerSnapshot — SSR-correct store initialization (DEPLOY FIX) ─────
+/**
+ * Initialize a zustand store for the CURRENT page so the server-rendered
+ * static export shows the right view.
+ *
+ * ROOT CAUSE (2026-12-09): zustand v5's `useStore` implements React's
+ * useSyncExternalStore server snapshot as `api.getInitialState()` — the
+ * FROZEN initial-state object captured once at `create()` time. Any store
+ * initialization performed during a render pass (AppPageShell's sync-init
+ * setting mode/category/step per route) was therefore INVISIBLE to every
+ * `useStore(selector)` hook on the server: the static export baked the
+ * default 'home' view (PremiumHomePage + full tool catalog + PremiumFooter,
+ * ~450 KB) into ALL ~1,971 pages → ~1.2 GB deployments → Cloudflare Pages
+ * "Failed to publish assets". (Note: `create()` does
+ * `Object.assign(useBoundStore, api)`, so patching the hook's
+ * getInitialState only replaces a COPY — the internal closures keep using
+ * the original vanilla api whose getInitialState returns the frozen object.)
+ *
+ * FIX: `Object.assign` onto the frozen initial-state object itself. It is
+ * the exact object `api.getInitialState()` returns, so:
+ *   - server render (Fizz getServerSnapshot) sees the patched values,
+ *   - client HYDRATION (also getServerSnapshot) sees the same values →
+ *     zero hydration mismatch,
+ *   - post-hydration reactivity is untouched (subscribe + getState path),
+ *     where the plain `setState` below applies the same values.
+ *
+ * Deterministic sequencing: static export renders pages sequentially in one
+ * worker, so callers must reset every field they depend on (see
+ * AppPageShell's sync-init) — stale values from a previously rendered page
+ * would otherwise leak into the next page.
+ */
+export function syncServerSnapshot<T extends object>(
+  store: unknown,
+  patch: Partial<T>
+): void {
+  const s = store as {
+    setState: (partial: Partial<T> | ((prev: T) => Partial<T>), replace?: boolean) => void;
+    getInitialState: () => T;
+  };
+  try {
+    // 1) Server snapshot + client hydration snapshot (frozen initial state).
+    const initialState = s.getInitialState();
+    if (initialState && typeof initialState === 'object') {
+      Object.assign(initialState, patch);
+    }
+  } catch {
+    /* never break a render for the snapshot patch */
+  }
+  // 2) Live store state — post-hydration reactivity + imperative readers.
+  s.setState(patch as Partial<T> | ((prev: T) => Partial<T>));
+}
+
 export interface AutoSaveOptions {
   /** Keys to EXCLUDE from the saved draft (e.g. transient runtime flags). */
   exclude?: string[];
@@ -317,6 +369,7 @@ export function createAutoSave<T>(
   options?: AutoSaveOptions
 ): () => void {
   const safeStore = store as AutoSaveStoreApi<T>;
+
   if (typeof window === 'undefined') return () => {};
 
   if (!registry.has(key)) {

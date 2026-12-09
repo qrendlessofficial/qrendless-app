@@ -1,0 +1,92 @@
+[
+  {
+    "url": "https://learn.microsoft.com/en-us/dynamics365/customer-insights/journeys/email-qr-code",
+    "name": "Use QR codes for event registration, links to content, or URLs",
+    "snippet": "May 15, 2026 · To link to a specific event: Select the QR code and open the Edit QR code pane. In the Link to dropdown, select Event registration code. In the ...",
+    "host_name": "learn.microsoft.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://meetinghand.com/event-check-in",
+    "name": "QR Code Event Check-in App for Conferences & Events",
+    "snippet": "Eliminate queues with contactless QR code check-in. Scan attendees in seconds from any mobile device, track attendance in real-time, and download check-in ...",
+    "host_name": "meetinghand.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.jotform.com/blog/qr-codes-for-check-in",
+    "name": "How to use QR codes for event check-in | Jotform Blog",
+    "snippet": "Nov 7, 2025 · Using a QR code for check in simplifies the guest experience and streamlines event management. Discover how to implement this technology ...",
+    "host_name": "www.jotform.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.cvent.com/en/blog/events/qr-code-check-in-guide",
+    "name": "The Event Planner's Guide to QR Code Check-In | Cvent Blog",
+    "snippet": "Jun 10, 2026 · This guide walks through what QR code check-in is, best practices, and the practical steps to get it up and running quickly.",
+    "host_name": "www.cvent.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/EventProduction/comments/1eunk5m/rsvp_checkin_using_qr_code_for_events",
+    "name": "RSVP Checkin using QR code for events : r/EventProduction - Reddit",
+    "snippet": "Aug 17, 2024 · Send them email with unique QR code for each attendee. Has a check-in feature with QR code reader. Would allow up to 20000 attendees per event.",
+    "host_name": "www.reddit.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://conrego.com/blog/event-checkin-with-attendee-qr-codes",
+    "name": "How Do QR Codes Improve Events? - conrego",
+    "snippet": "Mar 14, 2025 · Once an attendee receives their unique QR code during registration, it can be scanned at the event entrance using a mobile app or a QR reader.",
+    "host_name": "conrego.com",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://quikrsvp.com/resources/qr-code-event-check-in",
+    "name": "QR Code Event Check-In for Weddings & Conferences - QuikRSVP",
+    "snippet": "In your event dashboard, enable QR Check-In. Send personal QR codes in the confirmation email so attendees arrive with their code ready. Registration desk ...",
+    "host_name": "quikrsvp.com",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.quora.com/How-do-teams-manage-guest-check-in-at-corporate-events-What-methods-do-you-use-QR-codes-apps-third-party-tools-What-challenges-have-you-faced-What-would-an-ideal-check-in-be-I-m-researching-event-check-in-to-make-a",
+    "name": "How do teams manage guest check-in at corporate events? - - Quora",
+    "snippet": "Oct 9, 2025 · You can manually generate QR codes and store them somewhere for each attendee. You can also register for a service like Eventfinity, which is an ...",
+    "host_name": "www.quora.com",
+    "rank": 7,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.flowcode.com/blog/qr-codes-for-events-everything-you-need-to-know",
+    "name": "QR Codes for Events: Everything You Need to Know - Flowcode",
+    "snippet": "Feb 22, 2023 · When you scan the QR code on their badge or tickets using a smartphone camera, guests will be able to access your event quickly and easily. You ... Qr Codes Seating Chart · Qr Codes Benefits For Your... · Other Faqs About Qr Codes...",
+    "host_name": "www.flowcode.com",
+    "rank": 8,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://momentivesoftware.com/blog/using-qr-codes-for-event-check-in",
+    "name": "How to Create a QR Code for Check-In | Event Guide",
+    "snippet": "Oct 14, 2025 · How do I create a QR code for event check-in? Use an event management platform to generate unique QR codes for each attendee during registration ... How To Create A Qr Code For... · Qr Codes Vs. Traditional... · Examples Of Qr Code Check-In...",
+    "host_name": "momentivesoftware.com",
+    "rank": 9,
+    "date": "",
+    "favicon": ""
+  }
+]

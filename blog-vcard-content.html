@@ -1,0 +1,159 @@
+<h2>What Is a vCard QR Code?</h2>
+<p>A <strong>vCard QR code</strong> is a QR code that stores your complete contact information in the vCard format — the industry standard for electronic business cards. When someone scans the code with their phone camera, your name, phone number, email, company, job title, website, and more appear on their screen, ready to save to their contacts with a single tap.</p>
+<p>Think of it as your business card, digitized into a scannable square. Instead of handing someone a paper card they might lose or throw away, you show them a QR code. They scan it, and your details are in their phone instantly — no typing, no errors, no lost cards.</p>
+<p>The vCard format (officially <strong>vCard</strong>, sometimes written as VCF) has been the standard for digital contact exchange since 1996. It is defined by IETF RFCs (RFC 2426 for v3.0, RFC 6350 for v4.0) and is supported by virtually every contact app on every platform — Apple Contacts, Google Contacts, Microsoft Outlook, Samsung Contacts, and thousands of others. When you export a contact from your phone, the file it creates is a vCard (.vcf) file. A <strong>vCard QR code</strong> simply encodes that same vCard text string into a QR code so it can be shared by scanning instead of emailing or messaging a file.</p>
+<p><strong>Try it now:</strong> Create your free vCard QR code at the <a href="/qr-generator/">QREndlessPro QR Code Generator</a> — select "vCard" as the QR type, fill in your details, and download. No sign-up, no watermark, and your contact data stays in your browser.</p>
+
+<h2>How vCard QR Codes Work (Format Explained)</h2>
+<p>When you create a vCard QR code, the generator converts your contact fields into a structured text string that follows the vCard specification, then encodes that string into a QR code. Here is what the actual vCard format looks like:</p>
+<p style="font-family:monospace;background:#f5f5f5;padding:1rem;border-radius:8px;font-size:0.85rem;white-space:pre;overflow-x:auto">BEGIN:VCARD
+VERSION:3.0
+N:Doe;John;;;
+FN:John Doe
+ORG:Acme Corporation
+TITLE:Marketing Director
+TEL;TYPE=WORK,VOICE:+1-555-123-4567
+TEL;TYPE=CELL,VOICE:+1-555-987-6543
+EMAIL;TYPE=WORK:john.doe@acme.com
+URL:https://acme.com
+ADR;TYPE=WORK:;;123 Main St;Springfield;IL;62704;USA
+END:VCARD</p>
+<p>Each line is a <strong>property</strong> with a name, optional type parameters, and a value. Here is what each common property means:</p>
+<ul>
+<li><code>BEGIN:VCARD</code> / <code>END:VCARD</code> — Marks the start and end of the vCard block. Required by the spec.</li>
+<li><code>VERSION:3.0</code> — The vCard version. Most generators use 3.0 for broad compatibility. We cover version differences below.</li>
+<li><code>N:</code> — The structured name in <em>surname;given;additional;prefix;suffix</em> format. Required by the vCard spec.</li>
+<li><code>FN:</code> — The full name as it should display. Also required.</li>
+<li><code>ORG:</code> — Organization or company name.</li>
+<li><code>TITLE:</code> — Job title or position.</li>
+<li><code>TEL;TYPE=</code> — Phone number with type labels (WORK, CELL, HOME, FAX, VOICE).</li>
+<li><code>EMAIL;TYPE=</code> — Email address with type labels (WORK, HOME).</li>
+<li><code>URL:</code> — Website URL.</li>
+<li><code>ADR;TYPE=</code> — Structured address in <em>PO Box;Extended;Street;City;Region;Postal;Country</em> format.</li>
+</ul>
+<p>When a phone scans this QR code, it reads the vCard text, parses each property, and displays your contact information in a "New Contact" screen. The user taps "Save" and you are in their address book. The whole process takes about 3 seconds. For a deeper dive into how QR codes encode and decode data, see <a href="/blog/how-qr-codes-work/">How QR Codes Work</a>.</p>
+
+<figure style="margin:2rem 0;text-align:center">
+<img src="/blog/vcard-qr-code-content.png" alt="vCard QR code workflow — create vCard QR code, display on business card, scan with phone, save contact automatically" style="width:100%;max-width:800px;border-radius:12px" loading="lazy" />
+<figcaption style="font-size:0.8rem;color:#888;margin-top:0.5rem;font-style:italic">How a vCard QR code works — scan with your phone camera and save the contact instantly</figcaption>
+</figure>
+
+<h2>vCard 3.0 vs vCard 4.0: Which to Use?</h2>
+<p>The vCard specification has evolved over the years. The two versions you will encounter for QR codes are <strong>v3.0</strong> (RFC 2426, published in 1998) and <strong>v4.0</strong> (RFC 6350, published in 2011). Understanding the differences matters because the version you choose affects compatibility and QR code size.</p>
+
+<table style="width:100%;border-collapse:collapse;margin:1.5rem 0;font-size:0.9rem">
+<thead>
+<tr style="background:#f5f5f5;border-bottom:2px solid #ddd">
+<th style="padding:0.75rem;text-align:left">Feature</th>
+<th style="padding:0.75rem;text-align:left">vCard 3.0</th>
+<th style="padding:0.75rem;text-align:left">vCard 4.0</th>
+</tr>
+</thead>
+<tbody>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">RFC</td>
+<td style="padding:0.75rem">RFC 2426 (1998)</td>
+<td style="padding:0.75rem">RFC 6350 (2011)</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Character encoding</td>
+<td style="padding:0.75rem">Assumed UTF-8 (not explicit)</td>
+<td style="padding:0.75rem">Explicit UTF-8 required</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Social profiles</td>
+<td style="padding:0.75rem">Via URL (no type standard)</td>
+<td style="padding:0.75rem">Built-in X-SOCIALPROFILE</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Photo embedding</td>
+<td style="padding:0.75rem">PHOTO;ENCODING=B;TYPE=JPEG:</td>
+<td style="padding:0.75rem">PHOTO;data:image/jpeg;base64,</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Groups/nesting</td>
+<td style="padding:0.75rem">Not supported</td>
+<td style="padding:0.75rem">Property grouping (ITEM1.)</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Custom properties</td>
+<td style="padding:0.75rem">X- extensions</td>
+<td style="padding:0.75rem">X- extensions + formal IANA registry</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Device compatibility</td>
+<td style="padding:0.75rem"><strong>Excellent</strong> — universal</td>
+<td style="padding:0.75rem">Good — some older devices may skip fields</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">QR code size impact</td>
+<td style="padding:0.75rem">Smaller (fewer required fields)</td>
+<td style="padding:0.75rem">Larger (more metadata, longer property names)</td>
+</tr>
+</tbody>
+</table>
+
+<p><strong>Which should you use for a vCard QR code?</strong> In most cases, <strong>v3.0 is the better choice</strong>. Here is why:</p>
+<ul>
+<li><strong>Universal compatibility</strong> — v3.0 is supported by every contact app on every platform. v4.0 is well-supported on modern devices, but some older Android phones, legacy CRM systems, and certain smartwatches may silently drop v4.0-specific fields or fail to parse the entire vCard.</li>
+<li><strong>Smaller QR code</strong> — v3.0 produces a shorter text string. A shorter string means a less dense QR code, which scans more reliably, especially from a distance or at small print sizes. The difference may be only 30 to 50 characters, but those characters can push a QR code from Version 4 to Version 5, making it noticeably harder to scan.</li>
+<li><strong>Practical parity</strong> — For contact sharing via QR code, the fields you actually need (name, phone, email, company, title, address, website) are all available in v3.0. The v4.0 additions — formal social profile properties, improved photo syntax, property grouping — are rarely needed in a QR code context. You can add social links as URL properties in v3.0 and they work the same way.</li>
+</ul>
+<p>Use <strong>v4.0</strong> only if you need its specific features — for example, if you want to embed a profile photo using the v4.0 data URI syntax, or if you are targeting only modern iOS and Android devices and want the cleaner property structure.</p>
+
+<h2>meCard vs vCard: Simpler or Richer?</h2>
+<p>Before vCard became the dominant format for QR code contact sharing, there was <strong>meCard</strong> — a simpler format developed by NTT DoCoMo in Japan for early QR code mobile applications. You will still see meCard used in some QR code generators, and understanding when it is appropriate matters.</p>
+<p>Here is what a meCard format string looks like:</p>
+<p style="font-family:monospace;background:#f5f5f5;padding:1rem;border-radius:8px;font-size:0.85rem;white-space:pre;overflow-x:auto">MECARD:N:Doe,John;TEL:+1-555-123-4567;EMAIL:john.doe@acme.com;
+URL:https://acme.com;ORG:Acme Corporation;ADR:123 Main St,Springfield,IL,62704,USA;;</p>
+<p>And here is how the two formats compare:</p>
+
+<table style="width:100%;border-collapse:collapse;margin:1.5rem 0;font-size:0.9rem">
+<thead>
+<tr style="background:#f5f5f5;border-bottom:2px solid #ddd">
+<th style="padding:0.75rem;text-align:left">Aspect</th>
+<th style="padding:0.75rem;text-align:left">meCard</th>
+<th style="padding:0.75rem;text-align:left">vCard</th>
+</tr>
+</thead>
+<tbody>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Structure</td>
+<td style="padding:0.75rem">Single-line, semicolon-delimited</td>
+<td style="padding:0.75rem">Multi-line, one property per line</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Fields supported</td>
+<td style="padding:0.75rem">Name, phone, email, URL, address, org, birthday, memo</td>
+<td style="padding:0.75rem">All meCard fields + title, multiple phones, photo, social, nickname, role, categories, and more</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Multiple phone numbers</td>
+<td style="padding:0.75rem">Not supported (one TEL only)</td>
+<td style="padding:0.75rem">Fully supported (WORK, CELL, HOME, FAX)</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Standard</td>
+<td style="padding:0.75rem">De facto (NTT DoCoMo, no RFC)</td>
+<td style="padding:0.75rem">IETF RFC 2426 / 6350</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">String length (typical)</td>
+<td style="padding:0.75rem">120 to 180 characters</td>
+<td style="padding:0.75rem">200 to 400+ characters</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">QR code density</td>
+<td style="padding:0.75rem"><strong>Lower</strong> — easier to scan</td>
+<td style="padding:0.75rem"><strong>Higher</strong> — may need larger print</td>
+</tr>
+<tr style="border-bottom:1px solid #eee">
+<td style="padding:0.75rem">Device support</td>
+<td style="padding:0.75rem">Good (iOS, Android, older Japanese phones)</td>
+<td style="padding:0.75rem">Excellent (universal)</td>
+</tr>
+</tbody>
+</table>
+
+<p><strong>When to use meCard:</strong> If you only need basic information — one name, one phone number, one email — and you want the smallest possible QR code for maximum scannability on small prints, meCard is a practical choice. It produces a shorter string, which means a simpler QR code that scans faster and from farther*, especially on low-end1 cameras or at very small print sizes (under 1.5 cm).</p>
+<p1><strong>When to use vCard:</strongE> In nearly every other case. The ability to include multiple phone numbers, a job title, a company name, a work address, and social&mdash;these are the details that make a digital6 digital business card QR code actually useful. A <@ meCard with one phone number and one email is too limited for professional7 professional use.6 The slightly larger QR code from vCard is a worthwhile trade&mdash;off for7 for richer contactB contact info' info68 info that saves correctly into the recipient's address book.</p>

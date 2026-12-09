@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://stevetech.me/posts/wifi-qr-codes-are-broken",
+    "name": "Most WPA3 WiFi QR Codes are broken - Steve's Blog",
+    "snippet": "Jan 28, 2026 — While most devices only parse the SSID and password, it leaves me with a bad taste in my mouth knowing that the QR code is technically invalid. Read more",
+    "host_name": "stevetech.me",
+    "rank": 0,
+    "date": "Jan 28, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://superuser.com/questions/1752083/wifi-qr-code-format-for-wpa2-wpa3",
+    "name": "WiFi QR Code format for WPA2/WPA3",
+    "snippet": "Nov 10, 2022 — I'm creating a new QR code for my WiFi guest network and with my new router it supports WPA2/ WPA3 Personal (AES). I've tried multiple ... Read more",
+    "host_name": "superuser.com",
+    "rank": 1,
+    "date": "Nov 10, 2022",
+    "favicon": ""
+  },
+  {
+    "url": "https://toolsque.com/wifi-qr-code-format-explained",
+    "name": "WiFi QR Code Format Explained: SSID, Password & WPA2",
+    "snippet": "Mar 2, 2026 — Is the WiFi QR code encrypted ? No. The QR code stores credentials as plain text. WPA3 requires modern OS versions. Hidden networks require H: ...",
+    "host_name": "toolsque.com",
+    "rank": 2,
+    "date": "Mar 2, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.avast.com/c-wep-vs-wpa-or-wpa2",
+    "name": "Wi-Fi Security: What are WEP, WPA, WPA2, and WPA3?",
+    "snippet": "Sep 1, 2025 — WEP , WPA, WPA2, and WPA3 are Wi-Fi security protocols that encrypt wireless connections. They keep your data hidden and secure your ... Read more",
+    "host_name": "www.avast.com",
+    "rank": 3,
+    "date": "Sep 1, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.cwnp.com/wifi-password-security",
+    "name": "Wi-Fi Password Security - WEP, WPA, WPA2, WPA3",
+    "snippet": "May 18, 2022 — WPA3 provides extra security and encryption if you compare it with its previous versions, such as WPA2, WPA, and WEP.",
+    "host_name": "www.cwnp.com",
+    "rank": 4,
+    "date": "May 18, 2022",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.qr-decoder.com/wifi-qr-code-decoder",
+    "name": "WiFi QR Code Decoder — Read Network Name & Password",
+    "snippet": "Decode WiFi QR codes instantly . Extract the network name, password, and security type. Free and private.",
+    "host_name": "www.qr-decoder.com",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://community.ui.com/questions/Looking-for-QR-Code-or-alternatives-for-WPA3-How-to-quickly-connect-clients-to-WPA3-only-networks/43450e96-bcc9-4959-98ee-b8e2266d1a1a",
+    "name": "Looking for QR-Code or alternatives for WPA3",
+    "snippet": "WiFi QR code would not support a WPA3-only flag . By setting the R:1; flag in the code it flags it as \"transition mode disabled\" network",
+    "host_name": "community.ui.com",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.wavlink.com/en_us/article/details/Wi-Fi_security.html",
+    "name": "A new generation of Wi-Fi security is coming",
+    "snippet": "“Individualized data encryption” provides a fully encrypted, one-off connection for those connecting to a WPA3-certified router over an open Wi-Fi network. Read more",
+    "host_name": "www.wavlink.com",
+    "rank": 7,
+    "date": "",
+    "favicon": ""
+  }
+]
