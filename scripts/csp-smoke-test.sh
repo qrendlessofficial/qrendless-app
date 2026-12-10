@@ -114,9 +114,18 @@ for p in / /qr-generator/ /pdf/ /blog/is-your-qr-code-secure/ /offline/ /robots.
 done
 
 # ── 7. Monetization intact ───────────────────────────────────────────────────
+# Stage 2: the AdSense loader is EXTERNALIZED (inline script moved to
+# /_next/static/inline/<sha256>.js) — verify the HTML still wires it via
+# id="adsense-loader" + external src, and the external file carries the pub id.
 curl -s --max-time 25 "$BASE_URL/ads.txt" | grep -qF "pub-2238618379690676" && ok "ads.txt publisher id intact" || bad "ads.txt publisher id missing"
-c=$(curl -s --max-time 25 "$BASE_URL/qr-generator/" | grep -cF "ca-pub-2238618379690676")
-[ "${c:-0}" -ge 1 ] && ok "AdSense loader present on /qr-generator/ ($c hit)" || bad "AdSense loader missing on /qr-generator/"
+LOADER_SRC=$(curl -s --max-time 25 "$BASE_URL/qr-generator/" | grep -o 'id="adsense-loader" src="\(/_next/static/inline/[0-9a-f]\{64\}\.js\)"' | grep -o '/_next/static/inline/[0-9a-f]\{64\}\.js' | head -1)
+if [ -n "$LOADER_SRC" ]; then
+  ok "AdSense loader wired on /qr-generator/ -> $LOADER_SRC"
+  c=$(curl -s --max-time 25 "$BASE_URL$LOADER_SRC" | grep -cF "ca-pub-2238618379690676")
+  [ "${c:-0}" -ge 1 ] && ok "AdSense external loader carries pub id" || bad "AdSense external loader lost pub id — ads would die"
+else
+  bad "AdSense loader missing on /qr-generator/ (no id=\"adsense-loader\" external ref)"
+fi
 
 # ── 8. WAF source-map rule must stay enabled ────────────────────────────────
 c=$(code "$BASE_URL/nonexistent-abc123.map")
