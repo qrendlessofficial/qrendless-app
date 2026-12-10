@@ -607,6 +607,15 @@ export default function PremiumFooter() {
               <ExpandableUl groupKey="barcode" cap={10} unit="barcode tools">
                 <li>
                   <Link
+                    href="/barcode/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground/80 hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
+                  >
+                    <LayoutGrid className="h-3 w-3 text-primary/60 group-hover:text-primary transition-colors shrink-0" />
+                    All Barcode Tools (hub)
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href="/barcode-generator/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >
@@ -733,6 +742,7 @@ export default function PremiumFooter() {
                 Generators
               </h3>
               <ExpandableUl groupKey="generators" cap={10} unit="generators">
+                <li><Link href="/generators/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground/80 hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"><LayoutGrid className="h-3 w-3 text-primary/60 group-hover:text-primary transition-colors shrink-0" />All Generators (hub)</Link></li>
                 <li>
                   <Link href="/password-generator/" className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline">
                     <KeyRound className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
@@ -1217,6 +1227,15 @@ export default function PremiumFooter() {
                 Image Tools
               </h3>
               <ExpandableUl groupKey="image" cap={10} unit="image tools">
+                <li>
+                  <Link
+                    href="/image-tools/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground/80 hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
+                  >
+                    <LayoutGrid className="h-3 w-3 text-primary/60 group-hover:text-primary transition-colors shrink-0" />
+                    All Image Tools (hub)
+                  </Link>
+                </li>
                 <li>
                   <Link
                     href="/image-resizer/"

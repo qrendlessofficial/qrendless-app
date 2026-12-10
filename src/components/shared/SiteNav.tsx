@@ -242,6 +242,7 @@ export const QR_TOOLS_NAV: ToolItem[] = [
 
 // ── Barcode tools ──
 export const BARCODE_TOOLS_NAV: ToolItem[] = [
+  { href: '/barcode/', label: 'View All Barcode Tools', icon: LayoutGrid, title: 'Free Barcode Tools — 16 Browser-Based Tools' },
   { href: '/barcode-generator/', label: 'Barcode Generator', icon: Barcode, title: 'Free Barcode Generator' },
   { href: '/barcode-scanner/', label: 'Barcode Scanner', icon: ScanLine, title: 'Free Barcode Scanner' },
   { href: '/barcode-billing-scanner/', label: 'Billing Scanner', icon: ShoppingCart, title: 'Free Barcode Billing Scanner — POS Cart, UPI QR & Receipts' },
@@ -261,6 +262,7 @@ export const BARCODE_TOOLS_NAV: ToolItem[] = [
 
 // ── Calculators ──
 export const CALCULATOR_TOOLS_NAV: ToolItem[] = [
+  { href: '/calculators/', label: 'View All Calculators', icon: LayoutGrid, title: 'Free Calculators — 160+ Browser-Based Calculators' },
   { href: '/basic-calculator/', label: 'Basic', icon: Calculator, title: 'Free Basic Calculator' },
   { href: '/scientific-calculator/', label: 'Scientific', icon: FunctionSquare, title: 'Free Scientific Calculator' },
   { href: '/percentage-calculator/', label: 'Percentage', icon: Percent, title: 'Free Percentage Calculator' },
@@ -429,6 +431,7 @@ export const CALCULATOR_TOOLS_NAV: ToolItem[] = [
 
 // ── Image tools ──
 export const IMAGE_TOOLS_NAV: ToolItem[] = [
+  { href: '/image-tools/', label: 'View All Image Tools', icon: LayoutGrid, title: 'Free Image Tools — 19 Browser-Based Tools' },
   { href: '/image-resizer/', label: 'Resizer', icon: Maximize, title: 'Free Image Resizer' },
   { href: '/image-cropper/', label: 'Cropper', icon: Crop, title: 'Free Image Cropper' },
   { href: '/image-rotator/', label: 'Rotator', icon: RotateCw, title: 'Free Image Rotator' },
@@ -454,6 +457,7 @@ export const IMAGE_TOOLS_NAV: ToolItem[] = [
 
 // ── Generators ──
 export const GENERATOR_TOOLS_NAV: ToolItem[] = [
+  { href: '/generators/', label: 'View All Generators', icon: LayoutGrid, title: 'Free Generators — 16 Browser-Based Tools' },
   { href: '/password-generator/', label: 'Password', icon: KeyRound, title: 'Free Password Generator' },
   { href: '/passphrase-generator/', label: 'Passphrase', icon: ShieldCheck, title: 'Free Passphrase Generator' },
   { href: '/uuid-generator/', label: 'UUID', icon: Fingerprint, title: 'Free UUID Generator' },

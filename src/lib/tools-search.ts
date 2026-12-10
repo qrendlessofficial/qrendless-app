@@ -208,6 +208,12 @@ const DESIGN_TOOLS: SearchableTool[] = [
 ];
 
 const MORE_TOOLS: SearchableTool[] = [
+  // Category hub pages — searchable so users can jump straight to a category
+  // landing (also surfaces in "barcode", "image", "generator", "pdf" queries).
+  { name: 'All Barcode Tools', path: '/barcode/', category: 'barcode', blurb: 'Browse all 16 barcode tools — generate, scan, verify, label.', keywords: 'barcode hub browse all list symbology ean upc code128' },
+  { name: 'All Image Tools', path: '/image-tools/', category: 'image', blurb: 'Browse all 19 image tools — resize, crop, upscale, convert.', keywords: 'image hub browse all list photo picture editor convert' },
+  { name: 'All Generators', path: '/generators/', category: 'generators', blurb: 'Browse all 16 generators — password, UUID, hash, palette.', keywords: 'generator hub browse all list random password uuid hash' },
+  { name: 'All PDF Tools', path: '/pdf/', category: 'pdf', blurb: 'Browse all 40 PDF tools — merge, split, convert, sign.', keywords: 'pdf hub browse all list merge split convert compress' },
   { name: 'All Calculators', path: '/calculators/', category: 'more', blurb: 'Browse the full calculator suite — 160+ free calculators.', keywords: 'calculators hub browse all list financial math' },
   { name: 'Blog & Guides', path: '/blog/', category: 'more', blurb: 'Guides and tips for QR, barcode, PDF and tools.', keywords: 'blog guides articles tips how to' },
 ];

@@ -22,8 +22,19 @@
 # FIX3 — duplicate barcode tree resolution: parent /barcode/ was a 404 hub.
 # Children /barcode/<type>/ remain live (200) but canonicalize to the
 # /barcode-generator/<type>/ tool pages (see src/app/barcode/[type]/page.tsx).
-/barcode  /barcode-generator/  301
-/barcode/ /barcode-generator/  301
+# UPDATE 2026-12-10: /barcode/ is now a real, SEO-complete category hub page
+# (src/app/barcode/page.tsx — ItemList + FAQ JSON-LD, already in sitemap.xml).
+# The old 301 to /barcode-generator/ shadowed it — removed so the hub serves
+# 200. Child /barcode/<type>/ canonicals are unaffected (meta tags, not
+# redirects).
+
+# Category hub aliases — /image/ and /generator/ are common typed/guessed
+# URLs (also how users describe the site). 301 to the canonical hubs so no
+# visitor or crawler ever dead-ends on a 404.
+/image      /image-tools/  301
+/image/     /image-tools/  301
+/generator  /generators/   301
+/generator/ /generators/   301
 
 # Utility pages
 /about         /about/         301

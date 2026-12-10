@@ -19,6 +19,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Search, X, ArrowRight } from '@/components/shared/sprite-icons';
 import { useScrollLock } from '@/lib/scroll';
 import {
@@ -26,6 +28,25 @@ import {
   hotTools,
   type SearchableTool,
 } from '@/lib/tools-search';
+
+// ─── iOS background-scroll guard ───────────────────────────────────────────────
+// On iOS Safari a fixed overlay does NOT stop touchmove from chaining into the
+// page behind it (the html/body lock is partially ignored). A non-passive
+// touchmove preventDefault on the BACKDROP kills the scroll-through without
+// ever blocking the results list (which stops its own propagation and has
+// overscroll-contain).
+function useBackdropScrollGuard(active: boolean) {
+  useEffect(() => {
+    if (!active) return; // effect runs after commit — overlay DOM exists
+    const root = document.querySelector('[data-tool-search-overlay]');
+    if (!root) return;
+    const backdrop = root.firstElementChild as HTMLElement | null;
+    if (!backdrop) return;
+    const block = (e: TouchEvent) => e.preventDefault();
+    backdrop.addEventListener('touchmove', block, { passive: false });
+    return () => backdrop.removeEventListener('touchmove', block);
+  }, [active]);
+}
 
 // ─── Event plumbing ────────────────────────────────────────────────────────────
 
@@ -138,7 +159,10 @@ function ResultRow({
   onHover: (i: number) => void;
 }) {
   return (
-    <a
+    // next/link — instant SPA navigation (segment-cache prefetch, no MPA
+    // reload). Still a real <a> underneath: SEO crawlers, middle-click and
+    // cmd/ctrl-click "open in new tab" all keep working.
+    <Link
       href={tool.path}
       data-idx={index}
       role="option"
@@ -146,7 +170,7 @@ function ResultRow({
       aria-selected={active}
       onMouseEnter={() => onHover(index)}
       onClick={() => {
-        // Let the anchor navigate; just close the overlay.
+        // Close the overlay; the router completes the soft navigation.
         closeToolSearchFromDom();
       }}
       className={
@@ -170,7 +194,7 @@ function ResultRow({
         }
         aria-hidden="true"
       />
-    </a>
+    </Link>
   );
 }
 
@@ -186,8 +210,13 @@ export function ToolSearchOverlay() {
   const listRef = useRef<HTMLDivElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const openRef = useRef(false);
-  openRef.current = open;
+  // Keep the ref in sync outside render (react-hooks/refs) — the global
+  // Escape handler reads it from a window listener, never during render.
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
 
+  const router = useRouter();
   const { lock: lockScroll, unlock: unlockScroll } = useScrollLock();
 
   const close = useCallback(() => setOpen(false), []);
@@ -198,9 +227,14 @@ export function ToolSearchOverlay() {
     return () => { closeToolSearchFromDom = () => {}; };
   }, [close]);
 
-  // Open event (from pills/buttons).
+  // Open event (from pills/buttons). Reset happens in the event callback
+  // (not in an effect) so opening never cascades renders.
   useEffect(() => {
-    const onOpen = () => setOpen(true);
+    const onOpen = () => {
+      setQuery('');
+      setActive(0);
+      setOpen(true);
+    };
     window.addEventListener(OPEN_TOOL_SEARCH_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_TOOL_SEARCH_EVENT, onOpen);
   }, []);
@@ -210,7 +244,12 @@ export function ToolSearchOverlay() {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setOpen((o) => !o);
+        const willOpen = !openRef.current;
+        if (willOpen) {
+          setQuery('');
+          setActive(0);
+        }
+        setOpen(willOpen);
       } else if (e.key === 'Escape' && openRef.current) {
         e.preventDefault();
         setOpen(false);
@@ -220,12 +259,11 @@ export function ToolSearchOverlay() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // On open: reset + lock scroll + focus input.
+  // On open: remember focus + lock scroll + focus input (external systems
+  // only — state resets live in the open handlers above).
   useEffect(() => {
     if (!open) return;
     restoreFocusRef.current = document.activeElement as HTMLElement | null;
-    setQuery('');
-    setActive(0);
     lockScroll();
     const raf = requestAnimationFrame(() => inputRef.current?.focus());
     return () => {
@@ -247,22 +285,27 @@ export function ToolSearchOverlay() {
     [query]
   );
 
-  // Keep active index in range.
-  useEffect(() => {
-    setActive((a) => (list.length === 0 ? 0 : Math.min(a, Math.max(list.length - 1, 0))));
-  }, [list.length]);
+  // Derived (render-time) clamp — the list can shrink under the active index
+  // after typing; no effect needed to keep the highlight in range.
+  const activeIdx = Math.min(active, Math.max(list.length - 1, 0));
 
   // Scroll active row into view.
   useEffect(() => {
     if (!open) return;
-    const el = listRef.current?.querySelector<HTMLElement>(`[data-idx="${active}"]`);
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-idx="${activeIdx}"]`);
     el?.scrollIntoView({ block: 'nearest' });
-  }, [active, open, query]);
+  }, [activeIdx, open, query]);
 
-  const navigateTo = useCallback((path: string) => {
-    close();
-    window.location.assign(path);
-  }, [close]);
+  const navigateTo = useCallback(
+    (path: string) => {
+      close();
+      // SPA soft navigation (segment-cache payload fetch + client render).
+      // window.location.assign() was a full MPA reload — the tool re-downloaded
+      // and re-hydrated from zero on every Enter keypress.
+      router.push(path);
+    },
+    [close, router]
+  );
 
   const onInputKeyDown = useCallback(
     (e: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -274,12 +317,14 @@ export function ToolSearchOverlay() {
         setActive((a) => Math.max(a - 1, 0));
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        const item = list[active];
+        const item = list[activeIdx];
         if (item) navigateTo(item.path);
       }
     },
-    [list, active, navigateTo]
+    [list, activeIdx, navigateTo]
   );
+
+  useBackdropScrollGuard(open);
 
   if (!open) return null;
 
@@ -300,9 +345,10 @@ export function ToolSearchOverlay() {
 
   return (
     <div className="fixed inset-0 z-[90]" data-tool-search-overlay>
-      {/* Backdrop */}
+      {/* Backdrop — touch-none + non-passive touchmove guard stop iOS
+          background scroll-through; click still closes. */}
       <div
-        className="absolute inset-0 bg-background/80 backdrop-blur-sm"
+        className="absolute inset-0 bg-background/80 backdrop-blur-sm touch-none"
         onClick={close}
         aria-hidden="true"
       />
@@ -327,7 +373,7 @@ export function ToolSearchOverlay() {
             role="combobox"
             aria-expanded="true"
             aria-controls="tool-search-listbox"
-            aria-activedescendant={list.length ? `tool-search-opt-${active}` : undefined}
+            aria-activedescendant={list.length ? `tool-search-opt-${activeIdx}` : undefined}
             autoComplete="off"
             spellCheck={false}
             className="h-8 w-full min-w-0 flex-1 bg-transparent text-[15px] sm:text-base text-foreground placeholder:text-muted-foreground outline-none"
@@ -375,7 +421,7 @@ export function ToolSearchOverlay() {
                   key={tool.path}
                   tool={tool}
                   index={flatIdx}
-                  active={flatIdx === active}
+                  active={flatIdx === activeIdx}
                   tokens={tokens}
                   onHover={setActive}
                 />
