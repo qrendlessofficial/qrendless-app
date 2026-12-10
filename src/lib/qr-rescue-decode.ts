@@ -23,8 +23,7 @@
  *   zxlib  — @zxing/library MultiFormatReader on raw gray (hybrid+global)
  *   zbar   — @undecaf/zbar-wasm QR second opinion
  *
- * The pure core never touches the DOM — unit-testable in Node
- * (see scripts/qr-scan-selftest.mjs).
+ * The pure core never touches the DOM — unit-testable in Node.
  */
 
 import jsQR from 'jsqr';

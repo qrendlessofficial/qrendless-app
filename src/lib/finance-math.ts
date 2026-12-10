@@ -2,7 +2,7 @@
  * Shared financial math primitives for all calculator tools.
  *
  * 100% pure functions — deterministic, browser-safe (no Date.now, no Math.random),
- * unit-tested against standard textbook values (see audit-reports).
+ * unit-tested against standard textbook values.
  *
  * Conventions:
  *  - `annualRatePct` is a percentage (6.5 means 6.5% APR).

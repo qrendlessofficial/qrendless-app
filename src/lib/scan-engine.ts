@@ -30,7 +30,7 @@
  *
  * Performance: rasters are capped at MAX_SIDE so even 12 MP phone photos
  * decode in tens of milliseconds; the pure core never touches the DOM, so
- * the ladder is unit-testable in Node (see scripts/bulk-scan-selftest.mjs).
+ * the ladder is unit-testable in Node.
  */
 
 import { decodeBarcodeFromImage, ZX_FORMAT_NAMES } from '@/lib/barcode-decode';

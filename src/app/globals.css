@@ -1,10 +1,10 @@
 /* P3.3 (2026-10): source("../") restricts Tailwind v4's automatic content
    detection to src/** — the repo root also carries non-shipped
-   folders (chrome-extension/, wordpress-plugin/, docs/, examples/, and
-   sandbox-only untracked dirs) whose files contain utility-class-like
-   strings. Scanning them ballooned the shipped CSS to ~305 KB decoded.
-   Everything rendered by the site lives under src/** (public/offline/index.html
-   ships its own inline <style> and uses zero Tailwind utilities). */
+   docs and sandbox-only untracked dirs whose files contain
+   utility-class-like strings. Scanning them ballooned the shipped CSS to
+   ~305 KB decoded. Everything rendered by the site lives under src/**
+   (public/offline/index.html ships its own inline <style> and uses zero
+   Tailwind utilities). */
 @import "tailwindcss" source("../");
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
