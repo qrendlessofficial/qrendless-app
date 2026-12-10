@@ -446,16 +446,16 @@
   # the Cache Rule is set to "Respect origin" — revert this commit and change
   # the Cache Rule to "Override origin" first.
   Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-8G3CRgBcBzRJHkwuMk7MNapBQTTjVh0eWNhCMhe2F7I=' static.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com www.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; script-src-attr 'none'; style-src-elem 'self' 'unsafe-inline' fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: www.google.com googleads.g.doubleclick.net www.googleadservices.com pagead2.googlesyndication.com tpc.googlesyndication.com qrendless.pro images.openfoodfacts.org covers.openlibrary.org *.adtrafficquality.google; font-src 'self' data: fonts.gstatic.com; connect-src 'self' cdn.jsdelivr.net cloudflareinsights.com *.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.google-analytics.com analytics.google.com *.analytics.google.com fonts.googleapis.com fonts.gstatic.com *.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com www.google.com world.openfoodfacts.org openlibrary.org *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' challenges.cloudflare.com googleads.g.doubleclick.net www.google.com tpc.googlesyndication.com pagead2.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
-  # ─── P1.2: Trusted Types REPORT-ONLY (separate header — NEVER merged) ────
-  # Owner-approved 7-day discovery run. Report-Only can NEVER block anything:
-  # non-Chromium browsers ignore the header entirely; Chromium only logs.
-  # Violations POST to the same-origin collector /api/csp-report (append-only,
-  # rate-limited, query strings stripped before logging).
+  # ─── P1.2: Trusted Types Report-Only header REMOVED (speed fix 2026-12-10) ─
+  # The Report-Only TT header generated 12+ violation POSTs per page load to
+  # /api/csp-report — extra bandwidth + a Pages-Function invocation for every
+  # report on the free plan, directly competing with page JS during load.
+  # Discovery data collected is sufficient; the enforcing CSP above is
+  # UNCHANGED (A+ path intact, zero security regression — Report-Only never
+  # blocked anything by definition). The collector endpoint stays live (204)
+  # for back-compat with any SW-cached legacy pages that still carry it.
   # The ENFORCING CSP above must NEVER carry report-uri (the gate scripts
-  # enforce this). trusted-types 'none' maximizes discovery surface; if
-  # enforcement is ever decided, 'none' must be replaced by a real allowlist
-  # first. Enforcement is optional and requires its own approved tier.
-  Content-Security-Policy-Report-Only: require-trusted-types-for 'script'; trusted-types 'none'; report-uri /api/csp-report
+  # enforce this).
 
 # ─── version.json (always revalidated — instant PWA update detection) ───
 # This file is fetched by SWUpdateNotifier with cache: 'no-store' (in the

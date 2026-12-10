@@ -21,28 +21,20 @@ echo "════════════════════════�
 echo " CSP SMOKE TEST — $BASE_URL"
 echo "════════════════════════════════════════════"
 
-# ── 1. Exactly one ENFORCING CSP header + exactly one Report-Only (P1.2) ─────
+# ── 1. Exactly one ENFORCING CSP header + ZERO Report-Only (P1.2 removed) ────
 n=$(hdr "$BASE_URL/" | grep -ci '^content-security-policy:')
 [ "$n" = "1" ] && ok "exactly 1 enforcing CSP header on /" || bad "enforcing CSP header count on / = $n (must be 1)"
 n=$(hdr "$BASE_URL/" | grep -ci '^content-security-policy-report-only:')
-[ "$n" = "1" ] && ok "exactly 1 CSP Report-Only header on / (P1.2)" || bad "Report-Only header count on / = $n (must be 1)"
+[ "$n" = "0" ] && ok "0 CSP Report-Only headers on / (P1.2 removed — speed fix)" || bad "Report-Only header count on / = $n (must be 0)"
 
 # ── 2. Fetch full policy ─────────────────────────────────────────────────────
 CSP=$(hdr "$BASE_URL/" | tr -d '\r' | grep -i '^content-security-policy:' | head -1 | cut -d' ' -f2-)
 if [ -n "$CSP" ]; then ok "CSP header readable ($(echo "$CSP" | wc -c) bytes)"; else bad "CSP unreadable"; fi
 has() { echo "$CSP" | grep -qF "$1"; }
 
-# ── 2b. Report-Only (P1.2) shape — logs only, never enforces ────────────────
+# ── 2b. Report-Only (P1.2) header must be GONE (removed 2026-12-10 speed fix)
 RO=$(hdr "$BASE_URL/" | tr -d '\r' | grep -i '^content-security-policy-report-only:' | head -1 | cut -d' ' -f2-)
-if [ -n "$RO" ]; then
-  ok "Report-Only header readable ($(echo "$RO" | wc -c) bytes)"
-  echo "$RO" | grep -qF "require-trusted-types-for 'script'" && ok "RO: require-trusted-types-for 'script'" || bad "RO missing require-trusted-types-for 'script'"
-  echo "$RO" | grep -qF "trusted-types 'none'" && ok "RO: trusted-types 'none'" || bad "RO missing trusted-types 'none'"
-  echo "$RO" | grep -qF "report-uri /api/csp-report" && ok "RO: report-uri wired to collector" || info "RO has no report-uri (console-only collection)"
-  echo "$RO" | grep -qE 'default-src|script-src |style-src ' && bad "RO must stay TT-only (found src directive)" || ok "RO: TT-only shape"
-else
-  bad "Report-Only header unreadable at /"
-fi
+[ -z "$RO" ] && ok "Report-Only header absent at / (no violation-POST churn)" || bad "stale Report-Only header still live at / — remove or wait for deploy propagation"
 # Collector liveness: POST must answer 204 (append-only, silent)
 c=$(curl -s -o /dev/null -w '%{http_code}' -X POST --max-time 25 "$BASE_URL/api/csp-report" -H 'Content-Type: application/csp-report' --data '{}')
 [ "$c" = "204" ] && ok "csp-report collector live (204)" || bad "POST /api/csp-report => $c (expected 204)"
@@ -131,11 +123,11 @@ fi
 c=$(code "$BASE_URL/nonexistent-abc123.map")
 [ "$c" = "403" ] && ok ".map still blocked (403)" || bad ".map => $c (must stay 403 — WAF rule disabled?)"
 
-# ── 9. SW carries exactly 1 enforcing + 1 Report-Only (/* block covers all) ──
+# ── 9. SW carries exactly 1 enforcing + 0 Report-Only (/* block covers all) ──
 n=$(hdr "$BASE_URL/sw.js" | grep -ci '^content-security-policy:')
 [ "$n" = "1" ] && ok "sw.js carries exactly 1 enforcing CSP header" || bad "sw.js enforcing CSP count = $n"
 n=$(hdr "$BASE_URL/sw.js" | grep -ci '^content-security-policy-report-only:')
-[ "$n" = "1" ] && ok "sw.js carries exactly 1 Report-Only header" || bad "sw.js Report-Only count = $n"
+[ "$n" = "0" ] && ok "sw.js carries 0 Report-Only headers (P1.2 removed)" || bad "sw.js Report-Only count = $n (must be 0)"
 
 echo "────────────────────────────────────────────"
 if [ "$FAIL" = "0" ]; then

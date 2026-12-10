@@ -2395,7 +2395,7 @@ export default function PremiumHomePage() {
                   size="lg"
                   className="h-11 px-6 text-sm font-semibold bg-white text-primary hover:bg-white/90 hover:-translate-y-0.5 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.35)] hover:shadow-[0_8px_22px_-6px_rgba(0,0,0,0.4)] rounded-lg active:scale-95 transition-all"
                 >
-                  <Link href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
+                  <Link prefetch={false} href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
                     <QrCode className="h-4.5 w-4.5 mr-2" />
                     Create QR Code
                     <ArrowRight className="h-4 w-4 ml-1.5" />
@@ -2406,7 +2406,7 @@ export default function PremiumHomePage() {
                   size="lg"
                   className="h-11 px-6 text-sm font-semibold bg-white/10 border border-white/25 text-white hover:bg-white/15 hover:border-white/40 shadow-[0_4px_14px_-6px_rgba(0,0,0,0.35)] rounded-lg active:scale-95 transition-all"
                 >
-                  <Link href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
+                  <Link prefetch={false} href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
                     <Palette className="h-4 w-4 mr-2" />
                     Customize Design
                   </Link>
@@ -2814,7 +2814,7 @@ export default function PremiumHomePage() {
                         );
                       })}
                     </div>
-                    <Link
+                    <Link prefetch={false}
                       href={TOOL_HREF.customize}
                       onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
                       className="w-full flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
@@ -2945,7 +2945,7 @@ export default function PremiumHomePage() {
                         );
                       })}
                     </div>
-                    <Link
+                    <Link prefetch={false}
                       href={TOOL_HREF.customize}
                       onClick={(e) => { e.preventDefault(); handleGetStarted(); }}
                       className="w-full flex items-center justify-center gap-1.5 px-3 py-2 min-h-[44px] sm:min-h-0 rounded-lg bg-primary/20 border border-primary/30 text-primary-foreground/90 hover:bg-primary/30 transition-all text-[10px] font-medium no-underline"
@@ -2985,7 +2985,7 @@ export default function PremiumHomePage() {
                 size="lg"
                 className="h-11 px-6 text-sm font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
               >
-                <Link href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
+                <Link prefetch={false} href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
                   <QrCode className="h-4.5 w-4.5 mr-2" />
                   Create QR Code
                   <ArrowRight className="h-4 w-4 ml-1.5" />
@@ -2996,7 +2996,7 @@ export default function PremiumHomePage() {
                 size="lg"
                 className="h-11 px-6 text-sm font-semibold bg-muted border-2 border-border text-foreground hover:bg-accent hover:border-border/80 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
               >
-                <Link href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
+                <Link prefetch={false} href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
                   <Palette className="h-4 w-4 mr-2" />
                   Customize Design
                 </Link>
@@ -3116,7 +3116,7 @@ export default function PremiumHomePage() {
               if (isToolMode) {
                 // Tool-mode card — instant client nav (setMode + pushState, no RSC fetch)
                 return (
-                  <Link
+                  <Link prefetch={false}
                     key={card.title}
                     href={card.href}
                     onClick={(e) => { e.preventDefault(); handleFeatureClick(card.mode); }}
@@ -3132,7 +3132,7 @@ export default function PremiumHomePage() {
               // Next.js handles client-side RSC navigation. Honest, SEO-friendly,
               // Googlebot can follow it directly.
               return (
-                <Link
+                <Link prefetch={false}
                   key={card.title}
                   href={card.href}
                   className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card shadow-sm hover:border-primary/30 hover:bg-accent/30 hover:-translate-y-1 hover:shadow-lg transition-all no-underline active:scale-[0.99]"
@@ -3161,7 +3161,7 @@ export default function PremiumHomePage() {
                 {POPULAR_TOOLS.slice(0, 6).map((t) => {
                   const Icon = t.icon;
                   return (
-                    <Link key={t.href} href={t.href} className="flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors no-underline min-h-[44px] sm:min-h-[26px]" style={{ touchAction: 'manipulation' }}>
+                    <Link prefetch={false} key={t.href} href={t.href} className="flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors no-underline min-h-[44px] sm:min-h-[26px]" style={{ touchAction: 'manipulation' }}>
                       <Icon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                       <span className="truncate">{t.name}</span>
                     </Link>
@@ -3225,7 +3225,7 @@ export default function PremiumHomePage() {
             {FEATURE_CARDS.map((feature, i) => {
               const Icon = feature.icon;
               return (
-                <Link
+                <Link prefetch={false}
                   key={feature.title}
                   href={TOOL_HREF[feature.mode]}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
@@ -3315,7 +3315,7 @@ export default function PremiumHomePage() {
                     </span>
                   </div>
                   {/* Hidden crawlable link for Googlebot — points to specific category URL */}
-                  <Link href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</Link>
+                  <Link prefetch={false} href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</Link>
                 </button>
               ))}
             </div>
@@ -3409,7 +3409,7 @@ export default function PremiumHomePage() {
                   {type.name}
                 </span>
                 {/* Hidden crawlable link for Googlebot */}
-                <Link href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Create {type.name} QR code</Link>
+                <Link prefetch={false} href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Create {type.name} QR code</Link>
               </button>
             ))}
           </div>
@@ -3447,7 +3447,7 @@ export default function PremiumHomePage() {
                   </span>
                 </div>
                 {/* Hidden crawlable link for Googlebot — points to specific category URL */}
-                <Link href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</Link>
+                <Link prefetch={false} href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</Link>
               </button>
             ))}
           </div>
@@ -3676,7 +3676,7 @@ export default function PremiumHomePage() {
                   size="lg"
                   className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 hover:-translate-y-0.5 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.35)] hover:shadow-[0_8px_22px_-6px_rgba(0,0,0,0.4)] rounded-lg active:scale-95 transition-all w-full sm:w-auto"
                 >
-                  <Link href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }}>
+                  <Link prefetch={false} href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }}>
                     <QrCode className="h-5 w-5 mr-2" />
                     Create QR Code Now
                   </Link>
@@ -3686,7 +3686,7 @@ export default function PremiumHomePage() {
                   size="lg"
                   className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 shadow-[0_4px_14px_-6px_rgba(0,0,0,0.35)] rounded-lg active:scale-95 transition-all w-full sm:w-auto"
                 >
-                  <Link href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }}>
+                  <Link prefetch={false} href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }}>
                     <Layers className="h-4.5 w-4.5 mr-2" />
                     Try Bulk Mode
                   </Link>
@@ -3710,7 +3710,7 @@ export default function PremiumHomePage() {
                   </span>
                 </div>
                 <p className="text-[10px] sm:text-[11px] text-white/60">
-                  Need many codes at once? Try our <Link href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</Link>
+                  Need many codes at once? Try our <Link prefetch={false} href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</Link>
                 </p>
               </div>
             </div>
@@ -3719,7 +3719,7 @@ export default function PremiumHomePage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          HIDDEN SEO NAV — crawlable <Link href> links for Googlebot
+          HIDDEN SEO NAV — crawlable <Link prefetch={false} href> links for Googlebot
           Visible section with crawlable links to all tools + popular categories.
           Googlebot can follow these real <a href> links to discover all pages.
           ═══════════════════════════════════════════════════════════════════ */}
@@ -3730,7 +3730,7 @@ export default function PremiumHomePage() {
             {FEATURE_CARDS.map((feature) => {
               const Icon = feature.icon;
               return (
-                <Link
+                <Link prefetch={false}
                   key={feature.mode}
                   href={TOOL_HREF[feature.mode]}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
@@ -3744,7 +3744,7 @@ export default function PremiumHomePage() {
           </div>
           <div className="mt-3 sm:mt-4 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] sm:text-xs text-muted-foreground/70">
             {QUICK_CATEGORIES.map((cat) => (
-              <Link
+              <Link prefetch={false}
                 key={cat.id}
                 href={TOOL_HREF.single}
                 onClick={(e) => { e.preventDefault(); handleCategoryClick(cat.id); }}
@@ -3761,7 +3761,7 @@ export default function PremiumHomePage() {
       {/* ═══════════════════════════════════════════════════════════════════
           FROM THE BLOG — newest 6 articles + "View all" link.
           Marketing + user access: surfaces the full /blog/ library (51
-          guides) right on the homepage. Crawlable <Link href> links (same
+          guides) right on the homepage. Crawlable <Link prefetch={false} href> links (same
           pattern as the SEO nav above — real links Googlebot can follow).
           Card design mirrors the /blog/ listing (BlogPage) exactly.
           ═══════════════════════════════════════════════════════════════════ */}
@@ -3778,7 +3778,7 @@ export default function PremiumHomePage() {
                 Practical guides on QR codes, barcodes, and business use — written to help you get more from every scan.
               </p>
             </div>
-            <Link
+            <Link prefetch={false}
               href="/blog/"
               className="hidden sm:inline-flex items-center gap-1.5 shrink-0 text-sm font-medium text-primary hover:text-primary/80 transition-colors no-underline"
             >
@@ -3792,7 +3792,7 @@ export default function PremiumHomePage() {
             {LATEST_BLOG_POSTS.map((post) => {
               const Icon = post.icon;
               return (
-                <Link
+                <Link prefetch={false}
                   key={post.slug}
                   href={`/blog/${post.slug}/`}
                   className="group block min-h-[44px] sm:min-h-0 rounded-xl border border-border/50 bg-card hover:bg-accent/5 content-visibility-auto hover:border-primary/20 hover:shadow-md transition-all overflow-hidden no-underline"
@@ -3844,7 +3844,7 @@ export default function PremiumHomePage() {
           </div>
 
           {/* Mobile "view all" — full-width 44px touch target */}
-          <Link
+          <Link prefetch={false}
             href="/blog/"
             className="sm:hidden mt-5 flex items-center justify-center gap-1.5 w-full min-h-[44px] rounded-xl border border-border/50 bg-card text-sm font-medium text-primary hover:bg-accent/5 transition-colors no-underline"
           >

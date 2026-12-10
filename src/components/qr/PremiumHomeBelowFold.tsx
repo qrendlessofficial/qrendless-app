@@ -70,7 +70,7 @@ export default function PremiumHomeBelowFold({
                 size="lg"
                 className="h-11 px-6 text-sm font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
               >
-                <Link href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
+                <Link prefetch={false} href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
                   <QrCode className="h-4.5 w-4.5 mr-2" />
                   Create QR Code
                   <ArrowRight className="h-4 w-4 ml-1.5" />
@@ -81,7 +81,7 @@ export default function PremiumHomeBelowFold({
                 size="lg"
                 className="h-11 px-6 text-sm font-semibold bg-muted border-2 border-border text-foreground hover:bg-accent hover:border-border/80 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
               >
-                <Link href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
+                <Link prefetch={false} href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
                   <Palette className="h-4 w-4 mr-2" />
                   Customize Design
                 </Link>
@@ -201,7 +201,7 @@ export default function PremiumHomeBelowFold({
               if (isToolMode) {
                 // Tool-mode card — instant client nav (setMode + pushState, no RSC fetch)
                 return (
-                  <Link
+                  <Link prefetch={false}
                     key={card.title}
                     href={card.href}
                     onClick={(e) => { e.preventDefault(); handleFeatureClick(card.mode); }}
@@ -217,7 +217,7 @@ export default function PremiumHomeBelowFold({
               // Next.js handles client-side RSC navigation. Honest, SEO-friendly,
               // Googlebot can follow it directly.
               return (
-                <Link
+                <Link prefetch={false}
                   key={card.title}
                   href={card.href}
                   className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card hover:border-border/80 hover:bg-accent/40 transition-all no-underline active:scale-[0.99]"
@@ -282,7 +282,7 @@ export default function PremiumHomeBelowFold({
             {FEATURE_CARDS.map((feature, i) => {
               const Icon = feature.icon;
               return (
-                <Link
+                <Link prefetch={false}
                   key={feature.title}
                   href={TOOL_HREF[feature.mode]}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
@@ -373,7 +373,7 @@ export default function PremiumHomeBelowFold({
                     </span>
                   </div>
                   {/* Hidden crawlable link for Googlebot — points to specific category URL */}
-                  <Link href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</Link>
+                  <Link prefetch={false} href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</Link>
                 </button>
               ))}
             </div>
@@ -467,7 +467,7 @@ export default function PremiumHomeBelowFold({
                   {type.name}
                 </span>
                 {/* Hidden crawlable link for Googlebot */}
-                <Link href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Create {type.name} QR code</Link>
+                <Link prefetch={false} href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Create {type.name} QR code</Link>
               </button>
             ))}
           </div>
@@ -505,7 +505,7 @@ export default function PremiumHomeBelowFold({
                   </span>
                 </div>
                 {/* Hidden crawlable link for Googlebot — points to specific category URL */}
-                <Link href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</Link>
+                <Link prefetch={false} href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</Link>
               </button>
             ))}
           </div>
@@ -734,7 +734,7 @@ export default function PremiumHomeBelowFold({
                   size="lg"
                   className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 shadow-lg shadow-black/20 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
                 >
-                  <Link href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }}>
+                  <Link prefetch={false} href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }}>
                     <QrCode className="h-5 w-5 mr-2" />
                     Create QR Code Now
                   </Link>
@@ -744,7 +744,7 @@ export default function PremiumHomeBelowFold({
                   size="lg"
                   className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
                 >
-                  <Link href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }}>
+                  <Link prefetch={false} href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }}>
                     <Layers className="h-4.5 w-4.5 mr-2" />
                     Try Bulk Mode
                   </Link>
@@ -768,7 +768,7 @@ export default function PremiumHomeBelowFold({
                   </span>
                 </div>
                 <p className="text-[10px] sm:text-[11px] text-white/60">
-                  Need many codes at once? Try our <Link href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</Link>
+                  Need many codes at once? Try our <Link prefetch={false} href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</Link>
                 </p>
               </div>
             </div>
@@ -777,7 +777,7 @@ export default function PremiumHomeBelowFold({
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          HIDDEN SEO NAV — crawlable <Link href> links for Googlebot
+          HIDDEN SEO NAV — crawlable <Link prefetch={false} href> links for Googlebot
           Visible section with crawlable links to all tools + popular categories.
           Googlebot can follow these real <a href> links to discover all pages.
           ═══════════════════════════════════════════════════════════════════ */}
@@ -788,7 +788,7 @@ export default function PremiumHomeBelowFold({
             {FEATURE_CARDS.map((feature) => {
               const Icon = feature.icon;
               return (
-                <Link
+                <Link prefetch={false}
                   key={feature.mode}
                   href={TOOL_HREF[feature.mode]}
                   onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
@@ -802,7 +802,7 @@ export default function PremiumHomeBelowFold({
           </div>
           <div className="mt-3 sm:mt-4 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] sm:text-xs text-muted-foreground/70">
             {QUICK_CATEGORIES.map((cat) => (
-              <Link
+              <Link prefetch={false}
                 key={cat.id}
                 href={TOOL_HREF.single}
                 onClick={(e) => { e.preventDefault(); handleCategoryClick(cat.id); }}

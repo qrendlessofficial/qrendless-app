@@ -21,15 +21,15 @@ echo "════════════════════════�
 if [ -f "$H" ]; then ok "_headers exists"; else bad "_headers missing"; exit 1; fi
 REPO_CSP=$(grep -o 'Content-Security-Policy: .*' "$H" | head -1 | sed 's/^Content-Security-Policy: //')
 [ -n "$REPO_CSP" ] && ok "CSP line present in _headers ($(echo "$REPO_CSP" | wc -c) bytes)" || bad "CSP line missing in _headers"
-REPO_RO=$(grep -o 'Content-Security-Policy-Report-Only: .*' "$H" | head -1 | sed 's/^Content-Security-Policy-Report-Only: //')
-[ -n "$REPO_RO" ] && ok "Report-Only line present in _headers ($(echo "$REPO_RO" | wc -c) bytes)" || bad "Report-Only line missing in _headers"
+REPO_RO=$(grep -v '^[[:space:]]*#' "$H" | grep -o 'Content-Security-Policy-Report-Only: .*' | head -1)
+[ -z "$REPO_RO" ] && ok "no Report-Only emitter in _headers (removed 2026-12-10 speed fix)" || bad "stale Report-Only emitter still in _headers — remove it"
 n_enf=$(grep -v '^[[:space:]]*#' "$H" | grep -c 'Content-Security-Policy:')
 n_ro=$(grep -v '^[[:space:]]*#' "$H" | grep -c 'Content-Security-Policy-Report-Only:')
 n_all=$(grep -v '^[[:space:]]*#' "$H" | grep -c 'Content-Security-Policy')
-if [ "$n_enf" = "1" ] && [ "$n_ro" = "1" ] && [ "$n_all" = "2" ]; then
-  ok "exactly ONE enforcing + ONE Report-Only emitter inside _headers"
+if [ "$n_enf" = "1" ] && [ "$n_ro" = "0" ] && [ "$n_all" = "1" ]; then
+  ok "exactly ONE enforcing emitter, ZERO Report-Only emitters inside _headers"
 else
-  bad "_headers emitter counts: enforcing=$n_enf report-only=$n_ro total=$n_all (must be 1/1/2)"
+  bad "_headers emitter counts: enforcing=$n_enf report-only=$n_ro total=$n_all (must be 1/0/1)"
 fi
 
 # Forbidden tokens — Section 0.2 hard stops. The single sha256- PIN (print
@@ -63,15 +63,11 @@ else
 fi
 if echo "$REPO_SCRIPT_SRC" | grep -qF "pagead2.googlesyndication.com"; then ok "repo script-src: AdSense runtime host intact"; else bad "repo script-src: pagead2.googlesyndication.com MISSING — ads would die"; fi
 
-# Report-Only (P1.2) shape — TT-only, logs via collector, can never enforce
-if [ -n "$REPO_RO" ]; then
-  echo "$REPO_RO" | grep -qF "require-trusted-types-for 'script'" && ok "RO: require-trusted-types-for 'script'" || bad "RO missing require-trusted-types-for 'script'"
-  echo "$REPO_RO" | grep -qF "trusted-types 'none'" && ok "RO: trusted-types 'none'" || bad "RO missing trusted-types 'none'"
-  echo "$REPO_RO" | grep -qF "report-uri /api/csp-report" && ok "RO: report-uri wired to /api/csp-report" || bad "RO missing report-uri /api/csp-report"
-  echo "$REPO_RO" | grep -qE 'default-src|script-src |style-src ' && bad "RO must stay TT-only (found src directive)" || ok "RO: TT-only shape (no src directives)"
-else
-  bad "Report-Only line missing from _headers (P1.2 not applied?)"
-fi
+# P1.2 Report-Only header was REMOVED (speed fix 2026-12-10). It must stay
+# gone: it generated 12+ violation POSTs per page load. The collector
+# endpoint itself stays live (204) for legacy SW-cached pages.
+grep -v '^[[:space:]]*#' "$H" | grep -qF "require-trusted-types-for" && bad "stale require-trusted-types-for directive found in _headers" || ok "no trusted-types directive in _headers (P1.2 header removed)"
+grep -v '^[[:space:]]*#' "$H" | grep -qF "report-uri /api/csp-report" && bad "stale report-uri directive found in _headers" || ok "no report-uri in _headers (enforcing CSP stays collector-free)"
 
 # Required hosts — ads / analytics / Turnstile / insights
 for h in pagead2.googlesyndication.com tpc.googlesyndication.com googleads.g.doubleclick.net www.googletagmanager.com google-analytics.com static.cloudflareinsights.com challenges.cloudflare.com; do
@@ -94,12 +90,10 @@ if [ -f "$P" ]; then
   # Enforcing policy is stored BARE (no header name) in csp-policy.txt —
   # take the last non-comment line that is NOT the Report-Only line.
   POLICY_CSP=$(grep -v '^#' "$P" | grep -v '^[[:space:]]*$' | grep -v '^Content-Security-Policy-Report-Only:' | tail -1)
-  POLICY_RO=$(grep -v '^#' "$P" | grep -v '^[[:space:]]*$' | grep '^Content-Security-Policy-Report-Only: ' | tail -1 | sed 's/^Content-Security-Policy-Report-Only: //')
   if [ "$REPO_CSP" = "$POLICY_CSP" ]; then ok "_headers enforcing CSP == docs/csp-policy.txt (byte-identical)"
   elif echo "$REPO_CSP" | grep -qF 'script-src-attr'; then bad "_headers enforcing CSP DIFFERS from docs/csp-policy.txt"
   else echo "INFO: pre-Stage-1 repo policy — byte-comparison vs canonical deferred"; fi
-  if [ "$REPO_RO" = "$POLICY_RO" ]; then ok "_headers Report-Only == docs/csp-policy.txt (byte-identical)"
-  else bad "_headers Report-Only DIFFERS from docs/csp-policy.txt"; fi
+  grep -v '^#' "$P" | grep -qF 'Content-Security-Policy-Report-Only:' && bad "docs/csp-policy.txt still carries a Report-Only line — remove it" || ok "docs/csp-policy.txt: Report-Only removed in sync with _headers"
 else
   bad "docs/csp-policy.txt missing (canonical policy not committed)"
 fi
@@ -107,16 +101,13 @@ fi
 # ── Live-level checks ────────────────────────────────────────────────────────
 LIVE_HDRS=$(curl -sI --max-time 25 "$BASE_URL/" | tr -d '\r')
 LIVE_CSP=$(echo "$LIVE_HDRS" | grep -i '^content-security-policy:' | head -1 | cut -d' ' -f2-)
-LIVE_RO=$(echo "$LIVE_HDRS" | grep -i '^content-security-policy-report-only:' | head -1 | cut -d' ' -f2-)
+LIVE_RO_N=$(echo "$LIVE_HDRS" | grep -ci '^content-security-policy-report-only:')
 n=$(echo "$LIVE_HDRS" | grep -ci '^content-security-policy:')
 [ "$n" = "1" ] && ok "live: exactly 1 enforcing CSP header on /" || bad "live: enforcing CSP header count = $n"
-n=$(echo "$LIVE_HDRS" | grep -ci '^content-security-policy-report-only:')
-[ "$n" = "1" ] && ok "live: exactly 1 Report-Only header on /" || bad "live: Report-Only header count = $n"
+[ "$LIVE_RO_N" = "0" ] && ok "live: 0 Report-Only headers (speed fix live)" || bad "live: Report-Only header still present ($LIVE_RO_N) — deploy propagation pending"
 if [ -n "$LIVE_CSP" ] && [ "$LIVE_CSP" = "$REPO_CSP" ]; then ok "live enforcing CSP == _headers CSP (single source of truth)"
 elif [ -n "$LIVE_CSP" ]; then bad "live enforcing CSP DIFFERS from _headers — an extra emitter (Transform Rule/Worker) exists? REVERT until resolved"
 else bad "live enforcing CSP unreadable at $BASE_URL"; fi
-if [ -n "$LIVE_RO" ] && [ "$LIVE_RO" = "$REPO_RO" ]; then ok "live Report-Only == _headers Report-Only"
-else bad "live Report-Only DIFFERS from/missing vs _headers"; fi
 c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 "$BASE_URL/nonexistent-abc123.map")
 [ "$c" = "403" ] && ok "live: .map still 403 (WAF rule intact)" || bad "live: .map => $c (must stay 403)"
 
