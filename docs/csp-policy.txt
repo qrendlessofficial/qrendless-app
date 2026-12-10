@@ -88,7 +88,21 @@
 #                                       results are equivalent in practice)
 #   ZERO hosts removed — same allowlist as P2, 1569 bytes, restored under the
 #                                      proven-working 1740-byte threshold.
-default-src 'none'; script-src 'self' 'unsafe-inline' static.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com www.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; script-src-attr 'none'; style-src-elem 'self' 'unsafe-inline' fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: www.google.com googleads.g.doubleclick.net www.googleadservices.com pagead2.googlesyndication.com tpc.googlesyndication.com qrendless.pro images.openfoodfacts.org covers.openlibrary.org *.adtrafficquality.google; font-src 'self' data: fonts.gstatic.com; connect-src 'self' cloudflareinsights.com *.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.google-analytics.com analytics.google.com *.analytics.google.com fonts.googleapis.com fonts.gstatic.com *.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com www.google.com world.openfoodfacts.org openlibrary.org *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' challenges.cloudflare.com googleads.g.doubleclick.net www.google.com tpc.googlesyndication.com pagead2.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
+#
+# P4 delta (guardrail drift fix 2026-12-10 — byte-identity restored from the
+#                                      DEPLOYED public/_headers policy, which
+#                                      is the proven-working single source of
+#                                      truth; live == _headers verified by
+#                                      scripts/verify-guardrails.sh):
+#   + connect-src cdn.jsdelivr.net     (Image Upscaler /image-upscaler/ fetches
+#                                       the Real-ESRGAN model.json + weight
+#                                       shards from jsDelivr — 100% on-device
+#                                       inference; already live in _headers,
+#                                       docs were stale and broke the
+#                                       byte-identity check). Current size
+#                                       1587 bytes — still under the
+#                                       proven-working 1740-byte threshold.
+default-src 'none'; script-src 'self' 'unsafe-inline' static.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com www.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; script-src-attr 'none'; style-src-elem 'self' 'unsafe-inline' fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: www.google.com googleads.g.doubleclick.net www.googleadservices.com pagead2.googlesyndication.com tpc.googlesyndication.com qrendless.pro images.openfoodfacts.org covers.openlibrary.org *.adtrafficquality.google; font-src 'self' data: fonts.gstatic.com; connect-src 'self' cdn.jsdelivr.net cloudflareinsights.com *.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.google-analytics.com analytics.google.com *.analytics.google.com fonts.googleapis.com fonts.gstatic.com *.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com www.google.com world.openfoodfacts.org openlibrary.org *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' challenges.cloudflare.com googleads.g.doubleclick.net www.google.com tpc.googlesyndication.com pagead2.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
 #
 # ─── P1.2: Trusted Types Report-Only (SECOND header — independent, logs only) ─
 # Lives as its OWN header line in public/_headers, NEVER merged into the

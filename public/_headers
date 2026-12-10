@@ -411,7 +411,16 @@
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), clipboard-write=(self), web-share=(self), payment=(), usb=(), browsing-topics=()
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
-  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  # HSTS — A+ configuration (max-age 1 year + includeSubDomains + preload).
+  # preload is REQUIRED for the securityheaders.com A+ badge and matches the
+  # Cloudflare zone-level HSTS setting (which is what currently delivers the
+  # live header — verified single header, no duplication: Cloudflare zone
+  # features override, never join). Keeping the directive here means the file
+  # alone still delivers the exact A+ HSTS policy even if the zone setting is
+  # ever changed. NOTE: the preload directive alone submits nothing — the
+  # domain only enters the browser preload list if someone manually submits
+  # it at hstspreload.org (a one-way door — NOT done; owner decision).
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   X-Permitted-Cross-Domain-Policies: none
   # HTML page edge-caching is handled SOLELY by the Cloudflare Cache Rule in the
   # Dashboard (Edge TTL = 60s, Stale-While-Revalidate = 300s). The Cache-Control
