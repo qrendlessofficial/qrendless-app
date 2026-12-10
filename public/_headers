@@ -328,19 +328,30 @@
 # from hitting those paths, but does NOT prevent the _headers /* Cache-Control
 # from being appended. See the inline TODO on the Cache-Control line for fix.
 #
-# CSP for static export (HARDENED — ImmuniWeb Grade A+ compliant):
-#   • 'unsafe-inline' KEPT in script-src — REQUIRED by Next.js App Router.
-#     React Server Components deliver hydration data via inline <script> tags
-#     (self.__next_f.push() flight data). Without 'unsafe-inline', the browser
-#     blocks these → React cannot hydrate → page is completely dead/static.
-#     Measured on live HTML: 14-16 page-unique flight scripts per page → the
-#     full-hash A+ path is mathematically impossible under the ~1,900-char
-#     header-line guard (budget ≈ 8 hashes; flight payloads are page-specific;
-#     ~10k-30k unique bodies site-wide). The only viable zero-silent-failure
-#     A+ path is build-time inline-script externalization (see audit).
-#     GA consent default is INLINE in layout.tsx since v50 (perf); the
-#     /js/ga-consent-default.js copy is v51-parity back-compat only.
-#     JSON-LD uses type="application/ld+json" (CSP ignores).
+# CSP for static export (STAGE 2 — securityheaders.com A+ path):
+#   • script-src 'unsafe-inline' REMOVED — every executable inline <script>
+#     is moved to a content-addressed external file by
+#     scripts/externalize-inline-scripts.js (runs LAST in the build chain):
+#     Next.js RSC flight chunks (12-17/page, contiguous) merge into ONE file
+#     per page at the run's first position; GA consent default, AdSense
+#     loader and next-themes dedupe to shared files; everything lands in
+#     /_next/static/inline/<sha256>.js — immutable-cached + nosniff via the
+#     /_next/static/* rule below, SW cache-first via sw.js isStaticAsset().
+#     Order/execution semantics preserved (parser-inserted script, same
+#     position). Self-tests T1-T9 hard-fail the build on any mismatch.
+#     History: per-page hash CSPs are IMPOSSIBLE here — Cloudflare silently
+#     drops header values > ~1740 bytes (P3 incident, 2008-byte CSP vanished
+#     live) and 10k-30k page-unique flight bodies blow the 20,000-file limit.
+#   • 'sha256-8G3CRgBcBzRJHkwuMk7MNapBQTTjVh0eWNhCMhe2F7I=' — the QR
+#     generator's print-window script (src/lib/qr-generator.ts writes an
+#     inline script into the about:blank print document, which INHERITS this
+#     CSP — no build scanner can externalize it). The pin allow-lists that
+#     exact string only. scripts/externalize-inline-scripts.js re-derives the
+#     pin from the tool source on every build (T8) — if the print string ever
+#     changes, the build FAILS instead of silently breaking window.print().
+#     JSON-LD uses type="application/ld+json" (CSP ignores). Cloudflare's
+#     edge-injected <script type="speculationrules"> is a data block — CSP
+#     does not apply to non-executable script types.
 #   • 'unsafe-eval' REMOVED from script-src — Modern Next.js 16 + React 19 +
 #     SWC compiler never use eval() in production. No library requires it.
 #     Removing eval() eliminates arbitrary code execution attack vector.
@@ -434,7 +445,7 @@
   # ROLLBACK SIGNAL: if HTML goes cf-cache-status: DYNAMIC after this change,
   # the Cache Rule is set to "Respect origin" — revert this commit and change
   # the Cache Rule to "Override origin" first.
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' static.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com www.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; script-src-attr 'none'; style-src-elem 'self' 'unsafe-inline' fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: www.google.com googleads.g.doubleclick.net www.googleadservices.com pagead2.googlesyndication.com tpc.googlesyndication.com qrendless.pro images.openfoodfacts.org covers.openlibrary.org *.adtrafficquality.google; font-src 'self' data: fonts.gstatic.com; connect-src 'self' cdn.jsdelivr.net cloudflareinsights.com *.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.google-analytics.com analytics.google.com *.analytics.google.com fonts.googleapis.com fonts.gstatic.com *.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com www.google.com world.openfoodfacts.org openlibrary.org *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' challenges.cloudflare.com googleads.g.doubleclick.net www.google.com tpc.googlesyndication.com pagead2.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-8G3CRgBcBzRJHkwuMk7MNapBQTTjVh0eWNhCMhe2F7I=' static.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com www.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; script-src-attr 'none'; style-src-elem 'self' 'unsafe-inline' fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: www.google.com googleads.g.doubleclick.net www.googleadservices.com pagead2.googlesyndication.com tpc.googlesyndication.com qrendless.pro images.openfoodfacts.org covers.openlibrary.org *.adtrafficquality.google; font-src 'self' data: fonts.gstatic.com; connect-src 'self' cdn.jsdelivr.net cloudflareinsights.com *.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.google-analytics.com analytics.google.com *.analytics.google.com fonts.googleapis.com fonts.gstatic.com *.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com www.google.com world.openfoodfacts.org openlibrary.org *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' challenges.cloudflare.com googleads.g.doubleclick.net www.google.com tpc.googlesyndication.com pagead2.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
   # ─── P1.2: Trusted Types REPORT-ONLY (separate header — NEVER merged) ────
   # Owner-approved 7-day discovery run. Report-Only can NEVER block anything:
   # non-Chromium browsers ignore the header entirely; Chromium only logs.

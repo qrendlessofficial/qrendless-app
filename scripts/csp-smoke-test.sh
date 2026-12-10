@@ -48,13 +48,21 @@ c=$(curl -s -o /dev/null -w '%{http_code}' -X POST --max-time 25 "$BASE_URL/api/
 [ "$c" = "204" ] && ok "csp-report collector live (204)" || bad "POST /api/csp-report => $c (expected 204)"
 
 # ── 3. Invariants that must hold in EVERY state ──────────────────────────────
-has "'unsafe-inline'" && ok "'unsafe-inline' present (25 inline scripts safe)" || bad "'unsafe-inline' MISSING — all tools would die"
+# Stage 2 (A+): unsafe-inline is FORBIDDEN in script-src (all pages ship
+# externalized via scripts/externalize-inline-scripts.js) and REQUIRED in
+# style-src-elem / style-src-attr.
+S2S_FULL=$(echo "$CSP" | grep -o "script-src '[^;]*" | head -1)
+if echo "$S2S_FULL" | grep -qF "'unsafe-inline'"; then bad "'unsafe-inline' in script-src — grade capped at A (Stage 2 regression)"; else ok "script-src: no 'unsafe-inline' (Stage 2 / A+)"; fi
+if echo "$CSP" | grep -qF "style-src-attr 'unsafe-inline'"; then ok "style-src-attr 'unsafe-inline' (React attrs safe)"; else info "style-src-attr missing 'unsafe-inline'"; fi
+if echo "$CSP" | grep -qF "style-src-elem 'self' 'unsafe-inline'"; then ok "style-src-elem 'unsafe-inline' (runtime <style> safe)"; else info "style-src-elem missing 'unsafe-inline'"; fi
 has "default-src 'none'" && ok "default-src 'none'" || bad "default-src 'none' missing"
-if has "style-src-attr 'none'"; then bad "style-src-attr 'none' — 184 React style attrs would break"
-elif has "style-src-attr 'unsafe-inline'"; then ok "style-src-attr 'unsafe-inline' (React attrs safe)"
-else info "no style-src-attr directive (pre-Stage-1 policy)"; fi
-if echo "$CSP" | grep -qF 'strict-dynamic'; then bad "'strict-dynamic' present — FORBIDDEN (voids 'unsafe-inline')"; else ok "no strict-dynamic"; fi
-if echo "$CSP" | grep -qE 'nonce-|sha256-|sha384-|sha512-'; then bad "nonce/hash source present — FORBIDDEN (static export)"; else ok "no nonce-/sha256- sources"; fi
+if has "style-src-attr 'none'"; then bad "style-src-attr 'none' — 184 React style attrs would break"; fi
+if echo "$CSP" | grep -qF 'strict-dynamic'; then bad "'strict-dynamic' present — FORBIDDEN"; else ok "no strict-dynamic"; fi
+if echo "$CSP" | grep -qE 'nonce-|sha384-|sha512-'; then bad "nonce-/sha384-/sha512- source present — FORBIDDEN (static export)"; else ok "no nonce-/sha384-/sha512- sources"; fi
+PIN='sha256-8G3CRgBcBzRJHkwuMk7MNapBQTTjVh0eWNhCMhe2F7I='
+PIN_N=$(echo "$S2S_FULL" | grep -oc 'sha256-' || true)
+if [ "$PIN_N" = "1" ] && echo "$S2S_FULL" | grep -qF "$PIN"; then ok "exactly ONE sha256 pin == QR print-script constant"; else bad "sha256 pin check: count=$PIN_N (want 1, byte-equal print constant)"; fi
+if echo "$S2S_FULL" | grep -qE 'data:|blob:'; then bad "script-src carries data:/blob: — A+ cap regression"; else ok "script-src: no data:/blob:"; fi
 if has "'unsafe-eval'"; then bad "'unsafe-eval' present — should stay absent"; else ok "no unsafe-eval"; fi
 if has "sandbox"; then bad "sandbox present — FORBIDDEN (breaks canvas/blob/storage)"; else ok "no sandbox directive"; fi
 
@@ -62,8 +70,8 @@ if has "sandbox"; then bad "sandbox present — FORBIDDEN (breaks canvas/blob/st
 # www.google.com/complete/search?...&callback=X reflects attacker callbacks.
 # Removed from script-src ONLY — frame-src/img-src/connect-src keep it (ad fill
 # iframe + pixels + beacons). Gate: script-src must NOT list www.google.com,
-# AdSense runtime host must stay present.
-S2S=$(echo "$CSP" | grep -o "script-src '[^;]*" | head -1)
+# AdSense runtime host must stay present. (S2S_FULL extracted in section 3.)
+S2S="$S2S_FULL"
 if [ -n "$S2S" ]; then
   if echo "$S2S" | grep -qF "www.google.com"; then
     bad "www.google.com in script-src — JSONP bypass OPEN (P1.1 not deployed/regressed)"

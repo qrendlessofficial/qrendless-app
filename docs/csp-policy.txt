@@ -102,7 +102,42 @@
 #                                       byte-identity check). Current size
 #                                       1587 bytes — still under the
 #                                       proven-working 1740-byte threshold.
-default-src 'none'; script-src 'self' 'unsafe-inline' static.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com www.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; script-src-attr 'none'; style-src-elem 'self' 'unsafe-inline' fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: www.google.com googleads.g.doubleclick.net www.googleadservices.com pagead2.googlesyndication.com tpc.googlesyndication.com qrendless.pro images.openfoodfacts.org covers.openlibrary.org *.adtrafficquality.google; font-src 'self' data: fonts.gstatic.com; connect-src 'self' cdn.jsdelivr.net cloudflareinsights.com *.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.google-analytics.com analytics.google.com *.analytics.google.com fonts.googleapis.com fonts.gstatic.com *.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com www.google.com world.openfoodfacts.org openlibrary.org *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' challenges.cloudflare.com googleads.g.doubleclick.net www.google.com tpc.googlesyndication.com pagead2.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
+#
+# P5 delta (STAGE 2 — securityheaders.com A+ path, 2026-12-10):
+#   - script-src 'unsafe-inline' REMOVED. The cap-to-A warning ("policy
+#     contains 'unsafe-inline' which is dangerous in the script-src directive")
+#     was the ONLY remaining grade blocker — every other header scored full.
+#   + script-src 'sha256-8G3CRgBcBzRJHkwuMk7MNapBQTTjVh0eWNhCMhe2F7I='
+#                                       (QR print-window script pin. The tool
+#                                       writes this exact inline script into
+#                                       the about:blank print document, which
+#                                       inherits the page CSP — externalizers
+#                                       cannot reach it. scripts/externalize-
+#                                       inline-scripts.js re-derives the pin
+#                                       from src/lib/qr-generator.ts on every
+#                                       build (self-test T8): if the print
+#                                       string drifts, the build FAILS rather
+#                                       than silently breaking window.print().)
+#   THE MECHANISM (why a hash-per-page CSP was never an option):
+#     every executable inline <script> is externalized at build time by
+#     scripts/externalize-inline-scripts.js (last step of `bun run build`):
+#     RSC flight chunks (12-17 page-unique blocks, verified contiguous on 10
+#     real pages) merge into ONE /_next/static/inline/<sha256>.js per page at
+#     the run's first position; GA consent default / AdSense loader /
+#     next-themes dedupe globally. Immutable cache + nosniff via the existing
+#     /_next/static/* _headers rule; sw.js isStaticAsset() treats the dir as
+#     cache-first. Per-page hash CSPs were IMPOSSIBLE: Cloudflare silently
+#     drops header values > ~1740 bytes (P3) and ~10k-30k unique flight
+#     bodies cannot fit per-header budgets nor the 20,000-file deploy limit.
+#     Self-tests T1-T9 hard-fail the build on ANY mismatch (no silent CSP
+#     without externalized pages can ever ship). script-src now carries no
+#     'unsafe-inline' / 'unsafe-eval' / data: / blob:; style-src-elem and
+#     style-src-attr keep their 'unsafe-inline' (React inline style attrs +
+#     runtime <style>). Final size 1622 bytes — under the 1740 threshold.
+#   Hard stops unchanged (Section 0.2): 'strict-dynamic', nonce- sources,
+#   'unsafe-eval', sandbox, style-src-attr 'none'. The sha256- pin is a
+#   SINGLE allow-listed constant asserted byte-for-byte by the guardrails.
+default-src 'none'; script-src 'self' 'sha256-8G3CRgBcBzRJHkwuMk7MNapBQTTjVh0eWNhCMhe2F7I=' static.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com www.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; script-src-attr 'none'; style-src-elem 'self' 'unsafe-inline' fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: www.google.com googleads.g.doubleclick.net www.googleadservices.com pagead2.googlesyndication.com tpc.googlesyndication.com qrendless.pro images.openfoodfacts.org covers.openlibrary.org *.adtrafficquality.google; font-src 'self' data: fonts.gstatic.com; connect-src 'self' cdn.jsdelivr.net cloudflareinsights.com *.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.google-analytics.com analytics.google.com *.analytics.google.com fonts.googleapis.com fonts.gstatic.com *.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com www.google.com world.openfoodfacts.org openlibrary.org *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' challenges.cloudflare.com googleads.g.doubleclick.net www.google.com tpc.googlesyndication.com pagead2.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
 #
 # ─── P1.2: Trusted Types Report-Only (SECOND header — independent, logs only) ─
 # Lives as its OWN header line in public/_headers, NEVER merged into the

@@ -23,13 +23,20 @@ report=$(printf '%s' "$hdrs" | grep -ci 'content-security-policy-report-only:')
 echo "  enforcing: $enforce (want 1)   report-only: $report (want 1)"
 csp=$(printf '%s' "$hdrs" | grep -i 'content-security-policy:' | head -1)
 fc=$(printf '%s' "$csp" | grep -oc 'fundingchoicesmessages' || true)
-ui=$(printf '%s' "$csp" | grep -oc "'unsafe-inline'" || true)
+# Stage 2 (A+): script-src carries NO 'unsafe-inline' (pages ship externalized)
+# plus EXACTLY ONE sha256 pin (QR print script); style-src keeps its two.
+s2s=$(printf '%s' "$csp" | grep -o "script-src '[^;]*" | head -1)
+ui=$(printf '%s' "$s2s" | grep -oc "'unsafe-inline'" || true)
+pin=$(printf '%s' "$s2s" | grep -oc 'sha256-' || true)
+styleui=$(printf '%s' "$csp" | grep -oc "'unsafe-inline'" || true)
 sd=$(printf '%s' "$csp" | grep -oc 'strict-dynamic' || true)
-echo "  script-src tokens: fundingchoices=$fc (want ≥1)  unsafe-inline=$ui (want ≥1)  strict-dynamic=$sd (want 0)"
+echo "  script-src tokens: fundingchoices=$fc (want ≥1)  unsafe-inline=$ui (want 0)  sha256pin=$pin (want 1)  style-unsafe-inline=$styleui (want 2)  strict-dynamic=$sd (want 0)"
 [ "$enforce" = "1" ] || fail=$((fail+1))
 [ "$report" = "1" ] || fail=$((fail+1))
 [ "$fc" -ge 1 ] || fail=$((fail+1))
-[ "$ui" -ge 1 ] || fail=$((fail+1))
+[ "$ui" -eq 0 ] || fail=$((fail+1))
+[ "$pin" -eq 1 ] || fail=$((fail+1))
+[ "$styleui" -eq 2 ] || fail=$((fail+1))
 [ "$sd" -eq 0 ] || fail=$((fail+1))
 
 echo "── 3. AdSense loader count on / (want exactly 1) ──"

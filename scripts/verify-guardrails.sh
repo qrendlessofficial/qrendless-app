@@ -32,18 +32,30 @@ else
   bad "_headers emitter counts: enforcing=$n_enf report-only=$n_ro total=$n_all (must be 1/1/2)"
 fi
 
-# Forbidden tokens — Section 0.2 hard stops
+# Forbidden tokens — Section 0.2 hard stops. The single sha256- PIN (print
+# script) is ALLOWED and asserted separately below; nonce-/sha384-/sha512-
+# stay forbidden.
 TOKFAIL=0
-for t in "strict-dynamic" "nonce-" "sha256-" "sha384-" "sha512-" "sandbox" "unsafe-eval" "report-uri"; do
+for t in "strict-dynamic" "nonce-" "sha384-" "sha512-" "sandbox" "unsafe-eval" "report-uri"; do
   if echo "$REPO_CSP" | grep -qF "$t"; then bad "FORBIDDEN token in _headers CSP: $t"; TOKFAIL=1; fi
 done
-[ "$TOKFAIL" = "0" ] && ok "no forbidden tokens (strict-dynamic / nonce- / sha256- / sandbox / unsafe-eval / report-uri)"
+[ "$TOKFAIL" = "0" ] && ok "no forbidden tokens (strict-dynamic / nonce- / sha384- / sha512- / sandbox / unsafe-eval / report-uri)"
 if echo "$REPO_CSP" | grep -qF "style-src-attr 'none'"; then bad "style-src-attr 'none' present (184 React attrs would break)"; else ok "style-src-attr is not 'none'"; fi
-if echo "$REPO_CSP" | grep -qF "'unsafe-inline'"; then ok "'unsafe-inline' still present in script-src (required)"; else bad "'unsafe-inline' MISSING from _headers CSP"; fi
+# Stage 2 (A+): unsafe-inline is FORBIDDEN in script-src (pages ship
+# externalized), REQUIRED in style-src-elem/style-src-attr.
+REPO_SCRIPT_SRC=$(echo "$REPO_CSP" | grep -o "script-src '[^;]*" | head -1)
+if echo "$REPO_SCRIPT_SRC" | grep -qF "'unsafe-inline'"; then bad "'unsafe-inline' still in script-src — grade capped at A (Stage 2 regression)"; else ok "script-src has no 'unsafe-inline' (Stage 2 / A+ path)"; fi
+if echo "$REPO_CSP" | grep -qF "style-src-attr 'unsafe-inline'"; then ok "style-src-attr 'unsafe-inline' kept (React attrs)"; else bad "style-src-attr lost 'unsafe-inline'"; fi
+if echo "$REPO_CSP" | grep -qF "style-src-elem 'self' 'unsafe-inline'"; then ok "style-src-elem 'unsafe-inline' kept (runtime <style>)"; else bad "style-src-elem lost 'unsafe-inline'"; fi
+# Stage 2 pin — EXACTLY ONE, byte-equal to the print-script constant.
+PIN='sha256-8G3CRgBcBzRJHkwuMk7MNapBQTTjVh0eWNhCMhe2F7I='
+PIN_COUNT=$(echo "$REPO_SCRIPT_SRC" | grep -oc 'sha256-' || true)
+if [ "$PIN_COUNT" = "1" ] && echo "$REPO_SCRIPT_SRC" | grep -qF "$PIN"; then ok "exactly ONE sha256 pin and it is the QR print-script constant"; else bad "script-src pin check: count=$PIN_COUNT (want 1, byte-equal $PIN)"; fi
+if echo "$REPO_SCRIPT_SRC" | grep -qE 'data:|blob:'; then bad "script-src carries data:/blob: — A+ cap regression"; else ok "script-src: no data:/blob: sources"; fi
 
 # P1.1 JSONP bypass closure — check is scoped to the script-src directive ONLY
 # (frame-src / img-src / connect-src legitimately keep www.google.com).
-REPO_SCRIPT_SRC=$(echo "$REPO_CSP" | grep -o "script-src '[^;]*" | head -1)
+# REPO_SCRIPT_SRC extracted above (Stage 2 section).
 if echo "$REPO_SCRIPT_SRC" | grep -qF "www.google.com"; then
   bad "www.google.com in script-src — JSONP callback bypass OPEN (P1.1 regression)"
 else
