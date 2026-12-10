@@ -29,22 +29,35 @@ import {
   type SearchableTool,
 } from '@/lib/tools-search';
 
-// ─── iOS background-scroll guard ───────────────────────────────────────────────
-// On iOS Safari a fixed overlay does NOT stop touchmove from chaining into the
-// page behind it (the html/body lock is partially ignored). A non-passive
-// touchmove preventDefault on the BACKDROP kills the scroll-through without
-// ever blocking the results list (which stops its own propagation and has
-// overscroll-contain).
-function useBackdropScrollGuard(active: boolean) {
+// ─── Overlay-wide scroll guard (PERMANENT background-scroll fix) ─────────────
+// The old guard only covered the backdrop; touches/wheel on the PANEL (input
+// row, footer, edges) still chained into the page behind — the exact bug users
+// reported as "when I search, the background also scrolls".
+//
+// Now a non-passive guard sits on the WHOLE overlay root and blocks touchmove
+// AND wheel everywhere EXCEPT inside the results listbox (which owns its own
+// scrolling and carries overscroll-contain). Combined with the hardened
+// useScrollLock (container + html/body), the page behind cannot move on any
+// platform (iOS Safari included) in any shell (nested-scroll or body-scrolled).
+function useOverlayScrollGuard(active: boolean) {
   useEffect(() => {
     if (!active) return; // effect runs after commit — overlay DOM exists
     const root = document.querySelector('[data-tool-search-overlay]');
     if (!root) return;
-    const backdrop = root.firstElementChild as HTMLElement | null;
-    if (!backdrop) return;
-    const block = (e: TouchEvent) => e.preventDefault();
-    backdrop.addEventListener('touchmove', block, { passive: false });
-    return () => backdrop.removeEventListener('touchmove', block);
+    const insideList = (t: EventTarget | null) =>
+      t instanceof Node && !!root.querySelector('#tool-search-listbox')?.contains(t);
+    const onTouchMove = (e: Event) => {
+      if (!insideList(e.target)) e.preventDefault();
+    };
+    const onWheel = (e: Event) => {
+      if (!insideList(e.target)) e.preventDefault();
+    };
+    root.addEventListener('touchmove', onTouchMove, { passive: false });
+    root.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      root.removeEventListener('touchmove', onTouchMove);
+      root.removeEventListener('wheel', onWheel);
+    };
   }, [active]);
 }
 
@@ -289,11 +302,23 @@ export function ToolSearchOverlay() {
   // after typing; no effect needed to keep the highlight in range.
   const activeIdx = Math.min(active, Math.max(list.length - 1, 0));
 
-  // Scroll active row into view.
+  // Scroll active row into view — CONTAINED to the results list. Manual math
+  // instead of scrollIntoView: scrollIntoView walks EVERY ancestor scroller
+  // (overflow:hidden shells included, plus iOS rubber-band zones) and can
+  // nudge the page behind the overlay. Only the listbox may ever move here.
   useEffect(() => {
     if (!open) return;
-    const el = listRef.current?.querySelector<HTMLElement>(`[data-idx="${activeIdx}"]`);
-    el?.scrollIntoView({ block: 'nearest' });
+    const listEl = listRef.current;
+    const el = listEl?.querySelector<HTMLElement>(`[data-idx="${activeIdx}"]`);
+    if (!listEl || !el) return;
+    const listRect = listEl.getBoundingClientRect();
+    const rowTop = el.getBoundingClientRect().top - listRect.top + listEl.scrollTop;
+    const rowBottom = rowTop + el.offsetHeight;
+    if (rowTop < listEl.scrollTop) {
+      listEl.scrollTop = rowTop;
+    } else if (rowBottom > listEl.scrollTop + listEl.clientHeight) {
+      listEl.scrollTop = rowBottom - listEl.clientHeight;
+    }
   }, [activeIdx, open, query]);
 
   const navigateTo = useCallback(
@@ -324,7 +349,7 @@ export function ToolSearchOverlay() {
     [list, activeIdx, navigateTo]
   );
 
-  useBackdropScrollGuard(open);
+  useOverlayScrollGuard(open);
 
   if (!open) return null;
 
@@ -357,7 +382,7 @@ export function ToolSearchOverlay() {
         role="dialog"
         aria-modal="true"
         aria-label="Search tools"
-        className="absolute left-1/2 top-[6vh] sm:top-[9vh] w-[calc(100vw-16px)] sm:w-[600px] -translate-x-1/2 flex flex-col overflow-hidden rounded-2xl border bg-card shadow-xl z-[95] max-h-[78vh] sm:max-h-[72vh]"
+        className="absolute left-1/2 top-[6vh] sm:top-[9vh] w-[calc(100vw-16px)] sm:w-[600px] -translate-x-1/2 flex flex-col overflow-hidden overscroll-contain rounded-2xl border bg-card shadow-xl z-[95] max-h-[78vh] sm:max-h-[72vh]"
       >
         {/* Input row */}
         <div className="flex items-center gap-2.5 border-b px-3.5 py-3">
@@ -376,7 +401,7 @@ export function ToolSearchOverlay() {
             aria-activedescendant={list.length ? `tool-search-opt-${activeIdx}` : undefined}
             autoComplete="off"
             spellCheck={false}
-            className="h-8 w-full min-w-0 flex-1 bg-transparent text-[15px] sm:text-base text-foreground placeholder:text-muted-foreground outline-none"
+            className="h-8 w-full min-w-0 flex-1 bg-transparent text-base text-foreground placeholder:text-muted-foreground outline-none"
           />
           {query && (
             <button

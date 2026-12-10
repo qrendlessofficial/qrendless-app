@@ -15,7 +15,7 @@
  * attributes while preserving safe prose content.
  */
 
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { BLOG_POSTS_META as BLOG_POSTS, getBlogPostMeta } from '@/lib/blog-data-meta';
@@ -23,7 +23,6 @@ import { sanitizeHtmlSync } from '@/lib/secure-utils';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   ArrowLeft,
   Clock,
@@ -39,7 +38,6 @@ import {
   Search,
 } from '@/components/shared/sprite-icons';
 import { notFound } from 'next/navigation';
-import { useState } from 'react';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 
@@ -172,6 +170,24 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
   // Content is provided by the server component (this article only).
   const safeContent = useMemo(() => sanitizeHtmlSync(contentHtml ?? ''), [contentHtml]);
 
+  // ─── Clean-URL policy: intercept in-article hash anchors ───
+  // Article HTML (TOC jump links like <a href="#problem">) is static string
+  // content — clicking it would append /blog/<slug>/#problem to the URL bar.
+  // This delegated handler smooth-scrolls to the section WITHOUT ever writing
+  // a fragment into the URL (fragments are never indexed separately by search
+  // engines, so removing them costs zero SEO — verified 2026-12). Links whose
+  // target id does not exist fall through to default behavior harmlessly.
+  const handleArticleClick = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    const anchor = (e.target as HTMLElement | null)?.closest('a[href^="#"]');
+    if (!anchor) return;
+    const id = anchor.getAttribute('href')?.slice(1);
+    if (!id) return;
+    const target = document.getElementById(id);
+    if (!target) return;
+    e.preventDefault();
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
   // Get related posts — same category first, then fallback to other categories
   const relatedPosts = useMemo(() => {
     const sameCategory = BLOG_POSTS.filter(
@@ -277,6 +293,7 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
         {/* Article content — premium blog prose styling */}
         <article
           className="blog-prose max-w-none"
+          onClick={handleArticleClick}
           dangerouslySetInnerHTML={{ __html: safeContent }}
         />
 

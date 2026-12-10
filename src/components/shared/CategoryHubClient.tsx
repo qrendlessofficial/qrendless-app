@@ -27,6 +27,7 @@ import {
   CATEGORY_HUBS, hubFlatTools, hubToolCount,
   type HubKind, type HubTool, type HubConfig,
 } from '@/lib/category-hub-data';
+import { scrollToSection } from '@/lib/scroll';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -139,13 +140,28 @@ export default function CategoryHubClient({ kind }: { kind: HubKind }) {
 
                 {/* CTAs */}
                 <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 sm:gap-3 mb-6 sm:mb-8">
-                  <Link
-                    href={hub.hero.ctaPrimary.href}
-                    className="inline-flex items-center gap-1.5 px-6 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-transform shadow-lg shadow-primary/30 no-underline"
-                  >
-                    {hub.hero.ctaPrimary.label}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
+                  {/* In-page anchor (e.g. #categories) renders as a smooth-scroll
+                      BUTTON — never a hash <a> — so the URL bar stays clean
+                      (/barcode/ never becomes /barcode/#categories). Same UX,
+                      zero URL change, no reload. */}
+                  {hub.hero.ctaPrimary.href.startsWith('#') ? (
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection(hub.hero.ctaPrimary.href.slice(1))}
+                      className="inline-flex items-center gap-1.5 px-6 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-transform shadow-lg shadow-primary/30 no-underline cursor-pointer"
+                    >
+                      {hub.hero.ctaPrimary.label}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  ) : (
+                    <Link
+                      href={hub.hero.ctaPrimary.href}
+                      className="inline-flex items-center gap-1.5 px-6 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-transform shadow-lg shadow-primary/30 no-underline"
+                    >
+                      {hub.hero.ctaPrimary.label}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
                   <Link
                     href={hub.hero.ctaSecondary.href}
                     className="inline-flex items-center gap-1.5 px-6 py-3 bg-background border border-border hover:border-primary/60 hover:bg-muted text-foreground text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-all no-underline"
@@ -448,9 +464,13 @@ export default function CategoryHubClient({ kind }: { kind: HubKind }) {
                 ))}
 
                 <p className="mt-8">
-                  <a href="#categories" className="text-primary font-semibold hover:underline no-underline">
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('categories')}
+                    className="text-primary font-semibold hover:underline no-underline cursor-pointer"
+                  >
                     Jump back to the {hub.hero.ctaPrimary.label.toLowerCase()} ↑
-                  </a>
+                  </button>
                 </p>
               </article>
             </div>
@@ -506,12 +526,13 @@ export default function CategoryHubClient({ kind }: { kind: HubKind }) {
                 {hub.finalCta.ctaLabel}
                 <ArrowRight className="h-3.5 w-3.5 ml-1" />
               </Link>
-              <a
-                href="#categories"
-                className="inline-flex items-center gap-1.5 px-6 py-3 bg-white/10 text-white border border-white/30 hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-all no-underline"
+              <button
+                type="button"
+                onClick={() => scrollToSection('categories')}
+                className="inline-flex items-center gap-1.5 px-6 py-3 bg-white/10 text-white border border-white/30 hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-all no-underline cursor-pointer"
               >
                 Browse all {total} tools
-              </a>
+              </button>
             </div>
           </div>
         </section>
