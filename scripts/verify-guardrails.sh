@@ -61,7 +61,7 @@ if echo "$REPO_SCRIPT_SRC" | grep -qF "www.google.com"; then
 else
   ok "repo script-src: no www.google.com (JSONP bypass closed, P1.1)"
 fi
-if echo "$REPO_SCRIPT_SRC" | grep -qF "pagead2.googlesyndication.com"; then ok "repo script-src: AdSense runtime host intact"; else bad "repo script-src: pagead2.googlesyndication.com MISSING — ads would die"; fi
+if echo "$REPO_SCRIPT_SRC" | grep -qF "*.googlesyndication.com"; then ok "repo script-src: AdSense runtime host wildcard intact"; else bad "repo script-src: *.googlesyndication.com MISSING — ads would die"; fi
 
 # P1.2 Report-Only header was REMOVED (speed fix 2026-12-10). It must stay
 # gone: it generated 12+ violation POSTs per page load. The collector
@@ -70,9 +70,12 @@ grep -v '^[[:space:]]*#' "$H" | grep -qF "require-trusted-types-for" && bad "sta
 grep -v '^[[:space:]]*#' "$H" | grep -qF "report-uri /api/csp-report" && bad "stale report-uri directive found in _headers" || ok "no report-uri in _headers (enforcing CSP stays collector-free)"
 
 # Required hosts — ads / analytics / Turnstile / insights
-for h in pagead2.googlesyndication.com tpc.googlesyndication.com googleads.g.doubleclick.net www.googletagmanager.com google-analytics.com static.cloudflareinsights.com challenges.cloudflare.com; do
+for h in *.googlesyndication.com *.doubleclick.net *.googleadservices.com www.googletagmanager.com google-analytics.com static.cloudflareinsights.com challenges.cloudflare.com; do
   echo "$REPO_CSP" | grep -qF "$h" && ok "guardrail host allowed: $h" || bad "REQUIRED HOST MISSING from _headers CSP: $h"
 done
+# P6: GA4 cookieless ga-audiences pixel is served from the VISITOR's regional
+# www.google.<TLD> host — the img-src regional list must stay present.
+echo "$REPO_CSP" | grep -o "img-src '[^;]*" | head -1 | grep -qF "*.google.co.in" && ok "guardrail: img-src GA4 regional pixel domains present (P6)" || bad "img-src regional google domains MISSING from _headers CSP — GA4 ga-audiences pixel blocked again"
 if echo "$REPO_CSP" | grep -qF 'script-src-attr'; then
   echo "$REPO_CSP" | grep -qF 'analytics.google.com' && ok "guardrail host allowed: analytics.google.com (Stage 1)" || bad "REQUIRED HOST MISSING: analytics.google.com"
 else

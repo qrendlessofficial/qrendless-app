@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # REGRESSION GATE (production) — run after EVERY deploy.
-# 11 URLs all 200 · CSP 1 enforcing + 1 report-only with required tokens ·
-# AdSense loader x1 · ads.txt pub id · sitemap 1660 locs · /.env /.git/config
-# /x.map all 403. (Browser smoke test runs separately: scripts/smoke-code128.js)
+# 11 URLs all 200 · CSP 1 enforcing + 0 report-only (P1.2 removed) with
+# required tokens · AdSense loader x1 · ads.txt pub id · sitemap 1853 locs ·
+# /.env /.git/config /x.map all 403. (Browser smoke: scripts/smoke-code128.js)
 set -u
 B="https://qrendless.pro"
 UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
@@ -20,7 +20,7 @@ echo "── 2. CSP headers on / ──"
 hdrs=$(curl -s -I --max-time 20 -A "$UA" "$B/")
 enforce=$(printf '%s' "$hdrs" | grep -ci 'content-security-policy:')
 report=$(printf '%s' "$hdrs" | grep -ci 'content-security-policy-report-only:')
-echo "  enforcing: $enforce (want 1)   report-only: $report (want 1)"
+echo "  enforcing: $enforce (want 1)   report-only: $report (want 0 — P1.2 removed)"
 csp=$(printf '%s' "$hdrs" | grep -i 'content-security-policy:' | head -1)
 fc=$(printf '%s' "$csp" | grep -oc 'fundingchoicesmessages' || true)
 # Stage 2 (A+): script-src carries NO 'unsafe-inline' (pages ship externalized)
@@ -32,7 +32,7 @@ styleui=$(printf '%s' "$csp" | grep -o "'unsafe-inline'" | wc -l | tr -d ' ')
 sd=$(printf '%s' "$csp" | grep -oc 'strict-dynamic' || true)
 echo "  script-src tokens: fundingchoices=$fc (want ≥1)  unsafe-inline=$ui (want 0)  sha256pin=$pin (want 1)  style-unsafe-inline=$styleui (want 2)  strict-dynamic=$sd (want 0)"
 [ "$enforce" = "1" ] || fail=$((fail+1))
-[ "$report" = "1" ] || fail=$((fail+1))
+[ "$report" = "0" ] || fail=$((fail+1))
 [ "$fc" -ge 1 ] || fail=$((fail+1))
 [ "$ui" -eq 0 ] || fail=$((fail+1))
 [ "$pin" -eq 1 ] || fail=$((fail+1))

@@ -70,7 +70,7 @@ if [ -n "$S2S" ]; then
   else
     ok "script-src: no www.google.com (JSONP bypass closed, P1.1)"
   fi
-  echo "$S2S" | grep -qF "pagead2.googlesyndication.com" && ok "script-src: AdSense runtime host intact" || bad "script-src: pagead2.googlesyndication.com MISSING — ads would die"
+  echo "$S2S" | grep -qF "*.googlesyndication.com" && ok "script-src: AdSense runtime host wildcard intact" || bad "script-src: *.googlesyndication.com MISSING — ads would die"
   echo "$S2S" | grep -qF "www.googletagmanager.com" && ok "script-src: GTM host intact" || bad "script-src: www.googletagmanager.com MISSING — GA4 would die"
   echo "$S2S" | grep -qF "challenges.cloudflare.com" && ok "script-src: Turnstile host intact" || bad "script-src: challenges.cloudflare.com MISSING — Turnstile would die"
 else
@@ -92,9 +92,12 @@ else bad "frame-ancestors directive missing"; fi
 if has "report-uri"; then bad "report-uri present (must be absent until a collector exists)"; else ok "no report-uri"; fi
 
 # ── 5. Required hosts — ads / analytics / Turnstile / insights / fonts ──────
-for h in pagead2.googlesyndication.com tpc.googlesyndication.com googleads.g.doubleclick.net www.googletagmanager.com google-analytics.com static.cloudflareinsights.com challenges.cloudflare.com fonts.googleapis.com fonts.gstatic.com; do
+for h in *.googlesyndication.com *.doubleclick.net *.googleadservices.com www.googletagmanager.com google-analytics.com static.cloudflareinsights.com challenges.cloudflare.com fonts.googleapis.com fonts.gstatic.com; do
   has "$h" && ok "required host allowed: $h" || bad "REQUIRED HOST MISSING: $h"
 done
+# P6: GA4 cookieless ga-audiences pixel is served from the VISITOR's regional
+# www.google.<TLD> host — the img-src regional list must stay present.
+if echo "$CSP" | grep -o "img-src '[^;]*" | head -1 | grep -qF "*.google.co.in"; then ok "img-src: GA4 regional pixel domains present (P6)"; else bad "img-src: regional google domains MISSING — GA4 ga-audiences pixel blocked again"; fi
 if has "script-src-attr"; then
   has "analytics.google.com" && ok "required host allowed: analytics.google.com (Stage 1)" || bad "REQUIRED HOST MISSING: analytics.google.com"
 fi

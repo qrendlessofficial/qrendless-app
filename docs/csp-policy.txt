@@ -139,7 +139,54 @@
 #   Hard stops unchanged (Section 0.2): 'strict-dynamic', nonce- sources,
 #   'unsafe-eval', sandbox, style-src-attr 'none'. The sha256- pin is a
 #   SINGLE allow-listed constant asserted byte-for-byte by the guardrails.
-default-src 'none'; script-src 'self' 'sha256-8G3CRgBcBzRJHkwuMk7MNapBQTTjVh0eWNhCMhe2F7I=' static.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com www.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; script-src-attr 'none'; style-src-elem 'self' 'unsafe-inline' fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: www.google.com googleads.g.doubleclick.net www.googleadservices.com pagead2.googlesyndication.com tpc.googlesyndication.com qrendless.pro images.openfoodfacts.org covers.openlibrary.org *.adtrafficquality.google; font-src 'self' data: fonts.gstatic.com; connect-src 'self' cdn.jsdelivr.net cloudflareinsights.com *.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.google-analytics.com analytics.google.com *.analytics.google.com fonts.googleapis.com fonts.gstatic.com *.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com www.google.com world.openfoodfacts.org openlibrary.org *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' challenges.cloudflare.com googleads.g.doubleclick.net www.google.com tpc.googlesyndication.com pagead2.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
+#
+# P6 delta (2026-12-10 — live console CSP blocks, user report):
+#   + img-src *.google.co.in *.google.co.uk *.google.de *.google.fr
+#     *.google.co.jp *.google.com.br *.google.ru *.google.it *.google.es
+#     *.google.ca *.google.com.au *.google.com.mx *.google.pl
+#                                       (GA4's cookieless "ga-audiences"
+#                                       fallback pixel is served from the
+#                                       VISITOR's regional www.google.<TLD>
+#                                       host — www.google.com alone covered
+#                                       only US traffic, so users elsewhere
+#                                       (verified: India / www.google.co.in)
+#                                       got a blocked-img CSP console error
+#                                       on every page. IMG-SRC ONLY —
+#                                       script-src must NEVER list *.google.*
+#                                       hosts: regional Google domains also
+#                                       expose /complete/search JSONP
+#                                       endpoints, so adding them there would
+#                                       REOPEN the P1.1 JSONP callback bypass.)
+#   ~ wildcard consolidation (PROVEN SUPERSETS — every removed literal is a
+#                                       subdomain of the wildcard, matching
+#                                       can only widen toward the same
+#                                       Google-owned infrastructure; zero
+#                                       breakage possible):
+#       pagead2.googlesyndication.com + tpc.googlesyndication.com
+#                                        → *.googlesyndication.com
+#       googleads.g.doubleclick.net    → *.doubleclick.net
+#       www.googleadservices.com       → *.googleadservices.com
+#                                      (script-src / img-src / connect-src /
+#                                       frame-src). img-src qrendless.pro
+#                                       dropped (byte-redundant with 'self';
+#                                       all *.qrendless.pro subdomains 301 to
+#                                       the apex). Frees header bytes under
+#                                       the Cloudflare per-header size cliff
+#                                       (P3) while ADDING 13 hosts.
+#   Final size 1615 bytes (was 1624) — under the build gate (T5,
+#   MAX_CSP_BYTES = 1700) and the live drop threshold (~1740).
+#
+#   ⚠ KNOWN CONSOLE ITEM — Cloudflare "JavaScript Detections" (NOT a CSP
+#   bug; do NOT 'fix' it by adding 'unsafe-inline' to script-src): Cloudflare
+#   edge-injects an inline <script> carrying a PER-REQUEST ray id
+#   (__CF$cv$params + /cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=…)
+#   into every HTML response. Content differs on every request, so a hash pin
+#   is IMPOSSIBLE by design, and allowing inline scripts would destroy the
+#   hash-mode Stage 2 policy. Correct fix: Cloudflare dashboard → Speed →
+#   Optimization → Content Optimization → JavaScript Detections → OFF.
+#   Telemetry-only bot-signal collector — zero effect on caching, SEO, GA4,
+#   ads, tools, or any security header.
+default-src 'none'; script-src 'self' 'sha256-8G3CRgBcBzRJHkwuMk7MNapBQTTjVh0eWNhCMhe2F7I=' static.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.googleadservices.com *.doubleclick.net *.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; script-src-attr 'none'; style-src-elem 'self' 'unsafe-inline' fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: www.google.com *.googleadservices.com *.doubleclick.net *.googlesyndication.com images.openfoodfacts.org covers.openlibrary.org *.adtrafficquality.google *.google.co.in *.google.co.uk *.google.de *.google.fr *.google.co.jp *.google.com.br *.google.ru *.google.it *.google.es *.google.ca *.google.com.au *.google.com.mx *.google.pl; font-src 'self' data: fonts.gstatic.com; connect-src 'self' cdn.jsdelivr.net cloudflareinsights.com *.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.google-analytics.com analytics.google.com *.analytics.google.com fonts.googleapis.com fonts.gstatic.com *.googleadservices.com *.doubleclick.net *.googlesyndication.com www.google.com world.openfoodfacts.org openlibrary.org *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' challenges.cloudflare.com *.doubleclick.net www.google.com *.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
 #
 # ─── P1.2: Trusted Types Report-Only header — REMOVED (speed fix 2026-12-10) ──
 # The Report-Only header generated 12+ violation POSTs to /api/csp-report per
