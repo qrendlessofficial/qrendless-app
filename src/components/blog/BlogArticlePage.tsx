@@ -264,8 +264,17 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
             </span>
             <span className="inline-flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5" />
-              {new Date(meta.publishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+              {/* Published date (matches JSON-LD datePublished). When the meta
+                  carries a real revision date, show it too so the visible
+                  dates match schema dateModified. */}
+              Published {new Date(meta.publishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
             </span>
+            {meta.updatedAt && meta.updatedAt !== meta.publishedAt && (
+              <span className="inline-flex items-center gap-1">
+                <Calendar className="h-3.5 w-3.5" />
+                Updated {new Date(meta.updatedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+              </span>
+            )}
           </div>
         </header>
 

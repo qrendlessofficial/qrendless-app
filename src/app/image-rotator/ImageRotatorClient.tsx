@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -301,6 +302,7 @@ export default function ImageRotatorClient() {
     }
     setError(null);
     setNotice(null);
+    setImageHandoff(file);
     originalFileRef.current = file;
     const reader = new FileReader();
     reader.onload = () => {
@@ -366,6 +368,9 @@ export default function ImageRotatorClient() {
     };
     reader.readAsDataURL(file);
   }, [showNotice]);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   // ── File input change handler ──
   const handleFileChange = useCallback(

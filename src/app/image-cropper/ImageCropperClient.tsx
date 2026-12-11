@@ -28,6 +28,7 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -604,6 +605,7 @@ export default function ImageCropperClient() {
     setCroppedDataUrl(null);
     setCroppedDims(null);
     setCropError(null);
+    setImageHandoff(file);
     setOriginalSize(file.size);
     setImageName(file.name || 'pasted-image');
     setImageDims(null);
@@ -633,6 +635,9 @@ export default function ImageCropperClient() {
     },
     [loadImageFile],
   );
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadImageFile);
 
   // ── Drag & drop on the upload area ──
   const handleDrop = useCallback(

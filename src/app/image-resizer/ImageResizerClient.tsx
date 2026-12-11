@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -417,6 +418,7 @@ export default function ImageResizerClient() {
     setCropAspect('free');
     setCrop({ x: 0, y: 0, width: 0, height: 0 });
     setCropImgLoaded(false);
+    setImageHandoff(file);
     setOriginalFile(file);
     setOriginalSize(file.size);
     originalMimeRef.current = file.type || null;
@@ -468,6 +470,9 @@ export default function ImageResizerClient() {
     };
     img.src = url;
   }, []);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   // ─── File input + drag/drop + paste handlers ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {

@@ -4,7 +4,7 @@ import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { ZX_FORMAT_NAMES } from '@/lib/barcode-decode';
 import { decodeScanImage, startCameraRescue } from '@/lib/scan-engine';
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import {
   Upload,
@@ -698,14 +698,24 @@ function CTASection() {
 }
 
 interface ScanResult {
+  id: string;
   filename: string;
   format: string;
   text: string | null;
   status: 'success' | 'error' | 'pending';
-  count?: number;
+  /** Number of accepted reads for grouped rows (camera / HID retail counting). */
+  count: number;
+  /** Timestamp of the latest read for this row (shown in the list + CSV). */
+  at: number;
+  /** Camera / keyboard rows group repeat reads into one ×N row (retail mode).
+   *  Upload / URL / bulk rows are per-event — every file lands as its own row. */
+  grouped?: boolean;
 }
 
-const MAX_CAMERA_RESULTS = 100;
+/** Rows kept in memory — invisible guard; rendering is capped separately. */
+const MAX_KEPT_RESULTS = 2000;
+/** Render cap for the results list — the rest stays one "show all" away. */
+const RESULTS_RENDER_CAP = 150;
 const SCAN_COOLDOWN_MS = 800;
 
 export default function BarcodeScannerClient() {
@@ -792,6 +802,18 @@ export default function BarcodeScannerClient() {
   const keyboardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const keyboardScanCountRef = useRef(0);
   const copyFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Result ids + a sound ref (the camera decode callback captures callbacks
+  // once at start — a state-dependent beep closure went stale mid-session;
+  // the ref keeps the beep toggle live without restarting the camera).
+  const resultIdRef = useRef(0);
+  const soundRef = useRef(false);
+  useEffect(() => {
+    soundRef.current = soundEnabled;
+  }, [soundEnabled]);
+  // Concurrency guards — double-clicking upload/drop used to start a second
+  // parallel decode loop over the same files (doubled rows + doubled CPU).
+  const processingRef = useRef(false);
+  const bulkBusyRef = useRef(false);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -859,7 +881,39 @@ export default function BarcodeScannerClient() {
     }
   }, []);
 
-  // ─── Add or increment a scan result (retail deduplication) ──────────────────
+  // ─── Result-row helpers ─────────────────────────────────────────────────
+  const nextResultId = () => `r${++resultIdRef.current}`;
+
+  /** Per-event row — every upload / URL / bulk decode lands as its own row
+   *  so the bulk list always shows the FULL list (never collapsed away). */
+  const addScanRow = useCallback(
+    (entry: { filename: string; format: string; text: string | null; status: 'success' | 'error' }) => {
+      setResults((prev) =>
+        [
+          {
+            id: nextResultId(),
+            filename: entry.filename,
+            format: entry.format,
+            text: entry.text,
+            status: entry.status,
+            count: 1,
+            at: Date.now(),
+          },
+          ...prev,
+        ].slice(0, MAX_KEPT_RESULTS),
+      );
+      if (entry.status === 'success' && entry.text) {
+        setLastScan(entry.text);
+        if (soundRef.current) playBeep();
+      }
+    },
+    [playBeep],
+  );
+
+  // ─── Add or increment a scan result (camera / HID retail deduplication) ────
+  // Repeat reads of the same code increment the ×N counter IN PLACE (the row
+  // no longer jumps to the top on every read — order stays stable, and the
+  // counter badge is now big and bold so continuous scanning is visible).
   const addScanResult = useCallback(
     (entry: { filename: string; format: string; text: string; status: 'success' }) => {
       setResults((prev) => {
@@ -868,29 +922,43 @@ export default function BarcodeScannerClient() {
           (r) => r.text === entry.text && r.status === 'success',
         );
         if (idx >= 0) {
-          const existing = prev[idx];
-          const updated = [...prev];
-          updated.splice(idx, 1);
-          updated.unshift({
-            ...existing,
-            count: (existing.count || 1) + 1,
-            format: entry.format || existing.format,
-            filename: entry.filename,
-          });
-          return updated.slice(0, MAX_CAMERA_RESULTS);
+          const updated = prev.map((r, i) =>
+            i === idx
+              ? {
+                  ...r,
+                  count: (r.count || 1) + 1,
+                  format: entry.format || r.format,
+                  filename: entry.filename,
+                  at: Date.now(),
+                }
+              : r,
+          );
+          return updated.slice(0, MAX_KEPT_RESULTS);
         }
-        return [{ ...entry, count: 1 }, ...prev].slice(0, MAX_CAMERA_RESULTS);
+        return [
+          {
+            id: nextResultId(),
+            filename: entry.filename,
+            format: entry.format,
+            text: entry.text,
+            status: 'success' as const,
+            count: 1,
+            at: Date.now(),
+            grouped: true,
+          },
+          ...prev,
+        ].slice(0, MAX_KEPT_RESULTS);
       });
       setLastScan(entry.text);
-      if (soundEnabled) playBeep();
+      if (soundRef.current) playBeep();
     },
-    [playBeep, soundEnabled],
+    [playBeep],
   );
 
   // ─── Image decode (file or fetched blob) ────────────────────────────────────
   const decodeImage = useCallback(
-    async (file: File, label?: string): Promise<ScanResult> => {
-      const result: ScanResult = {
+    async (file: File, label?: string): Promise<Omit<ScanResult, 'id' | 'at' | 'count'>> => {
+      const result: Omit<ScanResult, 'id' | 'at' | 'count'> = {
         filename: label || file.name,
         format: 'Unknown',
         text: null,
@@ -944,40 +1012,40 @@ export default function BarcodeScannerClient() {
 
   const handleFiles = useCallback(
     async (files: FileList | File[]) => {
+      if (processingRef.current) return; // one decode loop at a time
       const allFiles = Array.from(files);
       const fileArray = allFiles.filter((f) => f.type.startsWith('image/'));
       // F1.6: surface skipped non-image files instead of dropping them silently
       const skipped = allFiles.filter((f) => !f.type.startsWith('image/'));
       for (const f of skipped) {
-        setResults((prev) => [
-          { filename: f.name, format: '—', text: `Skipped — not an image${f.type ? ` (${f.type})` : ''}`, status: 'error' as const, count: 1 },
-          ...prev,
-        ].slice(0, MAX_CAMERA_RESULTS));
+        addScanRow({
+          filename: f.name,
+          format: '—',
+          text: `Skipped — not an image${f.type ? ` (${f.type})` : ''}`,
+          status: 'error',
+        });
       }
       if (fileArray.length === 0) return;
       const rejected = fileArray.filter((f) => f.size > IMAGE_MAX_FILE_BYTES);
       for (const f of rejected) {
-        setResults((prev) => [
-          { filename: f.name, format: '—', text: 'Image too large (over 50 MB) — use a smaller image.', status: 'error' as const, count: 1 },
-          ...prev,
-        ].slice(0, MAX_CAMERA_RESULTS));
+        addScanRow({ filename: f.name, format: '—', text: 'Image too large (over 50 MB) — use a smaller image.', status: 'error' });
       }
       const scannable = fileArray.filter((f) => f.size <= IMAGE_MAX_FILE_BYTES);
       if (scannable.length === 0) return;
 
+      processingRef.current = true;
       setIsProcessing(true);
-      // Process files one by one — add each result as it completes (no fragile index math)
+      // Process files one by one — each file lands as its own row (full bulk
+      // list), and a small yield between files keeps the tab responsive.
       for (let i = 0; i < scannable.length; i++) {
         const result = await decodeImage(scannable[i]);
-        if (result.status === 'success' && result.text) {
-          addScanResult({ filename: result.filename, format: result.format, text: result.text, status: 'success' });
-        } else {
-          setResults((prev) => [{ ...result, count: 1 }, ...prev].slice(0, MAX_CAMERA_RESULTS));
-        }
+        addScanRow({ filename: result.filename, format: result.format, text: result.text, status: result.status === 'success' && result.text ? 'success' : 'error' });
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
       }
+      processingRef.current = false;
       setIsProcessing(false);
     },
-    [decodeImage, addScanResult],
+    [decodeImage, addScanRow],
   );
 
   // ─── Bulk mode (5th tab): decode EVERY barcode in each uploaded image ───────
@@ -985,15 +1053,18 @@ export default function BarcodeScannerClient() {
   const bulkInputRef = useRef<HTMLInputElement>(null);
   const handleBulkFiles = useCallback(
     async (files: FileList | File[]) => {
+      if (bulkBusyRef.current) return; // one bulk loop at a time
       const arr = Array.from(files).filter(
         (f) => f.type.startsWith('image/') && f.size <= IMAGE_MAX_FILE_BYTES,
       );
       if (arr.length === 0) return;
+      bulkBusyRef.current = true;
       setBulkBusy(true);
       for (const f of arr) {
+        let url: string | null = null;
         try {
           const img = new Image();
-          const url = URL.createObjectURL(f);
+          url = URL.createObjectURL(f);
           img.src = url;
           await new Promise<void>((resolve, reject) => {
             img.onload = () => resolve();
@@ -1002,48 +1073,33 @@ export default function BarcodeScannerClient() {
           // multi: true → the region scan keeps going after the first hit,
           // so every barcode in a multi-code photo is captured.
           const hits = await decodeScanImage(img, { multi: true });
-          URL.revokeObjectURL(url);
           if (hits.length === 0) {
-            setResults((prev) =>
-              [
-                {
-                  filename: f.name,
-                  format: '—',
-                  text: 'No barcode found in this image',
-                  status: 'error' as const,
-                  count: 1,
-                },
-                ...prev,
-              ].slice(0, MAX_CAMERA_RESULTS),
-            );
+            addScanRow({ filename: f.name, format: '—', text: 'No barcode found in this image', status: 'error' });
           } else {
-            hits.forEach((h, idx) =>
-              addScanResult({
+            // Reverse iteration + top-insert keeps hit #1 at the top of the list.
+            for (let idx = hits.length - 1; idx >= 0; idx--) {
+              const h = hits[idx];
+              addScanRow({
                 filename: hits.length > 1 ? `${f.name} · ${idx + 1}/${hits.length}` : f.name,
                 format: h.format,
                 text: h.text,
                 status: 'success',
-              }),
-            );
+              });
+            }
           }
         } catch {
-          setResults((prev) =>
-            [
-              {
-                filename: f.name,
-                format: '—',
-                text: 'Image could not be loaded',
-                status: 'error' as const,
-                count: 1,
-              },
-              ...prev,
-            ].slice(0, MAX_CAMERA_RESULTS),
-          );
+          addScanRow({ filename: f.name, format: '—', text: 'Image could not be loaded', status: 'error' });
+        } finally {
+          // F1.4: release the blob URL on every path — failed decodes leaked it
+          if (url) URL.revokeObjectURL(url);
+          // Yield between images — UI paints, spinner animates, no freeze.
+          await new Promise<void>((resolve) => setTimeout(resolve, 0));
         }
       }
+      bulkBusyRef.current = false;
       setBulkBusy(false);
     },
-    [addScanResult],
+    [addScanRow],
   );
 
   // ─── Paste URL mode ─────────────────────────────────────────────────────────
@@ -1095,13 +1151,15 @@ export default function BarcodeScannerClient() {
       }
 
       if (result.status === 'success' && result.text) {
-        addScanResult({ filename: label, format: result.format, text: result.text, status: 'success' });
+        addScanRow({ filename: label, format: result.format, text: result.text, status: 'success' });
       } else {
-        setResults((prev) => [{ ...result, count: 1 }, ...prev].slice(0, MAX_CAMERA_RESULTS));
+        addScanRow({ filename: label, format: result.format, text: result.text, status: 'error' });
       }
+      // Yield between URLs — the spinner and list stay live during batches.
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
     }
     setUrlProcessing(false);
-  }, [urlInput, decodeImage, addScanResult]);
+  }, [urlInput, decodeImage, addScanRow]);
 
   // ─── Camera mode (continuous scanning with retail dedup + beep) ──────────────
   const startCamera = useCallback(async () => {
@@ -1409,6 +1467,7 @@ export default function BarcodeScannerClient() {
   const clearResults = useCallback(() => {
     setResults([]);
     setLastScan(null);
+    setShowAllResults(false);
   }, []);
 
   // F1.8: one-click copy of the decoded value. safeCopyToClipboard never
@@ -1421,9 +1480,38 @@ export default function BarcodeScannerClient() {
     copyFeedbackTimerRef.current = setTimeout(() => setCopyFeedback(null), ok ? 1600 : 3200);
   }, []);
 
+  // ─── Results stats (live chips) + duplicate marking + render cap ───────────
+  const [showAllResults, setShowAllResults] = useState(false);
   const successCount = results.filter((r) => r.status === 'success').length;
   const errorCount = results.filter((r) => r.status === 'error').length;
-  const totalCount = results.reduce((sum, r) => sum + (r.count || 1), 0);
+  const totalScans = results.reduce((sum, r) => sum + (r.count || 1), 0);
+  const uniqueCount = useMemo(
+    () =>
+      new Set(
+        results.filter((r) => r.status === 'success' && r.text).map((r) => r.text as string),
+      ).size,
+    [results],
+  );
+  // Per-event rows that repeat an earlier value get a small "dup" flag —
+  // grouped (camera/HID) rows already show the ×N counter instead.
+  const dupRowIds = useMemo(() => {
+    const seen = new Set<string>();
+    const marks = new Set<string>();
+    for (const r of results) {
+      if (r.status !== 'success' || !r.text) continue;
+      if (seen.has(r.text)) marks.add(r.id);
+      else seen.add(r.text);
+    }
+    return marks;
+  }, [results]);
+  const visibleResults = useMemo(
+    () => (showAllResults ? results : results.slice(0, RESULTS_RENDER_CAP)),
+    [results, showAllResults],
+  );
+  const fmtRowTime = (at: number) => {
+    const d = new Date(at);
+    return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  };
 
   return (
     <ContentPageShell>
@@ -1923,7 +2011,7 @@ export default function BarcodeScannerClient() {
                     {/* Stats + actions */}
                     <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-border/60">
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="font-semibold text-foreground">{totalCount} scanned</span>
+                  <span className="font-semibold text-foreground">{totalScans} scanned</span>
                   <span className="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400">
                     <Check className="h-3 w-3" aria-hidden="true" /> {successCount}
                   </span>
@@ -1932,9 +2020,9 @@ export default function BarcodeScannerClient() {
                       <X className="h-3 w-3" aria-hidden="true" /> {errorCount}
                     </span>
                   )}
-                  {results.length > 0 && results.length !== totalCount && (
+                  {uniqueCount > 0 && (
                     <span className="text-[10px] text-muted-foreground">
-                      · {results.length} unique
+                      · {uniqueCount} unique
                     </span>
                   )}
                 </div>
@@ -1960,7 +2048,8 @@ export default function BarcodeScannerClient() {
                 </div>
               </div>
 
-              {/* Scrollable results list */}
+              {/* Scrollable results list — full list, render-capped with a
+                  "show all" toggle; every scan event stays its own row. */}
               <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar max-h-[24rem] p-2 space-y-1.5">
                 {results.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center gap-2 p-4">
@@ -1972,100 +2061,135 @@ export default function BarcodeScannerClient() {
                     </p>
                   </div>
                 ) : (
-                  results.map((r, i) => (
-                    <Card
-                      key={i}
-                      className={
-                        r.status === 'success'
-                          ? 'border-emerald-300/40 dark:border-emerald-800/40'
-                          : r.status === 'error'
-                            ? 'border-rose-300/40 dark:border-rose-800/40'
-                            : 'border-border/60'
-                      }
-                    >
-                      <CardContent className="p-2 flex items-start gap-2.5">
-                        <div className="shrink-0 mt-0.5">
-                          {r.status === 'pending' ? (
-                            <div className="h-7 w-7 rounded-full bg-muted flex items-center justify-center">
-                              <Loader2
-                                className="h-3.5 w-3.5 text-muted-foreground animate-spin"
-                                aria-hidden="true"
-                              />
-                            </div>
-                          ) : r.status === 'success' ? (
-                            <div className="h-7 w-7 rounded-full bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center">
-                              <Check
-                                className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
-                                aria-hidden="true"
-                              />
-                            </div>
-                          ) : (
-                            <div className="h-7 w-7 rounded-full bg-rose-100 dark:bg-rose-950 flex items-center justify-center">
-                              <X
-                                className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400"
-                                aria-hidden="true"
-                              />
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] sm:text-[11px] font-mono text-foreground/80 truncate">
-                              {r.filename}
-                            </span>
-                            {r.format &&
-                              r.format !== '...' &&
-                              r.format !== 'Unknown' && (
-                                <Badge
-                                  variant="secondary"
-                                  className="text-[8px] bg-primary/10 text-primary border border-primary/20"
-                                >
-                                  {r.format}
-                                </Badge>
-                              )}
-                            {(r.count || 1) > 1 && (
-                              <Badge
-                                variant="secondary"
-                                className="text-[8px] bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 border border-emerald-300/40 dark:border-emerald-800/40"
-                              >
-                                ×{r.count}
-                              </Badge>
+                  <>
+                    {results.length > RESULTS_RENDER_CAP && !showAllResults && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllResults(true)}
+                        className="w-full min-h-[44px] sm:min-h-7 rounded-md border border-primary/30 bg-primary/5 text-[11px] font-bold text-primary hover:bg-primary/10 transition-colors"
+                      >
+                        Showing {RESULTS_RENDER_CAP} of {results.length} — show all
+                      </button>
+                    )}
+                    {visibleResults.map((r) => (
+                      <Card
+                        key={r.id}
+                        className={
+                          r.status === 'success'
+                            ? 'border-emerald-300/40 dark:border-emerald-800/40'
+                            : r.status === 'error'
+                              ? 'border-rose-300/40 dark:border-rose-800/40'
+                              : 'border-border/60'
+                        }
+                      >
+                        <CardContent className="p-2.5 flex items-start gap-2.5">
+                          <div className="shrink-0 mt-0.5">
+                            {r.status === 'pending' ? (
+                              <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
+                                <Loader2
+                                  className="h-4 w-4 text-muted-foreground animate-spin"
+                                  aria-hidden="true"
+                                />
+                              </div>
+                            ) : r.status === 'success' ? (
+                              <div className="h-8 w-8 rounded-full bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center">
+                                <Check
+                                  className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+                                  aria-hidden="true"
+                                />
+                              </div>
+                            ) : (
+                              <div className="h-8 w-8 rounded-full bg-rose-100 dark:bg-rose-950 flex items-center justify-center">
+                                <X
+                                  className="h-4 w-4 text-rose-600 dark:text-rose-400"
+                                  aria-hidden="true"
+                                />
+                              </div>
                             )}
                           </div>
-                          {r.status === 'success' && r.text && (
-                            <p className="mt-0.5 text-[10px] sm:text-[11px] font-mono text-foreground/85 break-all line-clamp-2">
-                              {r.text}
-                            </p>
-                          )}
-                          {r.status === 'error' && (
-                            <p className="mt-0.5 text-[10px] text-muted-foreground/70">
-                              {r.text || 'No barcode found or image unreadable'}
-                            </p>
-                          )}
-                          {copyFeedback?.text === r.text && !copyFeedback.ok && (
-                            <p className="mt-0.5 text-[10px] text-rose-600 dark:text-rose-400">
-                              Copy failed — select the text manually.
-                            </p>
-                          )}
-                        </div>
-                        {r.text && (
-                          <button
-                            type="button"
-                            onClick={() => void handleCopyResult(r.text)}
-                            className="shrink-0 mt-0.5 flex items-center justify-center rounded-md border border-border/60 bg-muted/40 px-1.5 py-1 min-w-[44px] sm:min-w-0 hover:bg-muted transition-colors"
-                            aria-label="Copy decoded value to clipboard"
-                            title="Copy decoded value"
-                          >
-                            {copyFeedback?.text === r.text && copyFeedback.ok ? (
-                              <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                            ) : (
-                              <Copy className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span
+                                className="text-[10px] sm:text-[11px] font-mono text-muted-foreground truncate max-w-[10rem] sm:max-w-[12rem]"
+                                title={r.filename}
+                              >
+                                {r.filename}
+                              </span>
+                              {r.format &&
+                                r.format !== '...' &&
+                                r.format !== 'Unknown' && (
+                                  <Badge
+                                    variant="secondary"
+                                    className="text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20"
+                                  >
+                                    {r.format}
+                                  </Badge>
+                                )}
+                              {(r.count || 1) > 1 && (
+                                <Badge
+                                  className="text-[11px] font-bold px-2 bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300/50 dark:border-emerald-800/60"
+                                >
+                                  ×{r.count} scans
+                                </Badge>
+                              )}
+                              {!r.grouped && dupRowIds.has(r.id) && (
+                                <Badge
+                                  variant="outline"
+                                  className="text-[9px] font-mono px-1.5 text-amber-600 dark:text-amber-400 border-amber-300/50 dark:border-amber-800/60"
+                                >
+                                  dup
+                                </Badge>
+                              )}
+                              {r.at > 0 && (
+                                <span className="ml-auto font-mono text-[9px] text-muted-foreground/60 shrink-0">
+                                  {fmtRowTime(r.at)}
+                                </span>
+                              )}
+                            </div>
+                            {r.status === 'success' && r.text && (
+                              <p className="mt-1 text-sm sm:text-[15px] font-bold font-mono text-foreground break-all leading-snug">
+                                {r.text}
+                              </p>
                             )}
-                          </button>
-                        )}
-                      </CardContent>
-                    </Card>
-                  ))
+                            {r.status === 'error' && (
+                              <p className="mt-1 text-xs font-semibold text-muted-foreground/80">
+                                {r.text || 'No barcode found or image unreadable'}
+                              </p>
+                            )}
+                            {copyFeedback?.text === r.text && !copyFeedback.ok && (
+                              <p className="mt-0.5 text-[10px] text-rose-600 dark:text-rose-400">
+                                Copy failed — select the text manually.
+                              </p>
+                            )}
+                          </div>
+                          {r.text && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyResult(r.text)}
+                              className="shrink-0 mt-0.5 flex items-center justify-center rounded-md border border-border/60 bg-muted/40 px-1.5 py-1 min-w-[44px] min-h-[32px] sm:min-w-0 sm:min-h-0 hover:bg-muted transition-colors"
+                              aria-label="Copy decoded value to clipboard"
+                              title="Copy decoded value"
+                            >
+                              {copyFeedback?.text === r.text && copyFeedback.ok ? (
+                                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                              )}
+                            </button>
+                          )}
+                        </CardContent>
+                      </Card>
+                    ))}
+                    {results.length > RESULTS_RENDER_CAP && showAllResults && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllResults(false)}
+                        className="w-full min-h-[44px] sm:min-h-7 rounded-md border border-border/60 bg-muted/40 text-[11px] font-bold text-muted-foreground hover:bg-muted transition-colors"
+                      >
+                        Collapse list
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
                   </div>

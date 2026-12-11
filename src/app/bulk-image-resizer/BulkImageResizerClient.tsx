@@ -8,6 +8,7 @@ import { jsPDF } from 'jspdf';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
+import { useAdoptImageHandoff } from '@/lib/image-handoff';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -434,6 +435,9 @@ export default function BulkImageResizerClient() {
       setImages((prev) => [...prev, ...ok]);
     });
   }, []);
+  // Dashboard carry-over: adopt an image the user brought from another image
+  // tool (arrived via the sidebar rail — imgDash flag set) into the bulk list.
+  useAdoptImageHandoff((file) => addFiles([file]));
 
   // ── File input change ──
   const handleFileChange = useCallback(

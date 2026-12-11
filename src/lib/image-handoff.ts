@@ -1,0 +1,174 @@
+/**
+ * Image Handoff — carries the user's loaded image between image tools.
+ *
+ * Owner requirement: switching tools via the image dashboard sidebar must NOT
+ * close the workspace. The main preview (the loaded image) stays — only the
+ * settings section swaps to the newly selected tool. This store makes the
+ * image follow the user:
+ *
+ *   1. Every image tool publishes the file it accepted into this store
+ *      (`setImageHandoff`) right after its own validation passes.
+ *   2. When the user hops to another image tool through the dashboard rail
+ *      (imgDash flag set by ImageToolNavRail), the target tool adopts the
+ *      carried file on mount (`useAdoptImageHandoff`) by feeding it through
+ *      its own normal load path — identical validation, identical state
+ *      shape, zero engine changes.
+ *
+ * Transport: sessionStorage + a blob: object URL.
+ *   • sessionStorage is shared by every route bundle — dev Turbopack and
+ *     production alike may duplicate the module per page, so a module-level
+ *     singleton alone is NOT a reliable transport (adopting tool would read
+ *     an empty copy). sessionStorage is global to the tab.
+ *   • The payload keeps a blob: URL of the file (created here, owned by this
+ *     module) instead of a base64 data URL: write is fully synchronous (no
+ *     race between "publish" and "adopt"), and the JSON stays tiny (well
+ *     under the ~5 MB sessionStorage quota regardless of image size).
+ *   • blob: URLs remain fetchable across client-side navigation (the SPA
+ *     document never unloads during Next.js route changes). A hard refresh
+ *     kills the blob — and the dashboard flow naturally starts clean then.
+ *   • Adoption re-validates the reconstructed File through the target tool's
+ *     own load path, so a corrupt/expired handoff can never bypass checks.
+ *
+ * Adoption is gated on the imgDash dashboard flag: direct visits, refreshes
+ * and crawlers never auto-load anything — SSR markup and SEO are untouched.
+ */
+
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { getImageDashboard } from '@/lib/image-dashboard';
+
+const KEY = 'imgHandoff';
+
+/** Handoff expires after 15 minutes of idle hopping between tools. */
+const HANDOFF_TTL_MS = 15 * 60 * 1000;
+
+type HandoffPayload = {
+  /** blob: object URL owned by this module. */
+  u: string;
+  /** File name. */
+  n: string;
+  /** MIME type. */
+  t: string;
+  /** Byte size (integrity check on adopt). */
+  s: number;
+  /** Date.now() when published. */
+  at: number;
+};
+
+let ownedUrl: string | null = null;
+
+/** Publish the accepted file so the next image tool can adopt it. */
+export function setImageHandoff(file: File): void {
+  if (typeof window === 'undefined') return;
+  // Drop the previous handoff blob (replace flow) — never leak URLs.
+  releaseUrl();
+  const url = URL.createObjectURL(file);
+  const payload: HandoffPayload = {
+    u: url,
+    n: file.name || 'image',
+    t: file.type || 'image/png',
+    s: file.size,
+    at: Date.now(),
+  };
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(payload));
+    ownedUrl = url;
+  } catch {
+    // Private mode / quota — revoke immediately, no handoff this session.
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** Drop the carried image (user reset/backed out of the flow). */
+export function clearImageHandoff(): void {
+  releaseUrl();
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function releaseUrl(): void {
+  if (ownedUrl) {
+    try {
+      URL.revokeObjectURL(ownedUrl);
+    } catch {
+      /* ignore */
+    }
+    ownedUrl = null;
+  }
+}
+
+/**
+ * The carried file, if fresh and fetchable. Resolves null when absent,
+ * expired, or the blob URL is dead (e.g. after a hard refresh).
+ */
+export async function getImageHandoff(): Promise<File | null> {
+  if (typeof window === 'undefined') return null;
+  let payload: HandoffPayload | null = null;
+  try {
+    const raw = sessionStorage.getItem(KEY);
+    if (!raw) return null;
+    payload = JSON.parse(raw) as HandoffPayload;
+  } catch {
+    return null;
+  }
+  if (!payload || !payload.u) return null;
+  if (Date.now() - payload.at > HANDOFF_TTL_MS) {
+    clearImageHandoff();
+    return null;
+  }
+  // Reconstruct the File from the blob URL (fetch resolves instantly for
+  // blob: URLs — no network). A dead blob (hard refresh) or size mismatch
+  // clears the handoff and yields null; the target tool's own validation
+  // still runs on whatever we return, so nothing skips its checks.
+  try {
+    const res = await fetch(payload.u);
+    if (!res.ok) {
+      clearImageHandoff();
+      return null;
+    }
+    const blob = await res.blob();
+    if (blob.size !== payload.s) {
+      clearImageHandoff();
+      return null;
+    }
+    return new File([blob], payload.n, { type: payload.t });
+  } catch {
+    clearImageHandoff();
+    return null;
+  }
+}
+
+/**
+ * Adopt the carried image on mount — dashboard mode only (imgDash flag set
+ * by the nav rail on a tool-hop). Mount-only and one-shot:
+ *   • Direct visits / refreshes / crawlers: flag absent → never adopts.
+ *   • The tool already loaded its own image: adoption is a no-op (the tool
+ *     publishes a new handoff itself on upload).
+ * The latest `load` is kept in a ref so callers may pass inline callbacks.
+ */
+export function useAdoptImageHandoff(load: (file: File) => void): void {
+  const loadRef = useRef(load);
+  const adoptedRef = useRef(false);
+  // Keep the latest load callback (lint-safe: ref writes happen in effects,
+  // and this updater effect is declared BEFORE the adopt effect so the very
+  // first mount already has the real callback in place).
+  useEffect(() => {
+    loadRef.current = load;
+  });
+
+  useEffect(() => {
+    if (adoptedRef.current) return;
+    adoptedRef.current = true;
+    if (!getImageDashboard()) return;
+    void (async () => {
+      const file = await getImageHandoff();
+      if (!file) return;
+      loadRef.current(file);
+    })();
+  }, []);
+}

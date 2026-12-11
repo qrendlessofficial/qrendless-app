@@ -2,6 +2,7 @@
 import { useState, useCallback, useRef, useEffect, type ReactNode } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -446,6 +447,7 @@ export default function ExifViewerClient() {
     originalUrlRef.current = url;
     setOriginalUrl(url);
     setOriginalFile(file);
+    setImageHandoff(file);
     setExifData(null);
     setParseError(false);
     const img = new Image();
@@ -478,6 +480,9 @@ export default function ExifViewerClient() {
         setParseError(true);
       });
   }, []);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   const handleFileInput = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {

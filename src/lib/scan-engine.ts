@@ -516,6 +516,22 @@ function verticalMedian(g: Gray, radius = 6): Gray {
 
 // ─── The rescue ladder (pure core — exercised by the Node self-test) ────────
 
+/**
+ * FREEZE FIX (this audit): every heavy pass below used to run back-to-back on
+ * the main thread — a failing 2000 px image cost ~15 full-image rasters
+ * (contrast + Otsu ×3 + pad + rotations + VMF + 7 Code-93 variants), freezing
+ * the tab for seconds per image during bulk runs. Two changes, outputs kept
+ * byte-identical:
+ *  1. yieldToUI() between passes — the event loop paints between attempts, so
+ *     the queue stays interactive (spinners, scrolling, buttons all live).
+ *  2. Derived buffers are computed once and reused (Otsu of the stretched
+ *     raster, the vertical-median raster, the raw rotations) instead of being
+ *     recomputed inside the Code-93 pass — same bytes, half the work.
+ */
+function yieldToUI(): Promise<void> {
+  return new Promise<void>((resolve) => setTimeout(resolve, 0));
+}
+
 function dedupe(hits: ScanHit[]): ScanHit[] {
   const seen = new Set<string>();
   const out: ScanHit[] = [];
@@ -547,11 +563,15 @@ export async function rescueDecodeRgba(
   // Pass 1 — contrast stretch (faded / washed-out photos).
   const c = contrastStretch(base);
   hits.push(...(await decodeGray(c, { tryHarder: true, pass: 'contrast' })));
+  await yieldToUI();
 
   // Pass 2 — Otsu binarization (uneven exposure, JPEG artifacts).
+  // Computed once — the Code 93 pass reuses the identical buffer.
+  const otsuC = otsuBinarize(c);
   if (hits.length === 0 || multi) {
-    hits.push(...(await decodeGray(otsuBinarize(c), { tryHarder: true, pass: 'otsu' })));
+    hits.push(...(await decodeGray(otsuC, { tryHarder: true, pass: 'otsu' })));
   }
+  await yieldToUI();
 
   // Pass 3 — inverted Otsu (white-on-black codes).
   if (hits.length === 0 || multi) {
@@ -559,6 +579,7 @@ export async function rescueDecodeRgba(
       ...(await decodeGray(otsuBinarize(c, true), { tryHarder: true, pass: 'otsu-inv' })),
     );
   }
+  await yieldToUI();
 
   // Pass 4 — synthetic quiet zone + Otsu (tight crops, worn stickers).
   if (hits.length === 0 || multi) {
@@ -566,6 +587,7 @@ export async function rescueDecodeRgba(
     const padded = otsuBinarize(padWhite(base, padPx));
     hits.push(...(await decodeGray(padded, { tryHarder: true, pass: 'otsu-pad' })));
   }
+  await yieldToUI();
 
   // Pass 5 — 2x upscale for tiny renders.
   if ((hits.length === 0 || multi) && tiny) {
@@ -573,15 +595,20 @@ export async function rescueDecodeRgba(
     hits.push(...(await decodeGray(up, { tryHarder: true, pass: 'upscale' })));
   }
 
-  // Pass 6 — sideways photos.
+  // Pass 6 — sideways photos. Raw rotations are kept — the Code 93 pass
+  // reuses them instead of rotating the full raster again.
+  let rot1: Gray | null = null;
+  let rot2: Gray | null = null;
   if (hits.length === 0 || multi) {
-    const r90 = contrastStretch(rotate90(base, 1));
-    hits.push(...(await decodeGray(r90, { tryHarder: true, pass: 'rot90' })));
+    rot1 = rotate90(base, 1);
+    hits.push(...(await decodeGray(contrastStretch(rot1), { tryHarder: true, pass: 'rot90' })));
+    await yieldToUI();
     if (hits.length === 0 || multi) {
-      const r270 = contrastStretch(rotate90(base, -1));
-      hits.push(...(await decodeGray(r270, { tryHarder: true, pass: 'rot270' })));
+      rot2 = rotate90(base, -1);
+      hits.push(...(await decodeGray(contrastStretch(rot2), { tryHarder: true, pass: 'rot270' })));
     }
   }
+  await yieldToUI();
 
   // Pass 7 — independent ZBar engine (second opinion; rescues UPC-E and
   // provides a different decoder for damaged 1D codes).
@@ -593,25 +620,37 @@ export async function rescueDecodeRgba(
 
   // Pass 7.5 — vertical median filter: erases horizontal scratches, sensor
   // noise and glare streaks that defeat every binarizer, then re-runs ZXing.
+  // The VMF raster is kept — the Code 93 pass reuses the identical buffer.
+  let vmf: Gray | null = null;
   if (hits.length === 0) {
-    const vmf = verticalMedian(base);
+    vmf = verticalMedian(base);
     const vmc = contrastStretch(vmf);
     hits.push(...(await decodeGray(vmc, { tryHarder: true, pass: 'vmf' })));
+    await yieldToUI();
     if (hits.length === 0) hits.push(...(await decodeGray(otsuBinarize(vmc), { tryHarder: true, pass: 'vmf-otsu' })));
     if (hits.length === 0) hits.push(...(await decodeZbarGray(vmc, 'vmf-zbar')));
   }
+  await yieldToUI();
 
   // Pass 8 — dedicated Code 93 decoder (only symbology both engines miss).
+  // Reuses otsuC / vmf / raw rotations computed above — same bytes, no redo.
   if (hits.length === 0) {
-    hits.push(...(await decodeCode93Gray(otsuBinarize(c), 'code93')));
+    hits.push(...(await decodeCode93Gray(otsuC, 'code93')));
+    await yieldToUI();
     if (hits.length === 0) hits.push(...(await decodeCode93Gray(otsuBinarize(base, true), 'code93-inv')));
-    if (hits.length === 0) hits.push(...(await decodeCode93Gray(otsuBinarize(verticalMedian(base), true), 'code93-vmf')));
+    await yieldToUI();
+    if (hits.length === 0) hits.push(...(await decodeCode93Gray(otsuBinarize(vmf ?? verticalMedian(base), true), 'code93-vmf')));
+    await yieldToUI();
     // Sideways Code 93 renders — re-run the row scanner on rotated buffers.
-    if (hits.length === 0) hits.push(...(await decodeCode93Gray(otsuBinarize(rotate90(base, 1)), 'code93-rot90')));
-    if (hits.length === 0) hits.push(...(await decodeCode93Gray(otsuBinarize(rotate90(base, -1)), 'code93-rot270')));
-    if (hits.length === 0) hits.push(...(await decodeCode93Gray(otsuBinarize(contrastStretch(verticalMedian(rotate90(base, 1)))), 'code93-rot90c')));
-    if (hits.length === 0) hits.push(...(await decodeCode93Gray(otsuBinarize(contrastStretch(verticalMedian(rotate90(base, -1)))), 'code93-rot270c')));
+    if (hits.length === 0) hits.push(...(await decodeCode93Gray(otsuBinarize(rot1 ?? rotate90(base, 1)), 'code93-rot90')));
+    await yieldToUI();
+    if (hits.length === 0) hits.push(...(await decodeCode93Gray(otsuBinarize(rot2 ?? rotate90(base, -1)), 'code93-rot270')));
+    await yieldToUI();
+    if (hits.length === 0) hits.push(...(await decodeCode93Gray(otsuBinarize(contrastStretch(verticalMedian(rot1 ?? rotate90(base, 1)))), 'code93-rot90c')));
+    await yieldToUI();
+    if (hits.length === 0) hits.push(...(await decodeCode93Gray(otsuBinarize(contrastStretch(verticalMedian(rot2 ?? rotate90(base, -1)))), 'code93-rot270c')));
   }
+  await yieldToUI();
 
   // Pass 9 — 2x2 overlapping region scan (multi-barcode photos).
   if (multi) {
@@ -628,6 +667,7 @@ export async function rescueDecodeRgba(
         ...(await decodeGray(tc, { tryHarder: true, pass: 'tiles' })),
         ...(await decodeGray(otsuBinarize(tc), { tryHarder: true, pass: 'tiles-otsu' })),
       );
+      await yieldToUI();
     }
   }
 

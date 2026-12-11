@@ -143,19 +143,24 @@ function evaluateTokens(tokens: string[]): number {
   return result;
 }
 
-function tryEvaluate(expr: string): string {
-  if (!expr) return '';
+/** Evaluate with a failure reason so the display can show "Can't divide by 0". */
+function evaluateReason(expr: string): { value: string; div0: boolean } {
+  if (!expr) return { value: '', div0: false };
   const tokens = tokenize(expr);
-  if (!tokens || tokens.length === 0) return '';
+  if (!tokens || tokens.length === 0) return { value: '', div0: false };
   try {
     const result = evaluateTokens(tokens);
-    if (!Number.isFinite(result)) return '';
+    if (!Number.isFinite(result)) return { value: '', div0: false };
     // Clean floating-point errors: 0.1 + 0.2 = 0.30000000000000004 -> "0.3"
     const cleaned = Number(result.toFixed(10));
-    return String(cleaned);
-  } catch {
-    return '';
+    return { value: String(cleaned), div0: false };
+  } catch (e) {
+    return { value: '', div0: (e as Error).message === 'div0' };
   }
+}
+
+function tryEvaluate(expr: string): string {
+  return evaluateReason(expr).value;
 }
 
 // ============================================================================
@@ -163,21 +168,48 @@ function tryEvaluate(expr: string): string {
 // ============================================================================
 
 function negateTrailing(expr: string): string {
+  // "(-N)" → "N": unwrapping makes ± a true toggle (calculator.net behavior).
+  const wrapped = expr.match(/\(-(\d*\.?\d+)\)$/);
+  if (wrapped) return expr.slice(0, wrapped.index as number) + wrapped[1];
   const m = expr.match(/(\d*\.?\d+)$/);
   if (!m) return expr;
-  const idx = m.index ?? 0;
+  const idx = m.index as number;
   const before = expr.slice(0, idx);
-  if (before.endsWith('(-') && expr.endsWith(')')) return expr;
+  // A bare unary minus right before the number (expr start or after another
+  // operator) means the entry is already negative — remove it instead of
+  // wrapping again, so ± toggles the sign in both directions.
+  if (before === '-' || /[+\-*/]-$/.test(before)) return before.slice(0, -1) + m[1];
   return before + `(-${m[1]})`;
 }
 
 function percentTrailing(expr: string): string {
   const m = expr.match(/(\d*\.?\d+)$/);
   if (!m) return expr;
-  const idx = m.index ?? 0;
+  const idx = m.index as number;
+  const before = expr.slice(0, idx);
+  // calculator.net additive context: A + B% adds B% of A (A − B% subtracts it).
+  // e.g. 200 + 10 % = 220. In ×/÷ context (and standalone) B% is just B/100.
+  const addM = before.match(/^(.*[\d).])([+-])$/);
+  if (addM) {
+    const a = tryEvaluate(addM[1]);
+    if (a !== '') {
+      const delta = Number(((parseFloat(a) * parseFloat(m[1])) / 100).toFixed(10));
+      return addM[1] + addM[2] + (delta < 0 ? `(${delta})` : String(delta));
+    }
+  }
   const num = parseFloat(m[1]) / 100;
   if (!Number.isFinite(num)) return expr;
-  return expr.slice(0, idx) + String(num);
+  return before + String(num);
+}
+
+/** Last top-level binary operator + its right operand ("7+3" → + and 3).
+ *  Used to repeat the last operation on repeated = presses (calculator.net).
+ *  The character before the operator must be a digit or ')' so the exponent
+ *  sign inside numbers like 1e+21 is not mistaken for an operator. */
+function lastBinaryOp(expr: string): { op: string; operand: string } | null {
+  const m = expr.match(/(?:\d|\))([+\-*/])((?:\(-\d*\.?\d+\))|(?:\d*\.?\d+))$/);
+  if (!m) return null;
+  return { op: m[1], operand: m[2] };
 }
 
 // ============================================================================
@@ -307,6 +339,8 @@ type CalcState = {
   committed: string;
   justEvaluated: boolean;
   error: boolean;
+  errorMsg: string; // "Can't divide by 0" etc. (shown only when error is true)
+  repeat: { op: string; operand: string } | null; // last op for = repetition
   history: HistoryEntry[];
 };
 
@@ -323,14 +357,19 @@ const INITIAL_STATE: CalcState = {
   committed: '',
   justEvaluated: false,
   error: false,
+  errorMsg: '',
+  repeat: null,
   history: [],
 };
 
 function reducer(state: CalcState, action: CalcAction): CalcState {
   if (action.type === 'clear-history') return { ...state, history: [] };
   if (action.type === 'backspace') {
-    if (state.justEvaluated) return state; // no-op after equals
-    return { ...state, expr: state.expr.slice(0, -1), error: false };
+    if (state.justEvaluated) {
+      // calculator.net: ⌫ after = starts editing the committed result.
+      return { ...state, expr: state.committed.slice(0, -1), justEvaluated: false, error: false, errorMsg: '', repeat: null };
+    }
+    return { ...state, expr: state.expr.slice(0, -1), error: false, errorMsg: '' };
   }
   if (action.type !== 'press') return state;
 
@@ -339,25 +378,62 @@ function reducer(state: CalcState, action: CalcAction): CalcState {
 
   if (key === 'C') return { ...INITIAL_STATE, history: state.history }; // AC keeps the tape
   if (key === '=') {
-    const r = tryEvaluate(expr);
-    if (r === '') return { ...state, error: true };
+    let e = expr;
+    // Repeated = repeats the last operation: 7+3= → 10, = → 13, = → 16 …
+    if (justEvaluated && state.repeat) {
+      e = (committed || expr) + state.repeat.op + state.repeat.operand;
+    } else if (/[+\-*/]$/.test(e)) {
+      // calculator.net: = with a pending operator defaults the right operand to
+      // the current entry — 5 × = → 25 (then each further = → 125, 625 …).
+      const op = e.slice(-1);
+      const before = e.slice(0, -1);
+      const numM = before.match(/(\d*\.?\d+)$/);
+      const parM = numM ? null : before.match(/\((-?\d*\.?\d+)\)$/);
+      const operand = numM ? numM[1] : (parM ? parM[1] : '0');
+      e = before + op + operand;
+    }
+    if (!e) return state; // = on an empty display does nothing
+    const { value: r, div0 } = evaluateReason(e);
+    if (r === '') return { ...state, error: true, errorMsg: div0 ? "Can't divide by 0" : '' };
     // Commit the result AND append to the history tape (newest first, capped).
     return {
       expr: r,
       committed: r,
       justEvaluated: true,
       error: false,
-      history: [{ expr, result: r }, ...state.history].slice(0, HISTORY_CAP),
+      errorMsg: '',
+      repeat: lastBinaryOp(e),
+      history: [{ expr: e, result: r }, ...state.history].slice(0, HISTORY_CAP),
     };
   }
-  if (key === '±') return { ...state, expr: negateTrailing(expr), justEvaluated: false, error: false };
-  if (key === '%') return { ...state, expr: percentTrailing(expr), justEvaluated: false, error: false };
+  if (key === '±') return { ...state, expr: negateTrailing(expr), justEvaluated: false, error: false, errorMsg: '' };
+  if (key === '%') return { ...state, expr: percentTrailing(expr), justEvaluated: false, error: false, errorMsg: '' };
   const internal = OP_INTERNAL[key] ?? key;
   if (justEvaluated) {
-    if (/[\d.]/.test(internal)) return { ...state, expr: internal, justEvaluated: false, error: false };
-    return { ...state, expr: (committed || expr) + internal, justEvaluated: false, error: false };
+    // After =: a digit starts a fresh entry, an operator chains from the result.
+    if (/^\d$/.test(internal)) return { ...state, expr: internal, justEvaluated: false, error: false, errorMsg: '', repeat: null };
+    if (internal === '.') return { ...state, expr: '0.', justEvaluated: false, error: false, errorMsg: '', repeat: null };
+    return { ...state, expr: (committed || expr) + internal, justEvaluated: false, error: false, errorMsg: '', repeat: null };
   }
-  return { ...state, expr: expr + internal, error: false };
+  // An operator replaces a pending operator (7 + × 3 = → 21) and anchors to 0
+  // when pressed first (calculator.net semantics).
+  if ('+-*/'.includes(internal) && internal.length === 1) {
+    if (/[+\-*/]$/.test(expr)) return { ...state, expr: expr.slice(0, -1) + internal, error: false, errorMsg: '' };
+    if (expr === '' || expr === '-') return { ...state, expr: '0' + internal, error: false, errorMsg: '' };
+  }
+  if (internal === '.') {
+    const runM = expr.match(/(\d*\.?\d*)$/);
+    const run = runM ? runM[1] : '';
+    if (run.includes('.')) return state; // second decimal point in one number is ignored
+    if (run === '') return { ...state, expr: expr + '0.', error: false, errorMsg: '' }; // 5 + . → 5 + 0.
+  }
+  if (/^\d$/.test(internal)) {
+    const runM = expr.match(/(\d*\.?\d*)$/);
+    const run = runM ? runM[1] : '';
+    if (run === '0') return { ...state, expr: expr.slice(0, -1) + internal, error: false, errorMsg: '' }; // 0 then 5 → 5
+    if (run.replace('.', '').length >= 16) return state; // calculator.net ~16-digit entry cap
+  }
+  return { ...state, expr: expr + internal, error: false, errorMsg: '' };
 }
 
 // ============================================================================
@@ -366,12 +442,12 @@ function reducer(state: CalcState, action: CalcAction): CalcState {
 
 export default function BasicCalculatorClient() {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
-  const { expr, committed, justEvaluated, error, history } = state;
+  const { expr, committed, justEvaluated, error, errorMsg, history } = state;
 
   // Memoized display computations — only recompute when state changes.
   const livePreview = useMemo(() => tryEvaluate(expr), [expr]);
   const displayed = justEvaluated ? committed : (livePreview || expr || '0');
-  const formattedDisplay = error ? 'Error' : (livePreview ? formatDisplay(livePreview) : displayed);
+  const formattedDisplay = error ? (errorMsg || 'Error') : (livePreview ? formatDisplay(livePreview) : displayed);
   const showExprLine = !!livePreview || justEvaluated;
 
   const displayExpr = useMemo(

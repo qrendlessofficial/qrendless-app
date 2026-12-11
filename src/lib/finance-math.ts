@@ -238,17 +238,25 @@ export function payoffTotalInterest(balance: number, annualRatePct: number, mont
   if (monthlyPayment <= balance * i) return null;
   if (i === 0) return 0;
   if (monthlyPayment <= balance * i * (1 + 1e-9)) return null;
+<<<<<<< HEAD
   const months = payoffMonths(balance, annualRatePct, monthlyPayment)!;
   // Closed form: total = payments×n − balance, last payment prorated
   const nExact = -Math.log(1 - (i * balance) / monthlyPayment) / Math.log(1 + i);
   const nFull = Math.floor(nExact);
   const partial = nExact - nFull;
+=======
+  const nExact = -Math.log(1 - (i * balance) / monthlyPayment) / Math.log(1 + i);
+  const nFull = Math.floor(nExact);
+>>>>>>> ac9e6313 (feat(ux+qa): image dashboard carry-over + calculator.net-parity audit + designer sync + content truth pass)
   // Balance after nFull full payments:
   const balAfter = balance * Math.pow(1 + i, nFull) - monthlyPayment * ((Math.pow(1 + i, nFull) - 1) / i);
   const lastPayment = balAfter * (1 + i);
   const paid = nFull * monthlyPayment + lastPayment;
+<<<<<<< HEAD
   void partial;
   void months;
+=======
+>>>>>>> ac9e6313 (feat(ux+qa): image dashboard carry-over + calculator.net-parity audit + designer sync + content truth pass)
   return paid - balance;
 }
 

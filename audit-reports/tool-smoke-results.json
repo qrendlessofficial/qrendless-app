@@ -1,0 +1,325 @@
+{
+  "testedAt": "2026-11-27T08:11:21.725Z",
+  "total": 11,
+  "ok": 0,
+  "issues": [
+    {
+      "route": "/barcode-generator/code-128/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "meta": {
+        "inputCount": 10,
+        "buttonCount": 121,
+        "bodyTextLen": 7610,
+        "title": "Generate Code 128 Barcodes — Free Online Tool | QREndless"
+      }
+    },
+    {
+      "route": "/barcode-generator/qr-code/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "meta": {
+        "inputCount": 10,
+        "buttonCount": 121,
+        "bodyTextLen": 7744,
+        "title": "Generate QR Code Barcodes — Free Online Tool | QREndless"
+      }
+    },
+    {
+      "route": "/barcode-generator/upc-a/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "meta": {
+        "inputCount": 10,
+        "buttonCount": 121,
+        "bodyTextLen": 7436,
+        "title": "Generate UPC-A Barcodes — Free Online Tool | QREndless"
+      }
+    },
+    {
+      "route": "/qr-customize/logo/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "CONSOLE: Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template).",
+        "REQ: 404 http://localhost:3000/qr-customize/logo/",
+        "THIN-CONTENT: 28 chars",
+        "NO-INTERACTIVE"
+      ],
+      "meta": {
+        "inputCount": 0,
+        "buttonCount": 0,
+        "bodyTextLen": 28,
+        "title": "Category Not Found | QREndless"
+      }
+    },
+    {
+      "route": "/bulk-qr/url/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "CONSOLE: Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template).",
+        "REQ: 404 http://localhost:3000/bulk-qr/url/",
+        "THIN-CONTENT: 28 chars",
+        "NO-INTERACTIVE"
+      ],
+      "meta": {
+        "inputCount": 0,
+        "buttonCount": 0,
+        "bodyTextLen": 28,
+        "title": "Category Not Found | QREndless"
+      }
+    },
+    {
+      "route": "/calculators/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "meta": {
+        "inputCount": 0,
+        "buttonCount": 15,
+        "bodyTextLen": 18133,
+        "title": "All Calculators | QREndless"
+      }
+    },
+    {
+      "route": "/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "REQ: 404 http://localhost:3000/_next/static/chunks/node_modules_1xfe8om._.js",
+        "REQ: net::ERR_ABORTED http://localhost:3000/_next/static/chunks/node_modules_1xfe8om._.js"
+      ],
+      "meta": {
+        "inputCount": 1,
+        "buttonCount": 133,
+        "bodyTextLen": 18395,
+        "title": "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless"
+      }
+    },
+    {
+      "route": "/blog/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "meta": {
+        "inputCount": 0,
+        "buttonCount": 18,
+        "bodyTextLen": 17935,
+        "title": "QR Code Guides, Tutorials & Best Practices | QREndless"
+      }
+    },
+    {
+      "route": "/about/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "REQ: net::ERR_ABORTED https://googleads.g.doubleclick.net/pagead/ads?client=ca-pub-2238618379690676&output=html&adk=1812271804&adf=3025194257&abgtt=6&lmt=1795767076&plat=3%3A65536%2C"
+      ],
+      "meta": {
+        "inputCount": 0,
+        "buttonCount": 15,
+        "bodyTextLen": 6873,
+        "title": "About QREndless — Free Online QR Code Tools"
+      }
+    },
+    {
+      "route": "/contact/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "meta": {
+        "inputCount": 5,
+        "buttonCount": 23,
+        "bodyTextLen": 4305,
+        "title": "Contact Us — QREndless Support & Feedback"
+      }
+    },
+    {
+      "route": "/api-docs/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "REQ: net::ERR_ABORTED https://googleads.g.doubleclick.net/pagead/ads?client=ca-pub-2238618379690676&output=html&adk=1812271804&adf=3025194257&abgtt=6&lmt=1795767081&plat=3%3A65536%2C",
+        "REQ: net::ERR_ABORTED https://googleads.g.doubleclick.net/pagead/html/r20261118/r20190131/zrt_lookup.html",
+        "NO-INTERACTIVE"
+      ],
+      "meta": {
+        "inputCount": 0,
+        "buttonCount": 0,
+        "bodyTextLen": 456,
+        "title": "Developer API — Coming Soon | QREndless"
+      }
+    }
+  ],
+  "all": [
+    {
+      "route": "/barcode-generator/code-128/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "meta": {
+        "inputCount": 10,
+        "buttonCount": 121,
+        "bodyTextLen": 7610,
+        "title": "Generate Code 128 Barcodes — Free Online Tool | QREndless"
+      }
+    },
+    {
+      "route": "/barcode-generator/qr-code/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "meta": {
+        "inputCount": 10,
+        "buttonCount": 121,
+        "bodyTextLen": 7744,
+        "title": "Generate QR Code Barcodes — Free Online Tool | QREndless"
+      }
+    },
+    {
+      "route": "/barcode-generator/upc-a/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "meta": {
+        "inputCount": 10,
+        "buttonCount": 121,
+        "bodyTextLen": 7436,
+        "title": "Generate UPC-A Barcodes — Free Online Tool | QREndless"
+      }
+    },
+    {
+      "route": "/qr-customize/logo/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "CONSOLE: Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template).",
+        "REQ: 404 http://localhost:3000/qr-customize/logo/",
+        "THIN-CONTENT: 28 chars",
+        "NO-INTERACTIVE"
+      ],
+      "meta": {
+        "inputCount": 0,
+        "buttonCount": 0,
+        "bodyTextLen": 28,
+        "title": "Category Not Found | QREndless"
+      }
+    },
+    {
+      "route": "/bulk-qr/url/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "CONSOLE: Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template).",
+        "REQ: 404 http://localhost:3000/bulk-qr/url/",
+        "THIN-CONTENT: 28 chars",
+        "NO-INTERACTIVE"
+      ],
+      "meta": {
+        "inputCount": 0,
+        "buttonCount": 0,
+        "bodyTextLen": 28,
+        "title": "Category Not Found | QREndless"
+      }
+    },
+    {
+      "route": "/calculators/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "meta": {
+        "inputCount": 0,
+        "buttonCount": 15,
+        "bodyTextLen": 18133,
+        "title": "All Calculators | QREndless"
+      }
+    },
+    {
+      "route": "/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "REQ: 404 http://localhost:3000/_next/static/chunks/node_modules_1xfe8om._.js",
+        "REQ: net::ERR_ABORTED http://localhost:3000/_next/static/chunks/node_modules_1xfe8om._.js"
+      ],
+      "meta": {
+        "inputCount": 1,
+        "buttonCount": 133,
+        "bodyTextLen": 18395,
+        "title": "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless"
+      }
+    },
+    {
+      "route": "/blog/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "meta": {
+        "inputCount": 0,
+        "buttonCount": 18,
+        "bodyTextLen": 17935,
+        "title": "QR Code Guides, Tutorials & Best Practices | QREndless"
+      }
+    },
+    {
+      "route": "/about/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "REQ: net::ERR_ABORTED https://googleads.g.doubleclick.net/pagead/ads?client=ca-pub-2238618379690676&output=html&adk=1812271804&adf=3025194257&abgtt=6&lmt=1795767076&plat=3%3A65536%2C"
+      ],
+      "meta": {
+        "inputCount": 0,
+        "buttonCount": 15,
+        "bodyTextLen": 6873,
+        "title": "About QREndless — Free Online QR Code Tools"
+      }
+    },
+    {
+      "route": "/contact/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "meta": {
+        "inputCount": 5,
+        "buttonCount": 23,
+        "bodyTextLen": 4305,
+        "title": "Contact Us — QREndless Support & Feedback"
+      }
+    },
+    {
+      "route": "/api-docs/",
+      "status": "ISSUES",
+      "issues": [
+        "CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "REQ: net::ERR_ABORTED https://googleads.g.doubleclick.net/pagead/ads?client=ca-pub-2238618379690676&output=html&adk=1812271804&adf=3025194257&abgtt=6&lmt=1795767081&plat=3%3A65536%2C",
+        "REQ: net::ERR_ABORTED https://googleads.g.doubleclick.net/pagead/html/r20261118/r20190131/zrt_lookup.html",
+        "NO-INTERACTIVE"
+      ],
+      "meta": {
+        "inputCount": 0,
+        "buttonCount": 0,
+        "bodyTextLen": 456,
+        "title": "Developer API — Coming Soon | QREndless"
+      }
+    }
+  ]
+}

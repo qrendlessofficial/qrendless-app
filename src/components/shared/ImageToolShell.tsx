@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 
 /**
  * ImageToolShell — shared split-view workspace layout for ALL image tools.
@@ -38,6 +38,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { ReactNode, RefObject, ComponentType } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
+import { clearImageHandoff } from '@/lib/image-handoff';
 import {
   FileImage, Image as ImageIcon, Settings2, Globe,
   ArrowLeft, Download,
@@ -46,6 +47,7 @@ import {
 } from '@/components/shared/sprite-icons';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
+import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
 import {
   FeatureList,
   HowItWorksSteps,
@@ -150,6 +152,30 @@ export default function ImageToolShell({
   const pathname = usePathname();
   // Trailing-slash href for the nav rail (routes are defined with slashes).
   const activeHref = pathname.endsWith('/') ? pathname : `${pathname}/`;
+  // ── Dashboard mode ('imgDash' sessionStorage flag — same-to-same as the
+  // PDF family). When the user switches tools via the image nav rail, the
+  // TARGET tool opens in dashboard mode: the rail stays open and the main
+  // area shows a SMALL "add image" upload box (like the PDF tools' add-more
+  // box) instead of the full marketing landing page. The user hops between
+  // image tools without the dashboard ever closing.
+  //   • Direct visits / refreshes / crawlers: flag absent → the standard full
+  //     landing renders exactly as before (SSR markup untouched — the flag is
+  //     only readable client-side after mount).
+  //   • Closing the rail (toggle / backdrop / ✕) clears the flag and returns
+  //     the normal landing.
+  const [dashMode, setDashMode] = useState(false);
+  // Layout effect: sync before first paint (no landing flash when arriving
+  // via the rail) — isomorphic wrapper keeps SSR happy.
+  const useDashSyncEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+  useDashSyncEffect(() => {
+    const sync = () => {
+      if (!hasImage) setDashMode(getImageDashboard());
+    };
+    sync();
+    window.addEventListener(IMAGE_DASH_EVENT, sync);
+    return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
+  }, [hasImage]);
+
   // ── Mobile-only settings drawer (same tap-to-open / tap-to-close pattern
   // as PDF Watermark) ──
   // Below md: the preview owns the screen and a "Settings" pill (bottom
@@ -177,6 +203,12 @@ export default function ImageToolShell({
     if (closeBtnRef.current) closeBtnRef.current.style.display = 'none';
     setSettingsOpen(false);
   };
+  // Back/reset = the user is DONE with the carried image: drop the handoff
+  // so no other image tool adopts it afterwards (fresh upload flow next).
+  const handleShellReset = () => {
+    clearImageHandoff();
+    onReset();
+  };
   // Auto-close whenever the workspace goes away (Back / reset / new upload flow)
   useEffect(() => {
     if (hasImage) return;
@@ -188,7 +220,7 @@ export default function ImageToolShell({
   return (
     <ContentPageShell>
       <div className={hasImage ? 'flex h-full flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}>
-        {!hasImage && (<>
+        {!hasImage && !dashMode && (<>
         {/* ═══════════════════════════════════════════════════════════════════
             PREMIUM UPLOAD SECTION (hero + stats bar removed — same as Image Resizer)
             ═══════════════════════════════════════════════════════════════════ */}
@@ -328,6 +360,61 @@ export default function ImageToolShell({
         <PremiumFooter />
         </>)}
 
+        {/* ═══════════════════════════════════════════════════════════════════
+            DASHBOARD MODE (arrived via the image nav rail — 'imgDash' flag):
+            the rail STAYS OPEN and the main area shows a SMALL "add image"
+            upload box — same-to-same as the PDF family's add-more box. No
+            marketing sections, no footer: the user switches between image
+            tools without the dashboard ever closing. Closing the rail (toggle
+            / backdrop / ✕) clears the flag and returns the normal landing.
+            Direct visits never reach this branch — SSR/SEO markup untouched. */}
+        {!hasImage && dashMode && (
+          <div className="flex w-full flex-1 min-h-0" style={{ height: 'calc(100dvh - 57px)' }}>
+            <ImageToolNavRail activeHref={activeHref} />
+            <section className="min-w-0 flex-1 overflow-y-auto bg-background" id="tool">
+              <div className="px-4 py-6 sm:px-6 sm:py-8">
+                {/* Compact title bar — same brand tile as the landing */}
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                    {TitleIcon ? <TitleIcon className="h-5 w-5" /> : <FileImage className="h-5 w-5" />}
+                  </div>
+                  <h1 className="text-xl font-bold tracking-[-0.025em] text-foreground sm:text-2xl">{title}</h1>
+                </div>
+                {/* SMALL upload box — same visual language as the big landing
+                    dropzone (dashed surface + signal glyph), compact, centered.
+                    Same handlers/ref/accept/multiple contract — zero engine
+                    changes, upload flow is byte-identical once a file lands. */}
+                <div className="mx-auto w-full max-w-xl">
+                  <div
+                    onDrop={onDrop}
+                    onDragOver={onDragOver}
+                    onDragLeave={onDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-border bg-white shadow-sm px-6 py-10 text-center transition-colors duration-200 hover:border-primary/60 dark:bg-card"
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Upload image: click, drag and drop, or paste from clipboard"
+                  >
+                    <input ref={fileInputRef} type="file" accept={accept} multiple={multiple} onChange={onFileInput} className="hidden" />
+                    <div className="inline-flex items-center justify-center rounded-xl border border-border bg-background p-3.5 transition-transform duration-200 group-hover:scale-105">
+                      <ImageIcon className="h-7 w-7 text-signal" />
+                    </div>
+                    <h3 className="mt-3 mb-2 text-base font-bold leading-snug tracking-[-0.01em] text-foreground sm:text-lg">
+                      {dropzoneLabel}
+                    </h3>
+                    <p className="font-mono text-[11px] text-muted-foreground sm:text-xs">
+                      PNG · JPEG · WebP · GIF · BMP · processed locally, never uploaded
+                    </p>
+                  </div>
+                  <p className="mt-3 text-center text-[11px] text-muted-foreground">
+                    Pick any tool from the sidebar — the dashboard stays open while you switch.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
         {/* POST-UPLOAD: SPLIT-VIEW (section IS the split-view directly — no extra wrappers!
             Wrapped in a flex row with the image tools nav rail — same-to-same
             "all tools access sidebar + main preview + main settings" workspace
@@ -374,6 +461,44 @@ export default function ImageToolShell({
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl hidden md:block" aria-hidden="true" />
               <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
                 {leftPane}
+              </div>
+              {/* ADD / REPLACE IMAGE — compact box in the main preview area,
+                  same-to-same role as the PDF family's "add more" box: the
+                  user swaps in a new image right from the dashboard without
+                  ever closing the workspace. Reuses the shell's drop
+                  handlers + a dedicated hidden input (this is the only
+                  mounted input while an image is loaded) → same upload
+                  contract, zero engine changes. */}
+              <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-2 sm:pb-4">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={accept}
+                  multiple={multiple}
+                  onChange={onFileInput}
+                  className="hidden"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                />
+                <div
+                  onDrop={onDrop}
+                  onDragOver={onDragOver}
+                  onDragLeave={onDragLeave}
+                  onClick={() => fileInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Add or replace image: click or drop a new file"
+                  className="group flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-white/30 bg-white/10 px-4 py-2.5 text-center text-xs font-semibold text-white transition-colors duration-200 hover:border-white/60 hover:bg-white/15 sm:text-sm"
+                >
+                  <ImageIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Add / replace image — click or drop a new file</span>
+                </div>
               </div>
               {/* Info bar — hidden on mobile for cleaner canvas (Picsart-style) */}
               <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5 hidden md:block">
@@ -424,7 +549,7 @@ export default function ImageToolShell({
                   <FileImage className="h-4 w-4 text-primary shrink-0" />
                   <span className="text-xs sm:text-sm font-bold text-foreground truncate">{title}</span>
                 </div>
-                <button type="button" onClick={onReset} className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline shrink-0"><ArrowLeft className="h-3.5 w-3.5" /> Back</button>
+                <button type="button" onClick={handleShellReset} className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline shrink-0"><ArrowLeft className="h-3.5 w-3.5" /> Back</button>
               </div>
               {/* File info badge — hidden on mobile (info is in header, cleaner panel) */}
               {fileName && (

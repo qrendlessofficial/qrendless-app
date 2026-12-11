@@ -2375,7 +2375,7 @@ export default function PremiumHomePage() {
                 className="mb-1 sm:mb-2"
               >
                 <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-bold tracking-[-0.03em] text-white leading-[1.08]">
-                  Free 70+ Tools{' '}<span className="bg-gradient-to-r from-white to-white/70 bg-clip-text text-transparent">QR, Barcode, Calculator, Image & PDF</span>
+                  Free 260+ Tools{' '}<span className="bg-gradient-to-r from-white to-white/70 bg-clip-text text-transparent">QR, Barcode, Calculator, Image &amp; PDF</span>
                 </h2>
               </div>
 
@@ -2383,7 +2383,7 @@ export default function PremiumHomePage() {
               <p
                 className="text-xs sm:text-sm text-white/80 max-w-md mx-auto lg:mx-0 leading-relaxed tracking-tight"
               >
-                80+ free tools · QR & barcode, 28 calculators, 18 image tools, PDF & generators — 100% browser-based, no sign-up
+                260+ free tools · QR & barcode, 150+ calculators, image, PDF & generator tools — 100% browser-based, no sign-up
               </p>
 
               {/* ── CTA Buttons (desktop only — on mobile, shown in separate section below) ── */}

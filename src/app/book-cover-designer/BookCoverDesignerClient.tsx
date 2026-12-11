@@ -22,7 +22,6 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -127,8 +126,8 @@ import {
   X,
 } from '@/components/shared/sprite-icons';
 
-// Footer loads with the marketing view only (dynamic — keeps the tool bundle lean)
-const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
+// Designer landing is a separated tool page: SiteHeader comes from
+// ContentPageShell, and this page intentionally renders NO footer.
 
 // ─── Small helpers ───────────────────────────────────────────────────────────
 
@@ -330,7 +329,7 @@ type PanelId = InsertTabId | EditTabId;
  * and as every button's title tooltip, so no wording is lost.
  */
 const INSERT_TABS: { id: InsertTabId; label: string; title: string; icon: typeof Type }[] = [
-  { id: 'templates', label: 'Templates', title: 'Start — 34 premium templates incl. full wrap covers', icon: Sparkles },
+  { id: 'templates', label: 'Templates', title: `Start — ${TEMPLATES.length} premium templates incl. full wrap covers`, icon: Sparkles },
   { id: 'size', label: 'Canvas', title: 'Canvas size & presets', icon: Square },
   { id: 'background', label: 'Background', title: 'Background — colors, gradients, textures & upload', icon: ImagePlus },
   { id: 'resources', label: 'Resources', title: 'Resources — components, icons & shapes', icon: Palette },
@@ -3815,7 +3814,7 @@ export default function BookCoverDesignerClient() {
 
         </section>
         )}
-        {/* MARKETING SECTIONS — landing view only (footer restored on this page) */}
+        {/* MARKETING SECTIONS — landing view only (separated tool: no footer) */}
         {view === 'marketing' && (
         <>
         {/* SECTION 3: FEATURES — unified "Why Choose Us" rows (ToolLanding kit) */}
@@ -3876,8 +3875,6 @@ export default function BookCoverDesignerClient() {
             </div>
           </div>
         </section>
-
-        <PremiumFooter />
         </>
         )}
       </div>

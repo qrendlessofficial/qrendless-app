@@ -49,7 +49,6 @@ export default function ExponentCalculatorClient({ faqs }: Props) {
 
   const calc = useMemo(() => {
     const b = base;
-    const e = mode === 'power' ? exp : 1 / n;
     const invalid = (msg: string) => ({ ok: false, result: NaN, msg, expr: '' });
 
     if (!isFinite(b) || !isFinite(exp) || !isFinite(n)) return invalid('Enter finite numbers.');

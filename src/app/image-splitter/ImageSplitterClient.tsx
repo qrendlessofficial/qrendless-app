@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Grid3x3, Zap, Shield, Globe, Archive, AlertTriangle } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
@@ -74,6 +75,7 @@ export default function ImageSplitterClient() {
     objectUrlRef.current = url;
     setOriginalUrl(url);
     setOriginalFile(file);
+    setImageHandoff(file);
     setPieceDims(null);
     const img = new Image();
     img.onload = () => {
@@ -93,6 +95,9 @@ export default function ImageSplitterClient() {
     };
     img.src = url;
   }, []);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   // Revoke the object URL on unmount
   useEffect(() => {

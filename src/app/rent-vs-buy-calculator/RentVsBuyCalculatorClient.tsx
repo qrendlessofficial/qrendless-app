@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react';
 import GeneratorToolShell from '@/components/shared/GeneratorToolShell';
 import { NumberInput } from '@/components/ui/number-input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ChartLabel, CompareBars, CHART_INK, CHART_SIGNAL, CHART_PRIMARY } from '@/components/shared/ToolCharts';
+import { ChartLabel, CompareBars, CHART_SIGNAL, CHART_PRIMARY } from '@/components/shared/ToolCharts';
 import { ArrowLeftRight, Home, Building2, Scale } from '@/components/shared/sprite-icons';
 import { amortizationPayment, amortizationSchedule } from '@/lib/finance-math';
 

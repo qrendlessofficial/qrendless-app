@@ -51,7 +51,9 @@ export default function TipCalculatorClient() {
     const b = Math.max(0, bill);
     const pct = Math.max(0, tipPct);
     const p = Math.max(1, Math.floor(people || 1));
-    const tipAmount = b * (pct / 100);
+    // Tip in exact cents, rounded half-up like calculator.net:
+    // 85.50 × 15% = 12.825 → $12.83 (plain float math would show $12.82).
+    const tipAmount = Math.round(b * pct) / 100;
     const totalBill = b + tipAmount;
     const perPerson = totalBill / p;
     const tipPerPerson = tipAmount / p;

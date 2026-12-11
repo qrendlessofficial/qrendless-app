@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Download, Zap, Shield, Star, Globe, Palette, Square, AlertTriangle } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
@@ -184,6 +185,7 @@ export default function ImageBorderClient() {
     objectUrlRef.current = url;
     setOriginalUrl(url);
     setOriginalFile(file);
+    setImageHandoff(file);
     const img = new Image();
     img.onload = () => {
       setOriginalDims({ width: img.naturalWidth, height: img.naturalHeight });
@@ -203,6 +205,9 @@ export default function ImageBorderClient() {
     };
     img.src = url;
   }, []);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   // Revoke the object URL on unmount
   useEffect(() => {

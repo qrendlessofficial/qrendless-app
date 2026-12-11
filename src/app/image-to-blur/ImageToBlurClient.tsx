@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Download, Zap, Shield, Star, Aperture } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
@@ -223,6 +224,7 @@ export default function ImageToBlurClient() {
     if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
     setOriginalUrl(url);
     setOriginalFile(file);
+    setImageHandoff(file);
     setResultUrl(null);
     setResultDims(null);
     const img = new Image();
@@ -243,6 +245,9 @@ export default function ImageToBlurClient() {
     };
     img.src = url;
   }, []);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   // Revoke the object URL on unmount (revoke hygiene).
   useEffect(() => {

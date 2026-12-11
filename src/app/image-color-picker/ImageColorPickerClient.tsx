@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Pipette, Copy, Check, Star, Shield, Palette, AlertTriangle } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
@@ -126,6 +127,7 @@ export default function ImageColorPickerClient() {
     const url = URL.createObjectURL(file);
     setOriginalUrl(url);
     setOriginalFile(file);
+    setImageHandoff(file);
     setCurrentColor(null);
     setHistory([]);
     canvasRef.current = null;
@@ -165,6 +167,9 @@ export default function ImageColorPickerClient() {
     };
     img.src = url;
   }, []);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) loadFile(e.target.files[0]);

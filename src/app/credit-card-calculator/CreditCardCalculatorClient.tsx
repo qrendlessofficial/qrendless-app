@@ -99,7 +99,6 @@ export default function CreditCardCalculatorClient({ faqs }: Props) {
     [bal, monthlyRate, minPct, minFloor],
   );
 
-  const chosen = mode === 'fixed' ? fixed : minimum;
   const chosenInvalid = mode === 'fixed' ? fixed.months === null : minimum.stuck;
   const chosenMonths = mode === 'fixed' ? fixed.months : minimum.months;
   const chosenInterest = mode === 'fixed' ? fixed.interest : minimum.interest;

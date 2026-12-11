@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import {
   Download, Zap, Star, ShieldCheck, Lock, ArrowRight, MapPin, Camera, Calendar,
@@ -279,6 +280,7 @@ export default function ImageExifRemoverClient() {
     originalUrlRef.current = url;
     setOriginalUrl(url);
     setOriginalFile(file);
+    setImageHandoff(file);
     setResultUrl(null);
     setCleanedSize(null);
     setExifInfo(null);
@@ -305,6 +307,9 @@ export default function ImageExifRemoverClient() {
     };
     img.src = url;
   }, []);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) loadFile(e.target.files[0]);

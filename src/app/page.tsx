@@ -20,9 +20,12 @@ import ToolSeoContent from '@/components/shared/ToolSeoContent';
 
 export const metadata: Metadata = {
   title: 'Free QR, Barcode, Calculator, Image, PDF Tools | QREndless', // TASK B: 58 raw chars (≤60)
-  // P4: description trimmed 173 → 116 chars (≤155 limit) — owner-approved copy.
+  // TASK B (2026-12-11): count claims refreshed to the registry truth —
+  // 268 tool routes in src/lib/route-config.ts (excl. hubs/legal/system), so
+  // "260+ free tools" holds. Calculators: 156 entries ending in "-calculator"
+  // (158 with unit/roman converters) → "150+ calculators" is the accurate claim.
   description:
-    '80+ free browser tools — QR, barcode, 28 calculators, 18 image & 45 PDF tools. No sign-up, no upload, works offline.',
+    '260+ free browser tools — QR, barcode, 150+ calculators, image & PDF tools. No sign-up, no upload, works offline.',
   alternates: {
     canonical: 'https://qrendless.pro/',
     languages: {
@@ -33,14 +36,14 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Free QR, Barcode, Calculator, Image, PDF Tools | QREndless', // TASK B: 58 raw chars (≤60)
     description:
-      '80+ free browser tools — QR, barcode, 28 calculators, 18 image & 45 PDF tools. No sign-up, no upload, works offline.',
+      '260+ free browser tools — QR, barcode, 150+ calculators, image & PDF tools. No sign-up, no upload, works offline.',
     url: 'https://qrendless.pro/',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free QR, Barcode, Calculator, Image, PDF Tools | QREndless', // TASK B: 58 raw chars (≤60)
     description:
-      '80+ free browser tools — QR, barcode, 28 calculators, 18 image & 45 PDF tools. No sign-up, no upload, works offline.',
+      '260+ free browser tools — QR, barcode, 150+ calculators, image & PDF tools. No sign-up, no upload, works offline.',
   },
 };
 
@@ -53,9 +56,9 @@ export default function HomePage() {
       <ToolSeoContent
         toolPath="/"
         h1="Free QR, Barcode, Calculator, Image & PDF Tools"
-        description="80+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 45 PDF tools. No sign-up, no upload, 100% private. Works offline as PWA."
+        description="260+ free browser-based tools — QR & barcode generator, 150+ calculators, image, PDF and generator tools. No sign-up, no upload, 100% private. Works offline as PWA."
         features={[
-          '80+ free tools',
+          '260+ free tools',
           '100% browser-based',
           'No sign-up required',
           'No data uploaded',

@@ -2,6 +2,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import type { RefObject } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Columns2, Cpu, Download, Eye, Gauge, GripVertical, Loader2, Maximize, Shield, Sparkles, Star, Wand2, Zap } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
@@ -772,6 +773,7 @@ export default function ImageUpscalerClient() {
     originalUrlRef.current = url;
     if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
     setOriginalUrl(url); setOriginalFile(file);
+    setImageHandoff(file);
     applyResultUrl(null); setResultDims(null);
     const img = new Image();
     img.onload = () => {
@@ -793,6 +795,9 @@ export default function ImageUpscalerClient() {
     };
     img.src = url;
   }, [applyLiveBefore, applyLiveUrl, applyResultUrl]);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   // Revoke all object URLs on unmount, stop any in-flight run and free the
   // cached model weights (revoke + abort + dispose hygiene).

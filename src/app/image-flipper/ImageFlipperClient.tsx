@@ -23,6 +23,7 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { type OutputFormat, FORMAT_LABELS, ALL_FORMATS, downloadCanvasAsFormat, formatNeedsBg } from '@/lib/image-formats';
 import { toast } from 'sonner';
@@ -383,6 +384,7 @@ export default function ImageFlipperClient() {
   const setImageFromFile = useCallback(async (file: File) => {
     setStatus('loading');
     setErrorMessage(null);
+    setImageHandoff(file);
     originalFileRef.current = file;
     setOriginalFileName(file.name || null);
     try {
@@ -399,6 +401,9 @@ export default function ImageFlipperClient() {
       setImageState(null);
     }
   }, [showNotice]);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(setImageFromFile);
 
   // ── Hidden <input type="file"> change handler ──
   const handleFileInputChange = useCallback(

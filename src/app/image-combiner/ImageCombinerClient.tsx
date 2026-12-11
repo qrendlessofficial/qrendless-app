@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
@@ -168,6 +169,7 @@ export default function ImageCombinerClient() {
       setLoadFailed(true);
       return;
     }
+    setImageHandoff(file);
     const url = URL.createObjectURL(file);
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     const img = new Image();
@@ -185,6 +187,25 @@ export default function ImageCombinerClient() {
     };
     img.src = url;
   }, [imgCacheRef]);
+  // Dashboard carry-over: adopt an image the user brought from another image
+  // tool (arrived via the sidebar rail — imgDash flag set) into the list.
+  useAdoptImageHandoff(loadFile);
+
+  // Paste-from-clipboard support (the shared dropzone copy advertises
+  // "paste from your clipboard") — multi-image, mirrors sibling image tools.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (!e.clipboardData) return;
+      Array.from(e.clipboardData.items)
+        .filter((it) => it.type.startsWith('image/'))
+        .forEach((it) => {
+          const f = it.getAsFile();
+          if (f) loadFile(f);
+        });
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [loadFile]);
 
   // Paste-from-clipboard support (the shared dropzone copy advertises
   // "paste from your clipboard") — multi-image, mirrors sibling image tools.

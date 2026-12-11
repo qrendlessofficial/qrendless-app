@@ -98,9 +98,11 @@ export default function BlogPage() {
   }
   // Search last so it narrows whatever the filters selected (default "All
   // Posts" scope = whole corpus — any category is findable in one query).
+  // Then always sort newest-first so the grid order matches the dates shown
+  // on each card (and matches the newest-first ordering of BLOG_POSTS_META).
   const isSearching = query.trim().length > 0;
   const searchResults = filterBlogPosts(filteredPosts, query);
-  filteredPosts = searchResults;
+  filteredPosts = [...searchResults].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 
   // Sub-categories to show based on blog type
   const subCategories =

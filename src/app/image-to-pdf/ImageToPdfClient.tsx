@@ -3,6 +3,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { Reorder } from 'framer-motion';
 import { toast } from 'sonner';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
@@ -86,6 +87,7 @@ export default function ImageToPdfClient() {
       toast.error(msg);
       return;
     }
+    setImageHandoff(file);
     const url = URL.createObjectURL(file);
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     const img = new Image();
@@ -103,6 +105,9 @@ export default function ImageToPdfClient() {
     };
     img.src = url;
   }, []);
+  // Dashboard carry-over: adopt an image the user brought from another image
+  // tool (arrived via the sidebar rail — imgDash flag set) into the PDF list.
+  useAdoptImageHandoff(loadFile);
 
   const handleFileInput = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {

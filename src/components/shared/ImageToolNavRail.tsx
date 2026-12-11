@@ -16,6 +16,10 @@
  *   • Escape to close, click backdrop to close, body scroll lock on mobile,
  *     ARIA attributes, localStorage persistence
  *   • Next.js <Link> for instant client-side navigation
+ *   • Dashboard hand-off: clicking a tool link sets the image dashboard flag
+ *     ('imgDash', mirroring the PDF family's 'pdfDash') so the target tool
+ *     opens with the sidebar + a small upload box — the dashboard never
+ *     closes while switching tools. Closing the rail clears the flag.
  *
  * Deliberately does NOT touch the PDF dashboard sessionStorage flag
  * ('pdfDash') — that flag belongs to the PDF family only.
@@ -25,6 +29,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { PanelLeftClose, PanelLeftOpen, X } from '@/components/shared/sprite-icons';
 import { useScrollLockOn } from '@/lib/scroll';
+import { setImageDashboard } from '@/lib/image-dashboard';
 import {
   FileImage, Crop, RotateCw, FlipHorizontal, Boxes, Aperture, Grid3x3,
   Contrast, ZoomIn, Brush, Layers, Eye, Shield, Camera,
@@ -101,10 +106,18 @@ export default function ImageToolNavRail({ activeHref }: { activeHref: string })
   useScrollLockOn(isOpen && isMobile);
 
   const toggle = useCallback(() => {
-    setIsOpen((o) => !o);
+    setIsOpen((o) => {
+      const next = !o;
+      // Rail closed = user left dashboard mode (same contract as the PDF rail:
+      // the flag belongs to the open sidebar, so closing it hands control back
+      // to the normal full page).
+      if (!next) setImageDashboard(false);
+      return next;
+    });
   }, []);
   const close = useCallback(() => {
     setIsOpen(false);
+    setImageDashboard(false);
   }, []);
 
   return (
@@ -187,7 +200,15 @@ export default function ImageToolNavRail({ activeHref }: { activeHref: string })
             <Link
               key={tool.href}
               href={tool.href}
-              onClick={() => { if (isMobile) close(); }}
+              onClick={() => {
+                // Dashboard hand-off — the target tool renders the compact
+                // dashboard (rail + small upload box) instead of the landing.
+                // Mobile: the drawer slides away, but the flag stays set —
+                // closing the drawer mid-switch is NOT leaving dashboard mode
+                // (only the toggle/backdrop/✕ close does that, like the PDF rail).
+                if (isMobile) setIsOpen(false);
+                setImageDashboard(true);
+              }}
               className={`flex flex-col items-center gap-1 w-full py-2 px-1 border-l-2 transition-colors whitespace-nowrap ${
                 isActive
                   ? 'bg-primary/30 border-primary text-white'

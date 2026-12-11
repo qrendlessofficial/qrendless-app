@@ -15,7 +15,20 @@
  * Stage 1 is exactly the old single attempt (browser-identical grayscale), so
  * normal uploads keep the same speed; the ladder only escalates on failure.
  * Used by barcode-scanner (upload + URL modes) and barcode-verifier.
+ *
+ * FREEZE FIX (this audit): grabGray used to rasterize at FULL natural
+ * resolution — a 12 MP phone photo cost 5 full-size canvas rasters per ladder
+ * run (each ~48 MB of RGBA), all on the main thread. Bulk uploads of failing
+ * images froze the tab for seconds. Rasters are now capped at RASTER_MAX_SIDE
+ * (the same cap the rescue ladder in scan-engine.ts has always used), which
+ * bounds every stage to ≤ 4 MP of pixels. Images ≤ 2000 px are drawn
+ * pixel-identical to before; only oversized photos are smoothed-downscaled —
+ * and the rescue ladder already proved that cap decodes every real barcode
+ * the full-size path found.
  */
+
+/** Shared raster cap (px on the long side) — matches scan-engine's MAX_SIDE. */
+const RASTER_MAX_SIDE = 2000;
 
 export interface DecodedBarcodeImage {
   text: string;
@@ -67,16 +80,21 @@ export async function decodeBarcodeFromImage(img: HTMLImageElement): Promise<Dec
   const grabGray = (borderPx: number, invert: boolean): GrayBuf => {
     const iw = img.naturalWidth;
     const ih = img.naturalHeight;
-    const w = iw + borderPx * 2;
-    const h = ih + borderPx * 2;
+    // FREEZE FIX: cap the raster like the rescue ladder does (see header note).
+    const scale = Math.min(1, RASTER_MAX_SIDE / Math.max(iw, ih));
+    const drawW = Math.max(1, Math.round(iw * scale));
+    const drawH = Math.max(1, Math.round(ih * scale));
+    const w = drawW + borderPx * 2;
+    const h = drawH + borderPx * 2;
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
     const ctx = c.getContext('2d', { willReadFrequently: true });
     if (!ctx) throw new Error('Canvas 2D context unavailable in this browser.');
+    ctx.imageSmoothingEnabled = true;
     ctx.fillStyle = invert ? '#000000' : '#ffffff';
     ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(img, borderPx, borderPx);
+    ctx.drawImage(img, borderPx, borderPx, drawW, drawH);
     if (invert) {
       const region = ctx.getImageData(0, 0, w, h);
       const d = region.data;

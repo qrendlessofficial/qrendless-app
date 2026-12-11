@@ -140,11 +140,6 @@ function pureEval(expr: string, ctx: EvalContext): number {
 
   const skipSpaces = () => { while (pos < n && expr[pos] === ' ') pos++; };
   const peek = () => { skipSpaces(); return pos < n ? expr[pos] : ''; };
-  const consume = (ch: string) => {
-    skipSpaces();
-    if (pos < n && expr[pos] === ch) { pos++; return true; }
-    return false;
-  };
 
   // expr → term (('+' | '-') term)*
   function parseExpr(): number {
@@ -531,11 +526,22 @@ export default function ScientificCalculatorClient() {
     const internal = OP_INTERNAL[key] ?? key;
     setExpr(prev => {
       if (justEvaluated) {
-        // After `=`: an operator (+,-,*,/,^,%,) ) chains; everything else starts fresh.
-        const isOperator = /^[+\-*/^%)]$/.test(internal);
         setJustEvaluated(false);
+        // After `=`: an operator (+,-,*,/,^,%,) , x²) chains from the result;
+        // everything else (digits, functions, constants) starts a fresh entry.
+        const isOperator = /^[+\-*/^%)]$/.test(internal) || internal === '^2';
+        if (internal === '.') return '0.';
         if (isOperator) return prev + internal;
         return internal;
+      }
+      // A second operator key replaces the pending one (7 + × 3 = → 21).
+      if (/^[+\-*/]$/.test(internal) && /[+\-*/]$/.test(prev)) return prev.slice(0, -1) + internal;
+      // One decimal point per number; after an operator/( it becomes 0.
+      if (internal === '.') {
+        const runM = prev.match(/(\d*\.?\d*)$/);
+        const run = runM ? runM[1] : '';
+        if (run.includes('.')) return prev;
+        return prev + (run === '' ? '0.' : '.');
       }
       return prev + internal;
     });
