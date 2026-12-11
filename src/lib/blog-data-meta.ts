@@ -1115,6 +1115,16 @@ export function getBlogPostMeta(slug: string): BlogPostMeta | undefined {
 
 export const BLOG_CATEGORIES = [
   'Fundamentals', 'Business', 'Technical', 'Design', 'Tools',
+  // BUGFIX (blog filter audit): 6 real post categories were missing here and
+  // in QR_CATEGORIES, so 9 published QR posts (qr-code-not-scanning,
+  // qr-code-size-guide, how-to-print-qr-codes, qr-code-for-pdf,
+  // qr-code-with-logo, qr-codes-for-retail, qr-codes-for-restaurants,
+  // qr-codes-for-real-estate, qr-code-file-formats) were INVISIBLE whenever a
+  // category filter was active — they only appeared under "All Posts".
+  // Fix is ADDITIVE (filter lists only): no post text, URL, metadata, JSON-LD,
+  // sitemap or canonical value changes — zero SEO impact, safe for indexed
+  // Google pages.
+  'Troubleshooting', 'Design Guide', 'Printing Guide', 'Tutorials', 'Industry Guides', 'Technical Guides',
   'Barcode Basics', 'Barcode Business', 'Barcode Technical', 'Barcode Design', 'Barcode Tools',
   'Finance', 'Home & Property', 'Health', 'Math & Study',
   'Password & Security', 'Developer', 'Text & Web', 'SEO',
@@ -1123,7 +1133,17 @@ export const BLOG_CATEGORIES = [
 ] as const;
 
 // Category groups for the two-level filter system
-export const QR_CATEGORIES = ['Fundamentals', 'Business', 'Technical', 'Design', 'Tools'] as const;
+// BUGFIX (blog filter audit): QR posts published with the categories
+// Troubleshooting / Design Guide / Printing Guide / Tutorials /
+// Industry Guides / Technical Guides were missing from this list, so those 9
+// posts never matched the "QR Blog" level-1 filter. The 6 category names are
+// now included so every published post is reachable — an ADDITIVE data fix
+// only (post category fields, badges, articleSection JSON-LD and URLs stay
+// untouched → zero SEO change for indexed pages).
+export const QR_CATEGORIES = [
+  'Fundamentals', 'Business', 'Technical', 'Design', 'Tools',
+  'Troubleshooting', 'Design Guide', 'Printing Guide', 'Tutorials', 'Industry Guides', 'Technical Guides',
+] as const;
 export const BARCODE_CATEGORIES = ['Barcode Basics', 'Barcode Business', 'Barcode Technical', 'Barcode Design', 'Barcode Tools'] as const;
 // New blog type groups (Calculator / Generator / Image / PDF) — added with the
 // 20-post expansion so every tool category has 5+ posts in the blog.

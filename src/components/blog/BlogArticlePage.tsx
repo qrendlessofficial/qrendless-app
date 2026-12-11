@@ -19,6 +19,7 @@ import { useMemo, useCallback, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { BLOG_POSTS_META as BLOG_POSTS, getBlogPostMeta } from '@/lib/blog-data-meta';
+import { filterBlogPosts } from '@/lib/blog-search';
 import { sanitizeHtmlSync } from '@/lib/secure-utils';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
@@ -204,17 +205,15 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
   // ─── Sidebar (owner request: fill the blank right side of article pages) ───
   // Small client-side search over the meta-only list + every article as a
   // compact box for direct access. Meta-only module — no article HTML shipped.
+  // BUGFIX (search accuracy): the old raw `includes(query)` match failed on
+  // word order and multi-word queries ("restaurant qr", "wifi code"). The
+  // shared helper matches EVERY query word across title + description +
+  // category + slug in any order. Client-side only — zero SEO impact.
   const [query, setQuery] = useState('');
-  const q = query.trim().toLowerCase();
-  let sidebarPosts = BLOG_POSTS.filter((p) => p.slug !== meta.slug);
-  if (q) {
-    sidebarPosts = sidebarPosts.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q)
-    );
-  }
+  const sidebarPosts = filterBlogPosts(
+    BLOG_POSTS.filter((p) => p.slug !== meta.slug),
+    query
+  );
 
   return (
     <div className="min-h-dvh bg-background">

@@ -7,16 +7,32 @@
  *
  * Level 1: All Posts | QR Blog | Barcode Blog | Calculator Blog | Generator
  *          Blog | Image Blog | PDF Blog
- * Level 2 (QR): Fundamentals, Business, Technical, Design, Tools
+ * Level 2 (QR): Fundamentals, Business, Technical, Design, Tools,
+ *          Troubleshooting, Design Guide, Printing Guide, Tutorials,
+ *          Industry Guides, Technical Guides
  * Level 2 (Barcode): Barcode Basics, Barcode Business, Barcode Technical,
  *          Barcode Design, Barcode Tools
  * Level 2 (Calculator): Finance, Home & Property, Health, Math & Study
- * Level 2 (Generator): Password & Security, Developer, Design, Text & Web, SEO
- * Level 2 (Image): Resize & Crop, Enhance, Privacy, Convert
- * Level 2 (PDF): Merge & Split, Convert, Sign & Edit, Protect, Optimize
+ * Level 2 (Generator): Password & Security, Developer, Design & Code,
+ *          Text & Web, SEO
+ * Level 2 (Image): Resize & Crop, Enhance, Privacy, Convert to PDF
+ * Level 2 (PDF): Merge & Split, Convert to Word, Sign & Edit, Protect,
+ *          Optimize
  *
  * When user clicks a blog type, its sub-category tags appear below.
  * When user clicks "All Posts", no sub-categories are shown (all posts visible).
+ *
+ * BUGFIX (blog filter audit): the 6 QR categories that were missing from
+ * QR_CATEGORIES were added there (in blog-data-meta.ts), so the 9 QR posts
+ * published as Troubleshooting / Design Guide / Printing Guide / Tutorials /
+ * Industry Guides / Technical Guides are now reachable from the QR Blog
+ * filter instead of appearing only under "All Posts". Data-only fix — no
+ * URL/metadata/SEO change.
+ *
+ * BUGFIX (search): a word-based search bar now sits above the filters and
+ * finds posts across title + description + category + slug in ANY word order
+ * (shared helper filterBlogPosts). Pure client-side filtering — zero SEO
+ * impact; the SSR metadata and canonical in app/blog/page.tsx are untouched.
  *
  * Renders within the main SPA shell via the /blog route.
  */
@@ -35,8 +51,9 @@ import {
   IMAGE_CATEGORIES,
   PDF_CATEGORIES,
 } from '@/lib/blog-data-meta';
+import { filterBlogPosts } from '@/lib/blog-search';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, ArrowRight, Clock, Calendar, Tag } from '@/components/shared/sprite-icons';
+import { ArrowLeft, ArrowRight, Clock, Calendar, Tag, Search } from '@/components/shared/sprite-icons';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 
@@ -51,6 +68,9 @@ const FEATURED_POST = [...BLOG_POSTS]
 export default function BlogPage() {
   const [blogType, setBlogType] = useState<BlogType>('all');
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  // BUGFIX (search): word-based search across title/description/category/slug.
+  // Applied on top of the type + sub-category filters (AND semantics).
+  const [query, setQuery] = useState('');
 
   // Reset sub-category when changing blog type
   const handleTypeChange = (type: BlogType) => {
@@ -76,6 +96,11 @@ export default function BlogPage() {
   if (activeCategory) {
     filteredPosts = filteredPosts.filter((p) => p.category === activeCategory);
   }
+  // Search last so it narrows whatever the filters selected (default "All
+  // Posts" scope = whole corpus — any category is findable in one query).
+  const isSearching = query.trim().length > 0;
+  const searchResults = filterBlogPosts(filteredPosts, query);
+  filteredPosts = searchResults;
 
   // Sub-categories to show based on blog type
   const subCategories =
@@ -163,6 +188,39 @@ export default function BlogPage() {
             </span>
           </div>
         </Link>
+
+        {/* ─── BUGFIX (search): word-based search bar above the filters —
+            finds any post in any category, e.g. "restaurant", "wifi qr",
+            "print labels", "size". Pure client-side filter; SSR output and
+            metadata are unchanged. ─── */}
+        <div className="relative mb-4">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search articles — try “restaurant”, “wifi”, “print”, “pdf”…"
+            aria-label="Search blog articles"
+            className="w-full h-11 rounded-full border border-border/50 bg-card pl-10 pr-11 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition-colors"
+          />
+          {isSearching && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 h-7 min-w-7 px-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors text-xs font-medium"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        {isSearching && (
+          <p className="text-xs text-muted-foreground mb-4" aria-live="polite">
+            {searchResults.length === 0
+              ? 'No articles match your search.'
+              : `${searchResults.length} article${searchResults.length === 1 ? '' : 's'} found`}
+          </p>
+        )}
 
         {/* ─── Level 1: Blog type filter (All Posts | QR | Barcode | Calculator | Generator | Image | PDF) ─── */}
         <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
@@ -292,7 +350,16 @@ export default function BlogPage() {
 
         {filteredPosts.length === 0 && (
           <div className="text-center py-12 text-muted-foreground">
-            <p className="text-sm">No articles found in this category.</p>
+            <p className="text-sm">{isSearching ? 'No articles match your search — try a shorter word or clear the search.' : 'No articles found in this category.'}</p>
+            {isSearching && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                className="mt-3 inline-flex items-center rounded-full border border-border/50 bg-card px-4 py-2 text-xs font-medium text-foreground hover:bg-muted transition-colors min-h-[36px]"
+              >
+                Clear search
+              </button>
+            )}
           </div>
         )}
       </div>
