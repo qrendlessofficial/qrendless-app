@@ -779,7 +779,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                     {scanDist}
                   </span>
                   <span className="text-white/50">|</span>
-                  <span className="tabular-nums">{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
+                  <span className="tabular-nums">{qrModuleCount ? `${qrModuleCount}\u00d7${qrModuleCount}` : 'QR'}</span>
                   <span className="text-white/50">|</span>
                   <span>ECC {errorCorrectionLevel}</span>
                   <span className="text-white/50">|</span>
@@ -826,7 +826,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                     {scanDist}
                   </span>
                   <span className="text-white/50">|</span>
-                  <span>{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
+                  <span>{qrModuleCount ? `${qrModuleCount}\u00d7${qrModuleCount}` : 'QR'}</span>
                   <span className="text-white/50">|</span>
                   <span>ECC {errorCorrectionLevel}</span>
                   <span className="text-white/50">|</span>

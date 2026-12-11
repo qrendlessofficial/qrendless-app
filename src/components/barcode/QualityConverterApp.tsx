@@ -1368,7 +1368,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
             <span className="text-white/50">|</span>
             <span className="flex items-center gap-0.5"><ScanLine className="h-2.5 w-2.5 text-white/40" />{scanDist}</span>
             <span className="text-white/50">|</span>
-            <span>{item.moduleCount ? `${item.moduleCount}&times;${item.moduleCount}` : 'Barcode'}</span>
+            <span>{item.moduleCount ? `${item.moduleCount}\u00d7${item.moduleCount}` : 'Barcode'}</span>
             <span className="text-white/50">|</span>
             <span>ECC {errorCorrection}</span>
             <span className="text-white/50">|</span>

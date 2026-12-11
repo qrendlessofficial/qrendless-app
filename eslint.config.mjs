@@ -112,6 +112,8 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "persistence/**",
     "mini-services/**",
     "public/**",
+    "LIVE_PROJECT/**",
+    "LIVE_PROJECT_BACKUP/**",
   ]
 }];
 
