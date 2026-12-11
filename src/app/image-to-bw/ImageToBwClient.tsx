@@ -19,6 +19,16 @@ const MODES: { id: BwMode; label: string; short: string }[] = [
   { id: 'sepia', label: 'Sepia', short: 'WARM VINTAGE' },
 ];
 
+// Short sub-labels + tooltips for the Output Format boxes (keys mirror ALL_FORMATS)
+const BW_FORMAT_INFO: Record<OutputFormat, { short: string; desc: string }> = {
+  original: { short: 'Keep source', desc: 'Same format as your image — no format change' },
+  png: { short: 'Lossless', desc: 'Lossless, supports transparency' },
+  jpg: { short: 'Smallest', desc: 'Smallest, no transparency' },
+  webp: { short: 'Modern', desc: 'Modern, small, transparent' },
+  pdf: { short: 'Document', desc: 'Document — single page' },
+  bmp: { short: 'Archive', desc: 'Uncompressed, opaque' },
+};
+
 export default function ImageToBwClient() {
   const [originalUrl, setOriginalUrl] = useState<string | null>(null);
   const [originalFile, setOriginalFile] = useState<File | null>(null);
@@ -270,12 +280,16 @@ export default function ImageToBwClient() {
         <div>
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">B&W Mode</label>
           <div className="grid grid-cols-2 gap-2">
-            {MODES.map(m => (
-              <button key={m.id} type="button" onClick={() => setMode(m.id)}
-                className={`px-2 py-2 rounded-md text-xs font-bold transition-all ${mode === m.id ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>
-                <span className="block leading-tight">{m.label}</span>
-              </button>
-            ))}
+            {MODES.map(m => {
+              const isActive = mode === m.id;
+              return (
+                <button key={m.id} type="button" onClick={() => setMode(m.id)} title={m.short} aria-pressed={isActive}
+                  className={`px-2.5 py-2 rounded-lg text-center transition-all border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}>
+                  <span className="block text-xs font-bold leading-tight">{m.label}</span>
+                  <span className={`block text-[9px] font-semibold leading-tight mt-0.5 truncate ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>{m.short}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -301,20 +315,31 @@ export default function ImageToBwClient() {
 
         <div>
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
-          <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5">
-            {ALL_FORMATS.map((fmt) => (
-              <button
-                key={fmt}
-                type="button"
-                onClick={() => setFormat(fmt)}
-                className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                  format === fmt ? 'bg-primary text-primary-foreground' : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
-                }`
-              }
-              >
-                {FORMAT_LABELS[fmt]}
-              </button>
-            ))}
+          <div
+            className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1.5 -mx-1 px-1 snap-x"
+            style={{ scrollbarWidth: 'thin' }}
+            role="listbox"
+            aria-label="Output format"
+          >
+            {ALL_FORMATS.map((fmt) => {
+              const isActive = format === fmt;
+              return (
+                <button
+                  key={fmt}
+                  type="button"
+                  role="option"
+                  aria-selected={isActive}
+                  onClick={() => setFormat(fmt)}
+                  title={BW_FORMAT_INFO[fmt].desc}
+                  className={`shrink-0 snap-start min-w-[68px] px-3 py-2 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                >
+                  <div className="text-xs font-bold leading-tight">{FORMAT_LABELS[fmt]}</div>
+                  <div className={`text-[9px] leading-tight mt-0.5 truncate max-w-[92px] ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                    {BW_FORMAT_INFO[fmt].short}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
 

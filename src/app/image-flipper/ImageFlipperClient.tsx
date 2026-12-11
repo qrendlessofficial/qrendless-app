@@ -17,11 +17,12 @@
  *   - Download as PNG, JPG, WebP, PDF, BMP, or Original (JPG composited on white for alpha support)
  */
 
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo, useLayoutEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
+import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { type OutputFormat, FORMAT_LABELS, ALL_FORMATS, downloadCanvasAsFormat, formatNeedsBg } from '@/lib/image-formats';
 import { toast } from 'sonner';
@@ -52,6 +53,16 @@ import { FeatureList, HowItWorksSteps, RelatedToolGrid, ToolFaq, UseCaseList } f
 import { DEFAULT_RELATED_TOOLS } from '@/components/shared/ImageToolShell';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
+
+// Short sub-labels + tooltips for the Output Format boxes (local — flipper only)
+const FLIPPER_FORMAT_INFO: Record<OutputFormat, { short: string; desc: string }> = {
+  original: { short: 'Keep source', desc: 'Same format as your image — no format change' },
+  png: { short: 'Lossless', desc: 'Lossless, supports transparency' },
+  jpg: { short: 'Smallest', desc: 'Smallest, no transparency' },
+  webp: { short: 'Modern', desc: 'Modern, small, transparent' },
+  pdf: { short: 'Document', desc: 'Document — single page' },
+  bmp: { short: 'Archive', desc: 'Uncompressed, opaque' },
+};
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
 // MARKETING_STATS removed — hero + stats bar sections removed per user request
@@ -624,6 +635,20 @@ export default function ImageFlipperClient() {
 
   // ── Derived state for rendering ──
   const hasImage = !!imageState;
+  // ── Dashboard mode ('imgDash' sessionStorage flag — same-to-same as the PDF
+  // family): arriving via the nav rail keeps the dashboard open with a SMALL
+  // "add image" upload box instead of the full landing. Direct visits /
+  // crawlers never see it (SSR markup untouched). Closing the rail clears it.
+  const [dashMode, setDashMode] = useState(false);
+  const useDashSync = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+  useDashSync(() => {
+    const sync = () => {
+      if (!hasImage) setDashMode(getImageDashboard());
+    };
+    sync();
+    window.addEventListener(IMAGE_DASH_EVENT, sync);
+    return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
+  }, [hasImage]);
 
   const downloadExtLabel = (fmt: DownloadFormat) => FORMAT_LABELS[fmt];
 
@@ -661,7 +686,58 @@ export default function ImageFlipperClient() {
             Hero + Stats Bar sections removed — this is now the first section
             users see, matching ImageResizerClient.tsx.
             ═══════════════════════════════════════════════════════════════════ */}
-        {!hasImage && (
+        {!hasImage && dashMode ? (
+          /* ═══════════════════════════════════════════════════════════
+              DASHBOARD MODE ('imgDash' — arrived via the nav rail): rail stays
+              open + a SMALL "add image" upload box (PDF add-more-box parity).
+              Same handlers/engine as the big dropzone — zero behavior change.
+              ═══════════════════════════════════════════════════════════ */
+          <div className="flex w-full flex-1 min-h-0" style={{ height: 'calc(100dvh - 57px)' }}>
+            <ImageToolNavRail activeHref="/image-flipper/" />
+            <section className="min-w-0 flex-1 overflow-y-auto bg-background" id="flip-tool">
+              <div className="px-4 py-6 sm:px-6 sm:py-8">
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                    <FlipHorizontal className="h-5 w-5" />
+                  </div>
+                  <h1 className="text-xl font-bold tracking-[-0.025em] text-foreground sm:text-2xl">Image Flipper</h1>
+                </div>
+                <div className="mx-auto w-full max-w-xl">
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition-colors duration-200 px-6 py-10 text-center ${isDragging ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border bg-white dark:bg-card shadow-sm hover:border-primary/60'}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    aria-label="Upload image: click, drag and drop, or paste from clipboard"
+                  >
+                    <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileInputChange} className="hidden" />
+                    <div className="inline-flex items-center justify-center rounded-xl border border-border bg-background p-3.5 transition-transform duration-200 group-hover:scale-105">
+                      <ImageIcon className="h-7 w-7 text-signal" />
+                    </div>
+                    <h3 className="mt-3 mb-2 text-base font-bold leading-snug tracking-[-0.01em] text-foreground sm:text-lg">
+                      {isDragging ? 'Drop your image here' : 'Click to upload, or drag & drop'}
+                    </h3>
+                    <p className="font-mono text-[11px] text-muted-foreground sm:text-xs">
+                      PNG · JPEG · WebP · GIF · BMP · processed locally, never uploaded
+                    </p>
+                  </div>
+                  <p className="mt-3 text-center text-[11px] text-muted-foreground">
+                    Pick any tool from the sidebar — the dashboard stays open while you switch.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        ) : !hasImage && (
         <section className="bg-background scroll-mt-14" id="flip-tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
             <div className="mb-4 flex items-center gap-3.5 sm:mb-6">
@@ -923,26 +999,36 @@ export default function ImageFlipperClient() {
                         </div>
                       </div>
 
-                      {/* ── Output format — 6 formats, clean (no descriptions) */}
+                      {/* ── Output format — 6 format boxes, horizontal scroll row */}
                       <div className="border-t border-border/40 pt-4 space-y-2">
                         <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                           Output format
                         </div>
-                        <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5">
-                          {ALL_FORMATS.map((fmt) => (
-                            <button
-                              key={fmt}
-                              type="button"
-                              onClick={() => setDownloadFormat(fmt)}
-                              className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                                downloadFormat === fmt
-                                  ? 'bg-primary text-primary-foreground'
-                                  : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
-                              }`}
-                            >
-                              {FORMAT_LABELS[fmt]}
-                            </button>
-                          ))}
+                        <div
+                          className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1.5 -mx-1 px-1 snap-x"
+                          style={{ scrollbarWidth: 'thin' }}
+                          role="listbox"
+                          aria-label="Output format"
+                        >
+                          {ALL_FORMATS.map((fmt) => {
+                            const isActive = downloadFormat === fmt;
+                            return (
+                              <button
+                                key={fmt}
+                                type="button"
+                                role="option"
+                                aria-selected={isActive}
+                                onClick={() => setDownloadFormat(fmt)}
+                                title={FLIPPER_FORMAT_INFO[fmt].desc}
+                                className={`shrink-0 snap-start min-w-[68px] px-3 py-2 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                              >
+                                <div className="text-xs font-bold leading-tight">{FORMAT_LABELS[fmt]}</div>
+                                <div className={`text-[9px] leading-tight mt-0.5 truncate max-w-[92px] ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                                  {FLIPPER_FORMAT_INFO[fmt].short}
+                                </div>
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
 

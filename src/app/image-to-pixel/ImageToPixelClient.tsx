@@ -36,6 +36,18 @@ const FORMAT_DESCRIPTIONS: Record<OutFormat, string> = {
   original: 'Keep original format',
 };
 
+// Short sub-labels for the Output Format boxes
+const FORMAT_SHORT: Record<OutFormat, string> = {
+  original: 'Keep source',
+  png: 'Lossless',
+  jpg: 'Smallest',
+  webp: 'Modern',
+  pdf: 'Document',
+  bmp: 'Archive',
+};
+
+const FORMATS = ['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const;
+
 function mimeForFormat(format: OutFormat): string {
   switch (format) {
     case 'png': return 'image/png';
@@ -458,12 +470,16 @@ export default function ImageToPixelClient() {
         <div>
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Pixel Style</label>
           <div className="grid grid-cols-2 gap-2">
-            {PIXEL_TYPES.map(t => (
-              <button key={t.key} type="button" onClick={() => setPixelType(t.key)} title={t.desc}
-                className={`px-2 py-2 rounded-md text-left transition-all border ${pixelType === t.key ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border-border/40'}`}>
-                <span className="text-xs font-bold block leading-tight">{t.label}</span>
-              </button>
-            ))}
+            {PIXEL_TYPES.map(t => {
+              const isActive = pixelType === t.key;
+              return (
+                <button key={t.key} type="button" onClick={() => setPixelType(t.key)} title={t.desc} aria-pressed={isActive}
+                  className={`px-2.5 py-2 rounded-lg text-center transition-all border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}>
+                  <span className="text-xs font-bold block leading-tight">{t.label}</span>
+                  <span className={`block text-[9px] leading-tight mt-0.5 truncate ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>{t.desc}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -498,10 +514,31 @@ export default function ImageToPixelClient() {
 
         <div>
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-            {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map(f => (
-              <button key={f} type="button" onClick={() => setFormat(f)} title={FORMAT_DESCRIPTIONS[f]} className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all no-underline text-center ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{FORMAT_LABELS[f]}</button>
-            ))}
+          <div
+            className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1.5 -mx-1 px-1 snap-x"
+            style={{ scrollbarWidth: 'thin' }}
+            role="listbox"
+            aria-label="Output format"
+          >
+            {FORMATS.map((fmt) => {
+              const isActive = format === fmt;
+              return (
+                <button
+                  key={fmt}
+                  type="button"
+                  role="option"
+                  aria-selected={isActive}
+                  onClick={() => setFormat(fmt)}
+                  title={FORMAT_DESCRIPTIONS[fmt]}
+                  className={`shrink-0 snap-start min-w-[68px] px-3 py-2 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                >
+                  <div className="text-xs font-bold leading-tight">{FORMAT_LABELS[fmt]}</div>
+                  <div className={`text-[9px] leading-tight mt-0.5 truncate max-w-[92px] ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                    {FORMAT_SHORT[fmt]}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
 

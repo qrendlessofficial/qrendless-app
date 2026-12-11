@@ -1,12 +1,13 @@
 'use client';
 
 import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo, useLayoutEffect } from 'react';
 import dynamic from 'next/dynamic';
 import JSZip from 'jszip';
 import { jsPDF } from 'jspdf';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
+import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -111,6 +112,16 @@ const FORMAT_DESCRIPTIONS: Record<OutputFormat, string> = {
   pdf: 'Document',
   bmp: 'Uncompressed',
   original: 'Keep original format',
+};
+
+// Short sub-labels for the Output Format boxes
+const OUTPUT_FORMAT_SHORT: Record<OutputFormat, string> = {
+  original: 'Keep source',
+  png: 'Lossless',
+  jpg: 'Smallest',
+  webp: 'Modern',
+  pdf: 'Document',
+  bmp: 'Archive',
 };
 
 // Resolve the export mime + extension for an output format.
@@ -904,6 +915,20 @@ export default function BulkImageResizerClient() {
 
   // ── Whether images have been uploaded — drives the split-view workspace layout ──
   const hasImages = images.length > 0;
+  // ── Dashboard mode ('imgDash' sessionStorage flag — same-to-same as the PDF
+  // family): arriving via the nav rail keeps the dashboard open with a SMALL
+  // "add images" upload box instead of the full landing. Direct visits /
+  // crawlers never see it (SSR markup untouched). Closing the rail clears it.
+  const [dashMode, setDashMode] = useState(false);
+  const useDashSync = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+  useDashSync(() => {
+    const sync = () => {
+      if (!hasImages) setDashMode(getImageDashboard());
+    };
+    sync();
+    window.addEventListener(IMAGE_DASH_EVENT, sync);
+    return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
+  }, [hasImages]);
 
   // ── Mobile-only settings drawer — same-to-same pattern as ImageToolShell
   // (Settings pill → right drawer slides in; ✕ button or backdrop tap closes).
@@ -943,7 +968,77 @@ export default function BulkImageResizerClient() {
             (Hero + Stats Bar sections removed per premium-upload redesign —
              upload section with 'Resize Your Images Now' is now first.)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!hasImages && (
+        {!hasImages && dashMode ? (
+          /* ═══════════════════════════════════════════════════════════
+              DASHBOARD MODE ('imgDash' — arrived via the nav rail): rail stays
+              open + a SMALL "add images" upload box (PDF add-more-box parity).
+              Same handlers/engine as the big dropzone — zero behavior change.
+              ═══════════════════════════════════════════════════════════ */
+          <div className="flex w-full flex-1 min-h-0" style={{ height: 'calc(100dvh - 57px)' }}>
+            <ImageToolNavRail activeHref="/bulk-image-resizer/" />
+            <section className="min-w-0 flex-1 overflow-y-auto bg-background" id="bulk-tool">
+              <div className="px-4 py-6 sm:px-6 sm:py-8">
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                    <Maximize className="h-5 w-5" />
+                  </div>
+                  <h1 className="text-xl font-bold tracking-[-0.025em] text-foreground sm:text-2xl">Resize Your Images Now</h1>
+                </div>
+                <div className="mx-auto w-full max-w-xl">
+                  {error && (
+                    <div className="mb-3 rounded-lg border border-red-200 bg-red-50 dark:border-red-900/40 dark:bg-red-950/30 p-3">
+                      <div className="flex items-start gap-2">
+                        <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                        <p className="text-xs text-red-700 dark:text-red-300 leading-relaxed">{error}</p>
+                      </div>
+                    </div>
+                  )}
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 px-6 py-10 text-center transition-colors duration-200 ${
+                      dragOver
+                        ? 'border-primary bg-primary/5 scale-[1.01]'
+                        : 'border-dashed border-border bg-white dark:bg-card shadow-sm hover:border-primary/60'
+                    }`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    aria-label="Upload images: click, drag and drop, or paste from clipboard"
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handleFileChange}
+                      className="hidden"
+                    />
+                    <div className={`inline-flex items-center justify-center rounded-xl border p-3.5 transition-transform duration-200 ${dragOver ? 'scale-110 border-primary bg-primary/10' : 'border-border bg-background group-hover:scale-105'}`}>
+                      <ImageIcon className="h-7 w-7 text-signal" />
+                    </div>
+                    <h3 className="mt-3 mb-2 text-base font-bold leading-snug tracking-[-0.01em] text-foreground sm:text-lg">
+                      {dragOver ? 'Drop your images here' : 'Click to upload, or drag & drop'}
+                    </h3>
+                    <p className="font-mono text-[11px] text-muted-foreground sm:text-xs">
+                      PNG · JPEG · WebP · GIF · BMP · processed locally, never uploaded
+                    </p>
+                  </div>
+                  <p className="mt-3 text-center text-[11px] text-muted-foreground">
+                    Pick any tool from the sidebar — the dashboard stays open while you switch.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        ) : !hasImages && (
         <section className="bg-background scroll-mt-14" id="bulk-tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="mb-4 flex items-center gap-3.5 sm:mb-6">
@@ -1198,6 +1293,26 @@ export default function BulkImageResizerClient() {
                               </div>
                             </button>
                           ))}
+                          {/* Add more — dashed tile, same box pattern as the PDF
+                              tools' add-more tile; triggers the shared hidden
+                              multi-file input */}
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col text-left"
+                            aria-label="Add more images"
+                          >
+                            <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
+                              <div className="flex flex-col items-center gap-1">
+                                <Upload className="h-5 w-5" aria-hidden="true" />
+                                <span className="text-[10px] font-semibold">Add more</span>
+                              </div>
+                            </div>
+                            <div className="px-2 pt-1 pb-1.5 text-center">
+                              <p className="text-[11px] font-medium text-transparent select-none">.</p>
+                              <p className="text-[9px] text-transparent select-none">.</p>
+                            </div>
+                          </button>
                         </div>
                       )}
                     </div>
@@ -1364,6 +1479,39 @@ export default function BulkImageResizerClient() {
                         </div>
                       </div>
 
+                      {/* ── Preview zoom — directly under Tool Mode for instant access ── */}
+                      {selectedImage && (
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider inline-flex items-center gap-1.5 mb-0">
+                              <ZoomIn className="h-3.5 w-3.5" /> Preview Zoom
+                            </Label>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold tabular-nums text-primary">{zoom.toFixed(1)}x</span>
+                              <button
+                                type="button"
+                                onClick={() => setZoom(1)}
+                                className="text-[10px] font-bold text-primary hover:underline"
+                              >
+                                Fit
+                              </button>
+                            </div>
+                          </div>
+                          <Slider
+                            value={[zoom]}
+                            min={1}
+                            max={10}
+                            step={0.5}
+                            onValueChange={(v) => setZoom(v[0] ?? 1)}
+                            aria-label="Preview zoom (1x to 10x)"
+                          />
+                          <div className="mt-1 flex items-center justify-between text-[9px] text-muted-foreground">
+                            <span>1x (fit)</span>
+                            <span>10x</span>
+                          </div>
+                        </div>
+                      )}
+
                       {/* ═══════════ MODE-SPECIFIC CONTROLS (A-to-Z copy) ═══════════ */}
                       {editMode === 'resize' ? (
                         <>
@@ -1439,32 +1587,63 @@ export default function BulkImageResizerClient() {
                             )}
                           </div>
 
-                          {/* ── Transform: PDF-rotator-style rotate arrows + flip toggles ── */}
-                          <div className="border-t border-border/40 pt-4 space-y-2.5">
-                            <div className="flex items-center justify-between gap-3">
-                              <div className="min-w-0">
-                                <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Rotate</Label>
-                                <p className="mt-0.5 text-[10px] text-muted-foreground leading-snug">Each tap turns 90° — tap again to keep turning</p>
+                          {/* ── Transform: Rotate + Flip combined in ONE row ── */}
+                          <div className="border-t border-border/40 pt-4 space-y-2">
+                            <div className="flex items-stretch gap-2">
+                              {/* Rotate — left half */}
+                              <div className="flex-1 min-w-0 rounded-lg border border-border bg-card px-2.5 py-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Rotate</Label>
+                                    <p className="mt-0.5 text-[9px] text-muted-foreground leading-snug">Each tap turns 90° — tap again to keep turning</p>
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={handleRotateLeft}
+                                      className="inline-flex h-9 w-9 items-center justify-center border border-border bg-card text-foreground shadow-sm transition-all hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90"
+                                      aria-label="Rotate all images 90 degrees left. Tap again for another 90 degrees."
+                                      title="Rotate 90° left — tap again to keep turning"
+                                    >
+                                      <RotateCcw className="h-4 w-4" style={{ transform: `rotate(${spinCcw}deg)`, transition: 'transform 0.3s ease' }} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={handleRotateRight}
+                                      className="inline-flex h-9 w-9 items-center justify-center border border-border bg-card text-foreground shadow-sm transition-all hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90"
+                                      aria-label="Rotate all images 90 degrees right. Tap again for another 90 degrees."
+                                      title="Rotate 90° right — tap again to keep turning"
+                                    >
+                                      <RotateCw className="h-4 w-4" style={{ transform: `rotate(${spinCw}deg)`, transition: 'transform 0.3s ease' }} />
+                                    </button>
+                                  </div>
+                                </div>
                               </div>
-                              <div className="flex items-center gap-2 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={handleRotateLeft}
-                                  className="inline-flex h-11 w-11 items-center justify-center border border-border bg-card text-foreground shadow-sm transition-all hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90"
-                                  aria-label="Rotate all images 90 degrees left. Tap again for another 90 degrees."
-                                  title="Rotate 90° left — tap again to keep turning"
-                                >
-                                  <RotateCcw className="h-5 w-5" style={{ transform: `rotate(${spinCcw}deg)`, transition: 'transform 0.3s ease' }} />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleRotateRight}
-                                  className="inline-flex h-11 w-11 items-center justify-center border border-border bg-card text-foreground shadow-sm transition-all hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90"
-                                  aria-label="Rotate all images 90 degrees right. Tap again for another 90 degrees."
-                                  title="Rotate 90° right — tap again to keep turning"
-                                >
-                                  <RotateCw className="h-5 w-5" style={{ transform: `rotate(${spinCw}deg)`, transition: 'transform 0.3s ease' }} />
-                                </button>
+                              {/* Flip — right half */}
+                              <div className="shrink-0 rounded-lg border border-border bg-card px-2.5 py-2">
+                                <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Flip</Label>
+                                <div className="flex items-center gap-1.5 mt-1">
+                                  <button
+                                    type="button"
+                                    onClick={toggleFlipH}
+                                    title="Flip horizontal (mirror left-right)"
+                                    aria-label="Flip all images horizontal"
+                                    aria-pressed={flipH}
+                                    className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${flipH ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                                  >
+                                    <FlipHorizontal className="h-4 w-4" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={toggleFlipV}
+                                    title="Flip vertical (mirror top-bottom)"
+                                    aria-label="Flip all images vertical"
+                                    aria-pressed={flipV}
+                                    className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${flipV ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                                  >
+                                    <FlipVertical className="h-4 w-4" />
+                                  </button>
+                                </div>
                               </div>
                             </div>
                             {/* Live status line — same pattern as the PDF Rotator */}
@@ -1475,29 +1654,6 @@ export default function BulkImageResizerClient() {
                                 <span className="text-muted-foreground">No rotation yet — tap an arrow above</span>
                               )}
                             </p>
-                            <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-medium text-muted-foreground w-10 shrink-0">Flip</span>
-                              <button
-                                type="button"
-                                onClick={toggleFlipH}
-                                title="Flip horizontal (mirror left-right)"
-                                aria-label="Flip all images horizontal"
-                                aria-pressed={flipH}
-                                className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${flipH ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                              >
-                                <FlipHorizontal className="h-4 w-4" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={toggleFlipV}
-                                title="Flip vertical (mirror top-bottom)"
-                                aria-label="Flip all images vertical"
-                                aria-pressed={flipV}
-                                className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${flipV ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                              >
-                                <FlipVertical className="h-4 w-4" />
-                              </button>
-                            </div>
                           </div>
                         </>
                       ) : editMode === 'crop' ? (
@@ -1806,19 +1962,31 @@ export default function BulkImageResizerClient() {
                       {/* ── Output: format + quality (A-to-Z from Image Resizer) ── */}
                       <div className="border-t border-border/40 pt-4 space-y-3">
                         <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Output Format</Label>
-                        <div className="grid grid-cols-3 gap-2">
-                          {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => (
-                            <button
-                              key={fmt}
-                              type="button"
-                              onClick={() => setOutputFormat(fmt)}
-                              aria-pressed={outputFormat === fmt}
-                              title={FORMAT_DESCRIPTIONS[fmt]}
-                              className={`px-2 py-2 rounded-lg text-xs font-bold text-center transition-all no-underline border ${outputFormat === fmt ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
-                            >
-                              {FORMAT_LABELS[fmt]}
-                            </button>
-                          ))}
+                        <div
+                          className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1.5 -mx-1 px-1 snap-x"
+                          style={{ scrollbarWidth: 'thin' }}
+                          role="listbox"
+                          aria-label="Output format"
+                        >
+                          {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => {
+                            const isActive = outputFormat === fmt;
+                            return (
+                              <button
+                                key={fmt}
+                                type="button"
+                                role="option"
+                                aria-selected={isActive}
+                                onClick={() => setOutputFormat(fmt)}
+                                title={FORMAT_DESCRIPTIONS[fmt]}
+                                className={`shrink-0 snap-start min-w-[68px] px-3 py-2 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                              >
+                                <div className="text-xs font-bold leading-tight">{FORMAT_LABELS[fmt]}</div>
+                                <div className={`text-[9px] leading-tight mt-0.5 truncate max-w-[92px] ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                                  {OUTPUT_FORMAT_SHORT[fmt]}
+                                </div>
+                              </button>
+                            );
+                          })}
                         </div>
                         <p className="text-[10px] text-muted-foreground">{FORMAT_DESCRIPTIONS[outputFormat]}</p>
 
@@ -1843,40 +2011,6 @@ export default function BulkImageResizerClient() {
                           </div>
                         )}
                       </div>
-
-                      {/* ── Preview zoom — lives in the settings bar; zooms the
-                          enlarged single-image view in the preview pane ── */}
-                      {selectedImage && (
-                        <div className="border-t border-border/40 pt-4">
-                          <div className="flex items-center justify-between mb-2">
-                            <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider inline-flex items-center gap-1.5 mb-0">
-                              <ZoomIn className="h-3.5 w-3.5" /> Preview Zoom
-                            </Label>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold tabular-nums text-primary">{zoom.toFixed(1)}x</span>
-                              <button
-                                type="button"
-                                onClick={() => setZoom(1)}
-                                className="text-[10px] font-bold text-primary hover:underline"
-                              >
-                                Fit
-                              </button>
-                            </div>
-                          </div>
-                          <Slider
-                            value={[zoom]}
-                            min={1}
-                            max={10}
-                            step={0.5}
-                            onValueChange={(v) => setZoom(v[0] ?? 1)}
-                            aria-label="Preview zoom (1x to 10x)"
-                          />
-                          <div className="mt-1 flex items-center justify-between text-[9px] text-muted-foreground">
-                            <span>1x (fit)</span>
-                            <span>10x</span>
-                          </div>
-                        </div>
-                      )}
 
                       {/* ── Results table (before/after) ── */}
                       {results.length > 0 && !processing && (
