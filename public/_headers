@@ -435,11 +435,57 @@
 #    scripts/jsd/main.js?ray=<ray>) into every HTML response. Content differs
 #    on every request, so a hash pin is IMPOSSIBLE by design, and allowing
 #    inline scripts would destroy the hash-mode Stage 2 policy (grade cap,
-#    XSS surface). Correct fix: Cloudflare dashboard → Speed → Optimization
-#    → Content Optimization → JavaScript Detections → OFF. It is a telemetry-
-#    only bot-signal collector — zero effect on caching, SEO, GA4, ads,
-#    tools, or any security header. Until toggled, Lighthouse/DevTools shows
-#    one script-src-elem violation per page; the site is unaffected.
+#    XSS surface). It is a telemetry-only bot-signal collector — zero effect
+#    on caching, SEO, GA4, ads, tools, or any security header. Until disabled,
+#    Lighthouse/DevTools shows one script-src-elem violation per page; the
+#    site is unaffected.
+#    VERIFIED FIX (deep-audited against official Cloudflare docs + API
+#    reference + community threads 886413 / 895624 / 974584 / 946452,
+#    2026-12-10):
+#    • DASHBOARD: dead end on FREE plan — JSD moved out of Speed →
+#      Optimization and now lives at Security → Settings (filter "Bot
+#      traffic"), but for Bot Fight Mode customers it is "automatically
+#      enabled and cannot be disabled" (developers.cloudflare.com/
+#      cloudflare-challenges/challenge-types/javascript-detections).
+#    • ONLY WORKING FIX on free = Bot Management API (endpoint + fields +
+#      "Bot Management Write" permission verified in the official API
+#      reference; PUT is the documented method, NOT PATCH).
+#      RUN IN bash / Git Bash / WSL / Postman — NOT Windows cmd or
+#      PowerShell (community-documented quoting bug, thread 895624:
+#      cmd mangles the -d body, curl error 23, response echoes
+#      enable_js:true while success:true — command "works" but does
+#      nothing).
+#      STEP 1 — auth test + read current config (do this FIRST):
+#        curl -s "https://api.cloudflare.com/client/v4/zones/{ZONE_ID}/bot_management" \
+#          -H "X-Auth-Email: {EMAIL}" -H "X-Auth-Key: {GLOBAL_API_KEY}"
+#        403 / 9109 here = wrong email/key → fix credentials before
+#        continuing. A scoped API TOKEN also returns 403 on the PUT
+#        unless it has the "Bot Management Write" permission (community
+#        thread 974584: 403 Forbidden from dashboard-session token).
+#      STEP 2 — disable (fight_mode:false REQUIRED in the SAME call —
+#      Cloudflare ties JSD to Bot Fight Mode; losing BFM = losing only
+#      the basic auto bot-block layer; WAF custom rules, headers, CSP,
+#      GA4, ads, SEO are NOT affected. Legacy X-Auth-Email + X-Auth-Key
+#      auth still accepted per official endpoint docs):
+#        curl -s "https://api.cloudflare.com/client/v4/zones/{ZONE_ID}/bot_management" \
+#          -X PUT -H "Content-Type: application/json" \
+#          -H "X-Auth-Email: {EMAIL}" -H "X-Auth-Key: {GLOBAL_API_KEY}" \
+#          -d '{"enable_js": false, "fight_mode": false}'
+#      SUCCESS signature: "result":{"enable_js":false,...},"success":true.
+#      If it echoes enable_js:true → JSON body did not parse (quoting
+#      problem — use Git Bash/WSL, or save JSON to a file and pass
+#      -d @body.json).
+#      STEP 3 — re-run STEP 1 and confirm enable_js:false persisted.
+#    • REJECTED alternative: origin Cache-Control "no-transform" is
+#      documented to stop JSD injection, BUT it also disables gzip/brotli
+#      compression + email obfuscation at the edge ("does not transform
+#      body") — unacceptable speed regression for 440KB HTML pages.
+#    • VERIFY via live HTML —
+#      curl -s "https://qrendless.pro/?cb=$(date +%s%N)" |
+#      grep -c __CF\$cv\$params  →  0 — NOT the dashboard (known
+#      dashboard bug, documented in tutorial 886413: it still shows JSD
+#      enabled after a successful API disable). Allow a few minutes for
+#      edge propagation; check multiple pages, not just the homepage.
 /*
   # Access-Control-Allow-Origin: https://qrendless.pro — set on /* ONLY.
   # This overrides Cloudflare Pages' platform default (which is '*') that
