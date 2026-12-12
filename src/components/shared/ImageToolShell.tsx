@@ -48,7 +48,7 @@ import {
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
-import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
+import { getImageDashboard, IMAGE_DASH_EVENT, setImageDashboard } from '@/lib/image-dashboard';
 import {
   FeatureList,
   HowItWorksSteps,
@@ -176,6 +176,14 @@ export default function ImageToolShell({
     window.addEventListener(IMAGE_DASH_EVENT, sync);
     return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
   }, [hasImage]);
+  // A workspace with a loaded image IS the dashboard: publish that state so
+  // EVERY tool-switch affordance (rail links, SiteNav "Image Tools" dropdown,
+  // related-tool links, back/forward) lands the target tool in its workspace
+  // with the carried image — never the marketing landing + fresh upload box.
+  // Cleared again by handleShellReset (Back = leaving the dashboard flow).
+  useEffect(() => {
+    if (hasImage) setImageDashboard(true);
+  }, [hasImage]);
 
   // ── Mobile-only settings drawer (same tap-to-open / tap-to-close pattern
   // as PDF Watermark) ──
@@ -205,9 +213,11 @@ export default function ImageToolShell({
     setSettingsOpen(false);
   };
   // Back/reset = the user is DONE with the carried image: drop the handoff
-  // so no other image tool adopts it afterwards (fresh upload flow next).
+  // AND the dashboard flag so no other image tool adopts it afterwards and
+  // the next visit shows the normal full landing (fresh upload flow).
   const handleShellReset = () => {
     clearImageHandoff();
+    setImageDashboard(false);
     onReset();
   };
   // Auto-close whenever the workspace goes away (Back / reset / new upload flow)

@@ -30,6 +30,7 @@ import Link from 'next/link';
 import { PanelLeftClose, PanelLeftOpen, X } from '@/components/shared/sprite-icons';
 import { useScrollLockOn } from '@/lib/scroll';
 import { setImageDashboard } from '@/lib/image-dashboard';
+import { hasImageHandoff } from '@/lib/image-handoff';
 import {
   FileImage, Crop, RotateCw, FlipHorizontal, Boxes, Aperture, Grid3x3,
   Contrast, ZoomIn, Brush, Layers, Eye, Shield, Camera,
@@ -108,16 +109,18 @@ export default function ImageToolNavRail({ activeHref }: { activeHref: string })
   const toggle = useCallback(() => {
     setIsOpen((o) => {
       const next = !o;
-      // Rail closed = user left dashboard mode (same contract as the PDF rail:
-      // the flag belongs to the open sidebar, so closing it hands control back
-      // to the normal full page).
-      if (!next) setImageDashboard(false);
+      // Rail closed = user left dashboard mode ONLY when no image is carried.
+      // With a loaded image the workspace itself IS the dashboard — closing the
+      // sidebar must not strand the image: previously this cleared 'imgDash',
+      // so the very next tool hop (rail, SiteNav dropdown, related links)
+      // skipped adoption and re-showed the full landing + fresh upload box.
+      if (!next && !hasImageHandoff()) setImageDashboard(false);
       return next;
     });
   }, []);
   const close = useCallback(() => {
     setIsOpen(false);
-    setImageDashboard(false);
+    if (!hasImageHandoff()) setImageDashboard(false);
   }, []);
 
   return (

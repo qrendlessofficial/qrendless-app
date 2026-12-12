@@ -105,7 +105,6 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     "out/**",
     "build/**",
     "next-env.d.ts",
-    "examples/**",
     "skills",
 
     "cloudflare/**",

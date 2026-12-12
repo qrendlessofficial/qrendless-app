@@ -4,7 +4,7 @@ import { useState, useCallback, useRef, useEffect, useDeferredValue, useLayoutEf
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
-import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
+import { getImageDashboard, IMAGE_DASH_EVENT, setImageDashboard } from '@/lib/image-dashboard';
 import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff } from '@/lib/image-handoff';
 import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
 import { Input } from '@/components/ui/input';
@@ -302,6 +302,13 @@ export default function ImageResizerClient() {
     sync();
     window.addEventListener(IMAGE_DASH_EVENT, sync);
     return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
+  }, [originalFile]);
+  // A workspace with a loaded image IS the dashboard: publish that state so
+  // EVERY tool-switch affordance (rail, SiteNav dropdown, related links)
+  // lands the target tool in its workspace with the carried image — never
+  // the landing + fresh upload box (ImageToolShell parity).
+  useEffect(() => {
+    if (originalFile) setImageDashboard(true);
   }, [originalFile]);
   // Zoom slider — 1x to 10x image zoom (view control, NOT resize). Pannable when zoomed in.
   const [zoom, setZoom] = useState<number>(1);
@@ -918,8 +925,10 @@ export default function ImageResizerClient() {
   // ─── Reset: clear all state and pick another image ───
   const handleReset = useCallback(() => {
     // Back/reset = the user is DONE with the carried image: drop the handoff
-    // so no other image tool re-adopts it afterwards (ImageToolShell parity).
+    // AND the dashboard flag so no other image tool re-adopts it afterwards
+    // and the next visit shows the normal full landing (ImageToolShell parity).
     clearImageHandoff();
+    setImageDashboard(false);
     if (originalUrlRef.current && originalUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(originalUrlRef.current);
     }

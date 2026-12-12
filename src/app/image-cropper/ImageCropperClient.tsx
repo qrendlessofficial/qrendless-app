@@ -27,7 +27,7 @@ import { useState, useCallback, useRef, useEffect, useDeferredValue, useLayoutEf
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
-import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
+import { getImageDashboard, IMAGE_DASH_EVENT, setImageDashboard } from '@/lib/image-dashboard';
 import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff } from '@/lib/image-handoff';
 import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
@@ -982,8 +982,10 @@ export default function ImageCropperClient() {
   // ── Reset everything (Back button) ──
   const handleReset = useCallback(() => {
     // Back/reset = the user is DONE with the carried image: drop the handoff
-    // so no other image tool re-adopts it afterwards (ImageToolShell parity).
+    // AND the dashboard flag so no other image tool re-adopts it afterwards
+    // and the next visit shows the normal full landing (ImageToolShell parity).
     clearImageHandoff();
+    setImageDashboard(false);
     if (imageUrlRef.current && imageUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(imageUrlRef.current);
     }
@@ -1037,6 +1039,12 @@ export default function ImageCropperClient() {
     sync();
     window.addEventListener(IMAGE_DASH_EVENT, sync);
     return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
+  }, [hasImage]);
+  // A workspace with a loaded image IS the dashboard: publish that state so
+  // EVERY tool-switch affordance keeps the dashboard + carried image alive
+  // (ImageToolShell parity).
+  useEffect(() => {
+    if (hasImage) setImageDashboard(true);
   }, [hasImage]);
   const hasCrop = !!cropFrac && cropFrac.w > 0.005 && cropFrac.h > 0.005;
   const hasResult = !!croppedDataUrl;

@@ -144,4 +144,4 @@ A floating preview card ("(May Expire), Upload any QR image…") clips at the vi
 
 ---
 
-*Audit evidence: screenshots in `/audit-shots/` (desktop + mobile, light + dark, live + dev). No code or configuration was modified during this audit.*
+*Audit evidence: screenshots (desktop + mobile, light + dark, live + dev) were reviewed during this audit; the `/audit-shots/` evidence folder was later removed from the repository in the dead-resource cleanup (screenshots are reproducible via the documented audit procedure). No code or configuration was modified during this audit.*

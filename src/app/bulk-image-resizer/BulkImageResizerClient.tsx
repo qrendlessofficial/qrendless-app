@@ -7,7 +7,7 @@ import JSZip from 'jszip';
 import { jsPDF } from 'jspdf';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
-import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
+import { getImageDashboard, IMAGE_DASH_EVENT, setImageDashboard } from '@/lib/image-dashboard';
 import { useAdoptImageHandoff } from '@/lib/image-handoff';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -932,6 +932,12 @@ export default function BulkImageResizerClient() {
     sync();
     window.addEventListener(IMAGE_DASH_EVENT, sync);
     return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
+  }, [hasImages]);
+  // A workspace with loaded images IS the dashboard: publish that state so
+  // EVERY tool-switch affordance keeps the dashboard + carried files alive
+  // (ImageToolShell parity — bulk adopts the carried file via addFiles).
+  useEffect(() => {
+    if (hasImages) setImageDashboard(true);
   }, [hasImages]);
 
   // ── Mobile-only settings drawer — same-to-same pattern as ImageToolShell

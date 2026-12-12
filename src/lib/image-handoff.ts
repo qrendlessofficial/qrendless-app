@@ -144,6 +144,24 @@ export async function getImageHandoff(): Promise<File | null> {
 }
 
 /**
+ * Whether a fresh handoff payload exists — WITHOUT fetching the blob.
+ * Cheap sessionStorage read used by the nav rail to decide whether closing
+ * the sidebar may exit dashboard mode (no image carried → exit; image
+ * carried → the dashboard session continues and every tool hop adopts it).
+ */
+export function hasImageHandoff(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const raw = sessionStorage.getItem(KEY);
+    if (!raw) return false;
+    const payload = JSON.parse(raw) as HandoffPayload;
+    return !!payload?.u && Date.now() - payload.at <= HANDOFF_TTL_MS;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Adopt the carried image on mount — dashboard mode only (imgDash flag set
  * by the nav rail on a tool-hop). Mount-only and one-shot:
  *   • Direct visits / refreshes / crawlers: flag absent → never adopts.
