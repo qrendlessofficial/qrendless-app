@@ -546,7 +546,7 @@ export const BLOG_POSTS_META: BlogPostMeta[] = [
     category: "Tools",
     readTime: "12 min read",
     publishedAt: "2026-10-31",
-    coverImage: "/blog/wordpress-plugin-main-image.png",
+    coverImage: "/blog/wordpress-plugin-official-banner.png",
     coverImageAlt: "QREndless QR Tools WordPress plugin page — 6 free QR code tools with Install from WordPress.org button",
     contentImage: "/blog/wordpress-plugin-tool-screenshot.png",
     contentImageAlt: "QREndless QR Tools plugin page on qrendless.pro showing 6 tools, install button, and plugin details",
@@ -600,7 +600,7 @@ export const BLOG_POSTS_META: BlogPostMeta[] = [
     publishedAt: "2026-10-23",
     coverImage: "/blog/chrome-extension-hero.png",
     coverImageAlt: "QREndless Chrome QR Code Extension showing 6 QR tools — Page QR, Text QR, Scan QR, WiFi QR, vCard QR, Batch QR",
-    contentImage: "/blog/chrome-extension-content.png",
+    contentImage: "/blog/wordpress-qr-plugin-content.png",
     contentImageAlt: "QR code generator interface showing real-time QR preview with type detection and download options",
   },
   {

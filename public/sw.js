@@ -64,7 +64,6 @@ function isStaticAsset(url) {
          p === '/pdf-worker.min.mjs' ||
          p === '/manifest.json' ||
          p === '/apple-touch-icon.png' ||
-         p === '/og-image.png' ||
          p === '/og-image.jpg';
 }
 
