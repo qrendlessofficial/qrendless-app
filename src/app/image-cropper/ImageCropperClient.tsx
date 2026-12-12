@@ -27,7 +27,14 @@ import { useState, useCallback, useRef, useEffect, useDeferredValue, useLayoutEf
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
-import { getImageDashboard, IMAGE_DASH_EVENT, setImageDashboard } from '@/lib/image-dashboard';
+import {
+  exitDashboardMode,
+  getImageDashboard,
+  IMAGE_DASH_EVENT,
+  markDashboardEntry,
+  resolveDashboardArrival,
+  setImageDashboard,
+} from '@/lib/image-dashboard';
 import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff } from '@/lib/image-handoff';
 import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
@@ -982,10 +989,11 @@ export default function ImageCropperClient() {
   // ── Reset everything (Back button) ──
   const handleReset = useCallback(() => {
     // Back/reset = the user is DONE with the carried image: drop the handoff
-    // AND the dashboard flag so no other image tool re-adopts it afterwards
-    // and the next visit shows the normal full landing (ImageToolShell parity).
+    // AND the whole dashboard session (flag + history-entry marker) so no
+    // other image tool re-adopts it afterwards and the next visit shows the
+    // normal full landing (ImageToolShell parity).
     clearImageHandoff();
-    setImageDashboard(false);
+    exitDashboardMode();
     if (imageUrlRef.current && imageUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(imageUrlRef.current);
     }
@@ -1026,17 +1034,21 @@ export default function ImageCropperClient() {
 
   // ── Derived display state ──
   const hasImage = !!imageSrc && !!imageDims;
-  // ── Dashboard mode ('imgDash' sessionStorage flag — same-to-same as the PDF
-  // family): arriving via the nav rail keeps the dashboard open with a SMALL
-  // "add image" upload box instead of the full landing. Direct visits /
-  // crawlers never see it (SSR markup untouched). Closing the rail clears it.
+  // ── Dashboard mode ('imgDash' sessionStorage flag — session-gated, same
+  // rules as ImageToolShell): arriving via the nav rail keeps the dashboard
+  // open with a SMALL "add image" upload box instead of the full landing.
+  // Direct URL access / hub links / crawlers always render the landing
+  // (stale flags cleared, SSR untouched). Closing the rail without a carried
+  // image exits the session.
   const [dashMode, setDashMode] = useState(false);
   const useDashSync = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
   useDashSync(() => {
+    // Mount-time session resolution; event re-syncs read the flag only.
+    const arrived = resolveDashboardArrival();
     const sync = () => {
       if (!hasImage) setDashMode(getImageDashboard());
     };
-    sync();
+    if (!hasImage) setDashMode(arrived);
     window.addEventListener(IMAGE_DASH_EVENT, sync);
     return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
   }, [hasImage]);
@@ -1044,7 +1056,10 @@ export default function ImageCropperClient() {
   // EVERY tool-switch affordance keeps the dashboard + carried image alive
   // (ImageToolShell parity).
   useEffect(() => {
-    if (hasImage) setImageDashboard(true);
+    if (hasImage) {
+      setImageDashboard(true);
+      markDashboardEntry();
+    }
   }, [hasImage]);
   const hasCrop = !!cropFrac && cropFrac.w > 0.005 && cropFrac.h > 0.005;
   const hasResult = !!croppedDataUrl;

@@ -16,10 +16,13 @@
  *   • Escape to close, click backdrop to close, body scroll lock on mobile,
  *     ARIA attributes, localStorage persistence
  *   • Next.js <Link> for instant client-side navigation
- *   • Dashboard hand-off: clicking a tool link sets the image dashboard flag
- *     ('imgDash', mirroring the PDF family's 'pdfDash') so the target tool
- *     opens with the sidebar + a small upload box — the dashboard never
- *     closes while switching tools. Closing the rail clears the flag.
+ *   • Dashboard hand-off: clicking a tool link sets the one-shot image
+ *     dashboard nav marker ('imgDashNav') + the 'imgDash' flag (mirroring the
+ *     PDF family's 'pdfDash') so the target tool keeps the dashboard open —
+ *     the workspace re-adopts the carried image or shows the small upload
+ *     box, and the dashboard never closes while switching tools. Closing the
+ *     rail without a carried image exits the session (flag + history-entry
+ *     marker cleared → the next direct visit renders the landing).
  *
  * Deliberately does NOT touch the PDF dashboard sessionStorage flag
  * ('pdfDash') — that flag belongs to the PDF family only.
@@ -29,7 +32,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { PanelLeftClose, PanelLeftOpen, X } from '@/components/shared/sprite-icons';
 import { useScrollLockOn } from '@/lib/scroll';
-import { setImageDashboard } from '@/lib/image-dashboard';
+import { exitDashboardMode, markDashboardNav, setImageDashboard } from '@/lib/image-dashboard';
 import { hasImageHandoff } from '@/lib/image-handoff';
 import {
   FileImage, Crop, RotateCw, FlipHorizontal, Boxes, Aperture, Grid3x3,
@@ -111,16 +114,16 @@ export default function ImageToolNavRail({ activeHref }: { activeHref: string })
       const next = !o;
       // Rail closed = user left dashboard mode ONLY when no image is carried.
       // With a loaded image the workspace itself IS the dashboard — closing the
-      // sidebar must not strand the image: previously this cleared 'imgDash',
-      // so the very next tool hop (rail, SiteNav dropdown, related links)
-      // skipped adoption and re-showed the full landing + fresh upload box.
-      if (!next && !hasImageHandoff()) setImageDashboard(false);
+      // sidebar must not strand the image: this keeps the session alive, so the
+      // very next tool hop (rail, back/forward) still re-adopts it instead of
+      // re-showing the full landing + fresh upload box.
+      if (!next && !hasImageHandoff()) exitDashboardMode();
       return next;
     });
   }, []);
   const close = useCallback(() => {
     setIsOpen(false);
-    if (!hasImageHandoff()) setImageDashboard(false);
+    if (!hasImageHandoff()) exitDashboardMode();
   }, []);
 
   return (
@@ -204,12 +207,17 @@ export default function ImageToolNavRail({ activeHref }: { activeHref: string })
               key={tool.href}
               href={tool.href}
               onClick={() => {
-                // Dashboard hand-off — the target tool renders the compact
-                // dashboard (rail + small upload box) instead of the landing.
-                // Mobile: the drawer slides away, but the flag stays set —
+                // Dashboard hand-off — the one-shot 'imgDashNav' marker is the
+                // ONLY bridge between tools: the target tool keeps the
+                // dashboard open (re-adopts the carried image or shows the
+                // small upload box). Direct visits, hub links, SiteNav and
+                // related-tool links never carry the session.
+                // Mobile: the drawer slides away, but the session stays —
                 // closing the drawer mid-switch is NOT leaving dashboard mode
                 // (only the toggle/backdrop/✕ close does that, like the PDF rail).
+                if (tool.href === activeHref) return; // self-click — nothing to hand off
                 if (isMobile) setIsOpen(false);
+                markDashboardNav();
                 setImageDashboard(true);
               }}
               className={`flex flex-col items-center gap-1 w-full py-2 px-1 border-l-2 transition-colors whitespace-nowrap ${

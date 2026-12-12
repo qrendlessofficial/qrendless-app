@@ -7,7 +7,13 @@ import JSZip from 'jszip';
 import { jsPDF } from 'jspdf';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
-import { getImageDashboard, IMAGE_DASH_EVENT, setImageDashboard } from '@/lib/image-dashboard';
+import {
+  getImageDashboard,
+  IMAGE_DASH_EVENT,
+  markDashboardEntry,
+  resolveDashboardArrival,
+  setImageDashboard,
+} from '@/lib/image-dashboard';
 import { useAdoptImageHandoff } from '@/lib/image-handoff';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -919,17 +925,20 @@ export default function BulkImageResizerClient() {
 
   // ── Whether images have been uploaded — drives the split-view workspace layout ──
   const hasImages = images.length > 0;
-  // ── Dashboard mode ('imgDash' sessionStorage flag — same-to-same as the PDF
-  // family): arriving via the nav rail keeps the dashboard open with a SMALL
-  // "add images" upload box instead of the full landing. Direct visits /
-  // crawlers never see it (SSR markup untouched). Closing the rail clears it.
+  // ── Dashboard mode ('imgDash' sessionStorage flag — session-gated, same
+  // rules as ImageToolShell): arriving via the nav rail keeps the dashboard
+  // open with a SMALL "add images" upload box instead of the full landing.
+  // Direct URL access / hub links / crawlers always render the landing
+  // (stale flags cleared, SSR untouched).
   const [dashMode, setDashMode] = useState(false);
   const useDashSync = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
   useDashSync(() => {
+    // Mount-time session resolution; event re-syncs read the flag only.
+    const arrived = resolveDashboardArrival();
     const sync = () => {
       if (!hasImages) setDashMode(getImageDashboard());
     };
-    sync();
+    if (!hasImages) setDashMode(arrived);
     window.addEventListener(IMAGE_DASH_EVENT, sync);
     return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
   }, [hasImages]);
@@ -937,7 +946,10 @@ export default function BulkImageResizerClient() {
   // EVERY tool-switch affordance keeps the dashboard + carried files alive
   // (ImageToolShell parity — bulk adopts the carried file via addFiles).
   useEffect(() => {
-    if (hasImages) setImageDashboard(true);
+    if (hasImages) {
+      setImageDashboard(true);
+      markDashboardEntry();
+    }
   }, [hasImages]);
 
   // ── Mobile-only settings drawer — same-to-same pattern as ImageToolShell

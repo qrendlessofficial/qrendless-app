@@ -48,7 +48,14 @@ import {
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
-import { getImageDashboard, IMAGE_DASH_EVENT, setImageDashboard } from '@/lib/image-dashboard';
+import {
+  exitDashboardMode,
+  getImageDashboard,
+  IMAGE_DASH_EVENT,
+  markDashboardEntry,
+  resolveDashboardArrival,
+  setImageDashboard,
+} from '@/lib/image-dashboard';
 import {
   FeatureList,
   HowItWorksSteps,
@@ -153,26 +160,31 @@ export default function ImageToolShell({
   const pathname = usePathname();
   // Trailing-slash href for the nav rail (routes are defined with slashes).
   const activeHref = pathname.endsWith('/') ? pathname : `${pathname}/`;
-  // ── Dashboard mode ('imgDash' sessionStorage flag — same-to-same as the
-  // PDF family). When the user switches tools via the image nav rail, the
-  // TARGET tool opens in dashboard mode: the rail stays open and the main
-  // area shows a SMALL "add image" upload box (like the PDF tools' add-more
-  // box) instead of the full marketing landing page. The user hops between
-  // image tools without the dashboard ever closing.
-  //   • Direct visits / refreshes / crawlers: flag absent → the standard full
-  //     landing renders exactly as before (SSR markup untouched — the flag is
-  //     only readable client-side after mount).
-  //   • Closing the rail (toggle / backdrop / ✕) clears the flag and returns
-  //     the normal landing.
+  // ── Dashboard mode ('imgDash' sessionStorage flag — session-gated). The
+  // sidebar belongs to a dashboard SESSION that only starts when the user
+  // loads an image. resolveDashboardArrival() decides per mount:
+  //   • Rail tool-link hop (one-shot 'imgDashNav' marker) → session continues:
+  //     the rail stays open and the main area shows a SMALL "add image" upload
+  //     box (or re-adopts the carried image) instead of the landing.
+  //   • Reload / browser back-forward on a session history entry → session
+  //     continues the same way.
+  //   • Direct URL access, hub / SiteNav / related-tool links, crawlers →
+  //     landing always (stale flags are cleared — SSR markup untouched).
+  //   • Closing the rail without a carried image exits the session (Back =
+  //     handleShellReset does the same).
   const [dashMode, setDashMode] = useState(false);
   // Layout effect: sync before first paint (no landing flash when arriving
   // via the rail) — isomorphic wrapper keeps SSR happy.
   const useDashSyncEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
   useDashSyncEffect(() => {
+    // Mount-time session resolution (consumes the one-shot rail marker,
+    // marks/clears session state). Event re-syncs below read the flag only —
+    // they never re-consume the marker.
+    const arrived = resolveDashboardArrival();
     const sync = () => {
       if (!hasImage) setDashMode(getImageDashboard());
     };
-    sync();
+    if (!hasImage) setDashMode(arrived);
     window.addEventListener(IMAGE_DASH_EVENT, sync);
     return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
   }, [hasImage]);
@@ -180,9 +192,13 @@ export default function ImageToolShell({
   // EVERY tool-switch affordance (rail links, SiteNav "Image Tools" dropdown,
   // related-tool links, back/forward) lands the target tool in its workspace
   // with the carried image — never the marketing landing + fresh upload box.
+  // The history-entry marker keeps reload / back-forward inside the session.
   // Cleared again by handleShellReset (Back = leaving the dashboard flow).
   useEffect(() => {
-    if (hasImage) setImageDashboard(true);
+    if (hasImage) {
+      setImageDashboard(true);
+      markDashboardEntry();
+    }
   }, [hasImage]);
 
   // ── Mobile-only settings drawer (same tap-to-open / tap-to-close pattern
@@ -213,11 +229,12 @@ export default function ImageToolShell({
     setSettingsOpen(false);
   };
   // Back/reset = the user is DONE with the carried image: drop the handoff
-  // AND the dashboard flag so no other image tool adopts it afterwards and
-  // the next visit shows the normal full landing (fresh upload flow).
+  // AND the whole dashboard session (flag + history-entry marker) so no other
+  // image tool adopts it afterwards and the next visit shows the normal full
+  // landing (fresh upload flow).
   const handleShellReset = () => {
     clearImageHandoff();
-    setImageDashboard(false);
+    exitDashboardMode();
     onReset();
   };
   // Auto-close whenever the workspace goes away (Back / reset / new upload flow)

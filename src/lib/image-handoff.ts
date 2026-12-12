@@ -9,10 +9,10 @@
  *   1. Every image tool publishes the file it accepted into this store
  *      (`setImageHandoff`) right after its own validation passes.
  *   2. When the user hops to another image tool through the dashboard rail
- *      (imgDash flag set by ImageToolNavRail), the target tool adopts the
- *      carried file on mount (`useAdoptImageHandoff`) by feeding it through
- *      its own normal load path — identical validation, identical state
- *      shape, zero engine changes.
+ *      (one-shot imgDashNav marker set by ImageToolNavRail), the target tool
+ *      adopts the carried file on mount (`useAdoptImageHandoff`) by feeding it
+ *      through its own normal load path — identical validation, identical
+ *      state shape, zero engine changes.
  *
  * Transport: sessionStorage + a blob: object URL.
  *   • sessionStorage is shared by every route bundle — dev Turbopack and
@@ -29,14 +29,15 @@
  *   • Adoption re-validates the reconstructed File through the target tool's
  *     own load path, so a corrupt/expired handoff can never bypass checks.
  *
- * Adoption is gated on the imgDash dashboard flag: direct visits, refreshes
- * and crawlers never auto-load anything — SSR markup and SEO are untouched.
+ * Adoption is session-gated via resolveDashboardArrival(): direct visits,
+ * hub/SiteNav/related links and crawlers never adopt anything — and any
+ * stale dashboard flag is cleared so the landing renders (SSR untouched).
  */
 
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { getImageDashboard } from '@/lib/image-dashboard';
+import { resolveDashboardArrival } from '@/lib/image-dashboard';
 
 const KEY = 'imgHandoff';
 
@@ -162,9 +163,12 @@ export function hasImageHandoff(): boolean {
 }
 
 /**
- * Adopt the carried image on mount — dashboard mode only (imgDash flag set
- * by the nav rail on a tool-hop). Mount-only and one-shot:
- *   • Direct visits / refreshes / crawlers: flag absent → never adopts.
+ * Adopt the carried image on mount — dashboard session only.
+ * Mount-only and one-shot:
+ *   • The session gate (resolveDashboardArrival) passes ONLY for a rail hop
+ *     (one-shot imgDashNav marker) or a reload / back-forward on a session
+ *     history entry. Direct visits / hub links / crawlers never adopt, and
+ *     any stale imgDash flag is cleared so the landing renders.
  *   • The tool already loaded its own image: adoption is a no-op (the tool
  *     publishes a new handoff itself on upload).
  * The latest `load` is kept in a ref so callers may pass inline callbacks.
@@ -182,7 +186,10 @@ export function useAdoptImageHandoff(load: (file: File) => void): void {
   useEffect(() => {
     if (adoptedRef.current) return;
     adoptedRef.current = true;
-    if (!getImageDashboard()) return;
+    // Session gate: continue ONLY when this mount legitimately belongs to a
+    // dashboard session (rail hop, reload / back-forward on a session entry).
+    // Direct access → stale flag cleared → landing, nothing adopted.
+    if (!resolveDashboardArrival()) return;
     void (async () => {
       const file = await getImageHandoff();
       if (!file) return;

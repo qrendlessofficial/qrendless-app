@@ -4,7 +4,14 @@ import { useState, useCallback, useRef, useEffect, useDeferredValue, useLayoutEf
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
-import { getImageDashboard, IMAGE_DASH_EVENT, setImageDashboard } from '@/lib/image-dashboard';
+import {
+  exitDashboardMode,
+  getImageDashboard,
+  IMAGE_DASH_EVENT,
+  markDashboardEntry,
+  resolveDashboardArrival,
+  setImageDashboard,
+} from '@/lib/image-dashboard';
 import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff } from '@/lib/image-handoff';
 import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
 import { Input } from '@/components/ui/input';
@@ -288,18 +295,21 @@ export default function ImageResizerClient() {
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
-  // ── Dashboard mode ('imgDash' sessionStorage flag — same-to-same as the PDF
-  // family). Arriving via the nav rail keeps the dashboard open: the main area
-  // shows a SMALL "add image" upload box instead of the full landing. Direct
-  // visits / crawlers never see it (SSR markup untouched). Closing the rail
-  // clears the flag and returns the normal landing.
+  // ── Dashboard mode ('imgDash' sessionStorage flag — session-gated, same
+  // rules as ImageToolShell): arriving via the nav rail keeps the dashboard
+  // open with a SMALL "add image" upload box instead of the full landing.
+  // Direct URL access / hub links / crawlers always render the landing
+  // (stale flags cleared, SSR untouched). Closing the rail without a carried
+  // image exits the session.
   const [dashMode, setDashMode] = useState(false);
   const useDashSync = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
   useDashSync(() => {
+    // Mount-time session resolution; event re-syncs read the flag only.
+    const arrived = resolveDashboardArrival();
     const sync = () => {
       if (!originalFile) setDashMode(getImageDashboard());
     };
-    sync();
+    if (!originalFile) setDashMode(arrived);
     window.addEventListener(IMAGE_DASH_EVENT, sync);
     return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
   }, [originalFile]);
@@ -308,7 +318,10 @@ export default function ImageResizerClient() {
   // lands the target tool in its workspace with the carried image — never
   // the landing + fresh upload box (ImageToolShell parity).
   useEffect(() => {
-    if (originalFile) setImageDashboard(true);
+    if (originalFile) {
+      setImageDashboard(true);
+      markDashboardEntry();
+    }
   }, [originalFile]);
   // Zoom slider — 1x to 10x image zoom (view control, NOT resize). Pannable when zoomed in.
   const [zoom, setZoom] = useState<number>(1);
@@ -925,10 +938,11 @@ export default function ImageResizerClient() {
   // ─── Reset: clear all state and pick another image ───
   const handleReset = useCallback(() => {
     // Back/reset = the user is DONE with the carried image: drop the handoff
-    // AND the dashboard flag so no other image tool re-adopts it afterwards
-    // and the next visit shows the normal full landing (ImageToolShell parity).
+    // AND the whole dashboard session (flag + history-entry marker) so no
+    // other image tool re-adopts it afterwards and the next visit shows the
+    // normal full landing (ImageToolShell parity).
     clearImageHandoff();
-    setImageDashboard(false);
+    exitDashboardMode();
     if (originalUrlRef.current && originalUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(originalUrlRef.current);
     }
