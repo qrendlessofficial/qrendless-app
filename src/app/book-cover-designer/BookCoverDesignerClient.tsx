@@ -39,6 +39,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import PremiumFooter from '@/components/shared/PremiumFooter';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList, RelatedToolGrid } from '@/components/shared/ToolLanding';
 import { DEFAULT_RELATED_TOOLS } from '@/components/shared/ImageToolShell';
@@ -126,8 +127,9 @@ import {
   X,
 } from '@/components/shared/sprite-icons';
 
-// Designer landing is a separated tool page: SiteHeader comes from
-// ContentPageShell, and this page intentionally renders NO footer.
+// Designer landing: SiteHeader comes from ContentPageShell; the standard
+// site-wide PremiumFooter renders below the marketing sections so the page
+// reads like every other QREndless tool page.
 
 // ─── Small helpers ───────────────────────────────────────────────────────────
 
@@ -3814,7 +3816,7 @@ export default function BookCoverDesignerClient() {
 
         </section>
         )}
-        {/* MARKETING SECTIONS — landing view only (separated tool: no footer) */}
+        {/* MARKETING SECTIONS — landing view only, followed by the site footer */}
         {view === 'marketing' && (
         <>
         {/* SECTION 3: FEATURES — unified "Why Choose Us" rows (ToolLanding kit) */}
@@ -3875,6 +3877,9 @@ export default function BookCoverDesignerClient() {
             </div>
           </div>
         </section>
+
+        {/* SITE FOOTER — standard site-wide footer (same as every other tool) */}
+        <PremiumFooter />
         </>
         )}
       </div>

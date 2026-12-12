@@ -1389,12 +1389,13 @@ export function drawShapePreview(ctx: CanvasRenderingContext2D, kind: ShapeKind,
 // ─── Starter document ────────────────────────────────────────────────────────
 
 export function defaultDoc(): DesignDoc {
-  // Starter design — a fully-graphic, ready-to-edit cover (same visual class
-  // as the premium templates), so the very first screen already looks designed.
+  // Starter design — a fully-graphic, ready-to-edit PRODUCT LABEL (same
+  // visual class as the premium templates), so the very first screen already
+  // looks like a finished label ready for print or thermal roll output.
   return {
-    width: 600,
-    height: 900,
-    bgColor: '#f4efe4',
+    width: 400,
+    height: 200,
+    bgColor: '#ffffff',
     bgGradient: null,
     bgPattern: 'none',
     spineW: 0,
@@ -1402,64 +1403,78 @@ export function defaultDoc(): DesignDoc {
     bgImageW: 0,
     bgImageH: 0,
     layers: [
-      makeShapeLayer('ellipse', { x: 300, y: 40, w: 780, h: 540, fill: '#0f766e', name: 'Dome' }),
+      makeShapeLayer('rect', { x: 70, y: 100, w: 130, h: 200, fill: '#0f766e', name: 'Brand block' }),
       makeTextLayer({
-        text: 'YOUR BOOK TITLE', font: 'Bebas Neue', size: 72, weight: 400,
-        color: '#f8f5ec', x: 300, y: 196, w: 540, name: 'Title',
+        text: 'BRAND', font: 'Anton', size: 30, weight: 400,
+        color: '#ffffff', x: 70, y: 84, w: 120, name: 'Brand',
       }),
       makeTextLayer({
-        text: 'REPLACE WITH YOUR SUBTITLE', font: 'Inter', size: 14, weight: 600,
-        color: '#a7e8df', letterSpacing: 6, x: 300, y: 256, w: 440, name: 'Subtitle',
+        text: 'PRODUCT NAME', font: 'Inter', size: 13, weight: 600,
+        color: '#1c1917', letterSpacing: 1, x: 240, y: 58, w: 200, name: 'Product',
       }),
-      makeShapeLayer('ellipse', { x: 300, y: 328, w: 70, h: 70, fill: '#f5b942', name: 'Sun' }),
-      makeQrLayer({ x: 300, y: 470, w: 150, h: 150, dark: '#1c1917', light: '#f4efe4' }),
       makeTextLayer({
-        text: 'AUTHOR NAME', font: 'Anton', size: 32, weight: 400,
-        color: '#1c1917', x: 300, y: 630, w: 440, name: 'Author',
+        text: 'Net 250 ml · Made locally', font: 'Inter', size: 10, weight: 400,
+        color: '#6b7280', x: 240, y: 82, w: 200, name: 'Notes',
       }),
-      makeShapeLayer('line', { x: 300, y: 684, w: 90, h: 2, fill: 'transparent', stroke: '#0f766e', strokeWidth: 2, name: 'Rule' }),
-      makeBarcodeLayer({ x: 300, y: 780, w: 270, h: 90, data: '9783161484100', bcid: 'ean13', barHeight: 12 }),
+      makeShapeLayer('line', { x: 240, y: 102, w: 200, h: 1, fill: 'transparent', stroke: '#d6d3d1', strokeWidth: 1, name: 'Divider' }),
+      makeBarcodeLayer({ x: 240, y: 142, w: 170, h: 66, data: 'ABC-1234', bcid: 'code128', barHeight: 8 }),
+      makeQrLayer({ x: 372, y: 46, w: 44, h: 44, dark: '#1c1917', light: '#ffffff' }),
     ],
   };
 }
 
-// ─── Canvas presets (print + digital/social sizes) ──────────────────────────
+// ─── Canvas presets — label-first print + roll sizes ────────────────────
 
 export interface CanvasPreset {
   id: string;
   label: string;
   w: number;
   h: number;
-  group: 'Print' | 'Wrap' | 'Digital & Social';
-  /** Full-wrap spine width (doc px) — Wrap group only. */
+  group: 'Shipping' | 'Product labels' | 'Roll & thermal' | 'Tags & discs' | 'Print' | 'Digital & Social';
+  /** Full-wrap spine width (doc px) — unused in this label-first catalog. */
   spineW?: number;
 }
 
+/**
+ * Real-world label sizes at the studio’s 100 px-per-inch doc scale
+ * (metric thermal roll sizes converted at 3.94 px/mm).
+ */
 export const CANVAS_PRESETS: CanvasPreset[] = [
-  { id: 'cover-6x9', label: 'Book 6×9"', w: 600, h: 900, group: 'Print' },
-  { id: 'cover-5x8', label: 'Book 5.5×8.5"', w: 550, h: 850, group: 'Print' },
-  { id: 'cover-a5', label: 'Book A5', w: 560, h: 794, group: 'Print' },
-  { id: 'wrap-6x9', label: 'Full Wrap 6×9"', w: 1275, h: 900, group: 'Wrap', spineW: 75 },
-  { id: 'wrap-5x8', label: 'Full Wrap 5.5×8.5"', w: 1160, h: 850, group: 'Wrap', spineW: 60 },
-  { id: 'wrap-a5', label: 'Full Wrap A5', w: 1179, h: 794, group: 'Wrap', spineW: 59 },
-  { id: 'a4', label: 'A4 Poster', w: 794, h: 1123, group: 'Print' },
-  { id: 'a3', label: 'A3 Poster', w: 842, h: 1191, group: 'Print' },
-  { id: 'label-4x2', label: 'Label 4×2"', w: 400, h: 200, group: 'Print' },
-  { id: 'label-3x1', label: 'Label 3×1.5"', w: 300, h: 150, group: 'Print' },
+  // Shipping & full-sheet labels
+  { id: 'ship-4x6', label: 'Shipping 4×6"', w: 400, h: 600, group: 'Shipping' },
+  { id: 'ship-4x4', label: 'Shipping 4×4"', w: 400, h: 400, group: 'Shipping' },
+  { id: 'ship-4x3', label: 'Shipping 4×3"', w: 400, h: 300, group: 'Shipping' },
+  { id: 'ship-letter', label: 'Letter Sheet 8.5×11"', w: 850, h: 1100, group: 'Shipping' },
+  { id: 'ship-a5', label: 'A5 Sheet', w: 560, h: 794, group: 'Shipping' },
+  // Product & bottle labels
+  { id: 'prod-4x2', label: 'Product 4×2"', w: 400, h: 200, group: 'Product labels' },
+  { id: 'prod-3x2', label: 'Product 3×2"', w: 300, h: 200, group: 'Product labels' },
+  { id: 'prod-3x1', label: 'Product 3×1.5"', w: 300, h: 150, group: 'Product labels' },
+  { id: 'prod-2x2', label: 'Square 2×2"', w: 200, h: 200, group: 'Product labels' },
+  { id: 'prod-bottle', label: 'Bottle 4×5"', w: 400, h: 500, group: 'Product labels' },
+  { id: 'prod-wine', label: 'Wine 3.5×4.6"', w: 350, h: 460, group: 'Product labels' },
+  // Roll & thermal printers (Zebra, DYMO, Brother, Xprinter…) — metric sizes
+  { id: 'roll-100x150', label: 'Thermal 100×150mm', w: 394, h: 591, group: 'Roll & thermal' },
+  { id: 'roll-100x100', label: 'Thermal 100×100mm', w: 394, h: 394, group: 'Roll & thermal' },
+  { id: 'roll-80x80', label: 'Thermal 80×80mm', w: 315, h: 315, group: 'Roll & thermal' },
+  { id: 'roll-58x40', label: 'Thermal 58×40mm', w: 229, h: 158, group: 'Roll & thermal' },
+  { id: 'roll-58x30', label: 'Thermal 58×30mm', w: 229, h: 118, group: 'Roll & thermal' },
+  // Tags, discs & stickers
+  { id: 'tag-price', label: 'Price Tag 2×1.25"', w: 200, h: 125, group: 'Tags & discs' },
+  { id: 'tag-hang', label: 'Hang Tag 2×3.5"', w: 200, h: 350, group: 'Tags & discs' },
+  { id: 'tag-round3', label: 'Round Sticker 3"', w: 300, h: 300, group: 'Tags & discs' },
+  { id: 'tag-jar', label: 'Jar Lid Round', w: 420, h: 420, group: 'Tags & discs' },
+  { id: 'tag-cd', label: 'CD/DVD 120mm', w: 468, h: 468, group: 'Tags & discs' },
+  // Print sheets & cards
+  { id: 'a4', label: 'A4 Sheet', w: 794, h: 1123, group: 'Print' },
+  { id: 'a3', label: 'A3 Sheet', w: 842, h: 1191, group: 'Print' },
   { id: 'card', label: 'Business Card', w: 350, h: 200, group: 'Print' },
   { id: 'postcard', label: 'Postcard 6×4"', w: 600, h: 400, group: 'Print' },
-  { id: 'bookmark', label: 'Bookmark 2×7"', w: 200, h: 700, group: 'Print' },
+  // Digital & social
   { id: 'square-1080', label: 'Square 1:1', w: 1080, h: 1080, group: 'Digital & Social' },
-  { id: 'square-4k', label: 'Square 4K', w: 2160, h: 2160, group: 'Digital & Social' },
   { id: 'portrait-4x5', label: 'Portrait 4:5', w: 1080, h: 1350, group: 'Digital & Social' },
-  { id: 'portrait-2x3', label: 'Portrait 2:3', w: 1000, h: 1500, group: 'Digital & Social' },
-  { id: 'portrait-4k', label: 'Portrait 4K 2:3', w: 2160, h: 3240, group: 'Digital & Social' },
   { id: 'story', label: 'Story 9:16', w: 1080, h: 1920, group: 'Digital & Social' },
-  { id: 'story-4k', label: 'Story 4K 9:16', w: 2160, h: 3840, group: 'Digital & Social' },
   { id: 'hd-16x9', label: 'HD 16:9', w: 1920, h: 1080, group: 'Digital & Social' },
-  { id: 'uhd-16x9', label: '4K 16:9', w: 3840, h: 2160, group: 'Digital & Social' },
-  { id: 'yt-thumb', label: 'Thumbnail 16:9', w: 1280, h: 720, group: 'Digital & Social' },
-  { id: 'banner-3x1', label: 'Banner 3:1', w: 1500, h: 500, group: 'Digital & Social' },
 ];
 
 // ─── Barcode type catalog — the FULL QREndless catalog (100+ types) ──────────
@@ -1559,7 +1574,16 @@ export interface TemplateDef {
   label: string;
   blurb: string;
   /** Category chip shown in the Templates panel. */
-  cat: 'Book covers' | 'Full wrap covers' | 'Labels & tags' | 'Business' | 'Posters & social';
+  cat:
+    | 'Shipping labels'
+    | 'Product labels'
+    | 'Roll & thermal'
+    | 'Tags & discs'
+    | 'Labels & tags'
+    | 'Book covers'
+    | 'Full wrap covers'
+    | 'Business'
+    | 'Posters & social';
   make: () => DesignDoc;
 }
 
@@ -1850,10 +1874,10 @@ function wrapCover(cfg: {
 }
 
 /**
- * 34 premium, fully-graphic starter designs in 5 categories — front covers,
- * TRUE FULL-WRAP covers (back + spine + front on one canvas with fold lines),
- * labels, business prints and posters/social. Every card in the Templates
- * panel is a live mini render of the real design.
+ * Premium, fully-graphic starter designs in 8 categories — label-first:
+ * shipping labels, thermal rolls, product & bottle labels, tags & stickers,
+ * plus front covers, full-wrap covers, business prints and posters/social.
+ * Every card in the Templates panel is a live mini render of the real design.
  */
 export const TEMPLATES: TemplateDef[] = [
   // ── Book covers (front) ──────────────────────────────────────────────────
@@ -2172,6 +2196,148 @@ export const TEMPLATES: TemplateDef[] = [
       tplText({ text: '$4.99', font: 'Archivo Black', size: 30, weight: 400, color: '#ffffff', x: 110, y: 62, w: 160, name: 'Price' }),
       tplShape('rect', { x: 110, y: 97, w: 160, h: 44, fill: '#ffffff', radius: 6, name: 'Barcode patch' }),
       makeBarcodeLayer({ x: 110, y: 97, w: 140, h: 38, bcid: 'ean13', data: '123456789012', barHeight: 5, showText: false }),
+    ]),
+  },
+  {
+    id: 'thermal-4x6',
+    label: 'Thermal Shipping 4\u00d76"',
+    blurb: 'Roll label + Code 128',
+    cat: 'Roll & thermal',
+    make: () => tplDoc('#ffffff', 394, 591, [
+      tplShape('rect', { x: 197, y: 56, w: 394, h: 68, fill: '#111827', name: 'Header band' }),
+      tplText({ text: 'THERMAL SHIPPING', font: 'Oswald', size: 20, weight: 500, color: '#ffffff', letterSpacing: 4, x: 197, y: 56, w: 380, name: 'Header' }),
+      tplText({ text: 'SHIP TO', font: 'Oswald', size: 13, weight: 600, color: '#111827', letterSpacing: 3, align: 'left', x: 197, y: 148, w: 340, name: 'Ship to' }),
+      tplText({ text: 'John Doe\n123 Market Street\nSpringfield, IL 62704\nUnited States', font: 'Lora', size: 16, weight: 400, color: '#1f2937', align: 'left', x: 197, y: 214, w: 340, lineHeight: 1.5, name: 'Address' }),
+      tplShape('line', { x: 197, y: 318, w: 340, h: 1, fill: 'transparent', stroke: '#9ca3af', strokeWidth: 1, name: 'Divider' }),
+      makeBarcodeLayer({ x: 197, y: 386, w: 330, h: 92, bcid: 'code128', data: 'SHIP-2026-00219', barHeight: 12 }),
+      makeQrLayer({ x: 197, y: 496, w: 88, h: 88 }),
+      tplText({ text: 'FRAGILE \u2014 HANDLE WITH CARE', font: 'Inter', size: 11, weight: 700, color: '#dc2626', letterSpacing: 2, x: 197, y: 576, w: 340, name: 'Notice' }),
+    ]),
+  },
+  {
+    id: 'thermal-58x40',
+    label: 'Thermal 58\u00d740mm',
+    blurb: 'Mini roll + EAN-13',
+    cat: 'Roll & thermal',
+    make: () => tplDoc('#ffffff', 229, 158, [
+      tplText({ text: 'GENERAL MART', font: 'Oswald', size: 14, weight: 500, color: '#111827', letterSpacing: 1, x: 114, y: 22, w: 190, name: 'Store' }),
+      tplText({ text: 'TEA BAGS 25 PK', font: 'Inter', size: 9, weight: 500, color: '#374151', x: 114, y: 44, w: 190, name: 'Item' }),
+      tplText({ text: '$3.49', font: 'Archivo Black', size: 16, weight: 400, color: '#b91c1c', x: 114, y: 64, w: 190, name: 'Price' }),
+      makeBarcodeLayer({ x: 114, y: 108, w: 180, h: 44, bcid: 'ean13', data: '5901234123457', barHeight: 6 }),
+    ]),
+  },
+  {
+    id: 'address-4x2',
+    label: 'Address 4\u00d72"',
+    blurb: 'From / To + tracking QR',
+    cat: 'Shipping labels',
+    make: () => tplDoc('#ffffff', 400, 200, [
+      tplText({ text: 'FROM', font: 'Inter', size: 9, weight: 700, color: '#6b7280', letterSpacing: 2, align: 'left', x: 130, y: 40, w: 220, name: 'From label' }),
+      tplText({ text: 'Studio QRE \u00b7 12 Elm Street \u00b7 Springfield, IL 62704', font: 'Inter', size: 10, weight: 400, color: '#6b7280', align: 'left', x: 130, y: 58, w: 220, name: 'From' }),
+      tplShape('line', { x: 130, y: 78, w: 220, h: 1, fill: 'transparent', stroke: '#d6d3d1', strokeWidth: 1, name: 'Rule' }),
+      tplText({ text: 'TO', font: 'Inter', size: 9, weight: 700, color: '#111827', letterSpacing: 2, align: 'left', x: 130, y: 92, w: 220, name: 'To label' }),
+      tplText({ text: 'Jane Doe\n456 Maple Avenue\nPortland, OR 97201', font: 'Inter', size: 13, weight: 500, color: '#111827', align: 'left', x: 130, y: 116, w: 220, lineHeight: 1.4, name: 'To' }),
+      makeQrLayer({ x: 368, y: 24, w: 48, h: 48, dark: '#111827', light: '#ffffff', name: 'Tracking QR' }),
+    ]),
+  },
+  {
+    id: 'fragile-4x3',
+    label: 'Fragile 4\u00d73"',
+    blurb: 'Handle-with-care + box code',
+    cat: 'Shipping labels',
+    make: () => tplDoc('#fef2f2', 400, 300, [
+      tplShape('rect', { x: 200, y: 76, w: 400, h: 60, fill: '#dc2626', name: 'Band' }),
+      tplText({ text: 'FRAGILE', font: 'Anton', size: 34, weight: 400, color: '#ffffff', letterSpacing: 6, x: 200, y: 76, w: 380, name: 'Title' }),
+      tplText({ text: 'HANDLE WITH CARE \u00b7 THIS SIDE UP', font: 'Inter', size: 12, weight: 600, color: '#7f1d1d', letterSpacing: 2, x: 200, y: 132, w: 380, name: 'Notice' }),
+      makeBarcodeLayer({ x: 200, y: 196, w: 220, h: 70, bcid: 'code128', data: 'BOX-0417', barHeight: 9, name: 'Box barcode' }),
+      makeQrLayer({ x: 352, y: 198, w: 76, h: 76, dark: '#7f1d1d', light: '#fef2f2', name: 'Contents QR' }),
+    ]),
+  },
+  {
+    id: 'upc-4x2',
+    label: 'UPC Product 4\u00d72"',
+    blurb: 'White retail + UPC-A',
+    cat: 'Product labels',
+    make: () => tplDoc('#ffffff', 400, 200, [
+      tplText({ text: 'ACME GOODS', font: 'Oswald', size: 16, weight: 500, color: '#111827', letterSpacing: 2, x: 130, y: 40, w: 220, name: 'Brand' }),
+      tplText({ text: 'CERAMIC MUG \u00b7 350 ML', font: 'Inter', size: 10, weight: 500, color: '#6b7280', x: 130, y: 62, w: 220, name: 'Item' }),
+      makeBarcodeLayer({ x: 130, y: 116, w: 240, h: 90, bcid: 'upca', data: '012345678905', barHeight: 11, name: 'UPC-A' }),
+    ]),
+  },
+  {
+    id: 'honey-jar',
+    label: 'Honey Jar Round',
+    blurb: 'Golden apiary lid label',
+    cat: 'Product labels',
+    make: () => tplDoc('#fffbeb', 420, 420, [
+      tplShape('ellipse', { x: 210, y: 210, w: 400, h: 400, fill: '#b45309', name: 'Disc' }),
+      tplShape('ring', { x: 210, y: 210, w: 348, h: 348, fill: 'transparent', stroke: '#fef3c7', strokeWidth: 1.5, name: 'Ring' }),
+      tplText({ text: 'GOLDEN HIVE APIARY', font: 'Josefin Sans', size: 16, weight: 600, color: '#fef3c7', letterSpacing: 2, curve: 100, x: 210, y: 98, w: 300, name: 'Arc top' }),
+      tplIcon('leaf', { x: 210, y: 178, w: 34, h: 34, stroke: '#fef3c7', strokeWidth: 1.5, name: 'Leaf' }),
+      tplText({ text: 'RAW HONEY', font: 'Playfair Display', size: 30, weight: 700, color: '#fef3c7', x: 210, y: 224, w: 280, name: 'Brand' }),
+      tplText({ text: 'WILDFLOWER \u00b7 350 g', font: 'Inter', size: 12, weight: 500, color: '#fde68a', letterSpacing: 3, x: 210, y: 258, w: 260, name: 'Detail' }),
+      makeQrLayer({ x: 210, y: 306, w: 50, h: 50, dark: '#78350f', light: '#fef3c7', name: 'Hive QR' }),
+      tplText({ text: 'SCAN FOR THE HIVE STORY', font: 'Josefin Sans', size: 11, weight: 500, color: '#fef3c7', curve: -100, x: 210, y: 362, w: 300, name: 'Arc bottom' }),
+    ]),
+  },
+  {
+    id: 'wine-bottle',
+    label: 'Wine Bottle Label',
+    blurb: 'Estate vintage + QR',
+    cat: 'Product labels',
+    make: () => tplDoc('#f8f5f0', 350, 460, [
+      tplShape('ring', { x: 175, y: 230, w: 318, h: 428, fill: 'transparent', stroke: '#7c2d12', strokeWidth: 2, name: 'Border' }),
+      tplText({ text: 'ESTATE BOTTLED', font: 'Josefin Sans', size: 12, weight: 600, color: '#9a3412', letterSpacing: 4, x: 175, y: 74, w: 240, name: 'Eyebrow' }),
+      tplText({ text: 'VESPER', font: 'Playfair Display', size: 44, weight: 700, color: '#3b2314', x: 175, y: 130, w: 260, name: 'Brand' }),
+      tplShape('line', { x: 175, y: 168, w: 80, h: 1.5, fill: 'transparent', stroke: '#b45309', strokeWidth: 1.5, name: 'Rule' }),
+      tplText({ text: 'SANGIOVESE \u00b7 2021', font: 'Inter', size: 12, weight: 500, color: '#7c2d12', letterSpacing: 2, x: 175, y: 190, w: 240, name: 'Varietal' }),
+      makeQrLayer({ x: 175, y: 260, w: 84, h: 84, dark: '#3b2314', light: '#f8f5f0', name: 'Vineyard QR' }),
+      tplText({ text: 'SCAN FOR TASTING NOTES', font: 'Josefin Sans', size: 10, weight: 500, color: '#9a3412', letterSpacing: 2, x: 175, y: 318, w: 240, name: 'Scan hint' }),
+      makeBarcodeLayer({ x: 175, y: 388, w: 180, h: 56, bcid: 'ean13', data: '801234567890', barHeight: 7, name: 'EAN-13' }),
+    ]),
+  },
+  {
+    id: 'wifi-qr',
+    label: 'Wi-Fi QR Sticker',
+    blurb: 'Guest network access',
+    cat: 'Tags & discs',
+    make: () => tplDoc('#1c1917', 300, 300, [
+      tplText({ text: 'SCAN TO JOIN', font: 'Bebas Neue', size: 34, weight: 400, color: '#f5f5f4', letterSpacing: 4, x: 150, y: 52, w: 260, name: 'Title' }),
+      tplShape('rect', { x: 150, y: 158, w: 180, h: 180, fill: '#f5f5f4', radius: 12, name: 'QR patch' }),
+      makeQrLayer({ x: 150, y: 158, w: 156, h: 156, dark: '#1c1917', light: '#f5f5f4', name: 'Wi-Fi QR' }),
+      tplText({ text: 'NETWORK: STUDIO-GUEST', font: 'Inter', size: 11, weight: 600, color: '#d6d3d1', x: 150, y: 258, w: 240, name: 'Network' }),
+      tplText({ text: 'PASSWORD: brew2026', font: 'Inter', size: 11, weight: 400, color: '#a8a29e', x: 150, y: 276, w: 240, name: 'Password' }),
+    ]),
+  },
+  {
+    id: 'hang-tag',
+    label: 'Hang Tag 2\u00d73.5"',
+    blurb: 'Boutique tag + price',
+    cat: 'Tags & discs',
+    make: () => tplDoc('#f5f0e6', 200, 350, [
+      tplShape('ring', { x: 100, y: 26, w: 14, h: 14, fill: 'transparent', stroke: '#92400e', strokeWidth: 3, name: 'Hole' }),
+      tplShape('line', { x: 100, y: 44, w: 120, h: 1, fill: 'transparent', stroke: '#d6c9a8', strokeWidth: 1, name: 'Rule top' }),
+      tplText({ text: 'ATELIER', font: 'Playfair Display', size: 24, weight: 700, color: '#432818', x: 100, y: 78, w: 160, name: 'Brand' }),
+      tplText({ text: 'HAND FINISHED LINEN', font: 'Josefin Sans', size: 10, weight: 600, color: '#92400e', letterSpacing: 2, x: 100, y: 106, w: 160, name: 'Item' }),
+      tplText({ text: '$24', font: 'Archivo Black', size: 30, weight: 400, color: '#432818', x: 100, y: 146, w: 160, name: 'Price' }),
+      makeQrLayer({ x: 100, y: 220, w: 96, h: 96, dark: '#432818', light: '#f5f0e6', name: 'Care QR' }),
+      tplText({ text: 'SCAN FOR CARE GUIDE', font: 'Josefin Sans', size: 9, weight: 500, color: '#92400e', letterSpacing: 1, x: 100, y: 292, w: 160, name: 'Scan hint' }),
+      makeBarcodeLayer({ x: 100, y: 322, w: 130, h: 34, bcid: 'ean13', data: '123456789012', barHeight: 4, showText: false, name: 'EAN-13' }),
+    ]),
+  },
+  {
+    id: 'asset-tag',
+    label: 'Asset / Inventory Tag',
+    blurb: 'Code 39 asset ID + QR',
+    cat: 'Tags & discs',
+    make: () => tplDoc('#ffffff', 400, 200, [
+      tplShape('rect', { x: 200, y: 20, w: 400, h: 40, fill: '#064e3b', name: 'Header' }),
+      tplText({ text: 'ASSET TAG', font: 'Oswald', size: 15, weight: 500, color: '#ffffff', letterSpacing: 4, x: 200, y: 20, w: 380, name: 'Header text' }),
+      tplText({ text: 'PROPERTY OF NORTHWIND LTD', font: 'Inter', size: 9, weight: 600, color: '#374151', letterSpacing: 1, x: 130, y: 62, w: 220, name: 'Owner' }),
+      tplText({ text: 'ASSET ID', font: 'Inter', size: 8, weight: 700, color: '#9ca3af', letterSpacing: 2, align: 'left', x: 130, y: 84, w: 200, name: 'Id label' }),
+      tplText({ text: 'NW-2026-00841', font: 'Oswald', size: 16, weight: 500, color: '#111827', align: 'left', x: 130, y: 100, w: 200, name: 'Asset ID' }),
+      makeBarcodeLayer({ x: 130, y: 150, w: 210, h: 64, bcid: 'code39', data: 'NW202600841', barHeight: 8, name: 'Code 39' }),
+      makeQrLayer({ x: 354, y: 100, w: 64, h: 64, dark: '#064e3b', light: '#ffffff', name: 'Lookup QR' }),
     ]),
   },
 
