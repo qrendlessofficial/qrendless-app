@@ -47,6 +47,7 @@ import {
 } from '@/components/shared/sprite-icons';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
+import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
 import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
 import {
   FeatureList,
@@ -465,41 +466,21 @@ export default function ImageToolShell({
               {/* ADD / REPLACE IMAGE — compact box in the main preview area,
                   same-to-same role as the PDF family's "add more" box: the
                   user swaps in a new image right from the dashboard without
-                  ever closing the workspace. Reuses the shell's drop
-                  handlers + a dedicated hidden input (this is the only
-                  mounted input while an image is loaded) → same upload
-                  contract, zero engine changes. */}
-              <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-2 sm:pb-4">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept={accept}
-                  multiple={multiple}
-                  onChange={onFileInput}
-                  className="hidden"
-                  aria-hidden="true"
-                  tabIndex={-1}
-                />
-                <div
-                  onDrop={onDrop}
-                  onDragOver={onDragOver}
-                  onDragLeave={onDragLeave}
-                  onClick={() => fileInputRef.current?.click()}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      fileInputRef.current?.click();
-                    }
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  aria-label="Add or replace image: click or drop a new file"
-                  className="group flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-white/30 bg-white/10 px-4 py-2.5 text-center text-xs font-semibold text-white transition-colors duration-200 hover:border-white/60 hover:bg-white/15 sm:text-sm"
-                >
-                  <ImageIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Add / replace image — click or drop a new file</span>
-                </div>
-              </div>
+                  ever closing the workspace. Shared ImageToolAddBox (the exact
+                  same markup, one source of truth for the shell + the custom
+                  layout tools). Reuses the shell's drop handlers + a
+                  dedicated hidden input (this is the only mounted input while
+                  an image is loaded) → same upload contract, zero engine
+                  changes. */}
+              <ImageToolAddBox
+                fileInputRef={fileInputRef}
+                onChange={onFileInput}
+                onDrop={onDrop}
+                onDragOver={onDragOver}
+                onDragLeave={onDragLeave}
+                accept={accept}
+                multiple={multiple}
+              />
               {/* Info bar — hidden on mobile for cleaner canvas (Picsart-style) */}
               <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5 hidden md:block">
                 <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs">

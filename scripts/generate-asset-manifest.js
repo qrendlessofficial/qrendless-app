@@ -13,7 +13,7 @@
  * real pages like /pdf, /qr-scanner, /qr-decoder, /barcode-scanner,
  * /bulk-barcode, /barcode-labels, /barcode-lookup, /barcode-validator,
  * /barcode-verifier, /gs1-digital-link, /gs1-prefix-lookup,
- * /chrome-extension, /wordpress-plugin, /api-docs, /about, /contact ...
+ * /chrome-extension, /wordpress-plugin, /about, /contact ...
  * were never in it, so the sitemap-driven pack never saved them and
  * tapping those menu links offline showed "You are offline". The BUILD
  * OUTPUT is ground truth: static export emits one index.html per page.

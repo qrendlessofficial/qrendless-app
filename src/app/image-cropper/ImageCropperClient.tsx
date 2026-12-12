@@ -28,7 +28,8 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
-import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
+import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff } from '@/lib/image-handoff';
+import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -980,6 +981,9 @@ export default function ImageCropperClient() {
 
   // ── Reset everything (Back button) ──
   const handleReset = useCallback(() => {
+    // Back/reset = the user is DONE with the carried image: drop the handoff
+    // so no other image tool re-adopts it afterwards (ImageToolShell parity).
+    clearImageHandoff();
     if (imageUrlRef.current && imageUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(imageUrlRef.current);
     }
@@ -1810,6 +1814,19 @@ export default function ImageCropperClient() {
                   <Loader2 className="h-8 w-8 animate-spin text-white/80" />
                 )}
               </div>
+
+              {/* ADD / REPLACE IMAGE — PDF-family add-more box in the main
+                  preview area (shared ImageToolAddBox): swap in a new image
+                  without closing the workspace. Same drop handlers + contract
+                  as the pre-upload dropzone; this is the only mounted input
+                  while an image is loaded, so the shared fileInputRef is safe. */}
+              <ImageToolAddBox
+                fileInputRef={fileInputRef}
+                onChange={handleFileInputChange}
+                onDrop={handleDrop}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+              />
 
               {/* Info bar removed — clean preview area (file info lives in the
                   sidebar header badge) */}

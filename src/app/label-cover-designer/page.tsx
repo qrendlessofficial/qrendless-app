@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import BookCoverDesignerClient from './BookCoverDesignerClient';
+import LabelSheetStudioClient from './LabelSheetStudioClient';
 
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
-  title: buildSeoTitle('Free Label Designer — Product, Shipping & Barcode Labels with QR'),
-  description: buildSeoDescription('Design product labels, shipping labels, thermal roll labels, price tags and jar stickers online free. Real QR codes, 100+ barcode types, print-ready PDF at 300 DPI. 100% browser-based, no signup.'),
+  title: buildSeoTitle('Free Label Sheet Maker — Avery, A4 & Thermal Batch Labels'),
+  description: buildSeoDescription('Design one label, paste your product rows, print a whole batch. Avery 5160/5163 sheets, A4 grids, thermal rolls, round stickers — real scannable barcodes and QR codes, print-perfect PDF. 100% browser-based, no signup.'),
   keywords: [
     'label designer online free',
     'label maker online',
@@ -49,8 +49,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: buildSeoTitle('Free Label Designer — Product, Shipping & Barcode Labels with QR'),
-    description: buildSeoDescription('Design product labels, shipping labels, thermal roll labels, price tags and jar stickers online free. Real QR codes, 100+ barcode types, print-ready PDF at 300 DPI. 100% browser-based, no signup.'),
+    title: buildSeoTitle('Free Label Sheet Maker — Avery, A4 & Thermal Batch Labels'),
+    description: buildSeoDescription('Design one label, paste your product rows, print a whole batch. Avery 5160/5163 sheets, A4 grids, thermal rolls, round stickers — real scannable barcodes and QR codes, print-perfect PDF. 100% browser-based, no signup.'),
     url: 'https://qrendless.pro/label-cover-designer/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -66,8 +66,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: buildSeoTitle('Free Label Designer — Product, Shipping & Barcode Labels with QR'),
-    description: buildSeoDescription('Design product labels, shipping labels, thermal roll labels, price tags and jar stickers online free. Real QR codes, 100+ barcode types, print-ready PDF at 300 DPI. 100% browser-based, no signup.'),
+    title: buildSeoTitle('Free Label Sheet Maker — Avery, A4 & Thermal Batch Labels'),
+    description: buildSeoDescription('Design one label, paste your product rows, print a whole batch. Avery 5160/5163 sheets, A4 grids, thermal rolls, round stickers — real scannable barcodes and QR codes, print-perfect PDF. 100% browser-based, no signup.'),
     images: ['/og-image.jpg'],
   },
 };
@@ -75,9 +75,9 @@ export const metadata: Metadata = {
 const softwareSchema = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'Label & Cover Designer — QR + Barcode Studio',
+  name: 'Label Sheet Studio — Batch Label & Barcode Sheet Maker',
   description:
-    'Free online label design studio for every real-world label job: product and packaging labels, shipping labels, thermal roll sizes (Zebra, DYMO, Brother), price tags, hang tags, jar and bottle stickers. Add real QR codes and 100+ barcode symbologies, then download hi-res PNG, JPEG, WebP or print-ready PDF. 100% browser-based — no server uploads, no signup, no watermark.',
+    'Free online label sheet maker for real label paper: Avery 5160/5161/5163/5164 US Letter sheets, 24/65/8-up A4 grids, thermal roll dies (Zebra, DYMO, Brother, Xprinter) and round jar stickers. Design one label, paste your product rows or CSV, and print a print-perfect PDF with real scannable barcodes (Code 128, EAN-13, UPC-A, Code 39, ITF-14) and QR codes. 100% browser-based — no server uploads, no signup, no watermark.',
   url: 'https://qrendless.pro/label-cover-designer/',
   applicationCategory: 'DesignApplication',
   operatingSystem: 'Any (Web Browser)',
@@ -89,16 +89,17 @@ const softwareSchema = {
   },
   publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
-    'Real-world label canvas presets: shipping 4×6"/4×4"/4×3", letter & A4 sheets, product 4×2"/3×2"/3×1.5", bottle and wine labels, thermal rolls 100×150/100×100/80×80/58×40/58×30 mm, price tags, hang tags, round stickers, jar lids, CD/DVD',
-    'Add QR codes powered by the full QREndless QR engine (ECC, colors, quiet zone)',
-    'Add every barcode type: UPC-A/E, EAN-13/8, ISBN, Code 128/39/93, ITF-14, GS1-128, GS1 DataBar, MSI, Data Matrix, PDF417, Aztec and 100+ more',
-    'Label-first starter templates: thermal shipping, address labels, fragile stickers, UPC retail labels, honey jar rounds, wine bottles, Wi-Fi QR stickers, hang tags, asset tags',
-    'Upload your own artwork as the label background (Figma, Canva, any image)',
-    'A-to-Z typography: 30+ fonts, size, weight, color, alignment, letter spacing, line height, word wrap, curved text for round labels',
-    'Shapes, icons, layer ordering, lock, visibility, duplicate, undo/redo, arrow-key nudging',
-    'Save/load project files for repeated label batches',
-    'Hi-res export 1x-4x: PNG, JPEG, WebP, print-ready PDF (300 DPI class) sized exactly to the roll or sheet',
-    '100% browser-based, no upload, no signup',
+    'Real sheet presets: Avery 5160 (30-up), 5161 (20-up), 5163 (10-up), 5164 (6-up) on US Letter; 24-up (70×36 mm), 65-up (38.1×21.2 mm) and 8-up parcel (99×67.5 mm) A4 grids',
+    'Thermal roll dies at exact size: 4×6", 4×2", 3×2", 2×2", 58×40 mm and 58×30 mm (Zebra, DYMO, Brother, Xprinter)',
+    'Round sticker presets: Ø63.5 mm (12-up) and Ø38.1 mm (24-up) jar / lid / seal stickers',
+    'Batch rows: one label per product, or N copies of one design',
+    'CSV paste import — title, subtitle, price, barcode, qr (comma, semicolon or tab separated)',
+    'Real scannable barcodes via bwip-js: Code 128, EAN-13, UPC-A, Code 39, ITF-14',
+    'Real QR codes via the QREndless QR engine with ECC levels L → H',
+    'Structured label editor: brand line, title, subtitle, price, logo upload, 50+ Google fonts, colors, borders, divider, alignment',
+    'Print-perfect PDF at true page scale (≈203 or ≈305 DPI) — prints at 100% "Actual size"',
+    'PNG export of every sheet in one click',
+    'Auto-saved projects in browser storage — 100% private, nothing uploads',
   ],
 };
 
@@ -108,10 +109,10 @@ const faqSchema = {
   mainEntity: [
     {
       '@type': 'Question',
-      name: 'Which label sizes and printers does this tool support?',
+      name: 'Which sheet layouts and label papers does the tool support?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Every common label format: shipping labels (4×6", 4×4", 4×3"), full letter/A5/A4 sheets for laser and inkjet printers, product and bottle labels, price tags, hang tags, round jar stickers, CD/DVD discs — plus true thermal roll sizes in millimeters (100×150, 100×100, 80×80, 58×40, 58×30) for Zebra, DYMO, Brother and Xprinter label printers. You can also set any custom size.',
+        text: 'US Letter: Avery 5160 (30 up), 5161 (20 up), 5163 (10 up) and 5164 (6 up). A4: 24-up (70×36 mm), 65-up (38.1×21.2 mm) and 8-up parcel (99×67.5 mm). Thermal rolls: 4×6", 4×2", 3×2", 2×2", 58×40 mm and 58×30 mm dies at exact size for Zebra, DYMO, Brother and Xprinter printers. Plus round stickers Ø63.5 mm (12 up) and Ø38.1 mm (24 up).',
       },
     },
     {
@@ -119,7 +120,23 @@ const faqSchema = {
       name: 'Are the barcodes real and scannable?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. Barcodes are rendered by bwip-js — the industry-standard symbology library — with their correct aspect ratio so they stay scannable. UPC-A, EAN-13, EAN-8, ISBN, Code 128, Code 39, ITF-14, GS1-128 and 100+ more types are supported, the same catalog that powers the QREndless Barcode Generator.',
+        text: 'Yes. Barcodes are rendered by bwip-js — the industry-standard symbology library — at the correct module aspect ratio. Code 128, EAN-13, UPC-A, Code 39 and ITF-14 are supported. Print at 100% scale and test-scan one label before running the whole batch.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How do I print so labels line up with my die-cut paper?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'In the print dialog choose "Actual size" / 100% (never "Fit to page"), select US Letter or A4 to match your preset, and turn off printer scaling. Run one test sheet on plain paper first and hold it against your label paper against a light.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What is the CSV format for batch rows?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'One row per label with the columns: title, subtitle, price, barcode, qr. The header line is optional, and commas, semicolons or tabs all work — so you can paste straight from Excel, Google Sheets or Numbers. Up to 500 labels per batch.',
       },
     },
     {
@@ -127,15 +144,7 @@ const faqSchema = {
       name: 'Can I print on a thermal label printer?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. Design at a thermal roll size (for example Thermal 100×150mm for 4×6" shipping rolls), then export PNG or PDF at 2x–4x scale. The exported image matches the roll dimensions your printer driver expects, so it feeds correctly through Zebra, DYMO, Brother and Xprinter thermal printers.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'Can I use my own artwork as the label background?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Yes. Upload any PNG, JPEG or WebP as the canvas background — your logo, an export from Figma or Canva, a product photo — then add barcodes, QR codes, text, shapes and icons on top. Every layer stays editable and movable.',
+        text: 'Yes. Pick a thermal roll preset and the export is a page at the exact die size — for example 101.6 × 152.4 mm for 4×6" rolls. Export the PDF or PNG at high quality and your printer driver treats it like a native roll label.',
       },
     },
     {
@@ -143,15 +152,7 @@ const faqSchema = {
       name: 'Is my design uploaded to a server?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'No. The tool is 100% browser-based. Your labels, artwork and project files are processed locally with the HTML5 Canvas API and local JavaScript libraries. Nothing is transmitted, stored, or logged anywhere.',
-      },
-    },
-    {
-      '@type': 'Question',
-      name: 'What formats can I download?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'PNG (lossless, transparency-safe), JPEG, WebP, and print-ready PDF sized exactly to your label. Scale multipliers 1x–4x let a 4×6" label export at 1600×2400 px — true 300 DPI.',
+        text: 'No. The studio is 100% browser-based. Labels, logos, CSV data and exports never leave your device, and the project auto-saves in your own browser storage. Nothing is transmitted, stored, or logged anywhere.',
       },
     },
   ],
@@ -171,9 +172,9 @@ const imageSchema = {
   '@type': 'ImageObject',
   contentUrl: 'https://qrendless.pro/og-image.jpg',
   url: 'https://qrendless.pro/og-image.jpg',
-  name: 'Label & Cover Designer — Product, Shipping & Barcode Labels with QR',
+  name: 'Label Sheet Studio — Batch Label & Barcode Sheet Maker',
   description:
-    'Free online label design studio for product labels, shipping labels, thermal roll sizes, price tags, hang tags and jar stickers. Add real QR codes and 100+ barcode types, then download hi-res PNG, JPEG, WebP or PDF. 100% browser-based.',
+    'Free online label sheet maker: Avery 5160/5163 sheets, A4 grids, thermal rolls and round stickers. Design one label, paste your product rows, print a print-perfect PDF with real barcodes and QR codes. 100% browser-based.',
   width: '1200',
   height: '630',
   license: 'https://qrendless.pro/terms/',
@@ -202,7 +203,7 @@ export default function Page() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
-      <BookCoverDesignerClient />
+      <LabelSheetStudioClient />
     </>
   );
 }

@@ -48,6 +48,18 @@
 /sitemap-page  /sitemap-page/  301
 
 # ═══════════════════════════════════════════════════════════════════════════
+# Homepage aliases — /home (and the capitalized /Home) are common typed /
+# guessed URLs (also how users describe the site). 301 to the canonical
+# homepage so no visitor or crawler ever dead-ends on a 404 (same policy as
+# the /image and /generator hub aliases above). No sitemap entry ever
+# existed for /home — purely additive, zero SEO impact.
+# ═══════════════════════════════════════════════════════════════════════════
+/home          /               301
+/home/         /               301
+/Home          /               301
+/Home/         /               301
+
+# ═══════════════════════════════════════════════════════════════════════════
 # SEO slug migrations (301 permanent redirects)
 # Category names changed from "Ecosystem" to "Services" for legal safety
 # ═══════════════════════════════════════════════════════════════════════════

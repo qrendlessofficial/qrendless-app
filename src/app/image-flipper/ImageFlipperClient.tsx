@@ -23,7 +23,8 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
-import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
+import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff } from '@/lib/image-handoff';
+import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { type OutputFormat, FORMAT_LABELS, ALL_FORMATS, downloadCanvasAsFormat, formatNeedsBg } from '@/lib/image-formats';
 import { toast } from 'sonner';
@@ -624,6 +625,9 @@ export default function ImageFlipperClient() {
 
   // ── Reset everything ──
   const handleReset = useCallback(() => {
+    // Back/reset = the user is DONE with the carried image: drop the handoff
+    // so no other image tool re-adopts it afterwards (ImageToolShell parity).
+    clearImageHandoff();
     setImageState(null);
     setFlipH(false);
     setFlipV(false);
@@ -887,6 +891,20 @@ export default function ImageFlipperClient() {
                         </div>
                       )}
                     </div>
+
+                    {/* ADD / REPLACE IMAGE — PDF-family add-more box in the main
+                        preview area (shared ImageToolAddBox): swap in a new
+                        image without closing the workspace. Same drop handlers
+                        + contract as the pre-upload dropzone; this is the only
+                        mounted input while an image is loaded, so the shared
+                        fileInputRef is safe. */}
+                    <ImageToolAddBox
+                      fileInputRef={fileInputRef}
+                      onChange={handleFileInputChange}
+                      onDrop={handleDrop}
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                    />
 
                     {/* Info bar — original → flipped status */}
                     <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">

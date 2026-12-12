@@ -359,7 +359,6 @@ const BARCODE_HUB: HubConfig = {
       accent: 'from-sky-500 to-cyan-500',
       tools: [
         { label: 'Barcode Scanner', href: '/barcode-scanner/', icon: ScanLine, desc: 'Camera, 100+ image upload, URL and USB-HID input.' },
-        { label: 'Bulk Barcode Scanner', href: '/bulk-barcode-scanner/', icon: Layers, desc: 'Batch-decode folders of barcode images.' },
         { label: 'Billing Scanner', href: '/barcode-billing-scanner/', icon: FileStack, desc: 'Scan-and-bill workflow for shop counters.' },
       ],
     },

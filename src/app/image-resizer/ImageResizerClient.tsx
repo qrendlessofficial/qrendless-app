@@ -5,7 +5,8 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import { getImageDashboard, IMAGE_DASH_EVENT } from '@/lib/image-dashboard';
-import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
+import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff } from '@/lib/image-handoff';
+import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -916,6 +917,9 @@ export default function ImageResizerClient() {
 
   // ─── Reset: clear all state and pick another image ───
   const handleReset = useCallback(() => {
+    // Back/reset = the user is DONE with the carried image: drop the handoff
+    // so no other image tool re-adopts it afterwards (ImageToolShell parity).
+    clearImageHandoff();
     if (originalUrlRef.current && originalUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(originalUrlRef.current);
     }
@@ -1561,6 +1565,18 @@ export default function ImageResizerClient() {
                   <Loader2 className="h-8 w-8 animate-spin text-white/80" />
                 )}
               </div>
+              {/* ADD / REPLACE IMAGE — PDF-family add-more box in the main
+                  preview area (shared ImageToolAddBox): swap in a new image
+                  without closing the workspace. Same drop handlers + contract
+                  as the pre-upload dropzone; this is the only mounted input
+                  while an image is loaded, so the shared fileInputRef is safe. */}
+              <ImageToolAddBox
+                fileInputRef={fileInputRef}
+                onChange={handleFileInput}
+                onDrop={handleDrop}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+              />
               {/* Floating Quick-Transform Bar — Picsart/Stitch-style (mobile only)
                   Back button integrated as leftmost icon (per user reference image),
                   followed by rotate/flip/zoom controls. Bar sits UNDER the preview. */}
