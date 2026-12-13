@@ -32,10 +32,12 @@ import {
   getImageDashboard,
   IMAGE_DASH_EVENT,
   markDashboardEntry,
+  peekRailArrival,
   resolveDashboardArrival,
   setImageDashboard,
 } from '@/lib/image-dashboard';
-import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff } from '@/lib/image-handoff';
+import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff, getImageHandoffSync, type HandoffPreview } from '@/lib/image-handoff';
+import ImageCarryOverWorkspace from '@/components/shared/ImageCarryOverWorkspace';
 import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Label } from '@/components/ui/label';
@@ -1061,6 +1063,29 @@ export default function ImageCropperClient() {
       markDashboardEntry();
     }
   }, [hasImage]);
+  // ── Carry-over frame (dashboard rail hop — ImageCarryOverWorkspace) ──
+  // While this tool re-adopts the carried image after a sidebar switch, the
+  // frame keeps the workspace visually OPEN (rail + carried image + settings
+  // skeleton) instead of flashing the upload box — the page reads as "only
+  // the settings section changed" (ImageToolShell parity). Rail hops only:
+  // peekRailArrival() is an in-memory stamp the nav rail sets at click time;
+  // reloads / direct visits get a fresh module, so they never take this path.
+  const [carryOver, setCarryOver] = useState<HandoffPreview | null>(null);
+  useDashSync(() => {
+    if (!hasImage && peekRailArrival()) {
+      const p = getImageHandoffSync();
+      if (p) setCarryOver(p);
+    }
+    // (deps intentionally empty: one-shot mount-time read)
+  }, []);
+  // Failsafes — never a stuck skeleton: adoption completes (hasImage flips
+  // and the real workspace branch takes over), the blob fails to render
+  // (img onError), or adoption stalls (timeout → normal dashboard upload box).
+  useEffect(() => {
+    if (!carryOver) return;
+    const t = window.setTimeout(() => setCarryOver(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [carryOver]);
   const hasCrop = !!cropFrac && cropFrac.w > 0.005 && cropFrac.h > 0.005;
   const hasResult = !!croppedDataUrl;
 
@@ -1074,7 +1099,22 @@ export default function ImageCropperClient() {
              thing users see, matching ImageResizerClient.tsx commits efbfdc01
              + b62dd54e)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!hasImage && dashMode ? (
+        {!hasImage && carryOver && dashMode ? (
+          /* ═══════════════════════════════════════════════════════════
+              CARRY-OVER (dashboard rail hop): the workspace frame renders
+              instantly with the carried image — nothing closes while
+              switching tools; only the settings section swaps once this
+              tool's validated adoption lands (hasImage flips → real
+              workspace below). Rail hops only; every other path untouched.
+              ═══════════════════════════════════════════════════════════ */
+          <ImageCarryOverWorkspace
+            activeHref="/image-cropper/"
+            title="Image Cropper"
+            handoff={carryOver}
+            onImageError={() => setCarryOver(null)}
+            onBack={handleReset}
+          />
+        ) : !hasImage && dashMode ? (
           /* ═══════════════════════════════════════════════════════════
               DASHBOARD MODE ('imgDash' — arrived via the nav rail): rail stays
               open + a SMALL "add image" upload box (PDF add-more-box parity).

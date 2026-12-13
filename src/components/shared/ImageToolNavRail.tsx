@@ -32,7 +32,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { PanelLeftClose, PanelLeftOpen, X } from '@/components/shared/sprite-icons';
 import { useScrollLockOn } from '@/lib/scroll';
-import { exitDashboardMode, markDashboardNav, setImageDashboard } from '@/lib/image-dashboard';
+import { exitDashboardMode, markDashboardNav, markRailArrival, setImageDashboard } from '@/lib/image-dashboard';
 import { hasImageHandoff } from '@/lib/image-handoff';
 import {
   FileImage, Crop, RotateCw, FlipHorizontal, Boxes, Aperture, Grid3x3,
@@ -217,6 +217,12 @@ export default function ImageToolNavRail({ activeHref }: { activeHref: string })
                 // (only the toggle/backdrop/✕ close does that, like the PDF rail).
                 if (tool.href === activeHref) return; // self-click — nothing to hand off
                 if (isMobile) setIsOpen(false);
+                // Instant carry-over stamp: the target page shows the carried
+                // image the moment it mounts (workspace never visibly closes —
+                // only the settings section swaps). In-memory + same-document
+                // only; reloads/direct visits get a fresh module and can never
+                // take the instant path.
+                markRailArrival();
                 markDashboardNav();
                 setImageDashboard(true);
               }}

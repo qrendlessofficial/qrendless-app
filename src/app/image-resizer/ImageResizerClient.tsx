@@ -9,10 +9,12 @@ import {
   getImageDashboard,
   IMAGE_DASH_EVENT,
   markDashboardEntry,
+  peekRailArrival,
   resolveDashboardArrival,
   setImageDashboard,
 } from '@/lib/image-dashboard';
-import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff } from '@/lib/image-handoff';
+import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff, getImageHandoffSync, type HandoffPreview } from '@/lib/image-handoff';
+import ImageCarryOverWorkspace from '@/components/shared/ImageCarryOverWorkspace';
 import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -323,6 +325,29 @@ export default function ImageResizerClient() {
       markDashboardEntry();
     }
   }, [originalFile]);
+  // ── Carry-over frame (dashboard rail hop — ImageCarryOverWorkspace) ──
+  // While this tool re-adopts the carried image after a sidebar switch, the
+  // frame keeps the workspace visually OPEN (rail + carried image + settings
+  // skeleton) instead of flashing the upload box — the page reads as "only
+  // the settings section changed" (ImageToolShell parity). Rail hops only:
+  // peekRailArrival() is an in-memory stamp the nav rail sets at click time;
+  // reloads / direct visits get a fresh module, so they never take this path.
+  const [carryOver, setCarryOver] = useState<HandoffPreview | null>(null);
+  useDashSync(() => {
+    if (!originalFile && peekRailArrival()) {
+      const p = getImageHandoffSync();
+      if (p) setCarryOver(p);
+    }
+    // (deps intentionally empty: one-shot mount-time read)
+  }, []);
+  // Failsafes — never a stuck skeleton: adoption completes (originalFile
+  // flips and the real workspace branch takes over), the blob fails to render
+  // (img onError), or adoption stalls (timeout → normal dashboard upload box).
+  useEffect(() => {
+    if (!carryOver) return;
+    const t = window.setTimeout(() => setCarryOver(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [carryOver]);
   // Zoom slider — 1x to 10x image zoom (view control, NOT resize). Pannable when zoomed in.
   const [zoom, setZoom] = useState<number>(1);
   // Deferred width/height for non-blocking canvas rendering (fixes slider lag)
@@ -987,7 +1012,22 @@ export default function ImageResizerClient() {
             (Hero + Stats Bar sections removed per user request — upload section
              with 'Resize Your Image Now' title is now the first thing users see)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!originalFile && dashMode ? (
+        {!originalFile && carryOver && dashMode ? (
+          /* ═══════════════════════════════════════════════════════════
+              CARRY-OVER (dashboard rail hop): the workspace frame renders
+              instantly with the carried image — nothing closes while
+              switching tools; only the settings section swaps once this
+              tool's validated adoption lands (originalFile flips → real
+              workspace below). Rail hops only; every other path untouched.
+              ═══════════════════════════════════════════════════════════ */
+          <ImageCarryOverWorkspace
+            activeHref="/image-resizer/"
+            title="Image Resizer"
+            handoff={carryOver}
+            onImageError={() => setCarryOver(null)}
+            onBack={handleReset}
+          />
+        ) : !originalFile && dashMode ? (
           /* ═══════════════════════════════════════════════════════════
               DASHBOARD MODE ('imgDash' — arrived via the nav rail): rail stays
               open + a SMALL "add image" upload box (PDF add-more-box parity).

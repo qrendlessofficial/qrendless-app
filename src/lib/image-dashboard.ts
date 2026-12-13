@@ -143,3 +143,29 @@ export function resolveDashboardArrival(): boolean {
   if (getImageDashboard()) setImageDashboard(false);
   return false;
 }
+
+// ── Rail-arrival stamp (in-memory, lives exactly as long as this JS bundle) ──
+// The nav rail stamps this the instant the user clicks a tool link. The
+// TARGET page checks it on mount to recognize "this mount is the landing of
+// a same-document dashboard hop" — the one case where the carried image can
+// be previewed instantly from the handoff blob: URL (the blob is guaranteed
+// alive because the SPA document never unloaded). Hard reloads, direct URL
+// access and back/forward starts all get a fresh module, so the stamp is
+// naturally 0 there — they can never take the instant carry-over path.
+// The wide window absorbs RSC payload fetch latency on unprefetched hops;
+// the target still double-checks the session flag + one-shot marker before
+// showing anything, so a stale stamp alone can never fake a dashboard.
+const RAIL_ARRIVAL_WINDOW_MS = 4000;
+let railArrivalAt = 0;
+
+/** Stamp "a dashboard rail hop just started" — called ONLY by ImageToolNavRail links. */
+export function markRailArrival(): void {
+  if (typeof window === 'undefined') return;
+  railArrivalAt = Date.now();
+}
+
+/** True while a mount may plausibly be the landing of a rail hop (non-consuming). */
+export function peekRailArrival(): boolean {
+  if (typeof window === 'undefined') return false;
+  return railArrivalAt > 0 && Date.now() - railArrivalAt < RAIL_ARRIVAL_WINDOW_MS;
+}

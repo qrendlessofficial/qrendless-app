@@ -162,6 +162,41 @@ export function hasImageHandoff(): boolean {
   }
 }
 
+export type HandoffPreview = {
+  /** blob: object URL owned by this module (alive while this SPA document lives). */
+  u: string;
+  /** File name. */
+  n: string;
+  /** MIME type. */
+  t: string;
+  /** Byte size. */
+  s: number;
+};
+
+/**
+ * The carried image payload for INSTANT preview — a synchronous sessionStorage
+ * read, no blob fetch. Used by the carry-over frame during a dashboard rail
+ * hop: there the blob: URL is guaranteed fetchable (same SPA document), so
+ * the preview can render the image the moment the target page mounts — before
+ * the async adoption finishes — and the workspace never visibly closes while
+ * switching tools. Returns null when absent or expired; callers then fall
+ * back to the normal dashboard upload box. Adoption itself still goes through
+ * getImageHandoff() (full fetch + integrity + TTL), so this cheap read can
+ * never bypass any validation.
+ */
+export function getImageHandoffSync(): HandoffPreview | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = sessionStorage.getItem(KEY);
+    if (!raw) return null;
+    const payload = JSON.parse(raw) as HandoffPayload;
+    if (!payload?.u || Date.now() - payload.at > HANDOFF_TTL_MS) return null;
+    return { u: payload.u, n: payload.n, t: payload.t, s: payload.s };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Adopt the carried image on mount — dashboard session only.
  * Mount-only and one-shot:

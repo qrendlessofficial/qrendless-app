@@ -38,7 +38,7 @@ import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import type { ReactNode, RefObject, ComponentType } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import { clearImageHandoff } from '@/lib/image-handoff';
+import { clearImageHandoff, getImageHandoffSync, type HandoffPreview } from '@/lib/image-handoff';
 import {
   FileImage, Image as ImageIcon, Settings2, Globe,
   ArrowLeft, Download,
@@ -48,11 +48,13 @@ import {
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
 import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
+import ImageCarryOverWorkspace from '@/components/shared/ImageCarryOverWorkspace';
 import {
   exitDashboardMode,
   getImageDashboard,
   IMAGE_DASH_EVENT,
   markDashboardEntry,
+  peekRailArrival,
   resolveDashboardArrival,
   setImageDashboard,
 } from '@/lib/image-dashboard';
@@ -200,6 +202,31 @@ export default function ImageToolShell({
       markDashboardEntry();
     }
   }, [hasImage]);
+
+  // ── Carry-over frame (dashboard rail hop — ImageCarryOverWorkspace) ──
+  // While the target tool re-adopts the carried image after a sidebar switch,
+  // this frame keeps the workspace visually OPEN (rail + carried image +
+  // settings skeleton) instead of flashing the upload box — the page reads as
+  // "only the settings section changed to the new tool". Rail hops only:
+  // peekRailArrival() is an in-memory stamp the nav rail sets at click time;
+  // reloads and direct visits get a fresh module, so they can never take the
+  // instant path (and dashMode below double-checks the session anyway).
+  const [carryOver, setCarryOver] = useState<HandoffPreview | null>(null);
+  useDashSyncEffect(() => {
+    if (!hasImage && peekRailArrival()) {
+      const p = getImageHandoffSync();
+      if (p) setCarryOver(p);
+    }
+    // (deps intentionally empty: one-shot mount-time read)
+  }, []);
+  // Failsafes — never a stuck skeleton: adoption completes (hasImage flips and
+  // the real workspace branch takes over), the blob fails to render (img
+  // onError), or adoption stalls (timeout → normal dashboard upload box).
+  useEffect(() => {
+    if (!carryOver) return;
+    const t = window.setTimeout(() => setCarryOver(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [carryOver]);
 
   // ── Mobile-only settings drawer (same tap-to-open / tap-to-close pattern
   // as PDF Watermark) ──
@@ -396,7 +423,7 @@ export default function ImageToolShell({
             tools without the dashboard ever closing. Closing the rail (toggle
             / backdrop / ✕) clears the flag and returns the normal landing.
             Direct visits never reach this branch — SSR/SEO markup untouched. */}
-        {!hasImage && dashMode && (
+        {!hasImage && dashMode && !carryOver && (
           <div className="flex w-full flex-1 min-h-0" style={{ height: 'calc(100dvh - 57px)' }}>
             <ImageToolNavRail activeHref={activeHref} />
             <section className="min-w-0 flex-1 overflow-y-auto bg-background" id="tool">
@@ -441,6 +468,22 @@ export default function ImageToolShell({
               </div>
             </section>
           </div>
+        )}
+
+        {/* ═════════════════════════════════════════════════════════════════
+            CARRY-OVER (dashboard rail hop): the workspace frame renders
+            INSTANTLY with the carried image — nothing closes while switching
+            tools, only the settings section swaps once this tool's own
+            validated adoption lands (hasImage flips → real workspace below).
+            Rail hops only; every other arrival path is untouched. */}
+        {!hasImage && carryOver && dashMode && (
+          <ImageCarryOverWorkspace
+            activeHref={activeHref}
+            title={title}
+            handoff={carryOver}
+            onImageError={() => setCarryOver(null)}
+            onBack={handleShellReset}
+          />
         )}
 
         {/* POST-UPLOAD: SPLIT-VIEW (section IS the split-view directly — no extra wrappers!
