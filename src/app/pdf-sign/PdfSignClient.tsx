@@ -376,6 +376,19 @@ function boxGeom(item: SignItem, W: number, H: number): { x: number; y: number }
   };
 }
 
+// Footprint (points) of a sign item — the exact same math buildAndPlace uses
+// for zone centering, so the live draft anchors identically to real placement.
+function draftFootprintFor(item: SignItem): { w: number; h: number } {
+  if (item.kind === 'typed' || item.kind === 'initials-typed' || item.kind === 'date') {
+    const def = getFontById(item.fontId);
+    return { w: measureTypedPt(item.text, def.cssFamily, item.bold, item.italic, item.size, item.letterSpacing ?? 0), h: item.size };
+  }
+  if (item.kind === 'image' || item.kind === 'initials-image') {
+    return { w: item.wPt, h: item.wPt * item.aspect };
+  }
+  return { w: item.s, h: item.s };
+}
+
 function checkLines(x: number, yTop: number, s: number): Array<{ a: Pt; b: Pt }> {
   return [
     { a: { x: x + 0.18 * s, y: yTop - 0.48 * s }, b: { x: x + 0.42 * s, y: yTop - 0.82 * s } },
@@ -469,6 +482,9 @@ export default function PdfSignClient() {
   const [isRendering, setIsRendering] = useState(false);
   const [renderTick, setRenderTick] = useState(0);
   const [fitTick, setFitTick] = useState(0);
+  // Live draft cursor position (PDF points) — the ghost preview follows the
+  // pointer; null ⇒ the draft previews the selected 3×3 zone placement instead.
+  const [cursorPt, setCursorPt] = useState<Pt | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [zoom, setZoom] = useState(1); // 1 = fit width; 0.5..4
 
@@ -557,6 +573,9 @@ export default function PdfSignClient() {
   const initPadStrokesRef = useRef(0);
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const ttfCacheRef = useRef<Map<string, ArrayBuffer>>(new Map());
+  // Draft cursor rAF throttle — at most one state update per animation frame.
+  const cursorRafRef = useRef(0);
+  const pendingCursorRef = useRef<Pt | null>(null);
 
   const originalFile = files[0] ?? null;
   const pagesWithItems = useMemo(() => new Set(items.map((it) => it.page)).size, [items]);
@@ -929,6 +948,66 @@ export default function PdfSignClient() {
     return lines;
   }, [sigReason, sigLocation, sigContact, showSigLabels]);
 
+  // ─── Live draft preview: what the next click / zone tap would place ─────────
+  // Built from the CURRENT settings with the exact same math as buildAndPlace
+  // (same fonts, sizes, footprint, style snapshot). Any input or settings
+  // change re-creates it → the overlay redraws instantly (true live preview).
+  const draftItem = useMemo<SignItem | null>(() => {
+    if (!originalFile || isProcessing || mosaicOn || items.length >= MAX_ITEMS) return null;
+    const style = {
+      opacity: clampv(inkOpacity, 10, 100) / 100,
+      rotation: inkRotation,
+      fontId,
+      bold: sigBold,
+      italic: sigItalic,
+      underline: sigUnderline,
+      letterSpacing: sigLetterSpacing,
+      bgEnabled: sigBgEnabled,
+      bgColor: sigBgColor,
+      bgPadding: sigBgPadding,
+      borderEnabled: sigBorderEnabled,
+      borderColor: sigBorderColor,
+      borderWidth: sigBorderWidth,
+    };
+    if (placeKind === 'signature') {
+      if (sigMode === 'type') {
+        const name = sanitizeWinAnsi(typedName).trim();
+        if (!name) return null;
+        const chars = Array.from(name).length;
+        const size = sigFitToPage
+          ? Math.round(fitSizeForPt(measureTypedPt(name, fontDef.cssFamily, sigBold, sigItalic, 100, 0) / 100, chars, sigLetterSpacing, sigTextSize, pageVpRef.current.width || 595, pageVpRef.current.height || 842))
+          : sigTextSize;
+        return { id: -1, page: pageNum, kind: 'typed', text: name, size, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ...style };
+      }
+      const sig = sigMode === 'draw' ? drawnSig : uploadedSig;
+      if (!sig) return null;
+      return { id: -1, page: pageNum, kind: 'image', text: '', size: 0, color: inkHex, dataUrl: sig.dataUrl, wPt: sigWidthPt, aspect: sig.h / Math.max(1, sig.w), s: 0, ...style, letterSpacing: 0, bgEnabled: false, borderEnabled: false };
+    }
+    if (placeKind === 'initials') {
+      if (initMode === 'type') {
+        const text = sanitizeWinAnsi(initText).trim();
+        if (!text) return null;
+        const chars = Array.from(text).length;
+        const size = sigFitToPage
+          ? Math.round(fitSizeForPt(measureTypedPt(text, fontDef.cssFamily, sigBold, sigItalic, 100, 0) / 100, chars, sigLetterSpacing, initTextSize, pageVpRef.current.width || 595, pageVpRef.current.height || 842))
+          : initTextSize;
+        return { id: -1, page: pageNum, kind: 'initials-typed', text, size, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ...style };
+      }
+      const ini = initDrawn;
+      if (!ini) return null;
+      return { id: -1, page: pageNum, kind: 'initials-image', text: '', size: 0, color: inkHex, dataUrl: ini.dataUrl, wPt: initWidthPt, aspect: ini.h / Math.max(1, ini.w), s: 0, ...style, letterSpacing: 0, bgEnabled: false, borderEnabled: false };
+    }
+    if (placeKind === 'date') {
+      const text = sanitizeWinAnsi(dateValue.trim() || todayIso());
+      const chars = Array.from(text).length;
+      const size = sigFitToPage
+        ? Math.round(fitSizeForPt(measureTypedPt(text, fontDef.cssFamily, sigBold, sigItalic, 100, 0) / 100, chars, sigLetterSpacing, sigTextSize, pageVpRef.current.width || 595, pageVpRef.current.height || 842))
+        : sigTextSize;
+      return { id: -1, page: pageNum, kind: 'date', text, size, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ...style };
+    }
+    return { id: -1, page: pageNum, kind: placeKind === 'check' ? 'check' : 'cross', text: '', size: 0, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: CHECK_SIZE, ...style, letterSpacing: 0, bgEnabled: false, borderEnabled: false };
+  }, [originalFile, isProcessing, mosaicOn, items.length, inkOpacity, inkRotation, fontId, sigBold, sigItalic, sigUnderline, sigLetterSpacing, sigBgEnabled, sigBgColor, sigBgPadding, sigBorderEnabled, sigBorderColor, sigBorderWidth, placeKind, sigMode, typedName, sigFitToPage, sigTextSize, drawnSig, uploadedSig, sigWidthPt, initMode, initText, initTextSize, initWidthPt, initDrawn, dateValue, pageNum, inkHex, fontDef.cssFamily]);
+
   // ─── Overlay: draw the placed items for the current page ───────────────────
   const redrawOverlay = useCallback(() => {
     const overlay = overlayRef.current;
@@ -940,8 +1019,7 @@ export default function PdfSignClient() {
     ctx.clearRect(0, 0, overlay.width, overlay.height);
     const pH = vp.height;
     const pW = vp.width;
-    for (const item of items) {
-      if (item.page !== pageNum) continue;
+    const paintItem = (item: SignItem) => {
       const alpha = clampv(item.opacity, 0.05, 1);
       const rot = (item.rotation ?? 0) * Math.PI / 180;
       switch (item.kind) {
@@ -1078,8 +1156,66 @@ export default function PdfSignClient() {
           break;
         }
       }
+    };
+    for (const item of items) {
+      if (item.page !== pageNum) continue;
+      paintItem(item);
     }
-  }, [items, pageNum, getImage, signatureDetailLines]);
+
+    // ─── Live draft: pixel-identical preview of the next placement ────────────
+    // Follows the pointer (click-mode anchoring, exactly what a click places);
+    // with no pointer yet (touch / pointer outside) it previews the selected
+    // 3×3 zone placement instead. Skipped mid-drag and for Mosaic tiling.
+    if (draftItem && !isDraggingItem) {
+      const fp = draftFootprintFor(draftItem);
+      const isImg = draftItem.kind === 'image' || draftItem.kind === 'initials-image';
+      let ax: number;
+      let ay: number;
+      if (cursorPt) {
+        ax = clampv(Math.round(cursorPt.x), 0, Math.round(vp.width));
+        ay = clampv(Math.round(cursorPt.y), 0, Math.round(vp.height));
+      } else {
+        // Same anchor math as buildAndPlace(null, zone).
+        const c = zoneCenterFor(posZone, vp.width, vp.height);
+        const anchorY = isImg ? c.y + fp.h / 2 - fp.h : c.y + fp.h / 2;
+        ax = clampv(Math.round(c.x - fp.w / 2), 0, Math.round(vp.width));
+        ay = clampv(Math.round(anchorY), 0, Math.round(vp.height));
+      }
+      const draftPlaced: SignItem = { ...draftItem, x: ax, y: ay };
+      paintItem(draftPlaced);
+      // Dashed guide hugging the draft ink (skipped under rotation — the ink
+      // pivots and a straight rect would mislead).
+      if ((draftItem.rotation ?? 0) === 0) {
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(113,113,122,0.65)';
+        const padPx = 3 * S;
+        let rx = 0; let ry = 0; let rw = 0; let rh = 0;
+        if (draftPlaced.kind === 'typed' || draftPlaced.kind === 'initials-typed' || draftPlaced.kind === 'date') {
+          const g = typedGeom(draftPlaced, pW, pH, fp.w);
+          rx = g.x * S - padPx;
+          ry = (pH - (draftPlaced.y + 2)) * S - padPx;
+          rw = (fp.w + 4) * S + padPx * 2;
+          rh = (draftPlaced.size * 1.05 + 4) * S + padPx * 2;
+        } else if (isImg) {
+          const g = imageGeom(draftPlaced, pW, pH);
+          rx = g.x * S - padPx;
+          ry = (pH - g.y) * S - padPx;
+          rw = g.w * S + padPx * 2;
+          rh = g.h * S + padPx * 2;
+        } else {
+          const g = boxGeom(draftPlaced, pW, pH);
+          rx = g.x * S - padPx;
+          ry = (pH - g.y) * S - padPx;
+          rw = draftPlaced.s * S + padPx * 2;
+          rh = draftPlaced.s * S + padPx * 2;
+        }
+        if (rw > 0 && rh > 0) ctx.strokeRect(rx, ry, rw, rh);
+        ctx.restore();
+      }
+    }
+  }, [items, pageNum, getImage, signatureDetailLines, draftItem, cursorPt, posZone, isDraggingItem]);
 
   useEffect(() => {
     redrawOverlay();
@@ -1095,6 +1231,28 @@ export default function PdfSignClient() {
     const px = clampv((clientX - rect.left) / rect.width, 0, 1);
     const py = clampv((clientY - rect.top) / rect.height, 0, 1);
     return { x: px * vp.width, y: vp.height - py * vp.height };
+  }, []);
+
+  // ─── Live-preview cursor tracking: the draft ghost follows the pointer ─────
+  // rAF-throttled (≤ 1 state update per frame). While an item is being dragged
+  // the tracker stands still — the placed item wins, the draft never flickers.
+  const handleOverlayPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (isDraggingItem || isProcessing) return;
+    pendingCursorRef.current = clientToPdf(e.clientX, e.clientY);
+    if (cursorRafRef.current) return;
+    cursorRafRef.current = requestAnimationFrame(() => {
+      cursorRafRef.current = 0;
+      setCursorPt(pendingCursorRef.current);
+    });
+  }, [clientToPdf, isDraggingItem, isProcessing]);
+
+  const handleOverlayPointerLeave = useCallback(() => {
+    pendingCursorRef.current = null;
+    if (cursorRafRef.current) {
+      cancelAnimationFrame(cursorRafRef.current);
+      cursorRafRef.current = 0;
+    }
+    setCursorPt(null);
   }, []);
 
   // ─── Hit-testing placed items (drag / pinch / wheel resize) ────────────────
@@ -2032,13 +2190,12 @@ export default function PdfSignClient() {
                       <button
                         type="button"
                         onClick={handleReset}
+                        aria-label="Back to upload" title="Back to upload"
                         className="pdf-drawer-back group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
                       >
-                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-                        Back
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Apply Signature & Download"
                     onAction={handleApply}
@@ -2062,6 +2219,8 @@ export default function PdfSignClient() {
                               className="absolute inset-0 touch-none"
                               style={{ touchAction: 'none', cursor: isDraggingItem ? 'grabbing' : 'copy' }}
                               onPointerDown={handleOverlayPointerDown}
+                              onPointerMove={handleOverlayPointerMove}
+                              onPointerLeave={handleOverlayPointerLeave}
                               aria-label={`Signature placement layer for page ${pageNum}. Click to place the selected item, drag a placed item to fine-tune, pinch or scroll on it to resize.`}
                             />
                           </div>

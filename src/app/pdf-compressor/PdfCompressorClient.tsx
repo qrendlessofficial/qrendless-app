@@ -650,13 +650,12 @@ export default function PdfCompressorClient() {
                       <button
                         type="button"
                         onClick={handleReset}
+                        aria-label="Back to upload" title="Back to upload"
                         className="pdf-drawer-back group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
                       >
-                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-                        Back
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {files.length === 1 ? (

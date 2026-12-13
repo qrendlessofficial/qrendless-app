@@ -2074,13 +2074,12 @@ export default function PdfWatermarkClient() {
                       <button
                         type="button"
                         onClick={handleReset}
+                        aria-label="Back to upload" title="Back to upload"
                         className="pdf-drawer-back group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
                       >
-                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-                        Back
+                        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {/* Live watermark preview — real PDF first page + watermark overlay */}
@@ -2543,7 +2542,7 @@ export default function PdfWatermarkClient() {
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Style presets · 15 looks</span>
                           </div>
                           <div className="max-h-72 overflow-y-auto -mr-1 pr-1">
-                            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                            <div className="grid grid-cols-2 gap-1.5">
                               {TEXT_PRESETS.map((p) => {
                                 const active = activePresetId === p.id;
                                 const pf = getFontById(p.config.fontId);
@@ -2596,7 +2595,6 @@ export default function PdfWatermarkClient() {
                               })}
                             </div>
                           </div>
-                          <p className="mt-2 text-[10px] text-muted-foreground leading-snug">Type your text, tap a look — tweak anything afterwards; the highlight clears once you customize.</p>
                         </div>
 
                         {/* ─── PREMIUM FONT PICKER (same-to-same with Add Text) ───

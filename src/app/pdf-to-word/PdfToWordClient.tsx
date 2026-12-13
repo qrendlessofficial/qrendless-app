@@ -1801,7 +1801,6 @@ export default function PdfToWordClient() {
                     title="Convert PDF to Word"
                     icon={<FileText className="h-5 w-5" />}
                     infoText="Conversion runs in your browser with pdf.js and docx. The PDF is never uploaded, stored, or tracked."
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Convert to Word"
                     onAction={handleConvert}
