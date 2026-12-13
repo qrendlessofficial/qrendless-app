@@ -13,6 +13,10 @@ import { CATEGORIES, TOTAL_TYPES, getActivePopularTypes, getTypeById } from '@/l
 import { getCategorySlugById } from '@/lib/category-seo-config';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { INITIAL_QR_DISPLAY, INITIAL_QR_DOWNLOAD } from '@/lib/initial-qr-data';
+// SAGE AEO/GEO: single-source-of-truth FAQ + freshness dates — the SAME array
+// src/app/page.tsx renders into the FAQPage JSON-LD, so visible content and
+// schema can never drift apart (Google rich-result parity requirement).
+import { HOME_FAQS, HOME_LAST_UPDATED, HOME_LAST_UPDATED_LABEL } from '@/lib/home-faq-data';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import OfflinePackButton from '@/components/shared/OfflinePackButton';
@@ -116,21 +120,108 @@ const QUICK_CATEGORIES = [
   { id: 13, icon: '🚗', name: 'Automotive', types: 102 },
 ] as const;
 
+// ─── Tool Finder (WebMCP siteSearch + real user feature) ──────────────────
+// SAGE "Agent Interactivity (WebMCP)" fix: a declarative WebMCP tool exposed
+// via standard form attributes (toolname / tooldescription /
+// toolparamdescription). React passes unknown lowercase string attributes
+// straight through to the DOM, so AI agents that understand WebMCP can drive
+// the form, while human users get a genuinely useful "find any tool" jump box.
+// The index is tiny and static — client-side matching, zero new dependencies.
+const WEBMCP_SEARCH_ATTRS: Record<string, string> = {
+  toolname: 'siteSearch',
+  tooldescription:
+    'Search the 260+ free QREndless tools (QR & barcode, calculators, image, PDF and generator tools) and jump straight to the matching tool page.',
+  toolparamdescription:
+    'Tool name, task, or keywords, e.g. "wifi qr code", "merge pdf", "bmi calculator", "resize image".',
+};
+
+const TOOL_FINDER_INDEX: { name: string; path: string; keywords: string }[] = [
+  { name: 'QR Code Generator', path: '/qr-generator/', keywords: 'qr code generator create make url wifi vcard upi text' },
+  { name: 'Bulk QR Generator', path: '/bulk-qr/', keywords: 'bulk qr many batch csv multiple codes' },
+  { name: 'QR Customize Studio', path: '/qr-customize/', keywords: 'customize style colors logo frame design qr' },
+  { name: 'QR Scanner', path: '/qr-scanner/', keywords: 'scan qr camera read qr' },
+  { name: 'QR Enhancer', path: '/qr-enhancer/', keywords: 'enhance upscale fix blurry qr converter' },
+  { name: 'QR Decoder', path: '/qr-decoder/', keywords: 'decode qr extract data json' },
+  { name: 'QR Expiry Checker', path: '/qr-expiry-checker/', keywords: 'expiry checker validate qr dead' },
+  { name: 'Barcode Generator', path: '/barcode-generator/', keywords: 'barcode ean upc code128 generate' },
+  { name: 'Barcode Scanner', path: '/barcode-scanner/', keywords: 'scan barcode camera read' },
+  { name: 'Bulk Barcode Generator', path: '/bulk-barcode/', keywords: 'bulk barcode batch csv' },
+  { name: 'Image Resizer', path: '/image-resizer/', keywords: 'resize image scale dimensions pixels' },
+  { name: 'Bulk Image Resizer', path: '/bulk-image-resizer/', keywords: 'bulk resize many images batch' },
+  { name: 'Image Cropper', path: '/image-cropper/', keywords: 'crop image cut trim' },
+  { name: 'Image Rotator', path: '/image-rotator/', keywords: 'rotate image flip turn' },
+  { name: 'Image EXIF Remover', path: '/image-exif-remover/', keywords: 'exif metadata remove privacy photo' },
+  { name: 'Image to PDF', path: '/image-to-pdf/', keywords: 'image to pdf convert jpg png pdf' },
+  { name: 'Image Upscaler', path: '/image-upscaler/', keywords: 'upscale enlarge image hd 4k' },
+  { name: 'Image Watermark', path: '/image-watermark/', keywords: 'watermark image protect brand' },
+  { name: 'Image Splitter', path: '/image-splitter/', keywords: 'split image parts tiles' },
+  { name: 'PDF Merger', path: '/pdf-merger/', keywords: 'merge pdf combine join pdfs' },
+  { name: 'PDF Splitter', path: '/pdf-splitter/', keywords: 'split pdf separate extract pages' },
+  { name: 'PDF Compressor', path: '/pdf-compressor/', keywords: 'compress pdf reduce size shrink' },
+  { name: 'PDF to Word', path: '/pdf-to-word/', keywords: 'pdf to word docx convert' },
+  { name: 'PDF to JPG', path: '/pdf-to-jpg/', keywords: 'pdf to jpg image convert png' },
+  { name: 'JPG to PDF', path: '/jpg-to-pdf/', keywords: 'jpg to pdf convert image pdf' },
+  { name: 'PDF Editor', path: '/pdf-edit/', keywords: 'edit pdf modify change' },
+  { name: 'PDF Protect', path: '/pdf-protect/', keywords: 'protect pdf password lock encrypt' },
+  { name: 'PDF Unlock', path: '/pdf-unlock/', keywords: 'unlock pdf remove password decrypt' },
+  { name: 'PDF OCR', path: '/pdf-ocr/', keywords: 'ocr pdf text recognize searchable' },
+  { name: 'PDF Page Numbers', path: '/pdf-page-numbers/', keywords: 'page numbers pdf bates' },
+  { name: 'PDF Watermark', path: '/pdf-watermark/', keywords: 'watermark pdf stamp' },
+  { name: 'Word Counter', path: '/pdf-word-count/', keywords: 'word count pdf characters' },
+  { name: 'Interest Calculator', path: '/interest-calculator/', keywords: 'interest emi loan installment payment monthly simple rate' },
+  { name: 'Loan Calculator', path: '/loan-calculator/', keywords: 'loan interest payment amortization' },
+  { name: 'Mortgage Calculator', path: '/mortgage-calculator/', keywords: 'mortgage home loan payment' },
+  { name: 'Compound Interest Calculator', path: '/compound-interest-calculator/', keywords: 'compound interest savings growth' },
+  { name: 'Savings Calculator', path: '/savings-calculator/', keywords: 'savings goal investment returns compound plan' },
+  { name: 'VAT Calculator', path: '/vat-calculator/', keywords: 'vat gst tax invoice value added' },
+  { name: 'BMI Calculator', path: '/bmi-calculator/', keywords: 'bmi body mass health weight' },
+  { name: 'Age Calculator', path: '/age-calculator/', keywords: 'age birthday years days' },
+  { name: 'Percentage Calculator', path: '/percentage-calculator/', keywords: 'percentage percent change' },
+  { name: 'Scientific Calculator', path: '/scientific-calculator/', keywords: 'scientific math trigonometry' },
+  { name: 'Discount Calculator', path: '/discount-calculator/', keywords: 'discount sale price off' },
+  { name: 'Tip Calculator', path: '/tip-calculator/', keywords: 'tip gratuity bill split' },
+  { name: 'Currency Calculator', path: '/currency-calculator/', keywords: 'currency exchange rate convert money' },
+  { name: 'Password Generator', path: '/password-generator/', keywords: 'password secure random strong generate' },
+  { name: 'QR Code Types Guide', path: '/qr-generator/', keywords: 'types categories list qr all' },
+  { name: 'All Calculators', path: '/calculators/', keywords: 'calculators hub list all finance' },
+  { name: 'All PDF Tools', path: '/pdf/', keywords: 'pdf tools hub list all' },
+  { name: 'All Image Tools', path: '/image-tools/', keywords: 'image tools hub list all' },
+  { name: 'All Generators', path: '/generators/', keywords: 'generators hub list all' },
+];
+
+// Deep link for a popular QR type card — real crawlable href pointing to the
+// exact /qr-generator/<category>/<type>/ page (upgrades the previous hidden
+// sr-only link that pointed at the generic generator root).
+function popularTypeHref(typeId: number): string {
+  try {
+    const typeData = getTypeById(typeId);
+    if (typeData) {
+      const catSlug = getCategorySlugById(typeData.categoryId);
+      if (catSlug && typeData.filenamePrefix) {
+        return `/qr-generator/${catSlug}/${typeData.filenamePrefix}/`;
+      }
+    }
+  } catch {
+    // fall through to the generator root
+  }
+  return TOOL_HREF.single;
+}
+
 // ─── Category Demo Images — static QR demos for SEO + UX ─────────────────────
 // Maps category id → demo image path + descriptive alt text (SEO-critical)
 const CATEGORY_DEMO_IMAGES: Record<number, { src: string; alt: string; label: string }> = {
-  1:  { src: '/images/category-demos/communication.png', alt: 'QR code for email communication — scan to send email instantly', label: 'Email QR Code' },
-  33: { src: '/images/category-demos/url-website.png', alt: 'QR code for website URL — scan to open qrendless.pro', label: 'Website URL QR Code' },
-  3:  { src: '/images/category-demos/payment.png', alt: 'QR code for UPI payment — scan to pay ₹100 via UPI', label: 'UPI Payment QR Code' },
-  9:  { src: '/images/category-demos/food-restaurant.png', alt: 'QR code for restaurant menu — scan to view digital menu', label: 'Restaurant Menu QR Code' },
-  4:  { src: '/images/category-demos/business.png', alt: 'QR code for business vCard — scan to save contact details', label: 'Business vCard QR Code' },
-  2:  { src: '/images/category-demos/social-media.png', alt: 'QR code for Instagram social media — scan to follow profile', label: 'Social Media QR Code' },
-  5:  { src: '/images/category-demos/networking.png', alt: 'QR code for networking contact — scan to connect on LinkedIn', label: 'Networking QR Code' },
-  28: { src: '/images/category-demos/ai-automation.png', alt: 'QR code for AI automation API — scan to trigger smart action', label: 'AI Automation QR Code' },
-  12: { src: '/images/category-demos/real-estate.png', alt: 'QR code for real estate virtual tour — scan to view property', label: 'Real Estate QR Code' },
-  29: { src: '/images/category-demos/marketing.png', alt: 'QR code for marketing campaign — scan to claim special offer', label: 'Marketing QR Code' },
-  10: { src: '/images/category-demos/smart-packaging.png', alt: 'QR code for smart packaging — scan to track shipment', label: 'Packaging QR Code' },
-  13: { src: '/images/category-demos/automotive.png', alt: 'QR code for automotive service — scan to view vehicle info', label: 'Automotive QR Code' },
+  1:  { src: '/images/category-demos/communication.webp', alt: 'QR code for email communication — scan to send email instantly', label: 'Email QR Code' },
+  33: { src: '/images/category-demos/url-website.webp', alt: 'QR code for website URL — scan to open qrendless.pro', label: 'Website URL QR Code' },
+  3:  { src: '/images/category-demos/payment.webp', alt: 'QR code for UPI payment — scan to pay ₹100 via UPI', label: 'UPI Payment QR Code' },
+  9:  { src: '/images/category-demos/food-restaurant.webp', alt: 'QR code for restaurant menu — scan to view digital menu', label: 'Restaurant Menu QR Code' },
+  4:  { src: '/images/category-demos/business.webp', alt: 'QR code for business vCard — scan to save contact details', label: 'Business vCard QR Code' },
+  2:  { src: '/images/category-demos/social-media.webp', alt: 'QR code for Instagram social media — scan to follow profile', label: 'Social Media QR Code' },
+  5:  { src: '/images/category-demos/networking.webp', alt: 'QR code for networking contact — scan to connect on LinkedIn', label: 'Networking QR Code' },
+  28: { src: '/images/category-demos/ai-automation.webp', alt: 'QR code for AI automation API — scan to trigger smart action', label: 'AI Automation QR Code' },
+  12: { src: '/images/category-demos/real-estate.webp', alt: 'QR code for real estate virtual tour — scan to view property', label: 'Real Estate QR Code' },
+  29: { src: '/images/category-demos/marketing.webp', alt: 'QR code for marketing campaign — scan to claim special offer', label: 'Marketing QR Code' },
+  10: { src: '/images/category-demos/smart-packaging.webp', alt: 'QR code for smart packaging — scan to track shipment', label: 'Packaging QR Code' },
+  13: { src: '/images/category-demos/automotive.webp', alt: 'QR code for automotive service — scan to view vehicle info', label: 'Automotive QR Code' },
 };
 
 // Default demo shown when no category is hovered
@@ -1754,6 +1845,10 @@ function TemplateThumbnail({ preset }: { preset: QRPreset }) {
       src={dataUrl}
       alt=""
       className="w-[22px] h-[22px] rounded shrink-0 border border-white/30 object-cover"
+      width={48}
+      height={48}
+      loading="lazy"
+      decoding="async"
       style={{ imageRendering: 'auto' }}
     />
   );
@@ -1834,6 +1929,10 @@ function TemplateThumbnailMobile({ preset }: { preset: QRPreset }) {
       src={dataUrl}
       alt=""
       className="w-7 h-7 rounded shrink-0 border border-white/30 object-cover"
+      width={64}
+      height={64}
+      loading="lazy"
+      decoding="async"
       style={{ imageRendering: 'auto' }}
     />
   );
@@ -1989,6 +2088,8 @@ export default function PremiumHomePage() {
   const [selectedInputType, setSelectedInputType] = useState<string | null>(null);
   const [selectedStylePreset, setSelectedStylePreset] = useState<string>('t01');
   const [hoveredCategoryId, setHoveredCategoryId] = useState<number | null>(null);
+  // SAGE WebMCP tool finder ("Find Any Tool Fast" section) — query state.
+  const [toolFinderQuery, setToolFinderQuery] = useState('');
   // v37: per-field state for structured forms (WiFi/vCard/UPI/etc).
   // Persists across chip switches so user data isn't lost when exploring types.
   const [formFields, setFormFields] = useState<Record<string, string>>({});
@@ -2286,6 +2387,23 @@ export default function PremiumHomePage() {
     setMode('single');
     window.history.pushState({}, '', '/qr-generator/');
   }, [setShowCategoryGrid, setMode]);
+
+  // SAGE WebMCP siteSearch — submit handler for the "Find Any Tool Fast" form.
+  // Client-side matching over the static TOOL_FINDER_INDEX (no network call):
+  //   1. exact name match wins, then name-contains, then keyword match
+  //   2. fallback → the QR generator hub (never a dead end)
+  const handleToolFinderSubmit = useCallback((e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const q = toolFinderQuery.trim().toLowerCase();
+    if (!q) return;
+    const hit =
+      TOOL_FINDER_INDEX.find((t) => t.name.toLowerCase() === q) ??
+      TOOL_FINDER_INDEX.find((t) => t.name.toLowerCase().includes(q)) ??
+      TOOL_FINDER_INDEX.find((t) => t.keywords.includes(q));
+    const target = hit ? hit.path : TOOL_HREF.single;
+    setToolFinderQuery('');
+    window.location.assign(target);
+  }, [toolFinderQuery]);
 
   useEffect(() => {
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
@@ -2684,6 +2802,8 @@ export default function PremiumHomePage() {
                               <img
                                 src={displaySrc}
                                 alt="Generated QR Code"
+                                width={512}
+                                height={512}
                                 decoding="sync"
                                 className={`w-full h-full object-contain p-3 transition-opacity duration-150 ${isGenerating ? 'opacity-40' : 'opacity-100'}`}
                               />
@@ -2843,6 +2963,8 @@ export default function PremiumHomePage() {
                           <img
                             src={displaySrc}
                             alt="Generated QR Code"
+                            width={512}
+                            height={512}
                             decoding="sync"
                             className={`w-full h-full object-contain p-3 transition-opacity duration-150 ${isGenerating ? 'opacity-40' : 'opacity-100'}`}
                           />
@@ -3283,19 +3405,29 @@ export default function PremiumHomePage() {
             <div
               className="flex-1 min-w-0 grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-3 gap-1.5 sm:gap-3"
             >
-              {QUICK_CATEGORIES.map((cat, i) => (
-                <button
+              {QUICK_CATEGORIES.map((cat) => (
+                /* SAGE a11y + SEO upgrade: was <button> + a hidden sr-only
+                   tabIndex={-1} crawl link (invalid <a>-in-<button> nesting,
+                   non-keyboard-accessible). Now ONE real <Link> — crawlable
+                   href with the exact category URL, keyboard focusable, same
+                   instant-nav click behavior (store sync + pushState).
+                   Modifier/auxiliary clicks (ctrl/cmd/middle → new tab)
+                   fall through to the default anchor behavior. */
+                <Link
                   key={cat.id}
-                  custom={i}
-                  onClick={() => {
+                  prefetch={false}
+                  href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                     // v15: Single tap opens tool on ALL devices (mobile + desktop)
+                    e.preventDefault();
                     handleCategoryClick(cat.id);
                   }}
                   onMouseEnter={() => !isMobile && setHoveredCategoryId(cat.id)}
                   onMouseLeave={() => !isMobile && setHoveredCategoryId(null)}
                   onFocus={() => !isMobile && setHoveredCategoryId(cat.id)}
                   onBlur={() => !isMobile && setHoveredCategoryId(null)}
-                  className={`group flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl border transition-all text-left active:scale-[0.98] min-h-[52px] sm:min-h-[60px] ${
+                  className={`group flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl border transition-all text-left active:scale-[0.98] min-h-[52px] sm:min-h-[60px] no-underline ${
                     hoveredCategoryId === cat.id
                       ? 'border-primary/60 bg-primary/5 shadow-sm'
                       : 'border-border/40 bg-card shadow-sm hover:bg-accent/30 hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-md'
@@ -3314,9 +3446,7 @@ export default function PremiumHomePage() {
                       {cat.types} types
                     </span>
                   </div>
-                  {/* Hidden crawlable link for Googlebot — points to specific category URL */}
-                  <Link prefetch={false} href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</Link>
-                </button>
+                </Link>
               ))}
             </div>
 
@@ -3396,21 +3526,28 @@ export default function PremiumHomePage() {
           <div
             className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-1.5 sm:gap-2 mt-5 sm:mt-8"
           >
-            {POPULAR_TYPES.slice(0, 18).map((type, i) => (
-              <button
+            {POPULAR_TYPES.slice(0, 18).map((type) => (
+              /* SAGE a11y + SEO upgrade: was <button> + hidden sr-only
+                 tabIndex={-1} link. Now ONE real <Link> with a DEEP crawlable
+                 href (/qr-generator/<category>/<type>/) — a strict upgrade
+                 over the old generic hidden link. Same instant-nav click. */
+              <Link
                 key={type.id}
-                custom={i}
-                onClick={() => handlePopularTypeClick(type.id)}
-                className="group flex items-center gap-2 p-2 sm:p-2.5 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95 min-h-[44px]"
+                prefetch={false}
+                href={popularTypeHref(type.id)}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  handlePopularTypeClick(type.id);
+                }}
+                className="group flex items-center gap-2 p-2 sm:p-2.5 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95 min-h-[44px] no-underline"
                 style={{ touchAction: 'manipulation' }}
               >
                 <span className="text-sm sm:text-base shrink-0">{type.icon}</span>
                 <span className="text-[10px] sm:text-[11px] font-medium text-foreground truncate group-hover:text-primary dark:group-hover:text-primary transition-colors">
                   {type.name}
                 </span>
-                {/* Hidden crawlable link for Googlebot */}
-                <Link prefetch={false} href={TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Create {type.name} QR code</Link>
-              </button>
+              </Link>
             ))}
           </div>
         </div>
@@ -3431,10 +3568,19 @@ export default function PremiumHomePage() {
             className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-2.5 mt-5 sm:mt-8"
           >
             {CATEGORIES.filter((c) => c.id !== 39).map((cat, _i) => (
-              <button
+              /* SAGE a11y + SEO upgrade: was <button> + hidden sr-only
+                 tabIndex={-1} crawl link. Now ONE real <Link> — crawlable
+                 category URL, keyboard focusable, same instant-nav click. */
+              <Link
                 key={cat.id}
-                onClick={() => handleCategoryClick(cat.id)}
-                className="group flex items-center gap-2 p-2 sm:p-3 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95 min-h-[44px]"
+                prefetch={false}
+                href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  handleCategoryClick(cat.id);
+                }}
+                className="group flex items-center gap-2 p-2 sm:p-3 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95 min-h-[44px] no-underline"
                 style={{ touchAction: 'manipulation' }}
               >
                 <span className="text-base sm:text-xl shrink-0">{cat.icon}</span>
@@ -3446,9 +3592,7 @@ export default function PremiumHomePage() {
                     {cat.typeCount} types
                   </span>
                 </div>
-                {/* Hidden crawlable link for Googlebot — points to specific category URL */}
-                <Link prefetch={false} href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single} className="sr-only" tabIndex={-1} onClick={(e) => e.preventDefault()}>Open {cat.name} QR codes</Link>
-              </button>
+              </Link>
             ))}
           </div>
         </div>
@@ -3522,19 +3666,37 @@ export default function PremiumHomePage() {
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <div className="max-w-3xl mx-auto">
             {/* Editorial header — magazine-style, not templated badge */}
+            {/* SAGE AEO fixes: heading id (deep linking), visible author +
+                <time> freshness signal, and an in-page anchor nav so agents
+                and users can jump between the answer sections. */}
             <div className="mb-5 sm:mb-8">
               <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">Learn</div>
-              <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
+              <h2 id="what-is-a-qr-code" className="scroll-mt-24 text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
                 What Is a QR Code?
               </h2>
               <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
                 A short, practical guide — what QR codes are, how they work, and where they are used today.
               </p>
+              <p className="mt-2 text-[10px] sm:text-[11px] text-muted-foreground/70">
+                Written by the QREndless team · Last updated: <time dateTime={HOME_LAST_UPDATED}>{HOME_LAST_UPDATED_LABEL}</time>
+              </p>
+              <nav aria-label="On this page" className="mt-3 rounded-lg border border-border/40 bg-muted/20 px-3 py-2.5 text-[11px] sm:text-xs">
+                <span className="font-semibold text-foreground">On this page:</span>
+                <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+                  <li><a href="#how-to-create-a-qr-code" className="text-primary hover:underline">How to create a QR code</a></li>
+                  <li><a href="#qr-code-comparison" className="text-primary hover:underline">QREndless vs other generators</a></li>
+                  <li><a href="#qr-definitions" className="text-primary hover:underline">QR terms defined</a></li>
+                  <li><a href="#faq" className="text-primary hover:underline">FAQ</a></li>
+                  <li><a href="#all-categories" className="text-primary hover:underline">All QR categories</a></li>
+                </ul>
+              </nav>
             </div>
 
             <div className="space-y-4 sm:space-y-6 text-sm sm:text-base text-muted-foreground leading-relaxed">
-              <p>
-                A QR code (Quick Response code) is a square barcode that stores information. When you scan it with your phone camera, it opens a website, connects to WiFi, makes a payment, or shows contact details — instantly.
+              {/* 50-word definition paragraph — snippet-sized direct answer
+                  (SAGE: question heading followed by 40-60 word paragraph). */}
+              <p className="qre-speakable">
+                A QR code (Quick Response code) is a two-dimensional barcode that stores information as a grid of black and white squares. When you scan it with your phone camera, it instantly opens a website, joins WiFi, completes a payment, or displays contact details — no app or typing required, which is why QR codes now appear everywhere.
               </p>
               <p>
                 QR codes were invented in 1994 by a Japanese company called Denso Wave. They were originally used to track car parts in factories. Today, you see QR codes everywhere — on restaurant menus, business cards, product packaging, event tickets, and payment apps.
@@ -3557,6 +3719,90 @@ export default function PremiumHomePage() {
                     </p>
                   </CardContent>
                 </Card>
+              </div>
+
+              {/* ─── SAGE AEO: "How to" heading + ordered list — targets the
+                  step-snippet format. Steps mirror the global HowTo JSON-LD. */}
+              <div id="how-to-create-a-qr-code" className="scroll-mt-24 pt-2">
+                <h3 className="text-sm sm:text-lg font-bold text-foreground">How to Create a QR Code in 4 Steps</h3>
+                <p className="mt-1.5 qre-speakable">
+                  Creating a QR code on QREndless takes under thirty seconds and needs no account. Follow the four steps below — they work on every device because everything runs in your browser from start to finish.
+                </p>
+                <ol className="mt-2.5 space-y-1.5 list-decimal list-inside text-[11px] sm:text-sm">
+                  <li><strong className="text-foreground font-semibold">Choose your QR type</strong> — pick from 1,420+ options: URL, WiFi, vCard, UPI, plain text, and more.</li>
+                  <li><strong className="text-foreground font-semibold">Enter your data</strong> — type or paste the link, text, or details. Everything stays in your browser.</li>
+                  <li><strong className="text-foreground font-semibold">Customize the design</strong> — apply a style preset, brand colors, a logo overlay, and a frame.</li>
+                  <li><strong className="text-foreground font-semibold">Download and share</strong> — export in any of 7 formats or print directly. No sign-up, no watermark.</li>
+                </ol>
+              </div>
+
+              {/* ─── SAGE AEO: real comparison <table> with <th> headers —
+                  table featured-snippet target + citable structured data. */}
+              <div id="qr-code-comparison" className="scroll-mt-24 pt-2">
+                <h3 className="text-sm sm:text-lg font-bold text-foreground">QREndless vs Typical Free QR Generators</h3>
+                <p className="mt-1.5 qre-speakable">
+                  Most free QR generator sites limit downloads, add watermarks, or switch codes off after a trial. The table below compares how QREndless handles the features people actually care about.
+                </p>
+                <div className="mt-2.5 overflow-x-auto rounded-lg border border-border/40">
+                  <table className="w-full text-[11px] sm:text-sm border-collapse">
+                    <thead>
+                      <tr className="bg-muted/40">
+                        <th scope="col" className="text-left font-semibold text-foreground px-3 py-2">Feature</th>
+                        <th scope="col" className="text-left font-semibold text-foreground px-3 py-2">QREndless</th>
+                        <th scope="col" className="text-left font-semibold text-foreground px-3 py-2">Typical free generators</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/40">
+                      {[
+                        ['Price', 'Free forever — every tool', 'Free trial, then paid plans'],
+                        ['Sign-up', 'Not required', 'Account usually required'],
+                        ['Watermarks', 'Never added', 'Common on free tiers'],
+                        ['Expiry', 'Static codes never expire', 'Codes often stop after trial ends'],
+                        ['Privacy', '100% browser-based — zero uploads', 'Data processed on vendor servers'],
+                        ['Export formats', '7 formats incl. SVG, EPS, PDF', 'PNG only on most free tiers'],
+                        ['Bulk generation', 'Up to 5,000 codes per run', 'Limited or paid only'],
+                        ['Offline use', 'Installable PWA', 'Rarely available'],
+                      ].map(([feature, ours, theirs]) => (
+                        <tr key={feature}>
+                          <th scope="row" className="text-left font-medium text-foreground px-3 py-2 whitespace-nowrap">{feature}</th>
+                          <td className="px-3 py-2">{ours}</td>
+                          <td className="px-3 py-2">{theirs}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* ─── SAGE AEO: definition list — <dl>/<dt>/<dd> is one of the
+                  most extractable structures for LLMs and voice assistants. */}
+              <div id="qr-definitions" className="scroll-mt-24 pt-2">
+                <h3 className="text-sm sm:text-lg font-bold text-foreground">QR Code Terms, Defined</h3>
+                <p className="mt-1.5">
+                  Key terms in plain language — each definition is written so a beginner (or an AI assistant) can lift and cite it directly.
+                </p>
+                <dl className="mt-2.5 space-y-2 text-[11px] sm:text-sm">
+                  <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2">
+                    <dt className="font-semibold text-foreground">QR code</dt>
+                    <dd className="mt-0.5 qre-speakable">A two-dimensional barcode that stores data as black and white squares, scannable by any smartphone camera to open links, share WiFi, or take payments.</dd>
+                  </div>
+                  <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2">
+                    <dt className="font-semibold text-foreground">Static QR code</dt>
+                    <dd className="mt-0.5 qre-speakable">A QR code whose data is fixed inside the image at creation time. It never expires and needs no server — ideal for WiFi passwords, vCards, and permanent links.</dd>
+                  </div>
+                  <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2">
+                    <dt className="font-semibold text-foreground">Dynamic QR code</dt>
+                    <dd className="mt-0.5">A QR code that points to a redirect service so its destination can be edited after printing. QREndless focuses on static codes because they never stop working.</dd>
+                  </div>
+                  <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2">
+                    <dt className="font-semibold text-foreground">Error correction (ECC)</dt>
+                    <dd className="mt-0.5">The redundancy built into every QR code that lets it scan even when up to 30% is damaged or covered. QREndless uses Level H, the strongest grade.</dd>
+                  </div>
+                  <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2">
+                    <dt className="font-semibold text-foreground">PWA (Progressive Web App)</dt>
+                    <dd className="mt-0.5">A web app installable straight from the browser that keeps working offline. QREndless installs as a PWA so your tools open without internet.</dd>
+                  </div>
+                </dl>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 pt-2">
@@ -3639,6 +3885,41 @@ export default function PremiumHomePage() {
                   ))}
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 8.5: FAQ — PAA-style Q&A sequence (SAGE AEO/GEO fix)
+          The questions/answers come from src/lib/home-faq-data.ts — the SAME
+          array src/app/page.tsx renders into the FAQPage JSON-LD schema, so
+          visible content and structured data always match (Google requirement).
+          Answers are 40-60 word paragraphs: featured-snippet + People-Also-Ask
+          + voice-assistant sized. .qre-speakable marks them for the WebPage
+          speakable schema.
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section data-scroll-section id="faq" className="relative bg-muted/20 scroll-mt-14">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+          <div className="max-w-3xl mx-auto">
+            <div className="mb-4 sm:mb-6">
+              <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">Answers</div>
+              <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
+                Frequently Asked Questions
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
+                Quick, direct answers to the questions people ask most about QREndless and its QR tools.
+              </p>
+            </div>
+            <div className="space-y-3 sm:space-y-4">
+              {HOME_FAQS.map((faq) => (
+                <div key={faq.question} className="rounded-xl border border-border/40 bg-card p-3.5 sm:p-5">
+                  <h3 className="text-sm sm:text-base font-bold text-foreground">{faq.question}</h3>
+                  <p className="mt-1.5 text-[11px] sm:text-sm text-muted-foreground leading-relaxed qre-speakable">
+                    {faq.answer}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -3746,7 +4027,7 @@ export default function PremiumHomePage() {
             {QUICK_CATEGORIES.map((cat) => (
               <Link prefetch={false}
                 key={cat.id}
-                href={TOOL_HREF.single}
+                href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single}
                 onClick={(e) => { e.preventDefault(); handleCategoryClick(cat.id); }}
                 className="inline-flex items-center min-h-[44px] sm:min-h-0 gap-1 hover:text-primary transition-colors no-underline text-muted-foreground/70"
               >
@@ -3754,6 +4035,44 @@ export default function PremiumHomePage() {
                 {cat.name} QR Codes
               </Link>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          FIND ANY TOOL FAST — WebMCP declarative siteSearch (SAGE fix)
+          The form exposes standard WebMCP attributes (toolname /
+          tooldescription / toolparamdescription) so AI agents can drive it,
+          while human users get a genuinely useful jump-to-tool box.
+          React renders unknown lowercase string attributes verbatim.
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section data-scroll-section className="relative bg-background" aria-label="Find a tool">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
+          <div className="max-w-2xl mx-auto">
+            <h2 className="text-sm sm:text-base font-bold text-foreground mb-1.5 sm:mb-2">Find Any Tool Fast</h2>
+            <p className="text-[11px] sm:text-xs text-muted-foreground mb-3">
+              Type what you need — &ldquo;wifi qr&rdquo;, &ldquo;merge pdf&rdquo;, &ldquo;bmi&rdquo; — and jump straight to the tool. No menus, no hunting.
+            </p>
+            <form
+              role="search"
+              onSubmit={handleToolFinderSubmit}
+              {...WEBMCP_SEARCH_ATTRS}
+              className="flex gap-2"
+            >
+              <Input
+                type="search"
+                value={toolFinderQuery}
+                onChange={(e) => setToolFinderQuery(e.target.value)}
+                placeholder="Search 260+ tools…"
+                aria-label="Search tools"
+                className="h-11 flex-1 text-sm"
+              />
+              <Button type="submit" className="h-11 px-4 sm:px-5 text-sm font-semibold shrink-0">
+                <Wrench className="h-3.5 w-3.5 sm:mr-1.5" />
+                <span className="hidden sm:inline">Find tool</span>
+                <span className="sr-only">Find tool</span>
+              </Button>
+            </form>
           </div>
         </div>
       </section>
@@ -3826,7 +4145,9 @@ export default function PremiumHomePage() {
                           </span>
                           <span className="inline-flex items-center gap-1">
                             <Calendar className="h-3 w-3" />
-                            {new Date(post.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                            <time dateTime={post.publishedAt}>
+                              {new Date(post.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                            </time>
                           </span>
                         </div>
                       </div>

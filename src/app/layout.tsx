@@ -435,6 +435,11 @@ export default async function RootLayout({
         {/* This prevents Google from collapsing all tools into one result ─── */}
 
         {/* Organization schema — Google Knowledge Panel eligibility (enhanced like smallpdf) */}
+        {/* SAGE AEO/GEO audit: enriched with publishingPrinciples + full ContactPoint.
+            address/telephone intentionally omitted — no public postal address exists;
+            fabricating one would be a false claim. sameAs stays empty until real
+            social profiles exist (empty array is honest; fake profiles are a
+            Google structured-data violation). */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -443,9 +448,15 @@ export default async function RootLayout({
               "@type": "Organization",
               name: "QREndless",
               url: "https://qrendless.pro",
-              logo: "https://qrendless.pro/icon-512.png",
+              logo: {
+                "@type": "ImageObject",
+                url: "https://qrendless.pro/icon-512.png",
+                width: 512,
+                height: 512,
+              },
               description:
-                "Free QR, barcode, calculator, image & PDF tools. 70+ browser-based tools, no sign-up, no watermarks, 100% private.",
+                "Free QR, barcode, calculator, image & PDF tools. 260+ browser-based tools, no sign-up, no watermarks, 100% private.",
+              publishingPrinciples: "https://qrendless.pro/about/",
               // sameAs empty — no social media accounts yet. When you create them, add URLs here:
               // sameAs: ["https://twitter.com/QREndless", "https://www.youtube.com/@QREndless", ...]
               sameAs: [],
@@ -453,6 +464,8 @@ export default async function RootLayout({
                 "@type": "ContactPoint",
                 contactType: "customer support",
                 url: "https://qrendless.pro/contact/",
+                availableLanguage: ["English"],
+                areaServed: "Worldwide",
               },
               // Awards/trust signals (like smallpdf's awards field)
               knowsAbout: [
@@ -476,6 +489,9 @@ export default async function RootLayout({
         />
         {/* ─── HowTo schema — Rich snippet with step-by-step instructions ─── */}
         {/* SEO FIX: Made GENERIC so it matches ALL tool pages, not just QR */}
+        {/* SAGE AEO/GEO audit: added image + estimatedCost (required/recommended
+            HowTo properties — Google's HowTo rich-result validator flags their
+            absence). estimatedCost is genuinely 0 — every tool is free. */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -484,6 +500,17 @@ export default async function RootLayout({
               "@type": "HowTo",
               name: "How to Use Free Online Tools",
               description: "Use any of QREndless's 260+ free online tools in seconds — QR codes, barcodes, calculators, image tools, PDF tools, and more.",
+              image: {
+                "@type": "ImageObject",
+                url: "https://qrendless.pro/demo-images/home-demo.png",
+                width: 864,
+                height: 1152,
+              },
+              estimatedCost: {
+                "@type": "MonetaryAmount",
+                currency: "USD",
+                value: "0",
+              },
               totalTime: "PT30S",
               step: [
                 {
@@ -543,6 +570,18 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >
+        {/* ─── Skip-to-content link (SAGE a11y + WCAG 2.4.1 bypass-blocks) ───
+            Keyboard + screen-reader + AI-agent users can jump straight to the
+            main content, skipping the global header. Target #qre-main is set on
+            <main> in AppPageShell. Deliberately NOT "#main-content" — that
+            legacy hash is cleaned by /js/clean-dead-hash.js (owner request), so
+            a fresh id avoids colliding with the dead-hash cleaner. */}
+        <a
+          href="#qre-main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[9999] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:shadow-lg"
+        >
+          Skip to content
+        </a>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {/* Cookie consent (GDPR): owns the banner UI + consent storage.
               gtag consent is updated instantly on user choice (see Provider). */}

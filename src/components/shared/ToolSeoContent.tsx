@@ -107,6 +107,10 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
 
       {/* SEO FIX: SoftwareApplication JSON-LD — tells Google this page is a tool/app
           Helps with "software application" rich results in SERP */}
+      {/* SAGE AEO/GEO audit: added screenshot (recommended property — Google's
+          SoftwareApplication validator) + publisher logo. aggregateRating
+          deliberately NOT added: no real review system exists on the site, and
+          fabricating ratings violates the owner's no-false-claims rule. */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -124,10 +128,24 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
             description: description.slice(0, 200),
             featureList: features,
             url: pageUrl,
+            screenshot: {
+              "@type": "ImageObject",
+              url: "https://qrendless.pro/demo-images/home-demo.png",
+              width: 864,
+              height: 1152,
+              caption: "QREndless free browser tool interface",
+            },
+            isAccessibleForFree: true,
             publisher: {
               "@type": "Organization",
               name: "QREndless",
               url: "https://qrendless.pro/",
+              logo: {
+                "@type": "ImageObject",
+                url: "https://qrendless.pro/icon-512.png",
+                width: 512,
+                height: 512,
+              },
             },
           }),
         }}

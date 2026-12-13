@@ -13,6 +13,11 @@
 import type { Metadata } from 'next';
 import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
+import {
+  HOME_FAQS,
+  HOME_DATE_PUBLISHED,
+  HOME_LAST_UPDATED,
+} from '@/lib/home-faq-data';
 
 // ─── Homepage Metadata ──────────────────────────────────────────────────────────
 // The layout already defines base metadata; this overrides title/description
@@ -52,6 +57,69 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <>
+      {/* ─── SAGE AEO/GEO audit fixes: FAQPage + WebPage JSON-LD ───
+          FAQPage enables voice-assistant FAQ answers + People-Also-Ask style
+          extraction (SAGE: "✕ No FAQPage schema detected"). WebPage carries
+          speakable (voice readiness), author Organization (E-E-A-T), and real
+          datePublished/dateModified recency signals. The FAQ strings are the
+          SAME HOME_FAQS array the visible section in PremiumHomePage renders —
+          schema and visible content can never drift apart (Google requirement). */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: HOME_FAQS.map((faq) => ({
+              "@type": "Question",
+              name: faq.question,
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: faq.answer,
+              },
+            })),
+          }),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            name: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
+            url: "https://qrendless.pro/",
+            description:
+              "260+ free browser-based tools — QR, barcode, 150+ calculators, image & PDF tools. No sign-up, no upload, works offline.",
+            inLanguage: "en",
+            isPartOf: {
+              "@type": "WebSite",
+              name: "QREndless",
+              url: "https://qrendless.pro",
+            },
+            author: {
+              "@type": "Organization",
+              name: "QREndless",
+              url: "https://qrendless.pro",
+              logo: "https://qrendless.pro/icon-512.png",
+            },
+            publisher: {
+              "@type": "Organization",
+              name: "QREndless",
+              url: "https://qrendless.pro",
+              logo: "https://qrendless.pro/icon-512.png",
+            },
+            datePublished: HOME_DATE_PUBLISHED,
+            dateModified: HOME_LAST_UPDATED,
+            /* speakable → .qre-speakable class on the visible FAQ answers +
+                lead paragraphs (voice/LLM-ready content sections). */
+            speakable: {
+              "@type": "SpeakableSpecification",
+              cssSelector: [".qre-speakable"],
+            },
+          }),
+        }}
+      />
       <AppPageShell />
       <ToolSeoContent
         toolPath="/"
