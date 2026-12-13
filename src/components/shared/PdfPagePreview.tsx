@@ -34,6 +34,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Loader2 } from '@/components/shared/sprite-icons';
+import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 
 export interface PdfPageRenderInfo {
   pageNum: number;
@@ -68,6 +69,11 @@ type PdfPagePreviewProps = {
   ariaLabel?: string;
   /** Hide the whole preview when true (lets parents collapse it cleanly). */
   className?: string;
+  /**
+   * Show the scrollable page-thumbnail rail beside the canvas (multi-page
+   * docs only; hidden below sm; single-page docs never render it). Default true.
+   */
+  rail?: boolean;
 };
 
 export default function PdfPagePreview({
@@ -83,6 +89,7 @@ export default function PdfPagePreview({
   maxScale = 2,
   ariaLabel = 'PDF page preview',
   className,
+  rail = true,
 }: PdfPagePreviewProps) {
   const [internalPage, setInternalPage] = useState(1);
   const pageNum = controlledPage ?? internalPage;
@@ -297,15 +304,27 @@ export default function PdfPagePreview({
           )}
         </div>
       )}
-      <div ref={pageBoxRef} className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-start justify-center">
-        <div className="relative shrink-0 shadow-[0_10px_40px_rgba(0,0,0,0.25)] bg-white">
-          <canvas
-            ref={canvasRef}
-            className="block bg-white"
-            style={grayFilter ? { filter: 'grayscale(1)' } : undefined}
-            aria-label={ariaLabel}
-          />
+      <div className="flex-1 min-h-0 overflow-hidden flex">
+        <div ref={pageBoxRef} className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-start justify-center">
+          <div className="relative shrink-0 shadow-[0_10px_40px_rgba(0,0,0,0.25)] bg-white">
+            <canvas
+              ref={canvasRef}
+              className="block bg-white"
+              style={grayFilter ? { filter: 'grayscale(1)' } : undefined}
+              aria-label={ariaLabel}
+            />
+          </div>
         </div>
+        {/* Scrollable page-thumbnail rail (multi-page docs only — ADD-ONLY:
+            single-page previews and phones render exactly as before). */}
+        {rail && numPages > 1 && !failed ? (
+          <PdfPageThumbRail
+            pdfDoc={docRef.current?.pdf}
+            numPages={numPages}
+            pageNum={pageNum}
+            onSelect={goToPage}
+          />
+        ) : null}
       </div>
       {(caption && captionToShow) || hint || failed ? (
         <div className="shrink-0 py-2 text-center">
