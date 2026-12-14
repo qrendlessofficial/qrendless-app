@@ -13,6 +13,7 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
+import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 import {
   Download, Loader2, Settings2, Shield, MousePointerClick,
   FileDown, Eye, CheckCircle2, ArrowLeft, Eraser, PenTool,
@@ -1564,25 +1565,30 @@ export default function PdfEditClient() {
                       </button>
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
-                    /* ── LEFT: only the clean page. Nothing else. ── */
+                    /* ── LEFT: the clean page + a scrollable page-thumbnail
+                       rail on the right (multi-page PDFs only). Every page
+                       shows as a small, clickable thumbnail — lazy-rendered
+                       through a sequential queue, memory-capped, so even
+                       1000-page files scroll smoothly. Click = jump. ── */
                     leftPane={
-                      <div
-                        ref={canvasWrapRef}
-                        className={'flex h-full w-full min-h-0 items-center justify-center overflow-auto p-4 transition-shadow ' + (imageDragOver ? 'ring-2 ring-inset ring-primary' : '')}
-                        onDragOver={(e) => {
-                          const hasFile = Array.from(e.dataTransfer.types).includes('Files');
-                          if (hasFile) { e.preventDefault(); setImageDragOver(true); }
-                        }}
-                        onDragLeave={(e) => { e.preventDefault(); setImageDragOver(false); }}
-                        onDrop={handleCanvasFileDrop}
-                      >
-                        <div className="relative m-auto shadow-[0_4px_24px_rgba(0,0,0,0.35)]" style={{ lineHeight: 0, flex: '0 0 auto' }}>
-                          {isReading && (
-                            <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/80">
-                              <Loader2 className="h-7 w-7 animate-spin text-primary" />
-                            </div>
-                          )}
-                          <canvas ref={canvasRef} className="block bg-white" aria-label={`PDF page ${currentPage} preview`} />
+                      <div className="flex h-full w-full min-h-0">
+                        <div
+                          ref={canvasWrapRef}
+                          className={'flex-1 min-w-0 flex h-full w-full min-h-0 items-center justify-center overflow-auto p-4 transition-shadow ' + (imageDragOver ? 'ring-2 ring-inset ring-primary' : '')}
+                          onDragOver={(e) => {
+                            const hasFile = Array.from(e.dataTransfer.types).includes('Files');
+                            if (hasFile) { e.preventDefault(); setImageDragOver(true); }
+                          }}
+                          onDragLeave={(e) => { e.preventDefault(); setImageDragOver(false); }}
+                          onDrop={handleCanvasFileDrop}
+                        >
+                          <div className="relative m-auto shadow-[0_4px_24px_rgba(0,0,0,0.35)]" style={{ lineHeight: 0, flex: '0 0 auto' }}>
+                            {isReading && (
+                              <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/80">
+                                <Loader2 className="h-7 w-7 animate-spin text-primary" />
+                              </div>
+                            )}
+                            <canvas ref={canvasRef} className="block bg-white" aria-label={`PDF page ${currentPage} preview`} />
                           {/* Overlay: SVG in pt space + interaction layer */}
                           <div
                             ref={overlayRef}
@@ -1720,6 +1726,19 @@ export default function PdfEditClient() {
                             })()}
                           </div>
                         </div>
+                        </div>
+                        {/* Scrollable page-thumbnail rail — every page of a
+                            multi-page PDF shows as a small, clickable thumbnail
+                            beside the canvas. Lazy-rendered through a sequential
+                            queue with a capped cache, so even 1000-page files
+                            scroll smoothly (single-page docs: hidden). */}
+                        <PdfPageThumbRail
+                          pdfDoc={pdfDocRef.current}
+                          numPages={numPages ?? 0}
+                          pageNum={currentPage}
+                          onSelect={(n) => { setCurrentPage(n); setSelectedId(null); setEditingTextId(null); }}
+                          ariaLabel="PDF pages"
+                        />
                       </div>
                     }
                     /* ── RIGHT: full settings. Zoom + page live here. ── */
