@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import {
   PdfToolWorkspace,
 } from '@/components/shared/PdfToolWorkspace';
+import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
@@ -763,30 +764,41 @@ export default function PdfViewerClient() {
                         Back
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0">
                         {/* Page canvas — all controls live in the sidebar settings */}
-                        <div ref={pageBoxRef} className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-start justify-center">
-                          <div className="relative shadow-[0_10px_40px_rgba(0,0,0,0.25)] bg-white">
-                            <canvas ref={canvasRef} className="block bg-white" aria-label={`Page ${pageNum} of the PDF`} />
-                            {/* Search highlight overlays (rotation-0 pages) */}
-                            {pageHighlights.map((hl, i) => (
-                              <div
-                                key={i}
-                                className="absolute pointer-events-none"
-                                style={{
-                                  left: `${hl.left}%`,
-                                  top: `${hl.top}%`,
-                                  width: `${hl.width}%`,
-                                  height: `${hl.height}%`,
-                                  background: hl.active ? 'rgba(250, 204, 21, 0.55)' : 'rgba(250, 204, 21, 0.35)',
-                                  outline: hl.active ? '2px solid rgba(202, 138, 4, 0.9)' : 'none',
-                                }}
-                                aria-hidden="true"
-                              />
-                            ))}
+                        <div className="flex-1 min-h-0 overflow-hidden flex">
+                          <div ref={pageBoxRef} className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-start justify-center">
+                            <div className="relative shadow-[0_10px_40px_rgba(0,0,0,0.25)] bg-white">
+                              <canvas ref={canvasRef} className="block bg-white" aria-label={`Page ${pageNum} of the PDF`} />
+                              {/* Search highlight overlays (rotation-0 pages) */}
+                              {pageHighlights.map((hl, i) => (
+                                <div
+                                  key={i}
+                                  className="absolute pointer-events-none"
+                                  style={{
+                                    left: `${hl.left}%`,
+                                    top: `${hl.top}%`,
+                                    width: `${hl.width}%`,
+                                    height: `${hl.height}%`,
+                                    background: hl.active ? 'rgba(250, 204, 21, 0.55)' : 'rgba(250, 204, 21, 0.35)',
+                                    outline: hl.active ? '2px solid rgba(202, 138, 4, 0.9)' : 'none',
+                                  }}
+                                  aria-hidden="true"
+                                />
+                              ))}
+                            </div>
                           </div>
+                          {/* Scrollable page-thumbnail rail — multi-page docs only (ADD-ONLY). */}
+                          {docRef.current && numPages != null && numPages > 1 ? (
+                            <PdfPageThumbRail
+                              pdfDoc={docRef.current}
+                              numPages={numPages}
+                              pageNum={pageNum}
+                              onSelect={goToPage}
+                            />
+                          ) : null}
                         </div>
                       </div>
                     }

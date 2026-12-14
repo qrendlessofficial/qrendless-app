@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
@@ -2038,7 +2039,7 @@ export default function PdfSignClient() {
                         Back
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Apply Signature & Download"
                     onAction={handleApply}
@@ -2054,17 +2055,28 @@ export default function PdfSignClient() {
                         {/* Clean preview — page canvas + placement overlay only.
                             Page changer, undo/redo live in the sidebar; zoom
                             floats in the corner; errors float as a pill. */}
-                        <div ref={pageBoxRef} className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-start justify-center">
-                          <div className="relative shrink-0 shadow-[0_10px_40px_rgba(0,0,0,0.25)] bg-white">
-                            <canvas ref={canvasRef} className="block bg-white" aria-label={`Page ${pageNum} of the PDF`} />
-                            <canvas
-                              ref={overlayRef}
-                              className="absolute inset-0 touch-none"
-                              style={{ touchAction: 'none', cursor: isDraggingItem ? 'grabbing' : 'copy' }}
-                              onPointerDown={handleOverlayPointerDown}
-                              aria-label={`Signature placement layer for page ${pageNum}. Click to place the selected item, drag a placed item to fine-tune, pinch or scroll on it to resize.`}
-                            />
+                        <div className="flex-1 min-h-0 overflow-hidden flex">
+                          <div ref={pageBoxRef} className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-start justify-center">
+                            <div className="relative shrink-0 shadow-[0_10px_40px_rgba(0,0,0,0.25)] bg-white">
+                              <canvas ref={canvasRef} className="block bg-white" aria-label={`Page ${pageNum} of the PDF`} />
+                              <canvas
+                                ref={overlayRef}
+                                className="absolute inset-0 touch-none"
+                                style={{ touchAction: 'none', cursor: isDraggingItem ? 'grabbing' : 'copy' }}
+                                onPointerDown={handleOverlayPointerDown}
+                                aria-label={`Signature placement layer for page ${pageNum}. Click to place the selected item, drag a placed item to fine-tune, pinch or scroll on it to resize.`}
+                              />
+                            </div>
                           </div>
+                          {/* Scrollable page-thumbnail rail — multi-page docs only (ADD-ONLY). */}
+                          {pdfDoc && numPages > 1 ? (
+                            <PdfPageThumbRail
+                              pdfDoc={pdfDoc}
+                              numPages={numPages}
+                              pageNum={pageNum}
+                              onSelect={goToPage}
+                            />
+                          ) : null}
                         </div>
 
                         {/* Floating status pill — placement errors / rendering.

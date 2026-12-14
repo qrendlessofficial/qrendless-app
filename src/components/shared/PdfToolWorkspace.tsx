@@ -35,9 +35,11 @@
  *   />
  */
 
-import { ReactNode } from 'react';
+import { CSSProperties, ReactNode, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, ArrowRight, ArrowLeft } from '@/components/shared/sprite-icons';
+import {
+  Loader2, ArrowRight, ArrowLeft, Minimize2, Square, Maximize2,
+} from '@/components/shared/sprite-icons';
 
 export interface PdfToolWorkspaceProps {
   /** Tool title shown in the sidebar header (e.g. "Compress PDF") */
@@ -86,6 +88,85 @@ export interface PdfToolWorkspaceProps {
   backLabel?: string;
 }
 
+/* ─── Settings rail size control (Small / Medium / Large) ─────────────────── */
+
+type SidebarSize = 'small' | 'medium' | 'large';
+
+/** Desktop rail widths — Small / Medium / Large (desktop only). */
+const SIDEBAR_WIDTH_PX: Record<SidebarSize, string> = {
+  small: '304px',
+  medium: '344px',
+  large: '416px',
+};
+
+const SIDEBAR_SIZE_KEY = 'pdf-sidebar-size';
+const SIDEBAR_SIZE_EVENT = 'pdf-sidebar-size-change';
+
+/** localStorage-backed rail size — shared across every tool page (one pref). */
+function readSidebarSize(): SidebarSize {
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_SIZE_KEY);
+    return raw === 'small' || raw === 'medium' || raw === 'large' ? raw : 'medium';
+  } catch {
+    return 'medium'; // storage unavailable (private mode) — default
+  }
+}
+
+function subscribeSidebarSize(onChange: () => void) {
+  // Own-tab writes dispatch the custom event; other tabs fire 'storage'.
+  window.addEventListener(SIDEBAR_SIZE_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(SIDEBAR_SIZE_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+function getSidebarSizeSnapshot(): SidebarSize {
+  // Deterministic between events (localStorage never changes silently in-tab).
+  return readSidebarSize();
+}
+
+function getSidebarSizeServerSnapshot(): SidebarSize {
+  return 'medium'; // SSR / first hydration paint — no layout flash, no mismatch
+}
+
+const SIDEBAR_SIZE_META: { id: SidebarSize; label: string; icon: typeof Minimize2 }[] = [
+  { id: 'small', label: 'Compact settings panel', icon: Minimize2 },
+  { id: 'medium', label: 'Default settings panel', icon: Square },
+  { id: 'large', label: 'Wide settings panel', icon: Maximize2 },
+];
+
+function SidebarSizeControl({ size, onChange }: { size: SidebarSize; onChange: (s: SidebarSize) => void }) {
+  return (
+    // Width is meaningless on stacked mobile layouts — desktop-only control.
+    <div
+      className="hidden lg:inline-flex shrink-0 items-center rounded-lg border border-border bg-muted/50 p-0.5"
+      role="group"
+      aria-label="Settings panel size"
+    >
+      {SIDEBAR_SIZE_META.map(({ id, label, icon: Icon }) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => onChange(id)}
+          aria-pressed={size === id}
+          aria-label={label}
+          title={label}
+          className={
+            'inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors ' +
+            (size === id
+              ? 'bg-background text-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground')
+          }
+        >
+          <Icon className="h-3.5 w-3.5" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function PdfToolWorkspace({
   title,
   icon: _icon,
@@ -104,11 +185,26 @@ export function PdfToolWorkspace({
   onBack,
   backLabel = 'Back to upload',
 }: PdfToolWorkspaceProps) {
+  // Settings rail size (S/M/L) — external localStorage store (useSyncExternalStore).
+  // SSR and the first paint render "medium"; the stored preference applies right
+  // after — no hydration mismatch, no layout flash.
+  const sidebarSize = useSyncExternalStore(subscribeSidebarSize, getSidebarSizeSnapshot, getSidebarSizeServerSnapshot);
+
+  const applySize = (s: SidebarSize) => {
+    try { window.localStorage.setItem(SIDEBAR_SIZE_KEY, s); } catch { /* ignore */ }
+    window.dispatchEvent(new Event(SIDEBAR_SIZE_EVENT));
+  };
+
+  const outerStyle = { '--pdf-sw': SIDEBAR_WIDTH_PX[sidebarSize] } as CSSProperties;
+
   return (
     <div
+      style={outerStyle}
       className={
-        // ilovepdf pattern: 65/35 split, light gray bg, fills viewport below nav
-        'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_clamp(340px,34vw,420px)] ' +
+        // ilovepdf pattern: 65/35 split, light gray bg, fills viewport below nav.
+        // Desktop rail width is owned by this component (--pdf-sw) and animates
+        // between the S/M/L sizes.
+        'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_var(--pdf-sw)] [transition:grid-template-columns_260ms_ease] ' +
         'gap-0 overflow-hidden rounded-2xl border border-border/60 bg-muted/30 ' +
         'dark:bg-slate-950/40 ' +
         'min-h-[calc(100dvh-57px)] lg:min-h-[calc(100dvh-57px)] ' +
@@ -134,14 +230,18 @@ export function PdfToolWorkspace({
       {/* ─── RIGHT: options sidebar + sticky action ─── */}
       <aside className="relative flex flex-col bg-background dark:bg-card border-t lg:border-t-0 lg:border-l border-border">
         <div className="flex-1 p-5 sm:p-6 lg:p-7 flex flex-col overflow-y-auto">
-          {/* Header: title only (no icon — ilovepdf pattern) + optional badge */}
+          {/* Header: title only (no icon — ilovepdf pattern) + optional badge
+              + S/M/L settings-rail size control (desktop-only, feature-add). */}
           <div className="flex items-center justify-between mb-5">
             <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.03em] leading-tight text-foreground">
               {title}
             </h2>
-            {headerBadge ? (
-              <div>{headerBadge}</div>
-            ) : null}
+            <div className="flex items-center gap-3 shrink-0">
+              {headerBadge ? (
+                <div>{headerBadge}</div>
+              ) : null}
+              <SidebarSizeControl size={sidebarSize} onChange={applySize} />
+            </div>
           </div>
 
           {/* Options panel (iLovePDF parity: no helper/info text blocks — clean sidebar only) */}

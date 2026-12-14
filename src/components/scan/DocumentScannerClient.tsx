@@ -893,7 +893,7 @@ export default function DocumentScannerClient() {
                   <PdfToolWorkspace
                     title="Adjust & Enhance"
                     icon={<ScanLine className="h-5 w-5" />}
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     infoText="Drag the four corner handles to fit the page edges — the preview re-processes as you adjust."
                     actionLabel="Add to Document"
                     onAction={addCurrentToDocument}
@@ -958,7 +958,7 @@ export default function DocumentScannerClient() {
                   <PdfToolWorkspace
                     title="Document Scanner"
                     icon={<ScanLine className="h-5 w-5" />}
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     infoText="Pages download in the order shown — each card is numbered. Rotate, move, or remove pages from the cards."
                     actionLabel={`Download ${pages.length} page${pages.length === 1 ? '' : 's'} PDF`}
                     onAction={buildPdf}
