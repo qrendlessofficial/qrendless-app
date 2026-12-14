@@ -112,7 +112,7 @@ const DEMO_CONFIGS: Record<string, QRDemoConfig> = {
   },
   expiry: {
     imageSrc: '/demo-images/expiry-demo.png',
-    imageAlt: 'Free QR Code Expiry Checker online tool illustration showing how to upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire), detecting 10+ QR types WiFi vCard URL SMS geo crypto event, automatic PII masking for phone email passwords, URL reachability check, side-by-side static vs dynamic comparison table, 100% browser-based decoding with jsQR, zero server uploads, privacy shield and lock icons, works offline — 100% free, no sign-up, browser-based by QREndless',
+    imageAlt: 'Free QR Code Expiry Checker online tool illustration showing how to upload any QR code image and instantly see if it is static (never expires) or dynamic (may expire), detecting 10+ QR types WiFi vCard URL SMS geo crypto event, automatic PII masking for phone email passwords, URL reachability check, side-by-side static vs dynamic comparison table, 100% browser-based decoding with jsQR, zero server uploads, privacy shield and lock icons, runs locally — 100% free, no sign-up, browser-based by QREndless',
     title: 'Is Your QR Code Static or Dynamic?',
     description: 'Upload any QR code image and instantly see if it will last forever (static) or may expire (dynamic). 10+ QR types detected, URL reachability checked, PII auto-masked.',
     badge: 'Static vs Dynamic',

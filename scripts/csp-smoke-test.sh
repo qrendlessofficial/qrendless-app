@@ -103,7 +103,7 @@ if has "script-src-attr"; then
 fi
 
 # ── 6. No-harm invariants — 10 URLs must stay 200 ────────────────────────────
-for p in / /qr-generator/ /pdf/ /blog/is-your-qr-code-secure/ /offline/ /robots.txt /sitemap.xml /ads.txt /manifest.json /sw.js; do
+for p in / /qr-generator/ /pdf/ /blog/is-your-qr-code-secure/ /robots.txt /sitemap.xml /ads.txt /manifest.json /sw.js; do
   c=$(code "$BASE_URL$p")
   [ "$c" = "200" ] && ok "200 $p" || bad "$p => $c (must be 200)"
 done

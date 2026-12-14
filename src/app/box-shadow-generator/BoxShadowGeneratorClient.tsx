@@ -236,7 +236,7 @@ export default function BoxShadowGeneratorClient() {
         { icon: Zap, title: 'Live Preview', desc: 'Every slider drag updates the preview box in real time — see exactly how your shadow looks before copying the CSS. No build step, no guesswork.' },
         { icon: Square, title: 'Pixel-Perfect CSS', desc: 'Outputs a clean, copy-ready `box-shadow:` declaration. Spread and blur are in `px`; the color is emitted as `rgba(r, g, b, a)` with the alpha baked in. One click to copy.' },
         { icon: Star, title: '8 Curated Presets', desc: 'Hand-picked professional shadows — subtle drop, soft float, sharp edge, big float, long drop, inset border, emerald glow, amber glow. Pick one at random with `crypto.getRandomValues`.' },
-        { icon: Shield, title: '100% Private', desc: 'All math runs in your browser. No CSS is uploaded, logged, or sent to any server. No signup, no daily limit, works offline once loaded.' },
+        { icon: Shield, title: '100% Private', desc: 'All math runs in your browser. No CSS is uploaded, logged, or sent to any server. No signup, no daily limit, and nothing ever leaves your device.' },
       ]}
       faqs={[
         { q: 'What is a CSS box-shadow?', a: 'A `box-shadow` declaration adds one or more drop shadows to an element. The full syntax is `box-shadow: <inset?> <x-offset> <y-offset> <blur-radius> <spread-radius> <color>;`. The X and Y offsets move the shadow, blur softens its edges, spread expands (positive) or contracts (negative) its size, and `inset` turns it into an inner shadow.' },

@@ -139,10 +139,10 @@ const faqJsonLd = {
     },
     {
       '@type': 'Question',
-      name: 'Can I use these tools offline?',
+      name: 'Does anything I upload leave my device?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'After the page loads, the tools work offline because all processing happens locally in your browser. You need an internet connection only to load the page the first time.',
+        text: 'No. All processing happens locally in your browser — your files never leave your device. Nothing is uploaded to any server.',
       },
     },
     {

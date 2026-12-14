@@ -925,7 +925,7 @@ export default function SSCCGeneratorClient() {
                   <li><strong>Copy or download the codes.</strong> Use the Copy button for quick paste, or download CSV / TXT for your warehouse management system.</li>
                 </ol>
                 <p>
-                  That is it. No install, no signup, no rate limit. The serial shipping container code generator runs in your browser, so you can even use it offline once the page is loaded.
+                  That is it. No install, no signup, no rate limit. The serial shipping container code generator runs entirely on your device once the page is loaded.
                 </p>
 
                 <h3>Real-World Examples of SSCC-18 in Use</h3>

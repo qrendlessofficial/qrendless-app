@@ -5,8 +5,8 @@
 //    Since v50 the production path is INLINE (the external <script src> was
 //    render-blocking — Lighthouse wasted ~500ms on throttled mobile — and the
 //    unminified-javascript audit flagged it). This file is the v51-PARITY
-//    back-compat copy kept on disk ONLY so long-cached HTML / offline PWA
-//    snapshots from the v40-era (which reference it via <script src>) keep
+//    back-compat copy kept on disk ONLY so long-cached HTML copies from the
+//    v40-era (which reference it via <script src>) keep
 //    working with today's semantics.
 //
 // v3 (old content of this file) was DANGEROUSLY STALE: it had no /cdn-cgi/

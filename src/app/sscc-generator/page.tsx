@@ -138,7 +138,7 @@ const faqSchema = {
       name: 'Is my data private?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. All generation runs entirely in your browser using pure JavaScript arithmetic. No data is sent to any server, no API is called, no logging, no tracking, no cookies. Your GS1 Company Prefix and serial numbers never leave your device. You can use this tool offline once the page is loaded.',
+        text: 'Yes. All generation runs entirely in your browser using pure JavaScript arithmetic. No data is sent to any server, no API is called, no logging, no tracking, no cookies. Your GS1 Company Prefix and serial numbers never leave your device. Everything runs locally in your browser once the page is loaded.',
       },
     },
   ],

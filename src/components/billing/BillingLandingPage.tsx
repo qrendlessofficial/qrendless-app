@@ -187,7 +187,7 @@ function SecuritySection() {
     {
       icon: Lock,
       title: '100% On-Device Storage',
-      description: 'Products, shop details and cart live in your browser local storage — the same offline-first model as the original Hive database. Nothing is transmitted.',
+      description: 'Products, shop details and cart live in your browser local storage — the same local-first model as the original Hive database. Nothing is transmitted.',
     },
     {
       icon: Shield,
@@ -196,8 +196,8 @@ function SecuritySection() {
     },
     {
       icon: Globe,
-      title: 'Works Offline',
-      description: 'Once the page is loaded, scanning, billing and receipt printing keep working without an internet connection. Ideal for market stalls and weak-signal shops.',
+      title: 'Local-First Storage',
+      description: 'Your products, cart and receipts live in browser local storage right on your own device — ideal for market stalls and privacy-conscious shops.',
     },
     {
       icon: RefreshCw,
@@ -258,7 +258,7 @@ function UseCasesSection() {
     {
       icon: Package,
       title: 'Market Stalls & Pop-Ups',
-      description: 'No POS hardware needed — scan, bill and accept UPI payments even with no signal, fully offline.',
+      description: 'No POS hardware needed — scan, bill and accept UPI payments — all data stays on your device.',
     },
     {
       icon: Monitor,
@@ -286,8 +286,8 @@ function FAQSection() {
       a: 'Yes — 100% free with no signup, no watermark and no usage limits. Open the page and start billing immediately.',
     },
     {
-      q: 'Does it work offline?',
-      a: 'Yes. After the page loads, scanning, cart, checkout, UPI QR generation and receipt printing all work without an internet connection. Your data is stored locally on the device.',
+      q: 'Where is my data stored?',
+      a: 'Everything is stored in your browser local storage on your own device. Products, shop details, cart and receipts stay there, and nothing is transmitted to any server.',
     },
     {
       q: 'What barcode types can the camera scanner read?',
@@ -339,7 +339,7 @@ function FinalCTASection() {
           Turn Your Browser Into a Billing Terminal
         </h2>
         <p className="text-white/80 text-sm sm:text-base leading-relaxed mb-8">
-          Scan barcodes, build carts, accept cash or UPI, and print receipts — all free, all offline, all on your device.
+          Scan barcodes, build carts, accept cash or UPI, and print receipts — all free, all local, all on your device.
         </p>
         <a
           href="#billing-tool"
@@ -371,7 +371,7 @@ export default function BillingLandingPage() {
             Free Barcode Billing Scanner Online
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-            Scan product barcodes to build a cart, accept cash or UPI Scan-to-Pay, and print 80mm thermal-style receipts — 100% in your browser, offline-first, nothing uploaded.
+            Scan product barcodes to build a cart, accept cash or UPI Scan-to-Pay, and print 80mm thermal-style receipts — 100% in your browser, local-first, nothing uploaded.
           </p>
         </div>
       </section>

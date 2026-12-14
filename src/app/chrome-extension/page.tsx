@@ -5,14 +5,14 @@ import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
   title: buildSeoTitle('Free Chrome QR Code Extension — QREndless Toolkit'),
-  description: buildSeoDescription('Free Chrome extension for QR codes — generate, scan, customize & share QR codes from your browser. WiFi, vCard, batch QR & more. 100% offline, no server. Download and install directly.'),
+  description: buildSeoDescription('Free Chrome extension for QR codes — generate, scan, customize & share QR codes from your browser. WiFi, vCard, batch QR & more. 100% local, no server. Download and install directly.'),
   keywords: [
     'Chrome QR code extension',
     'QR code generator Chrome',
     'free Chrome extension QR',
     'QR scanner Chrome extension',
     'browser QR code tool',
-    'offline QR generator',
+    'local QR generator',
     'WiFi QR Chrome',
     'vCard QR extension',
     'batch QR generator Chrome',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: buildSeoTitle('Free Chrome QR Code Extension — QREndless Toolkit'),
-    description: buildSeoDescription('Free Chrome extension for QR codes — generate, scan, customize & share from your browser. 100% offline, no server. Download and install directly.'),
+    description: buildSeoDescription('Free Chrome extension for QR codes — generate, scan, customize & share from your browser. 100% local, no server. Download and install directly.'),
     url: 'https://qrendless.pro/chrome-extension/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: buildSeoTitle('Free Chrome QR Code Extension — QREndless Toolkit'),
-    description: buildSeoDescription('Free Chrome extension for QR codes — generate, scan, customize & share. 100% offline, no server. Download and install directly.'),
+    description: buildSeoDescription('Free Chrome extension for QR codes — generate, scan, customize & share. 100% local, no server. Download and install directly.'),
     images: ['/og-image.jpg'],
   },
 };
@@ -46,7 +46,7 @@ const faqSchema = {
   '@type': 'FAQPage',
   mainEntity: [
     { '@type': 'Question', name: 'Is this Chrome extension free?', acceptedAnswer: { '@type': 'Answer', text: 'Yes, completely free. No premium tiers, no watermarks, no sign-up. GPL open source.' } },
-    { '@type': 'Question', name: 'Does it work offline?', acceptedAnswer: { '@type': 'Answer', text: 'Yes. All QR code generation and scanning happens in your browser. No internet needed after install.' } },
+    { '@type': 'Question', name: 'Does anything I type leave my browser?', acceptedAnswer: { '@type': 'Answer', text: 'No. All QR code generation and scanning happens locally in your browser. Nothing is sent to any server.' } },
     { '@type': 'Question', name: 'Is my data safe?', acceptedAnswer: { '@type': 'Answer', text: 'Yes. No data is sent to any server. All QR codes are generated and stored locally in your browser.' } },
     { '@type': 'Question', name: 'Do I need the Chrome Web Store?', acceptedAnswer: { '@type': 'Answer', text: 'No. You download the extension directly from our website and install it using Chrome Developer mode. No Web Store account needed.' } },
   ],
@@ -63,7 +63,7 @@ const softwareSchema = {
   softwareVersion: '1.0.0',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
   author: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
-  description: 'Free Chrome extension for QR codes — generate, scan, customize & share. 6 tabs: Page QR, Text QR, Scan QR, WiFi QR, vCard QR, Batch QR. 100% offline.',
+  description: 'Free Chrome extension for QR codes — generate, scan, customize & share. 6 tabs: Page QR, Text QR, Scan QR, WiFi QR, vCard QR, Batch QR. 100% local.',
   featureList: [
     'Page QR — generate QR from current browser URL',
     'Text QR — generate QR from any text (all 1,420+ types)',
@@ -75,7 +75,7 @@ const softwareSchema = {
     'Keyboard shortcuts (Alt+Q, Alt+S, Alt+Shift+Q)',
     'Dark/light theme toggle',
     'QR history with export/import',
-    '100% offline — no server, no tracking',
+    '100% local — no server, no tracking',
   ],
 };
 

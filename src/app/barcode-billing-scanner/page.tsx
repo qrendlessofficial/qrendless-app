@@ -24,7 +24,6 @@ export const metadata: Metadata = {
     'point of sale browser',
     'retail billing tool',
     'kirana store billing app',
-    'offline billing app',
     'product management pos',
     'shop billing terminal',
     'qrendless billing app',
@@ -52,7 +51,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: buildSeoTitle('Free Barcode Billing Scanner — UPI QR & Receipts'),
     description: buildSeoDescription(
-      'Free browser-based barcode billing scanner: barcode scanning, cart & checkout, product management, shop details, UPI Scan-to-Pay QR and printable receipts. Offline-first, private.'
+      'Free browser-based barcode billing scanner: barcode scanning, cart & checkout, product management, shop details, UPI Scan-to-Pay QR and printable receipts. Local-first, private.'
     ),
     url: 'https://qrendless.pro/barcode-billing-scanner/',
     siteName: 'QREndless — Free Online Tools',
@@ -83,7 +82,7 @@ const softwareSchema = {
   name: 'Barcode Billing Scanner',
   alternateName: 'Billing POS App',
   description:
-    'Free online barcode billing scanner. Scan product barcodes with your camera to build a cart, adjust quantities, accept cash or generate a UPI Scan-to-Pay QR for the exact total, and print 80mm thermal-style receipts. Manage products and shop details with full offline persistence in your browser — 100% browser-based, no signup, no server uploads.',
+    'Free online barcode billing scanner. Scan product barcodes with your camera to build a cart, adjust quantities, accept cash or generate a UPI Scan-to-Pay QR for the exact total, and print 80mm thermal-style receipts. Manage products and shop details with full local persistence in your browser — 100% browser-based, no signup, no server uploads.',
   url: 'https://qrendless.pro/barcode-billing-scanner/',
   applicationCategory: 'FinanceApplication',
   operatingSystem: 'Any (Web Browser)',
@@ -101,7 +100,7 @@ const softwareSchema = {
     '80mm thermal-style receipt printing',
     'Product management with add, edit and delete',
     'Shop details profile printed on receipts',
-    'Offline-first local storage — no server uploads',
+    'Local-first storage — no server uploads',
   ],
 };
 

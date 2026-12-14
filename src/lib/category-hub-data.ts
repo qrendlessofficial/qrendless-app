@@ -295,7 +295,7 @@ const CALCULATORS_HUB: HubConfig = {
     { q: 'Do the calculators send my numbers anywhere?', a: 'No. All math runs inside your browser with plain JavaScript. Nothing you type is transmitted, logged or stored anywhere.' },
     { q: 'How accurate are the financial calculators?', a: 'They use the standard industry formulas (amortization, APR, DTI and so on) and show the full schedule or breakdown so you can verify each line. They match what banks quote for the same inputs.' },
     { q: 'Do I need to install anything?', a: 'No. The calculators work in any modern browser on Windows, Mac, Linux, iOS and Android. Nothing to install, no plugin.' },
-    { q: 'Do they work offline?', a: 'Yes — once the page has loaded, the math keeps working without an internet connection because everything runs locally.' },
+    { q: 'Does anything I type leave my device?', a: 'No — everything runs locally in your browser. Nothing is uploaded, logged, or stored on a server.' },
     { q: 'Can I use them on my phone?', a: 'Yes. Every calculator is mobile-first: big touch targets, numeric keypads where appropriate, and results that recompute as you type.' },
     { q: 'Why does the result change as I type?', a: 'That is the point — real-time results let you test scenarios instantly: change the rate by 0.5% and see the payment move immediately.' },
     { q: 'Can I use these calculators for my business?', a: 'Yes — commercial use is welcome. Price quotes with markup and margin, payroll with the salary calculator, client scenarios with the loan suite.' },
@@ -833,7 +833,7 @@ const GENERATORS_HUB: HubConfig = {
     { q: 'Which UUID versions are supported?', a: 'v4 (random), v1 (time-based) and v7 (time-ordered, database-friendly) — in single or bulk output.' },
     { q: 'Can I generate many values at once?', a: 'Yes — UUIDs, passwords, dummy data and random numbers all support bulk output with one-click copy of the full list.' },
     { q: 'Do the design generators give me usable code?', a: 'Yes — palettes, gradients and shadows output ready-to-paste CSS (including CSS variables), not just pictures.' },
-    { q: 'Do the tools work offline?', a: 'Yes — once the page loads, generation keeps working without a connection because everything is local.' },
+    { q: 'Does anything I type leave my device?', a: 'No — everything runs locally in your browser. Nothing is uploaded, logged, or stored on a server.' },
     { q: 'Can I use the outputs commercially?', a: 'Yes — passwords, UUIDs, palettes and placeholder text are yours to use in any project, commercial or personal.' },
   ],
   finalCta: {

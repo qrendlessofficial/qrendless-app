@@ -7,8 +7,8 @@
  * dates of birth, companies, job titles, and UUID v4 — exported as JSON, CSV,
  * or SQL INSERT statements. All randomness uses `crypto.getRandomValues` from
  * the Web Crypto API (never Math.random). 100% browser-based: no server calls,
- * no npm faker library — every word list is inlined below so the tool works
- * fully offline.
+ * no npm faker library — every word list is inlined below so the tool runs
+ * entirely in your browser.
  *
  * Pattern mirrors the Password Generator reference implementation: GeneratorToolShell
  * layout, `useState`/`useCallback`/`useEffect` flow, clipboard write with
@@ -30,7 +30,7 @@ import {
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /* ------------------------------------------------------------------ */
-/* Inline data arrays (so the tool works 100% offline)                 */
+/* Inline data arrays (so the tool runs 100% locally)                 */
 /* ------------------------------------------------------------------ */
 
 const FIRST_NAMES = [

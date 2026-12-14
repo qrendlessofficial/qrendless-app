@@ -74,7 +74,7 @@ const USE_CASES = [
   { icon: Layers, name: 'Court Filings', desc: 'Number exhibits and filings sequentially with your firm prefix before submission.' },
   { icon: Hash, name: 'Contracts and Deals', desc: 'Give every page of a long contract a controlled number so pages cannot be swapped unnoticed.' },
   { icon: Type, name: 'Accounts Payable', desc: 'Prefix invoice batches (e.g. INV2026-0001) so finance teams can reference any page instantly.' },
-  { icon: AlertCircle, name: 'Print Shops', desc: 'Prepare numbered handbooks, tickets, and forms for printing — all offline in the browser.' },
+  { icon: AlertCircle, name: 'Print Shops', desc: 'Prepare numbered handbooks, tickets, and forms for printing — all locally in the browser.' },
   { icon: Shield, name: 'Confidential Files', desc: 'Sensitive case files never leave your device while being numbered.' },
 ];
 

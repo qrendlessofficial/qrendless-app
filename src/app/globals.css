@@ -2,9 +2,7 @@
    detection to src/** — the repo root also carries non-shipped
    docs and sandbox-only untracked dirs whose files contain
    utility-class-like strings. Scanning them ballooned the shipped CSS to
-   ~305 KB decoded. Everything rendered by the site lives under src/**
-   (public/offline/index.html ships its own inline <style> and uses zero
-   Tailwind utilities). */
+   ~305 KB decoded. Everything rendered by the site lives under src/**. */
 @import "tailwindcss" source("../");
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";

@@ -9,7 +9,7 @@ import Script from "next/script";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
-import { OfflineBanner, BrowserCompatBanner } from "@/components/shared/OfflineBanner";
+import { BrowserCompatBanner } from "@/components/shared/BrowserCompatBanner";
 import { PWAInstallBanner } from "@/components/shared/PWAInstallBanner";
 import { SWCustomRegister } from "@/components/shared/SWCustomRegister";
 import { StoragePersistenceInit } from "@/components/shared/StoragePersistenceProvider";
@@ -132,7 +132,6 @@ export const metadata: Metadata = {
     "QR code no sign up",
     "QR code no watermark",
     "QR code browser-based",
-    "QR code offline",
     "QR code privacy",
     "QR code no data collection",
     "QR code WASM",
@@ -343,7 +342,7 @@ export default async function RootLayout({
               • is allowed by CSP script-src 'unsafe-inline' (already required by
                 Next.js App Router inline flight scripts).
             The public/js/ga-consent-default.js file stays on disk so any long-cached
-            HTML (offline PWA snapshots) that references it keeps working.
+            HTML copies that reference it keep working.
 
             v51 GEO FALLBACK (GA4 data-loss fix): the Cloudflare Pages edge
             middleware that sets the qrendless-country cookie is BYPASSED whenever
@@ -575,7 +574,6 @@ export default async function RootLayout({
               gtag consent is updated instantly on user choice (see Provider). */}
           <CookieConsentProvider>
           <StoragePersistenceInit />
-          <OfflineBanner />
           <BrowserCompatBanner />
           <SWCustomRegister />
           <PWAAnalyticsInit />

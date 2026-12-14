@@ -70,7 +70,7 @@ const FAQ_ITEMS = [
   { q: 'Which languages are supported?', a: 'English, Spanish, French, German, Portuguese, and Italian. Pick the language that matches the printed text in your PDF for the best accuracy.' },
   { q: 'What happens to pages that already have text?', a: 'They are skipped and copied into the result unchanged. Digital PDFs already carry a text layer, so OCR would only waste time. With "Skip pages that already have text" on, only real scanned pages are processed.' },
   { q: 'How can I improve the accuracy?', a: 'Start with clean, straight scans at around 300 DPI. Straighten tilted pages, avoid shadows and blur, and pick the correct language. The results panel shows an average confidence score so you can spot weak pages.' },
-  { q: 'Why is internet needed the first time?', a: 'The OCR engine and the language file (about 10-15 MB) load from a public CDN on first use. After that your browser caches them, so later runs are faster and can work offline.' },
+  { q: 'Why is internet needed the first time?', a: 'The OCR engine and the language file (about 10-15 MB) load from a public CDN on first use. After that your browser caches them, so later runs are faster and no re-download is needed.' },
 ];
 
 // ─── Settings data ───────────────────────────────────────────────────────────

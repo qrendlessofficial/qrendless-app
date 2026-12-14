@@ -163,7 +163,7 @@ export default function CurrencyCalculatorClient({ faqs }: Props) {
       statusNote="100% on-device"
       tagline="Cross-rate conversion across 20 currencies — with a field for your bank's real rate."
       features={[
-        { icon: Globe, title: '20 Currencies, Any Pair', desc: 'USD, EUR, GBP, JPY, CNY and 15 more convert in either direction via USD-based cross rates — the full table is baked into the page, so it works offline once loaded.' },
+        { icon: Globe, title: '20 Currencies, Any Pair', desc: 'USD, EUR, GBP, JPY, CNY and 15 more convert in either direction via USD-based cross rates — the full table is baked into the page, so conversions are instant and fully local.' },
         { icon: ArrowRightLeft, title: 'Editable Rate Override', desc: 'The rate field comes prefilled with the table value — paste your bank\u2019s live quote over it and every figure, including the popular-conversions table, recalculates instantly.' },
         { icon: Scale, title: 'Inverse Rate + Rate Line', desc: 'See the converted amount, the reverse rate (what 1 unit of the target buys back), and an explicit "1 USD = 0.92 EUR" style line so you can sanity-check the direction.' },
         { icon: DollarSign, title: 'Honest, Dated Rates', desc: 'The reference table is clearly dated (ECB via USD, Nov 2026) and the FAQ explains it is static — no pretending a baked-in table is a live market feed.' },

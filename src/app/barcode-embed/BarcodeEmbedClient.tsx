@@ -113,7 +113,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'What is the difference between data-URI and hosted-URL embed modes?',
-    a: 'Data URI (default): the entire PNG image is embedded as base64 directly inside the <img src=""> attribute. The HTML is fully self-contained — works on any site, even offline, and never depends on any external service. Hosted URL: the <img src> points to a public barcode image API (bwipjs-api.metafloor.com) — smaller HTML, but each page-load triggers a network request. Use data URI for reliability and privacy; use hosted URL when HTML size matters more.',
+    a: 'Data URI (default): the entire PNG image is embedded as base64 directly inside the <img src=""> attribute. The HTML is fully self-contained — works on any site and never depends on any external service. Hosted URL: the <img src> points to a public barcode image API (bwipjs-api.metafloor.com) — smaller HTML, but each page-load triggers a network request. Use data URI for reliability and privacy; use hosted URL when HTML size matters more.',
   },
   {
     q: 'Does the embed work in WordPress, Shopify, or email?',
@@ -132,8 +132,8 @@ const FAQ_ITEMS = [
     a: `Yes. The dropdown exposes every barcode type supported by bwip-js (the Barcode Writer in Pure JavaScript — the open-source port of Barcode Writer in Pure PostScript). Pick any type, see the live preview, copy the embed code. Linear (Code128, Code39, EAN-13, UPC-A, Codabar, Telepen), 2D (Data Matrix, PDF417, Aztec, QR Code), GS1 DataBar, HIBC, postal (Royal Mail, USPS, PostNet), and more.`,
   },
   {
-    q: 'Does the embed code work offline?',
-    a: 'In data-URI mode: yes — the embedded PNG image data is part of the HTML, so when a visitor loads the page (even from disk or cache), the barcode appears with zero network requests. In hosted-URL mode: the visitor\'s browser fetches the image from the public API on each page load.',
+    q: 'Does the embed code need a network connection?',
+    a: 'In data-URI mode: no — the embedded PNG image data is part of the HTML, so when a visitor loads the page (even from disk or cache), the barcode appears with zero network requests. In hosted-URL mode: the visitor\'s browser fetches the image from the public API on each page load.',
   },
 ];
 
@@ -970,7 +970,7 @@ ${imgTag}
                             Data URI
                           </div>
                           <div className="text-[9px] text-muted-foreground leading-tight mt-0.5">
-                            Self-contained · 100% private · works offline
+                            Self-contained · 100% private · zero network requests
                           </div>
                         </button>
                         <button

@@ -12,7 +12,7 @@
  *     to keep the initial JS bundle small.
  *   - The PDF worker is loaded from a LOCAL copy (/pdf-worker.min.mjs served
  *     from /public — same pattern as the PDF tool clients). Local keeps the
- *     tool fully offline/PWA-capable and removes the third-party CDN
+ *     tool fully self-contained and removes the third-party CDN
  *     (jsdelivr) dependency.
  *   - The first page is rendered at 2x scale for better QR detection accuracy.
  */
@@ -36,8 +36,8 @@ export async function renderPdfFirstPage(file: File): Promise<PdfRenderResult> {
 
   // Configure the worker — use the LOCAL worker served from /public
   // (/pdf-worker.min.mjs, same pattern as all PDF tool clients). Local worker
-  // keeps this tool fully offline/PWA-capable (works under the service worker)
-  // and removes the third-party CDN (jsdelivr) dependency.
+  // keeps this tool fully local and removes the third-party CDN (jsdelivr)
+  // dependency.
   const workerUrl = '/pdf-worker.min.mjs';
 
   if (pdfjs.GlobalWorkerOptions) {

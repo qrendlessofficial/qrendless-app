@@ -19,7 +19,7 @@ const FAQS = [
   },
   {
     q: 'Is my balance and payout data stored anywhere?',
-    a: 'No. The payout math, schedule, and chart all compute locally in your browser with plain JavaScript. Nothing is transmitted, logged, or saved — no cookies, no accounts, no server round-trips. The page even keeps working offline once loaded.',
+    a: 'No. The payout math, schedule, and chart all compute locally in your browser with plain JavaScript. Nothing is transmitted, logged, or saved — no cookies, no accounts, no server round-trips. The page runs entirely on your device once loaded.',
   },
   {
     q: 'Why would an insurance company quote a different payment than this?',

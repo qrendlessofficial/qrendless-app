@@ -1402,7 +1402,7 @@ function FAQSection() {
 function FinalCTASection() {
   const badges = [
     { icon: Lock, text: 'Zero Data Collection' },
-    { icon: Globe, text: 'Works Offline' },
+    { icon: Globe, text: 'Runs Locally' },
     { icon: Zap, text: 'No Sign-Up Needed' },
     { icon: Paintbrush, text: '61 Dot Styles' },
     { icon: Frame, text: '25 Frame Templates' },

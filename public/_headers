@@ -97,7 +97,7 @@
 #   • ga-consent-default.js — v51-PARITY back-compat copy. The production
 #     consent default is INLINE in layout.tsx since v50 (the external sync
 #     <script src> was render-blocking). This file exists only so long-cached
-#     HTML / offline PWA snapshots that reference it keep working. Do NOT
+#     HTML copies that reference it keep working. Do NOT
 #     reference it from layout.tsx without re-validating the perf tradeoff.
 /js/*
   Cache-Control: public, max-age=86400
@@ -186,11 +186,17 @@
   Content-Type: text/plain
   Cache-Control: public, max-age=86400
 
-# ─── Offline Page ─────────────────────────────────────────────────────────
-# v56: offline page moved from public/offline.html → public/offline/index.html
-# (served at /offline/ — directory index, stable 200, no CF "Pretty URL" 308).
-/offline/*
-  Cache-Control: public, max-age=3600
+# ─── Admin (crash monitor dashboard) — fully hidden from search engines ───
+# /admin/* must match ONLY this rule for Cache-Control (no other rule covers
+# it, so no duplication). Security headers (nosniff, X-Frame-Options, CSP,
+# HSTS) are inherited from the /* block — do NOT duplicate them here.
+# X-Robots-Tag enforces invisibility at the CDN edge even if a scanner ignores
+# the page's <meta name="robots">; no-store keeps the admin page out of every
+# cache layer so a shared edge/browser cache can never leak the authenticated
+# dashboard HTML.
+/admin/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store
 
 # ─── Admin (crash monitor dashboard) — fully hidden from search engines ───
 # /admin/* must match ONLY this rule for Cache-Control (no other rule covers
@@ -224,8 +230,8 @@
 # Dashboard Cache Rule) is separate from browser caching — it controls CDN
 # caching, not browser caching — and is unchanged.
 # The /*/*.html rule is intentionally DISABLED. Cloudflare _headers joins all
-# matching rules, so a Cache-Control here would APPEND to /offline.html (and
-# any *.html route), duplicating values and defeating the per-route intent.
+# matching rules, so a Cache-Control here would APPEND to any *.html route,
+# duplicating values and defeating the per-route intent.
 #
 # ─── ACTIVE: no-cache for main HTML page routes ──────────────────────────
 # These patterns match ONLY HTML page paths (no static assets exist under them).
@@ -384,13 +390,13 @@
 #                    *.analytics.google.com matches ONLY subdomains, never the bare
 #                    apex host, so without this every GA4 page_view is blocked)
 #       Gated behind cookie consent — only loads when analyticsConsent=true
-#   • Google Fonts + PWA service worker precache (sw.js cross-origin handler):
+#   • Google Fonts (page-context font loading):
 #       style-src → fonts.googleapis.com (stylesheet <link> — unchanged)
 #       font-src → fonts.gstatic.com (woff2 loaded via CSS — unchanged)
-#       connect-src → fonts.googleapis.com + fonts.gstatic.com (sw.js fetch()es these
-#                    same URLs for the offline cache — SW fetch() is governed by
-#                    connect-src, NOT style-src/font-src; without them every SW font
-#                    precache is blocked in console)
+#       connect-src → fonts.googleapis.com + fonts.gstatic.com (font CSS and
+#                    font files fetched from page context are governed by
+#                    connect-src + style-src/font-src respectively; without
+#                    connect-src the font CSS fetch can be blocked in console)
 #   • Image Upscaler AI (/image-upscaler/) — 100% on-device inference:
 #       connect-src → cdn.jsdelivr.net (Real-ESRGAN model.json + weight shards,
 #                    byte-identical to the @upscalerjs/esrgan-* npm packages;
@@ -517,7 +523,7 @@
   # Dashboard (Edge TTL = 60s, Stale-While-Revalidate = 300s). The Cache-Control
   # line was REMOVED from here (bug #1 FIX) because Cloudflare _headers joins all
   # matching rules — having it here DUPLICATED it onto /_next/static/*, /sw.js,
-  # /version.json, /offline.html, /images/* (contradictory directives).
+  # /version.json, /images/* (contradictory directives).
   # The Cache Rule's exclusion list prevents it from hitting static assets, so
   # HTML stays cf-cache-status: HIT while static assets keep their own clean
   # Cache-Control values. The PWA update mechanism (version.json no-store + SW

@@ -262,7 +262,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Is my barcode data private?',
-    a: 'Yes. All validation happens entirely in your browser using pure JavaScript arithmetic. No data is sent to any server, no API is called, no logging, no tracking, no cookies. The barcodes you validate never leave your device. You can use this tool offline once the page is loaded.',
+    a: 'Yes. All validation happens entirely in your browser using pure JavaScript arithmetic. No data is sent to any server, no API is called, no logging, no tracking, no cookies. The barcodes you validate never leave your device.',
   },
   {
     q: 'How accurate is the validator?',

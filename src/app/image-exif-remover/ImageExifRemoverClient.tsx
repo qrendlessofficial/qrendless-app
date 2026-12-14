@@ -796,7 +796,7 @@ export default function ImageExifRemoverClient() {
         },
         {
           q: 'Does my photo leave my device?',
-          a: 'No. All processing happens in your browser. Your photo is never uploaded to any server, never stored, never logged. The tool works offline once the page is loaded.',
+          a: 'No. All processing happens in your browser. Your photo is never uploaded to any server, never stored, never logged.',
         },
         {
           q: 'Which output format should I choose?',

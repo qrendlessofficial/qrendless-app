@@ -19,7 +19,6 @@ import { INITIAL_QR_DISPLAY, INITIAL_QR_DOWNLOAD } from '@/lib/initial-qr-data';
 import { HOME_FAQS, HOME_LAST_UPDATED, HOME_LAST_UPDATED_LABEL } from '@/lib/home-faq-data';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import OfflinePackButton from '@/components/shared/OfflinePackButton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 
@@ -1675,7 +1674,7 @@ const WHATS_NEW_CARDS = [
     icon: Puzzle,
     badge: 'v1.0 · GPL',
     title: 'Chrome Extension',
-    body: 'Generate, scan & customize QR codes from any web page. 6 tabs — Page QR, Text QR, Scan, WiFi, vCard & Batch. Runs 100% offline, no Web Store account required.',
+    body: 'Generate, scan & customize QR codes from any web page. 6 tabs — Page QR, Text QR, Scan, WiFi, vCard & Batch. Runs 100% locally in your browser, no Web Store account required.',
     cta: 'View extension',
     href: '/chrome-extension/',
     mode: '' as const,
@@ -1685,7 +1684,7 @@ const WHATS_NEW_CARDS = [
     icon: Smartphone,
     badge: 'Free · No app store',
     title: 'Install as Web App',
-    body: 'Add QREndless to your home screen. Works offline after install, push notifications for tool updates, instant launch from app icon — no app store needed.',
+    body: 'Add QREndless to your home screen. Installs straight from the browser, push notifications for tool updates, instant launch from app icon — no app store needed.',
     cta: '', // handled by PWAInstallCard (dynamic install button)
     href: '',
     mode: '' as const,
@@ -3207,13 +3206,7 @@ export default function PremiumHomePage() {
                     </div>
                   </div>
                   {isPWA ? (
-                    <>
-                      <PWAInstallCardContent />
-                      {/* File 38 STEP 3: one-tap whole-toolkit offline pack */}
-                      <div className="mt-2">
-                        <OfflinePackButton />
-                      </div>
-                    </>
+                    <PWAInstallCardContent />
                   ) : (
                     <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-foreground group-hover:text-primary transition-colors min-h-[28px]">
                       {card.cta}
@@ -3635,8 +3628,8 @@ export default function PremiumHomePage() {
               },
               {
                 icon: Globe,
-                title: 'Works Offline',
-                desc: 'Installed as a PWA, the full toolkit runs without internet. Generate QR codes anywhere, anytime.',
+                title: 'Installable PWA',
+                desc: 'Add QREndless to your home screen — the full toolkit opens like a native app. Generate QR codes anywhere, anytime.',
                 accent: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
               },
             ].map((item, i) => {
@@ -3751,7 +3744,7 @@ export default function PremiumHomePage() {
                         ['Privacy', '100% browser-based — zero uploads', 'Data processed on vendor servers'],
                         ['Export formats', '7 formats incl. SVG, EPS, PDF', 'PNG only on most free tiers'],
                         ['Bulk generation', 'Up to 5,000 codes per run', 'Limited or paid only'],
-                        ['Offline use', 'Installable PWA', 'Rarely available'],
+                        ['No app store needed', 'Installable PWA', 'Required'],
                       ].map(([feature, ours, theirs]) => (
                         <tr key={feature}>
                           <th scope="row" className="text-left font-medium text-foreground px-3 py-2 whitespace-nowrap">{feature}</th>
@@ -3790,7 +3783,7 @@ export default function PremiumHomePage() {
                   </div>
                   <div className="rounded-lg border border-border/40 bg-muted/20 px-3 py-2">
                     <dt className="font-semibold text-foreground">PWA (Progressive Web App)</dt>
-                    <dd className="mt-0.5">A web app installable straight from the browser that keeps working offline. QREndless installs as a PWA so your tools open without internet.</dd>
+                    <dd className="mt-0.5">A web app installable straight from the browser. QREndless installs as a PWA so your tools open like a native app — no app store needed.</dd>
                   </div>
                 </dl>
               </div>
@@ -3864,7 +3857,7 @@ export default function PremiumHomePage() {
                     'No expiry — QR codes work permanently',
                     'Level H error correction for reliable scans',
                     '100% browser-based — data never leaves device',
-                    'Offline PWA — works without internet',
+                    'Installable PWA — launches like an app',
                     'WASM-powered decoding for speed',
                     'No tracking, no accounts, no data collection',
                   ].map((item) => (

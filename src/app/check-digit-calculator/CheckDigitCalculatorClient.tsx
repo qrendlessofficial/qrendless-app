@@ -198,7 +198,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Is my data private?',
-    a: 'Yes. All computation happens entirely in your browser using pure JavaScript arithmetic. No data is sent to any server, no API is called, no logging, no tracking, no cookies. The digits you type never leave your device. You can use this tool offline once the page is loaded.',
+    a: 'Yes. All computation happens entirely in your browser using pure JavaScript arithmetic. No data is sent to any server, no API is called, no logging, no tracking, no cookies. The digits you type never leave your device. Everything runs locally in your browser once the page is loaded.',
   },
   {
     q: 'Can I use this for commercial purposes?',

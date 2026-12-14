@@ -19,8 +19,8 @@ import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
  * 100% browser-based: the generated passphrase never leaves the device.
  *
  * The wordlist is embedded inline (~200 common 4-7 letter English words,
- * no profanity, no homophones) so the tool works fully offline with zero
- * network calls.
+ * no profanity, no homophones) so the tool runs entirely in your browser with
+ * zero network calls.
  */
 
 const WORDLIST: string[] = [
@@ -208,7 +208,7 @@ const guideContent = (
           </ol>
 
           <h3>Ready to Generate a Passphrase?</h3>
-          <p>You know where Diceware came from, how word entropy is computed, why 6 words beats 8 clever characters, and which settings satisfy which policy. Scroll back up, slide to your word count, and generate a passphrase you can actually remember — securely, offline, in one click.</p>
+          <p>You know where Diceware came from, how word entropy is computed, why 6 words beats 8 clever characters, and which settings satisfy which policy. Scroll back up, slide to your word count, and generate a passphrase you can actually remember — securely, locally, in one click.</p>
 
         </article>
       </div>
@@ -283,7 +283,7 @@ export default function PassphraseGeneratorClient() {
         },
         {
           icon: Shield,
-          title: '100% Private & Offline',
+          title: '100% Private & Local',
           desc: 'The full 200-word list is embedded directly in the page. No fetch, no server, no API call. The passphrase is generated entirely in your browser and never leaves your device.',
         },
         {
@@ -312,7 +312,7 @@ export default function PassphraseGeneratorClient() {
         },
         {
           q: 'Is the wordlist fetched from a URL?',
-          a: 'No. The 200-word list is embedded directly in the page JavaScript, so the tool is 100% offline and browser-based. There is no network request when you generate, copy, or change options. Nothing is uploaded, logged, or sent to any server.',
+          a: 'No. The 200-word list is embedded directly in the page JavaScript, so the tool runs 100% locally and browser-based. There is no network request when you generate, copy, or change options. Nothing is uploaded, logged, or sent to any server.',
         },
         {
           q: 'Should I add a number and a symbol?',

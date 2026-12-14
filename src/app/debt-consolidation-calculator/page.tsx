@@ -5,7 +5,7 @@ import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 const SEO_TITLE = 'Free Debt Consolidation Calculator Online — Savings Check';
 const SEO_DESC =
-  'Compare your current debts paid over the same term against one consolidation loan: payment, total interest, fees and the exact savings or extra cost. Runs offline.';
+  'Compare your current debts paid over the same term against one consolidation loan: payment, total interest, fees and the exact savings or extra cost. Runs entirely in your browser.';
 
 const FAQS = [
   {

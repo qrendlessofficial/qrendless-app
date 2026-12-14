@@ -278,10 +278,10 @@ function JsonLdSchemas() {
       },
       {
         '@type': 'Question',
-        name: 'Does it work offline?',
+        name: 'Does anything I type leave my device?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'The QR code generation is 100% browser-based. Once the page loads, it works without an internet connection. No data is uploaded to any server — everything is processed locally on your device.',
+          text: 'No. The QR code generation is 100% browser-based. No data is uploaded to any server — everything is processed locally on your device.',
         },
       },
       {
@@ -1403,8 +1403,8 @@ function FAQSection() {
       a: 'Yes, all generated QR codes can be used for any purpose including commercial use. There are no licensing restrictions, no attribution required, and no watermarks on any QR codes.',
     },
     {
-      q: 'Does it work offline?',
-      a: 'The QR code generation is 100% browser-based. Once the page loads, it works without an internet connection. No data is uploaded to any server — everything is processed locally on your device.',
+      q: 'Does anything I type leave my device?',
+      a: 'No. The QR code generation is 100% browser-based. No data is uploaded to any server — everything is processed locally on your device.',
     },
     {
       q: 'Can I download all 7 formats at once?',
@@ -1477,7 +1477,7 @@ function FAQSection() {
 function FinalCTASection() {
   const badges = [
     { icon: Lock, text: 'Zero Data Collection' },
-    { icon: Globe, text: 'Works Offline' },
+    { icon: Globe, text: 'Runs Locally' },
     { icon: Zap, text: 'No Sign-Up Needed' },
     { icon: QrCode, text: '1,420+ QR Types' },
     { icon: Download, text: '7 Export Formats' },

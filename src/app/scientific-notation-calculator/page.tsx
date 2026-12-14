@@ -11,7 +11,7 @@ const SEO_DESC = 'Convert decimals to scientific and engineering notation, expan
 const FAQS = [
   { q: 'What counts as proper scientific notation?', a: 'A value written as a×10^b with 1 ≤ |a| < 10 and b an integer — 45,200 becomes 4.52×10⁴, never 45.2×10³. The calculator always normalizes first, and separately shows the engineering form (exponent a multiple of 3) when you need unit prefixes like kilo or milli.' },
   { q: 'How does multiply/divide in notation work?', a: 'Multiply the mantissas and add the exponents; divide the mantissas and subtract the exponents — then renormalize. For example 6.2×10³ × 5×10⁴ = 31×10⁷, which renormalizes to 3.1×10⁸. Each of those steps is printed in the panel.' },
-  { q: 'Is any of this computed on a server?', a: 'No — every conversion and operation runs on-device in plain JavaScript. Nothing is uploaded, nothing is logged, and the page keeps working offline once loaded.' },
+  { q: 'Is any of this computed on a server?', a: 'No — every conversion and operation runs on-device in plain JavaScript. Nothing is uploaded, nothing is logged, and everything runs locally in your browser once loaded.' },
   { q: 'What are the range and precision limits?', a: 'Results live in 64-bit float space: roughly ±1.8×10³⁰⁸ with 15–17 significant digits. Inputs beyond that range are flagged rather than silently returning Infinity, and exponents are capped where the float would underflow to zero.' },
   { q: 'Who uses scientific notation day to day?', a: 'Chemistry (Avogadro\u2019s number 6.022×10²³), physics constants and astronomy distances, engineering unit conversions, and students checking that a hand-normalized answer matches the machine.' },
 ];

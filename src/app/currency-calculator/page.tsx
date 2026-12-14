@@ -23,7 +23,7 @@ const FAQS = [
   },
   {
     q: 'Does anything I enter get sent to a server?',
-    a: 'No. The rate table is baked into the page and every conversion runs locally in your browser. Amounts and custom rates never leave your device — the tool even works offline once loaded.',
+    a: 'No. The rate table is baked into the page and every conversion runs locally in your browser. Amounts and custom rates never leave your device — the tool runs entirely on your device once loaded.',
   },
   {
     q: 'What is the rate override for?',

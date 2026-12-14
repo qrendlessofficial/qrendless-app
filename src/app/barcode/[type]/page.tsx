@@ -364,7 +364,7 @@ export default async function BarcodeTypePage({
                     { icon: Zap, title: 'Instant Generation', desc: `${t.name} barcodes render instantly as you type. No waiting, no page reload.` },
                     { icon: Shield, title: 'Private', desc: 'All generation happens in your browser. No data uploads. No tracking.' },
                     { icon: Download, title: 'PNG + SVG', desc: 'Download print-ready barcodes. No attribution required.' },
-                    { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser. Offline with PWA. No install needed.' },
+                    { icon: Globe, title: 'Works Anywhere', desc: 'Any device, any browser. 100% browser-based. No install needed.' },
                   ].map((f) => {
                     const Icon = f.icon;
                     return (

@@ -13,7 +13,7 @@ const FAQS = [
   { q: 'What does the compounding frequency actually change?', a: 'The frequency n determines how often interest is added to the balance. Annual (n=1) adds it once a year; quarterly (4), monthly (12), and daily (365) add it progressively more often, so the effective return rises slightly each time — $10,000 at 5% for 10 years grows to $16,289 annually but $16,487 daily. Continuous compounding uses Pe^(rt), the mathematical limit.' },
   { q: 'Why compare two rates side by side?', a: 'Most real decisions come down to choosing between offers — a 5% savings account versus a 7% index fund, or two loan quotes. Running rate A and rate B through the same compounding schedule shows the exact dollar gap at the end of the term, which is far more persuasive than percentages alone.' },
   { q: 'Do taxes and inflation affect these numbers?', a: 'The calculator shows gross, pre-tax interest in nominal dollars. Taxes on interest income and inflation reduce the real return, and withdrawals or extra deposits are not modeled — the math assumes a single deposit that sits untouched for the whole term.' },
-  { q: 'Is my financial data sent anywhere?', a: 'No. Every calculation runs locally in your browser with plain JavaScript math. Your principal, rates, and results are never uploaded, stored, or logged — the page works fully offline once loaded.' },
+  { q: 'Is my financial data sent anywhere?', a: 'No. Every calculation runs locally in your browser with plain JavaScript math. Your principal, rates, and results are never uploaded, stored, or logged — everything runs locally in your browser once loaded.' },
 ];
 
 const faqSchema = {

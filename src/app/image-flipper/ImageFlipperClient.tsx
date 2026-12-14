@@ -128,7 +128,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Is my image uploaded to a server?',
-    a: 'No. Your image never leaves your browser. The flip happens 100% locally using the Canvas API. We do not upload, store, log, or transmit your image anywhere. You can use this tool on sensitive or private photos safely — even offline after the page loads.',
+    a: 'No. Your image never leaves your browser. The flip happens 100% locally using the Canvas API. We do not upload, store, log, or transmit your image anywhere. You can use this tool on sensitive or private photos safely.',
   },
   {
     q: 'What is the difference between flip horizontal and flip vertical?',
@@ -147,8 +147,8 @@ const FAQ_ITEMS = [
     a: 'No. Flipping via the Canvas API is a lossless geometric transform — every pixel is moved to a new position but no pixel data is changed, recompressed, or resampled. The download is a fresh encode of the same pixels. Choose PNG for a guaranteed lossless result; JPG and WebP apply their normal compression on save.',
   },
   {
-    q: 'Does the image flipper work offline?',
-    a: 'Yes, if you install QREndless as a PWA. After the first load, the page is cached by your service worker and the Canvas API runs locally — so you can flip images even with no internet connection. Without the PWA install, you need a connection to load the page first.',
+    q: 'Does anything I upload leave my device?',
+    a: 'No. The flip happens 100% locally in your browser using the Canvas API. Nothing is uploaded to any server.',
   },
 ];
 

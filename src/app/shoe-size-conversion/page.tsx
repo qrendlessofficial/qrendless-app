@@ -19,7 +19,7 @@ const FAQS = [
   },
   {
     q: 'Is anything uploaded when I convert?',
-    a: 'No. The conversion tables ship with the page and every calculation happens locally in your browser — no requests, no logging, no cookies. It also works offline once the page has loaded.',
+    a: 'No. The conversion tables ship with the page and every calculation happens locally in your browser — no requests, no logging, no cookies. Everything runs locally in your browser once the page has loaded.',
   },
   {
     q: 'Why do men\'s and women\'s sizes differ for the same foot?',

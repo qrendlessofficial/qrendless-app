@@ -47,7 +47,7 @@ export const HOME_FAQS: HomeFaq[] = [
   {
     question: 'Do I need an account to start?',
     answer:
-      'No account is needed anywhere on the site. Open the page, choose a tool, and start working immediately — there is no email verification, no password to remember, and no personal information to hand over. The tool is fully functional the moment the page finishes loading, even offline once installed as a PWA.',
+      'No account is needed anywhere on the site. Open the page, choose a tool, and start working immediately — there is no email verification, no password to remember, and no personal information to hand over. The tool is fully functional the moment the page finishes loading.',
   },
   {
     question: 'Can I create QR codes in bulk?',

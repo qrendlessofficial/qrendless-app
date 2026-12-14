@@ -259,7 +259,7 @@ const FAQ_ITEMS = [
   { q: 'Do these PDF tools upload my files to a server?', a: 'No. Every tool runs entirely inside your browser using pdf-lib, pdf.js, and JSZip. Your PDF files never leave your device. There is no server upload, no tracking, no copy of your file saved anywhere.' },
   { q: 'Do I need to install any software?', a: 'No. All you need is a modern web browser (Chrome, Firefox, Safari, Edge, Brave). The tools work on desktop, laptop, tablet, and mobile. No install, no plugin, no extension.' },
   { q: 'Do these tools work on Mac, Windows, and Linux?', a: 'Yes. Because the tools run in your browser, they work on any operating system — macOS, Windows, Linux, ChromeOS, iOS, Android. The only requirement is a modern web browser.' },
-  { q: 'Can I use these tools offline?', a: 'After the page loads, the tools work offline because all processing happens locally in your browser. You need an internet connection only to load the page the first time.' },
+  { q: 'Does anything I upload leave my device?', a: 'No. All processing happens locally in your browser — your files never leave your device. Nothing is uploaded to any server.' },
   { q: 'Is there a file size or page limit?', a: 'There is no artificial limit. The only limit is your device memory. Files up to a few hundred MB and PDFs with thousands of pages work fine on most modern computers.' },
   { q: 'Will my PDF have a watermark after editing?', a: 'No. None of our tools add a watermark to your PDF. The only exception is the PDF Watermark tool, which adds a watermark only if you explicitly type one in.' },
   { q: 'Can I use these tools for commercial use?', a: 'Yes. The tools are free for personal and commercial use. Process contracts, invoices, reports, slide decks — anything you need for your work or business.' },
@@ -857,9 +857,9 @@ export default function PdfHomePageClient() {
                     install, no plugin, no extension. Open the page and the tool is ready.
                   </li>
                   <li>
-                    <strong>Works offline after load.</strong> After the page loads, the tools
-                    run offline because all processing happens locally in your browser. You
-                    need an internet connection only to load the page the first time.
+                    <strong>Fully local processing.</strong> Everything runs locally in
+                    your browser — your files never leave your device. Nothing is
+                    uploaded to any server.
                   </li>
                 </ul>
 

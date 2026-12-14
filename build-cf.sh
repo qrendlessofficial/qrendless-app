@@ -83,9 +83,9 @@ if ! size_diagnostics; then
   echo "   ⚠️  size diagnostics unavailable (non-fatal) — deploy continues; build logs above are authoritative."
 fi
 
-# SAFE-SW-V3: no precache injection needed.
-# Pages are network-first (with offline fallback); hashed assets are
-# cache-first; the Offline Pack button warms all sitemap pages at runtime.
-# sw.js / version.json / update-guard.js ship from public/ via the build.
+# SAFE-SW-V5-NOPACK: no precache injection needed.
+# The minimal service worker has no fetch handler — every request goes to
+# the network. sw.js / version.json / update-guard.js ship from public/ via
+# the build.
 
 echo "✅ Build complete — output in out/"

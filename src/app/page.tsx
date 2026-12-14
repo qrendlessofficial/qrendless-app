@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   // "260+ free tools" holds. Calculators: 156 entries ending in "-calculator"
   // (158 with unit/roman converters) → "150+ calculators" is the accurate claim.
   description:
-    '260+ free browser tools — QR, barcode, 150+ calculators, image & PDF tools. No sign-up, no upload, works offline.',
+    '260+ free browser tools — QR, barcode, 150+ calculators, image & PDF tools. No sign-up, no upload, 100% browser-based.',
   alternates: {
     canonical: 'https://qrendless.pro/',
     languages: {
@@ -41,14 +41,14 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Free QR, Barcode, Calculator, Image, PDF Tools | QREndless', // TASK B: 58 raw chars (≤60)
     description:
-      '260+ free browser tools — QR, barcode, 150+ calculators, image & PDF tools. No sign-up, no upload, works offline.',
+      '260+ free browser tools — QR, barcode, 150+ calculators, image & PDF tools. No sign-up, no upload, 100% browser-based.',
     url: 'https://qrendless.pro/',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Free QR, Barcode, Calculator, Image, PDF Tools | QREndless', // TASK B: 58 raw chars (≤60)
     description:
-      '260+ free browser tools — QR, barcode, 150+ calculators, image & PDF tools. No sign-up, no upload, works offline.',
+      '260+ free browser tools — QR, barcode, 150+ calculators, image & PDF tools. No sign-up, no upload, 100% browser-based.',
   },
 };
 
@@ -90,7 +90,7 @@ export default function HomePage() {
             name: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
             url: "https://qrendless.pro/",
             description:
-              "260+ free browser-based tools — QR, barcode, 150+ calculators, image & PDF tools. No sign-up, no upload, works offline.",
+              "260+ free browser-based tools — QR, barcode, 150+ calculators, image & PDF tools. No sign-up, no upload, 100% browser-based.",
             inLanguage: "en",
             isPartOf: {
               "@type": "WebSite",
@@ -124,13 +124,13 @@ export default function HomePage() {
       <ToolSeoContent
         toolPath="/"
         h1="Free QR, Barcode, Calculator, Image & PDF Tools"
-        description="260+ free browser-based tools — QR & barcode generator, 150+ calculators, image, PDF and generator tools. No sign-up, no upload, 100% private. Works offline as PWA."
+        description="260+ free browser-based tools — QR & barcode generator, 150+ calculators, image, PDF and generator tools. No sign-up, no upload, 100% private. 100% local — nothing leaves your device."
         features={[
           '260+ free tools',
           '100% browser-based',
           'No sign-up required',
           'No data uploaded',
-          'Offline PWA support',
+          '100% local processing',
           'Chrome extension + WordPress plugin',
         ]}
         useCases={[

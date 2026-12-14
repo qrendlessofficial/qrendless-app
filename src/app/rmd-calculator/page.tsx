@@ -19,7 +19,7 @@ const FAQS = [
   },
   {
     q: 'Is anything about my account balance sent to a server?',
-    a: 'No. The Uniform Lifetime Table and the division math are compiled right into the page, so every calculation happens in your browser with plain JavaScript — no uploads, no logs, no cookies, no network requests. It works fully offline once loaded.',
+    a: 'No. The Uniform Lifetime Table and the division math are compiled right into the page, so every calculation happens in your browser with plain JavaScript — no uploads, no logs, no cookies, no network requests. Everything runs locally in your browser once loaded.',
   },
   {
     q: 'Who should use the Uniform Lifetime Table — and who shouldn\'t?',

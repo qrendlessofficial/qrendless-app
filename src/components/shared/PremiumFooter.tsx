@@ -350,7 +350,7 @@ export default function PremiumFooter() {
                 </div>
                 <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[44px] sm:min-h-[28px]">
                   <Globe className="h-3 w-3" />
-                  Works Offline
+                  Runs Locally
                 </div>
               </div>
               {/* Social — Reddit (only official channel) — placed with the brand

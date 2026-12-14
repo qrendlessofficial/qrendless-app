@@ -13,7 +13,7 @@ const FAQS = [
   { q: 'Why does the calculator reject a hypotenuse shorter than a leg?', a: 'If c ≤ b, then c² − b² is zero or negative and √(c² − b²) has no real answer. Geometrically, the hypotenuse is the side opposite the 90° angle, so it must be the longest side — anything shorter cannot form a right triangle.' },
   { q: 'Does the theorem work with decimals and fractions?', a: 'Yes — a² + b² = c² holds for any positive real lengths, not just integers. What changes is whether the result is "nice": 3 and 4 give exactly 5, while 1 and 1 give √2 ≈ 1.4142. The worked-equation line shows your actual numbers either way.' },
   { q: 'What counts as a Pythagorean triple?', a: 'Three whole numbers that satisfy the theorem exactly, like 3-4-5, 5-12-13, and 8-15-17 — plus every uniform multiple of them (6-8-10 is 3-4-5 × 2). When your inputs land on one of these families, the calculator shows a detection chip; decimal sides like 1.5-2-2.5 count as the 3-4-5 family scaled by 0.5.' },
-  { q: 'Is anything I enter sent to a server?', a: 'Never. The squaring, adding, and square roots happen in your browser with plain JavaScript. Nothing is uploaded, logged, or stored — the page works fully offline once loaded.' },
+  { q: 'Is anything I enter sent to a server?', a: 'Never. The squaring, adding, and square roots happen in your browser with plain JavaScript. Nothing is uploaded, logged, or stored — the page runs entirely on your device once loaded.' },
 ];
 
 const faqSchema = {

@@ -19,7 +19,7 @@ const FAQS = [
   },
   {
     q: 'Do my tire sizes get uploaded anywhere?',
-    a: 'No. Parsing and geometry run entirely in this browser tab with plain JavaScript — nothing is sent, logged or stored, and the page keeps working offline once loaded.',
+    a: 'No. Parsing and geometry run entirely in this browser tab with plain JavaScript — nothing is sent, logged or stored, and everything runs locally in your browser once loaded.',
   },
   {
     q: 'Which sizes can the parser handle?',

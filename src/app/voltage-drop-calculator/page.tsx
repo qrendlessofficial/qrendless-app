@@ -19,7 +19,7 @@ const FAQS = [
   },
   {
     q: 'Is anything uploaded when I run a calculation?',
-    a: 'No — every computation happens in your browser. Circuit details like lengths, loads, and wire sizes stay on your device, and the tool works offline once loaded.',
+    a: 'No — every computation happens in your browser. Circuit details like lengths, loads, and wire sizes stay on your device, and everything runs locally in your browser.',
   },
   {
     q: 'Are the 3% and 5% limits hard NEC code requirements?',

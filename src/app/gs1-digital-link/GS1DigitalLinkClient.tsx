@@ -363,7 +363,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Is my GTIN and batch data private?',
-    a: 'Yes. All URL generation and QR rendering runs in your browser. Your GTIN, batch, serial, and expiry never leave your device — no server, no logging, no tracking. The QR code is rendered locally by the qrcode JavaScript library; the URL is computed locally from the AI values you enter. You can use this tool offline once the page has loaded.',
+    a: 'Yes. All URL generation and QR rendering runs in your browser. Your GTIN, batch, serial, and expiry never leave your device — no server, no logging, no tracking. The QR code is rendered locally by the qrcode JavaScript library; the URL is computed locally from the AI values you enter. Everything stays on your device once the page has loaded.',
   },
   {
     q: 'How accurate is the URL format?',

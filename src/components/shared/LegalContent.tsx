@@ -96,7 +96,7 @@ export function PrivacyPolicyContent() {
         <h3 className="text-foreground font-bold text-lg mb-3">5. Chrome Extension &amp; WordPress Plugin</h3>
         <p>QREndless is also available as a <Link href="/chrome-extension/" className="text-primary underline">Chrome extension</Link> and a <Link href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</Link>. Both follow the same privacy-first rules as this site:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li><strong className="text-foreground">Chrome Extension</strong> — 100% offline. Every QR code is generated and scanned inside your own browser. The extension does not send any data to our servers, does not include analytics or ads, and does not set cookies. Your settings stay in your browser&apos;s local storage and are never uploaded.</li>
+          <li><strong className="text-foreground">Chrome Extension</strong> — 100% local. Every QR code is generated and scanned inside your own browser. The extension does not send any data to our servers, does not include analytics or ads, and does not set cookies. Your settings stay in your browser&apos;s local storage and are never uploaded.</li>
           <li><strong className="text-foreground">WordPress Plugin</strong> — runs entirely on your own WordPress site. All QR codes are created in your browser; no QR data is ever sent to us. The plugin only talks to WordPress.org to receive standard plugin updates, which is handled by WordPress under its own privacy policy.</li>
           <li><strong className="text-foreground">No accounts, no ads, no third-party tracking</strong> — neither product collects, sells, or shares personal data.</li>
         </ul>
@@ -394,7 +394,7 @@ export function AboutUsContent() {
           generation, full design customization, scanning, decoding, enhancement, and an expiry checker.
         </p>
         <p className="mt-3">
-          Everything on this site is tested before it ships. The QR library ships with ready sample values for all 1,420+ types, every barcode sample is verified to render without error, and the Chrome extension works fully offline. When something breaks, fixing it
+          Everything on this site is tested before it ships. The QR library ships with ready sample values for all 1,420+ types, every barcode sample is verified to render without error, and the Chrome extension runs fully locally. When something breaks, fixing it
           and re-testing is the first job on my list. That is the standard I hold this platform to — free,
           private, and reliable, with no sign-up between you and the file you came for.
         </p>
@@ -465,7 +465,7 @@ export function AboutUsContent() {
               <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
               Chrome Extension
             </p>
-            <p className="text-xs text-muted-foreground/80 mt-1.5 leading-relaxed group-hover:text-foreground/80">QREndless QR Toolkit for Chrome, Edge, and Brave — generate and scan QR codes from any page. 100% offline, no tracking, 96KB.</p>
+            <p className="text-xs text-muted-foreground/80 mt-1.5 leading-relaxed group-hover:text-foreground/80">QREndless QR Toolkit for Chrome, Edge, and Brave — generate and scan QR codes from any page. 100% local, no tracking, 96KB.</p>
           </Link>
           <Link href="/wordpress-plugin/" className="block rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md hover:border-primary/30 transition-all no-underline group">
             <p className="text-foreground font-semibold text-sm flex items-center gap-2">
@@ -649,7 +649,7 @@ export function CookiePolicyContent() {
                 </tr>
                 <tr>
                   <td className="p-2 font-mono text-[11px]">Service Worker (sw.js)</td>
-                  <td className="p-2">PWA cache — stores static assets for offline use and faster loading</td>
+                  <td className="p-2">App shell only — enables app installation. It does not cache or store any page content or assets.</td>
                   <td className="p-2">Until updated</td>
                   <td className="p-2">First-party</td>
                 </tr>
@@ -911,7 +911,7 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
           <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">•</span> Check the Quick Answers above — your question may already be answered.</p>
           <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">•</span> Try refreshing the page or clearing your browser cache — many issues resolve with a fresh load.</p>
           <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">•</span> Make sure you&apos;re using a modern browser (Chrome, Firefox, Safari, Edge) — QREndless works best on the latest versions.</p>
-          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">•</span> Our tools work offline as a PWA — if you installed QREndless, try updating it from your browser&apos;s app settings.</p>
+          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">•</span> If you installed QREndless as an app (PWA), make sure you have an internet connection and open the site once — the installed app always loads the newest version from the network.</p>
         </div>
       </div>
 

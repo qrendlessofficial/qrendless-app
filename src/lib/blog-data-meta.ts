@@ -594,7 +594,7 @@ export const BLOG_POSTS_META: BlogPostMeta[] = [
     slug: "free-chrome-qr-code-extension",
     icon: Download,
     title: "Free Chrome QR Code Extension — Generate, Scan & Share QR Codes From Your Browser",
-    description: "Complete guide to the free QREndless Chrome QR extension. Generate QR codes from any page, scan QR from images, create WiFi and vCard QR codes, batch generate 50+ codes. 100% offline, no server, works on Chrome, Edge, Brave.",
+    description: "Complete guide to the free QREndless Chrome QR extension. Generate QR codes from any page, scan QR from images, create WiFi and vCard QR codes, batch generate 50+ codes. 100% local, no server, works on Chrome, Edge, Brave.",
     category: "Tools",
     readTime: "8 min read",
     publishedAt: "2026-10-23",

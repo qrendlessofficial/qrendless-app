@@ -23,7 +23,7 @@ const FAQS = [
   },
   {
     q: 'What stays on my device when I use this page?',
-    a: 'Everything. The claiming-factor table and all math live in the page itself, so your benefit estimate never leaves your browser — no uploads, no server calls, no stored history. It works offline once loaded, and nothing is retained when you close the tab.',
+    a: 'Everything. The claiming-factor table and all math live in the page itself, so your benefit estimate never leaves your browser — no uploads, no server calls, no stored history. It runs entirely on your device once loaded, and nothing is retained when you close the tab.',
   },
   {
     q: 'What does this estimate leave out?',

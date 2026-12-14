@@ -255,7 +255,7 @@ const FEATURES: readonly { icon: typeof Calculator; title: string; desc: string 
 
 const FAQS: readonly { q: string; a: string }[] = [
   { q: 'Is this calculator free?', a: 'Yes. It is 100% free with no signup, no ads on the tool, and no limits on how many calculations you can do.' },
-  { q: 'Does it work offline?', a: 'Yes. All the math runs in your browser using JavaScript. Once the page loads, the calculator works without an internet connection.' },
+  { q: 'Does it run on my device?', a: 'Yes. All the math runs in your browser using JavaScript. Once the page loads, everything runs entirely on your device.' },
   { q: 'Can I use my keyboard?', a: 'Yes. Type numbers and the +, -, *, / keys directly. Press Enter or the = key for equals, Escape to clear, and Backspace to delete the last digit.' },
   { q: 'How does the percent button work?', a: 'It converts the last number you typed into a percentage. For example, typing 50 then pressing % gives you 0.5. Type 200 × 50 % to get 200 × 0.5 = 100.' },
   { q: 'Is my data private?', a: 'Yes. Nothing is sent to a server. Every calculation happens on your device. There is no tracking, no signup, and no data collection.' },

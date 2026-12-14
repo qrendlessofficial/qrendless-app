@@ -178,10 +178,10 @@ function JsonLdSchemas() {
       },
       {
         '@type': 'Question',
-        name: 'Does the scanner work offline?',
+        name: 'Where is my scan data processed?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes. Once the page has loaded, the scanner works fully offline. All processing — edge detection, perspective correction, enhancement, and PDF assembly — runs on your device. No internet connection is required during scanning.',
+          text: 'Every scan runs entirely on your device. All processing — edge detection, perspective correction, enhancement, and PDF assembly — happens locally in your browser. Nothing is uploaded to a server at any point.',
         },
       },
     ],
@@ -505,7 +505,7 @@ function SecuritySection() {
   const points = [
     { icon: Lock, title: 'Zero Data Uploads', description: 'Scans never leave your device. There is no server to upload to — the scanner has no upload endpoint at all.' },
     { icon: Cpu, title: 'On-Device Processing', description: 'Edge detection, perspective correction, and enhancement all run on your device CPU via Canvas and typed arrays.' },
-    { icon: Globe, title: 'Works Offline', description: 'Once loaded, the scanner works without an internet connection. Perfect for sensitive documents anywhere.' },
+    { icon: Globe, title: '100% Browser-Based', description: 'Everything runs locally in your browser — no uploads, no server processing.' },
     { icon: Shield, title: 'No Tracking', description: 'No cookies, no analytics on scan content, no third-party requests during processing. Your documents stay yours.' },
   ];
   return (
@@ -626,7 +626,7 @@ const FREE_FEATURES = [
   'Camera and file upload',
   'Multi-page PDF export',
   'A4 and Letter page sizes',
-  'Runs fully offline after load',
+  'Runs entirely on your device',
 ];
 
 function FreeFeaturesSection() {
@@ -668,7 +668,7 @@ const FAQS = [
   { q: 'Can I upload a multi-page PDF and enhance it?', a: 'Yes. Upload a PDF and every page is rendered in your browser, enhanced, and added to your document automatically. PDF pages are already rectangular, so edge detection is skipped and enhancement is applied directly. Choose Magic Color for color pages or Black & White for text pages.' },
   { q: 'What page sizes can I export?', a: 'Three options: Fit to Image keeps the native pixel size of the scan; A4 (210 × 297 mm) and US Letter (8.5 × 11 in) scale your page onto a print-standard sheet with margins and automatic portrait/landscape orientation matching. All options produce a valid multi-page PDF.' },
   { q: 'How many pages can I scan into one PDF?', a: 'There is no hard limit on page count. Each page is processed individually and stored in your browser. For most documents, 1–50 pages is typical and processes in seconds. Reorder pages with the move buttons, delete unwanted pages, and apply your enhancement settings to all pages at once with the Apply to All button.' },
-  { q: 'Does the scanner work offline?', a: 'Yes. Once the page has loaded, the scanner works fully offline. All processing — edge detection, perspective correction, enhancement, and PDF assembly — runs on your device. No internet connection is required during scanning.' },
+  { q: 'Where is my scan data processed?', a: 'Every scan runs entirely on your device. All processing — edge detection, perspective correction, enhancement, and PDF assembly — happens locally in your browser. Nothing is uploaded to a server at any point.' },
 ];
 
 function FAQSection() {
@@ -734,7 +734,7 @@ function RelatedToolsSection() {
 function FinalCTASection() {
   const badges = [
     { icon: Lock, text: 'Zero Data Uploads' },
-    { icon: Globe, text: 'Works Offline' },
+    { icon: Globe, text: 'Runs Locally' },
     { icon: Zap, text: 'No Sign-Up Needed' },
     { icon: FileText, text: 'Multi-Page PDF' },
     { icon: Layers, text: 'Unlimited Pages' },

@@ -463,7 +463,7 @@ const TOOL_SEO: Record<AppMode, { title: string; description: string; keywords: 
     // When Google sees conflicting titles, it falls back to the brand-only suffix.
     title: 'Free QR, Barcode, Calculator, Image & PDF Tools | QREndless',
     description: 'Generate, scan, decode, enhance & bulk-create QR codes free. 1,420+ types, WiFi vCard UPI, 7 export formats. No sign-up, no watermarks, 100% browser-based.',
-    keywords: 'free QR code generator, QR code scanner, QR code decoder, bulk QR code generator, QR code maker, QR code customizer, QR code enhancer, barcode scanner online, create QR code free, QREndless, QR code toolkit, QR code no watermark, QR code no sign up, QR code browser-based, QR code offline',
+    keywords: 'free QR code generator, QR code scanner, QR code decoder, bulk QR code generator, QR code maker, QR code customizer, QR code enhancer, barcode scanner online, create QR code free, QREndless, QR code toolkit, QR code no watermark, QR code no sign up, QR code browser-based',
   },
   single: {
     title: 'Free QR Code Generator — URL, WiFi, vCard & 1,420+ Types',

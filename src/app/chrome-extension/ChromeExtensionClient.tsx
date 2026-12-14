@@ -69,7 +69,7 @@ export default function ChromeExtensionClient() {
             <div className="px-4 sm:px-8 py-4 sm:py-8 text-center">
               <Badge variant="outline" className="mb-3 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">Free Chrome Extension · v1.0.0</Badge>
               <h1 className="text-white font-bold text-2xl sm:text-3xl lg:text-4xl tracking-tight mb-3">QREndless QR Toolkit</h1>
-              <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">Generate, scan, customize & share QR codes from your browser. 6 tools in one popup. 100% offline — no server, no tracking, works without internet.</p>
+              <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">Generate, scan, customize & share QR codes from your browser. 6 tools in one popup. Runs 100% locally — no server, no tracking.</p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <button onClick={handleDownload} className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 rounded-xl bg-white text-primary text-sm font-bold hover:bg-white/90 active:scale-95 transition-all shadow-lg max-w-[280px] mx-auto"><Download className="h-5 w-5" />Download Extension</button>
                 <a href="https://qrendless.pro" target="_blank" rel="noopener" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white/15 backdrop-blur-sm text-white text-sm font-semibold hover:bg-white/25 transition-all">Try Tools Online</a>
@@ -110,7 +110,7 @@ export default function ChromeExtensionClient() {
 
           {/* Trust badges */}
           <div className="grid grid-cols-3 gap-3 mb-8">
-            <div className="text-center p-3 rounded-xl bg-muted/30 border border-border/20"><Shield className="h-6 w-6 text-emerald-600 dark:text-emerald-400 mx-auto mb-1" /><p className="text-[10px] font-semibold text-foreground">100% Offline</p><p className="text-[9px] text-muted-foreground">No server needed</p></div>
+            <div className="text-center p-3 rounded-xl bg-muted/30 border border-border/20"><Shield className="h-6 w-6 text-emerald-600 dark:text-emerald-400 mx-auto mb-1" /><p className="text-[10px] font-semibold text-foreground">100% Local</p><p className="text-[9px] text-muted-foreground">No server needed</p></div>
             <div className="text-center p-3 rounded-xl bg-muted/30 border border-border/20"><Zap className="h-6 w-6 text-amber-600 dark:text-amber-400 mx-auto mb-1" /><p className="text-[10px] font-semibold text-foreground">Super Fast</p><p className="text-[9px] text-muted-foreground">96KB total</p></div>
             <div className="text-center p-3 rounded-xl bg-muted/30 border border-border/20"><CheckCircle2 className="h-6 w-6 text-primary mx-auto mb-1" /><p className="text-[10px] font-semibold text-foreground">No Tracking</p><p className="text-[9px] text-muted-foreground">Zero data collection</p></div>
           </div>
@@ -118,7 +118,7 @@ export default function ChromeExtensionClient() {
           {/* FAQ */}
           <h2 className="text-xl sm:text-2xl font-bold text-foreground text-center mb-6">Common Questions</h2>
           <div className="space-y-2 mb-8">
-            {[{q:'Is this extension free?',a:'Yes, completely free. No premium tiers, no watermarks, no sign-up. GPL open source.'},{q:'Does it work offline?',a:'Yes. All QR code generation and scanning happens in your browser. No internet needed after install.'},{q:'Is my data safe?',a:'Yes. No data is sent to any server. All QR codes are generated and stored locally in your browser.'},{q:'Do I need the Chrome Web Store?',a:'No. You download the extension directly from our website and install it using Chrome Developer mode. No Web Store account needed.'},{q:'Does it work on Edge and Brave?',a:'Yes. Any Chromium-based browser works: Chrome, Edge, Brave, Opera, Vivaldi.'}].map((f,i)=>(
+            {[{q:'Is this extension free?',a:'Yes, completely free. No premium tiers, no watermarks, no sign-up. GPL open source.'},{q:'Does anything I type leave my browser?',a:'No. All QR code generation and scanning happens locally in your browser. Nothing is sent to any server.'},{q:'Is my data safe?',a:'Yes. No data is sent to any server. All QR codes are generated and stored locally in your browser.'},{q:'Do I need the Chrome Web Store?',a:'No. You download the extension directly from our website and install it using Chrome Developer mode. No Web Store account needed.'},{q:'Does it work on Edge and Brave?',a:'Yes. Any Chromium-based browser works: Chrome, Edge, Brave, Opera, Vivaldi.'}].map((f,i)=>(
               <details key={i} className="border border-border/30 rounded-xl p-4 bg-card shadow-sm"><summary className="font-semibold text-foreground text-sm cursor-pointer">{f.q}</summary><p className="text-sm text-muted-foreground mt-2 leading-relaxed">{f.a}</p></details>
             ))}
           </div>
@@ -126,7 +126,7 @@ export default function ChromeExtensionClient() {
           {/* Download CTA */}
           <div className="rounded-2xl bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/20 border border-primary/20 p-6 text-center">
             <h3 className="text-lg font-bold text-foreground mb-2">Ready to Install?</h3>
-            <p className="text-sm text-muted-foreground mb-4">Download the extension and install in 2 minutes. Free, offline, no sign-up.</p>
+            <p className="text-sm text-muted-foreground mb-4">Download the extension and install in 2 minutes. Free, 100% local, no sign-up.</p>
             <button onClick={handleDownload} className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 active:scale-95 transition-all shadow-lg"><Download className="h-5 w-5" />Download Extension (96KB)</button>
             <p className="text-xs text-muted-foreground/60 mt-3">Free · GPL · No registration</p>
           </div>

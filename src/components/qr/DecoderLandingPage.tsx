@@ -247,10 +247,10 @@ function JsonLdSchemas() {
       },
       {
         '@type': 'Question',
-        name: 'Does the decoder work offline?',
+        name: 'Does anything I upload leave my device?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes, the decoder is 100% browser-based. Once the page loads, it works without an internet connection. All decoding happens locally using the WASM-powered ZXing engine running in your browser. No data is ever uploaded to any server — your images and decoded content never leave your device.',
+          text: 'No. The decoder is 100% browser-based. All decoding happens locally using the WASM-powered ZXing engine running in your browser. No data is ever uploaded to any server — your images and decoded content never leave your device.',
         },
       },
       {
@@ -593,7 +593,7 @@ function HeroSection() {
           QR Code & Barcode Decoder
         </h1>
         <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-          Free online QR code and barcode decoder. Decode all 13 barcode types into 9 formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64. Reads vCard, WiFi, URLs. No sign-up, no limits, works offline.
+          Free online QR code and barcode decoder. Decode all 13 barcode types into 9 formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64. Reads vCard, WiFi, URLs. No sign-up, no limits, 100% browser-based.
         </p>
       </div>
     </section>
@@ -1428,7 +1428,7 @@ function FreeFeaturesSection() {
     'One-click copy to clipboard — free and unlimited',
     'Download as file with the right extension — always free',
     '100% private — nothing leaves your device, ever',
-    'Works offline after the page loads — no internet needed',
+    'Runs 100% locally in your browser — no setup required',
     'No sign up, no account, no email, no credit card — just use it',
     'Unlimited decodes — no daily cap, no monthly limit, forever',
     'All types of QR codes and barcodes — every format supported free',
@@ -1525,8 +1525,8 @@ function FAQSection() {
       a: 'Yes, everything is 100% free forever. No paid plans, no subscriptions, no credit card, no sign up, no watermarks, no limits, and no usage caps. All 9 code formats and 13 barcode types are completely free.',
     },
     {
-      q: 'Does the decoder work offline?',
-      a: 'Yes! Once the page loads, it works without internet. All decoding happens right in your browser. No data is ever uploaded to any server. Your images and decoded content stay on your device.',
+      q: 'Does anything I upload leave my device?',
+      a: 'No. All decoding happens right in your browser. No data is ever uploaded to any server. Your images and decoded content stay on your device.',
     },
     {
       q: 'How does the decoder keep me safe?',

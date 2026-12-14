@@ -143,7 +143,7 @@ const faqSchema = {
       name: 'Is my image uploaded to a server?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'No. Your image never leaves your browser. The flip happens 100% locally using the Canvas API. We do not upload, store, log, or transmit your image anywhere. You can use this tool on sensitive or private photos safely — even offline after the page loads.',
+        text: 'No. Your image never leaves your browser. The flip happens 100% locally using the Canvas API. We do not upload, store, log, or transmit your image anywhere. You can use this tool on sensitive or private photos safely.',
       },
     },
     {
@@ -180,10 +180,10 @@ const faqSchema = {
     },
     {
       '@type': 'Question',
-      name: 'Does the image flipper work offline?',
+      name: 'Does anything I upload leave my device?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes, if you install QREndless as a PWA. After the first load, the page is cached by your service worker and the Canvas API runs locally — so you can flip images even with no internet connection. Without the PWA install, you need a connection to load the page first.',
+        text: 'No. The flip happens 100% locally in your browser using the Canvas API. Nothing is uploaded to any server.',
       },
     },
   ],

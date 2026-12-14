@@ -19,7 +19,7 @@ const FAQS = [
   },
   {
     q: 'Does anything I type get uploaded?',
-    a: 'No. Terms, nth values, and sums are produced by plain JavaScript running in your browser — nothing is sent to a server, saved, or logged. Once the page has loaded it even works offline.',
+    a: 'No. Terms, nth values, and sums are produced by plain JavaScript running in your browser — nothing is sent to a server, saved, or logged. Once the page has loaded, everything runs entirely on your device.',
   },
   {
     q: 'How large can the terms get?',

@@ -1663,8 +1663,8 @@ function FAQSection() {
       a: 'Yes, all generated QR codes can be used for any purpose including commercial use. No licensing restrictions, no attribution required, and no watermarks on any QR codes.',
     },
     {
-      q: 'Does it work offline?',
-      a: 'QR code generation is 100% browser-based. Once the page loads, it works without an internet connection. No data is uploaded to any server — everything is processed locally on your device.',
+      q: 'Does anything I type leave my device?',
+      a: 'No. QR code generation is 100% browser-based. No data is uploaded to any server — everything is processed locally on your device.',
     },
     {
       q: 'What is the best QR code size for printing?',
@@ -1733,7 +1733,7 @@ function FAQSection() {
 function FinalCTASection() {
   const badges = [
     { icon: Lock, text: 'Zero Data Collection' },
-    { icon: Globe, text: 'Works Offline' },
+    { icon: Globe, text: 'Runs Locally' },
     { icon: Zap, text: 'No Sign-Up Needed' },
     { icon: Layers, text: 'Up to 5,000 QR Codes' },
     { icon: Download, text: 'ZIP + Grid PDF' },

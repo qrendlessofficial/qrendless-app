@@ -5,7 +5,7 @@ import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 const SEO_TITLE = 'Free Auto Lease Calculator Online — Payment & Due at Signing';
 const SEO_DESC =
-  'Compute a car lease payment from MSRP, cap cost, down payment, residual, money factor, term, fees and tax — plus due-at-signing and total lease cost. Runs offline.';
+  'Compute a car lease payment from MSRP, cap cost, down payment, residual, money factor, term, fees and tax — plus due-at-signing and total lease cost. Runs entirely in your browser.';
 
 const FAQS = [
   {

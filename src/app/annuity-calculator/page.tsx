@@ -19,7 +19,7 @@ const FAQS = [
   },
   {
     q: 'Is anything I enter uploaded or saved?',
-    a: 'No. All math runs inside your browser tab with plain JavaScript — your amounts, rates, and terms never touch a server, and nothing is written to storage. You can load the page, go offline, and keep calculating; closing the tab erases everything.',
+    a: 'No. All math runs inside your browser tab with plain JavaScript — your amounts, rates, and terms never touch a server, and nothing is written to storage. You can load the page and keep calculating with no server round-trips; closing the tab erases everything.',
   },
   {
     q: 'How should I choose the discount/interest rate?',

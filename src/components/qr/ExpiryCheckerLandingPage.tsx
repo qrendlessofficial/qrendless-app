@@ -454,7 +454,7 @@ function SecuritySection() {
     {
       icon: Lock,
       title: 'Zero Server Uploads',
-      desc: 'Your QR code image is decoded entirely in your browser. No image data is ever sent to a server. The tool works even with your internet disconnected.',
+      desc: 'Your QR code image is decoded entirely in your browser. No image data is ever sent to a server. Everything is processed locally on your device.',
     },
     {
       icon: Eye,
@@ -468,8 +468,8 @@ function SecuritySection() {
     },
     {
       icon: Globe,
-      title: 'Works Offline',
-      desc: 'Once the page loads, the tool runs entirely on your device. You can check QR codes without an internet connection — perfect for sensitive environments.',
+      title: '100% Browser-Based',
+      desc: 'Everything runs locally in your browser — no uploads, no server processing.',
     },
   ];
 
@@ -636,7 +636,7 @@ function FreeFeaturesSection() {
     'No usage limits — check unlimited QR codes',
     'No ads, no tracking, no cookies on your data',
     'Works on every device — phone, tablet, desktop',
-    'Works offline after the page loads',
+    'Runs 100% locally in your browser',
     '5 image formats supported (PNG, JPG, WebP, SVG, PDF)',
   ];
 
@@ -751,7 +751,7 @@ function FAQSection() {
 function FinalCTASection() {
   const badges = [
     { icon: Lock, text: 'Zero Data Uploads' },
-    { icon: Globe, text: 'Works Offline' },
+    { icon: Globe, text: 'Runs Locally' },
     { icon: Zap, text: 'No Sign-Up Needed' },
     { icon: Shield, text: '100% Browser-Based' },
     { icon: Eye, text: '10+ QR Types' },

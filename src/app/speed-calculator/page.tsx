@@ -19,7 +19,7 @@ const FAQS = [
   },
   {
     q: 'Is anything sent to a server when I use it?',
-    a: 'No. Every conversion and solve happens locally in your browser tab — your trip numbers never leave your device, and the tool works offline once the page has loaded.',
+    a: 'No. Every conversion and solve happens locally in your browser tab — your trip numbers never leave your device, and the tool runs entirely on your device once the page has loaded.',
   },
   {
     q: 'Is the result my average speed or my instantaneous speed?',

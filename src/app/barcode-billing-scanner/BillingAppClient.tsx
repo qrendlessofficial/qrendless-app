@@ -15,7 +15,7 @@
  *   /settings      → 'settings'    : profile + Management + Hardware sections
  *
  * Stack mapping (Flutter → browser):
- *   Hive boxes            → localStorage (offline-first, 100% on-device)
+ *   Hive boxes            → localStorage (local-first, 100% on-device)
  *   mobile_scanner        → ZXing BrowserMultiFormatReader (camera)
  *   print_bluetooth_thermal → 80mm thermal-style receipt via the system print dialog
  *   audioplayers scan.mp3 → Web Audio scan beep
@@ -104,7 +104,7 @@ const defaultShop: Shop = {
   footerText: 'Thank you, Visit again!!!',
 };
 
-/* ─────────────────────────── Hive → localStorage (offline-first) ─────────────────────────── */
+/* ─────────────────────────── Hive → localStorage (local-first) ─────────────────────────── */
 
 const LS_PRODUCTS = 'billing_products';
 const LS_SHOP = 'billing_shop';

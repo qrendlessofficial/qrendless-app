@@ -5,7 +5,7 @@ import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 const SEO_TITLE = 'Free Student Loan Calculator Online — Extra Payment Savings';
 const SEO_DESC =
-  'See how extra monthly payments shorten a student loan: payoff dates with and without extra principal, total interest saved, and a side-by-side comparison. Runs offline.';
+  'See how extra monthly payments shorten a student loan: payoff dates with and without extra principal, total interest saved, and a side-by-side comparison. Runs entirely in your browser.';
 
 const FAQS = [
   {

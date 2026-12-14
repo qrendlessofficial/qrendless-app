@@ -63,9 +63,9 @@
  *                     draft banner (so new work still auto-saves) or
  *                     when no draft exists.
  *
- * Offline + zero-server
+ * Local + zero-server
  * ─────────────────────
- *   100% browser-based. Works offline (IndexedDB and localStorage survive
+ *   100% browser-based. Fully local (IndexedDB and localStorage survive
  *   tab close / reload). Zero network calls. Silent fail on private mode /
  *   quota / full disk — the tool keeps working, it just won't persist.
  */

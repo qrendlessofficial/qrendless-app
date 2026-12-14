@@ -32,7 +32,7 @@ export const expiryFaqSchema: JsonLdSchema = {
       name: 'Does this QR code expiry checker upload my image to a server?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'No. The QR code image is processed entirely in your browser using JavaScript and the jsQR library. No image data is ever sent to any server. Your QR code never leaves your device — the tool even works offline after the page loads.',
+        text: 'No. The QR code image is processed entirely in your browser using JavaScript and the jsQR library. No image data is ever sent to any server. Your QR code never leaves your device — the tool is 100% browser-based.',
       },
     },
     {

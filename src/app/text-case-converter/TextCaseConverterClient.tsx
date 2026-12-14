@@ -368,7 +368,7 @@ export default function TextCaseConverterClient() {
         {
           icon: Shield,
           title: '100% Private',
-          desc: 'All conversion happens entirely in your browser. Your text is never uploaded, logged, or sent to any server. No signup, no tracking, no rate limits — works offline.',
+          desc: 'All conversion happens entirely in your browser. Your text is never uploaded, logged, or sent to any server. No signup, no tracking, no rate limits — everything stays on your device.',
         },
         {
           icon: Star,

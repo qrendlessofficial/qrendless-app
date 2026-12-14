@@ -103,7 +103,7 @@ export default function QRGeneratorPage() {
           'No watermarks',
           'No sign-up required',
           '100% browser-based',
-          'Offline capable',
+          'Runs Locally',
         ]}
         useCases={[
           'Business cards',

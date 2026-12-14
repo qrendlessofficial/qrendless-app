@@ -197,7 +197,7 @@ const FREE_VS_PAID = [
   { feature: 'Optional sound beep (Web Audio API)', free: true, paid: true },
   { feature: 'CSV export with UTF-8 BOM', free: true, paid: true },
   { feature: 'No monthly usage cap', free: true, paid: false },
-  { feature: 'Works offline (PWA-ready)', free: true, paid: false },
+  { feature: 'Runs Locally (PWA-ready)', free: true, paid: false },
 ];
 
 const FAQ_ITEMS = [
@@ -511,10 +511,10 @@ function SecuritySection() {
                 <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-500 text-white shadow-lg mb-3">
                   <Usb className="h-7 w-7" />
                 </div>
-                <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">Works Offline</h3>
+                <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">Runs Locally</h3>
                 <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
-                  Once the page is loaded, the scanner works with no internet connection. Decoding runs
-                  entirely in WebAssembly on your device CPU.
+                  Decoding runs entirely in WebAssembly on your device CPU —
+                  nothing is uploaded to any server.
                 </p>
               </div>
             </div>
