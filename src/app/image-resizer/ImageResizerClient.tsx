@@ -15,7 +15,6 @@ import {
 } from '@/lib/image-dashboard';
 import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff, getImageHandoffSync, type HandoffPreview } from '@/lib/image-handoff';
 import ImageCarryOverWorkspace from '@/components/shared/ImageCarryOverWorkspace';
-import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -724,6 +723,26 @@ export default function ImageResizerClient() {
     const timer = setTimeout(() => {
       const canvas = drawToCanvas();
       if (!canvas) return;
+      // PREVIEW DOWNSCALE — encoding the full output (up to 100 MP) on every
+      // settings change froze the UI for seconds (giant toDataURL string
+      // churn). Same guard as the cropper (MAX_PREVIEW_DIM): encode a
+      // ≤2000px preview only. Downloads keep full resolution — they go
+      // through canvasToBlob on the uncapped canvas.
+      const MAX_PREVIEW_DIM = 2000;
+      const maxSide = Math.max(canvas.width, canvas.height);
+      let previewCanvas = canvas;
+      if (maxSide > MAX_PREVIEW_DIM) {
+        const scale = MAX_PREVIEW_DIM / maxSide;
+        previewCanvas = document.createElement('canvas');
+        previewCanvas.width = Math.max(1, Math.round(canvas.width * scale));
+        previewCanvas.height = Math.max(1, Math.round(canvas.height * scale));
+        const pctx = previewCanvas.getContext('2d');
+        if (pctx) {
+          pctx.imageSmoothingEnabled = true;
+          pctx.imageSmoothingQuality = 'high';
+          pctx.drawImage(canvas, 0, 0, previewCanvas.width, previewCanvas.height);
+        }
+      }
       // Pick a preview MIME — always a visual one (PDF can't be previewed as image)
       let previewMime: string;
       if (outputFormat === 'pdf') {
@@ -738,10 +757,10 @@ export default function ImageResizerClient() {
       const q = needsQuality ? (outputFormat === 'original' ? 1.0 : quality / 100) : undefined;
       let dataUrl: string;
       try {
-        dataUrl = canvas.toDataURL(previewMime, q);
+        dataUrl = previewCanvas.toDataURL(previewMime, q);
       } catch {
         // Some browsers don't support image/bmp toDataURL — fallback to PNG
-        dataUrl = canvas.toDataURL('image/png');
+        dataUrl = previewCanvas.toDataURL('image/png');
       }
       setResizedUrl(dataUrl);
     }, 150);
@@ -1576,7 +1595,12 @@ export default function ImageResizerClient() {
           <section id="tool" className="relative flex-1 min-w-0 min-h-0 flex flex-col md:flex-row bg-background">
             {/* ── LEFT PANE: preview on gradient bg ── */}
             {/* Mobile: 55vh min; Desktop: 60vh (unchanged) */}
-            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to min-h-[55vh] md:min-h-[60vh]">
+            <div
+              className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to min-h-[55vh] md:min-h-[60vh]"
+              onDrop={handleDrop}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+            >
               {/* Decorative blobs */}
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
@@ -1625,17 +1649,17 @@ export default function ImageResizerClient() {
                   <Loader2 className="h-8 w-8 animate-spin text-white/80" />
                 )}
               </div>
-              {/* ADD / REPLACE IMAGE — PDF-family add-more box in the main
-                  preview area (shared ImageToolAddBox): swap in a new image
-                  without closing the workspace. Same drop handlers + contract
-                  as the pre-upload dropzone; this is the only mounted input
-                  while an image is loaded, so the shared fileInputRef is safe. */}
-              <ImageToolAddBox
-                fileInputRef={fileInputRef}
+              {/* SWAP-IN FILE INPUT — visible add/replace bar removed by owner
+                  request; hidden input keeps the upload contract and drag &
+                  drop on the preview pane still swaps in a new image. */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
                 onChange={handleFileInput}
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
+                className="hidden"
+                aria-hidden="true"
+                tabIndex={-1}
               />
               {/* Floating Quick-Transform Bar — Picsart/Stitch-style (mobile only)
                   Back button integrated as leftmost icon (per user reference image),

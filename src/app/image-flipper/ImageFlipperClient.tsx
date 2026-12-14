@@ -17,7 +17,7 @@
  *   - Download as PNG, JPG, WebP, PDF, BMP, or Original (JPG composited on white for alpha support)
  */
 
-import { useState, useCallback, useRef, useEffect, useMemo, useLayoutEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -33,7 +33,6 @@ import {
 } from '@/lib/image-dashboard';
 import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff, getImageHandoffSync, type HandoffPreview } from '@/lib/image-handoff';
 import ImageCarryOverWorkspace from '@/components/shared/ImageCarryOverWorkspace';
-import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { type OutputFormat, FORMAT_LABELS, ALL_FORMATS, downloadCanvasAsFormat, formatNeedsBg } from '@/lib/image-formats';
 import { toast } from 'sonner';
@@ -248,6 +247,40 @@ function flipAndExport(
     } catch {
       return '';
     }
+  }
+}
+
+/** Flip for the live PREVIEW only — capped at 2000px so toggling flips never
+ *  freezes the UI (a full-size — up to 4096² — PNG toDataURL in the render
+ *  phase stalled every toggle, worst on mobile). Full-resolution export in
+ *  the chosen format still happens on demand in handleDownload → flipAndExport. */
+function flipPreview(
+  img: HTMLImageElement,
+  flipH: boolean,
+  flipV: boolean,
+): string {
+  const canvas = flipToCanvas(img, flipH, flipV);
+  if (!canvas) return '';
+  const MAX_PREVIEW_DIM = 2000;
+  const maxSide = Math.max(canvas.width, canvas.height);
+  let target: HTMLCanvasElement = canvas;
+  if (maxSide > MAX_PREVIEW_DIM) {
+    const scale = MAX_PREVIEW_DIM / maxSide;
+    const small = document.createElement('canvas');
+    small.width = Math.max(1, Math.round(canvas.width * scale));
+    small.height = Math.max(1, Math.round(canvas.height * scale));
+    const sctx = small.getContext('2d');
+    if (sctx) {
+      sctx.imageSmoothingEnabled = true;
+      sctx.imageSmoothingQuality = 'high';
+      sctx.drawImage(canvas, 0, 0, small.width, small.height);
+    }
+    target = small;
+  }
+  try {
+    return target.toDataURL('image/png');
+  } catch {
+    return '';
   }
 }
 
@@ -492,14 +525,24 @@ export default function ImageFlipperClient() {
   }, [showNotice]);
 
   // ── Live preview data URL — derived from imageState + flip state ──
-  // Using useMemo instead of useEffect+setState to avoid cascading renders.
-  // flipAndExport is a synchronous Canvas API call that runs locally.
-  const previewUrl = useMemo(() => {
-    if (!imageState) return '';
+  // Debounced effect (was render-phase useMemo): encoding a full-size canvas
+  // synchronously during render froze the UI on every flip toggle. The
+  // preview now renders off the interaction path, downscaled to ≤2000px.
+  const [previewUrl, setPreviewUrl] = useState('');
+  useEffect(() => {
+    if (!imageState) {
+      setPreviewUrl('');
+      return;
+    }
     // When both flips are off, just show the original — no canvas work needed
-    if (!flipH && !flipV) return imageState.dataUrl;
-    // Otherwise, render the flipped version to a PNG data URL for preview
-    return flipAndExport(imageState.img, flipH, flipV, 'png');
+    if (!flipH && !flipV) {
+      setPreviewUrl(imageState.dataUrl);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setPreviewUrl(flipPreview(imageState.img, flipH, flipV));
+    }, 120);
+    return () => clearTimeout(timer);
   }, [imageState, flipH, flipV]);
 
   // ── Download the flipped image in the chosen format ──
@@ -917,6 +960,9 @@ export default function ImageFlipperClient() {
                   <div
                     className="flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
                     style={{ minHeight: '60vh' }}
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
                   >
                     {/* Decorative blobs */}
                     <div
@@ -955,18 +1001,17 @@ export default function ImageFlipperClient() {
                       )}
                     </div>
 
-                    {/* ADD / REPLACE IMAGE — PDF-family add-more box in the main
-                        preview area (shared ImageToolAddBox): swap in a new
-                        image without closing the workspace. Same drop handlers
-                        + contract as the pre-upload dropzone; this is the only
-                        mounted input while an image is loaded, so the shared
-                        fileInputRef is safe. */}
-                    <ImageToolAddBox
-                      fileInputRef={fileInputRef}
+                    {/* SWAP-IN FILE INPUT — visible add/replace bar removed by
+                        owner request; hidden input keeps the upload contract
+                        and drag & drop on the pane swaps in a new image. */}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
                       onChange={handleFileInputChange}
-                      onDrop={handleDrop}
-                      onDragOver={handleDragOver}
-                      onDragLeave={handleDragLeave}
+                      className="hidden"
+                      aria-hidden="true"
+                      tabIndex={-1}
                     />
 
                     {/* Info bar — original → flipped status */}

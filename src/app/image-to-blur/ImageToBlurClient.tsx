@@ -412,13 +412,19 @@ export default function ImageToBlurClient() {
     if (!resultUrl || !resultDims) return;
 
     // PDF — use jsPDF with the PNG data URL of the processed canvas.
+    // Guarded: a giant canvas can throw (OOM / encoding) — never let that
+    // reach the user as an uncaught error (no silent failure).
     if (format === 'pdf') {
-      const { w, h } = resultDims;
-      const orientation = w >= h ? 'landscape' : 'portrait';
-      const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
-      pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
-      const filename = `${baseName}-${suffix}.pdf`;
-      pdf.save(filename);
+      try {
+        const { w, h } = resultDims;
+        const orientation = w >= h ? 'landscape' : 'portrait';
+        const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+        pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+        const filename = `${baseName}-${suffix}.pdf`;
+        pdf.save(filename);
+      } catch {
+        setErrorMsg('Could not build the PDF (image may be too large). Try a smaller blur output or the PNG format.');
+      }
       return;
     }
 

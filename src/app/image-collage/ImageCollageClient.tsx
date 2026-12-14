@@ -9,6 +9,7 @@ import {
   LayoutGrid, Download, Zap, Shield, Star, X, AlertTriangle,
 } from '@/components/shared/sprite-icons';
 import { jsPDF } from 'jspdf';
+import { toast } from 'sonner';
 
 /**
  * Image Collage Maker — combine multiple photos into a grid collage.
@@ -196,22 +197,6 @@ export default function ImageCollageClient() {
     return () => document.removeEventListener('paste', onPaste);
   }, [loadFile]);
 
-  // Paste-from-clipboard support (the shared dropzone copy advertises
-  // "paste from your clipboard") — multi-image, mirrors sibling image tools.
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      if (!e.clipboardData) return;
-      Array.from(e.clipboardData.items)
-        .filter((it) => it.type.startsWith('image/'))
-        .forEach((it) => {
-          const f = it.getAsFile();
-          if (f) loadFile(f);
-        });
-    };
-    document.addEventListener('paste', onPaste);
-    return () => document.removeEventListener('paste', onPaste);
-  }, [loadFile]);
-
   const handleFileInput = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = e.target.files;
@@ -332,8 +317,12 @@ export default function ImageCollageClient() {
             // Re-fill in case the canvas was resized since.
             ctx2.fillStyle = safeBgColor(bgColor);
             ctx2.fillRect(0, 0, outW, outH);
+            let failedCount = 0;
             loaded.forEach((img, idx) => {
-              if (!img) return;
+              if (!img) {
+                failedCount++;
+                return;
+              }
               const col = idx % cols;
               const row = Math.floor(idx / cols);
               const cellX = col * (cellW + gapPx);
@@ -387,9 +376,20 @@ export default function ImageCollageClient() {
                 ctx2.drawImage(img, dx, dy, dw, dh);
                 ctx2.restore();
               } catch {
-                // Single-image draw failure (tainted / decode) → skip silently.
+                // Single-image draw failure (tainted / decode) — counted, never silent.
+                failedCount++;
               }
             });
+
+            // NO SILENT FAILURES — a corrupt/undecodable image leaves an empty
+            // cell; always tell the user exactly what happened.
+            if (failedCount > 0) {
+              toast.warning(
+                failedCount === 1
+                  ? '1 image could not be drawn (corrupt or unsupported) — its cell is left empty.'
+                  : `${failedCount} images could not be drawn (corrupt or unsupported) — their cells are left empty.`,
+              );
+            }
 
             // Stash the rendered output dims so the download handler can size
             // the PDF page correctly. The download handler re-encodes the

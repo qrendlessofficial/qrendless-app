@@ -28,7 +28,7 @@
  * ('pdfDash') — that flag belongs to the PDF family only.
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { PanelLeftClose, PanelLeftOpen, X } from '@/components/shared/sprite-icons';
 import { useScrollLockOn } from '@/lib/scroll';
@@ -70,8 +70,12 @@ export default function ImageToolNavRail({ activeHref }: { activeHref: string })
   const navRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
-  // Detect mobile vs desktop
-  useEffect(() => {
+  // Detect mobile vs desktop. useLayoutEffect (not useEffect): this runs
+  // BEFORE the browser paints, so the rail's open/closed state is already
+  // correct on first paint — fixes the visible glitch where the toggle tab
+  // jumped (left-16 -> left-0) and the rail flashed open->closed on every
+  // mount/remount (back navigation, dashboard<->workspace branch flips).
+  useLayoutEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
     const update = () => {
       const mobile = mq.matches;

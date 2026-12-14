@@ -16,7 +16,6 @@ import {
 } from '@/lib/image-dashboard';
 import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff, getImageHandoffSync, type HandoffPreview } from '@/lib/image-handoff';
 import ImageCarryOverWorkspace from '@/components/shared/ImageCarryOverWorkspace';
-import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -866,6 +865,9 @@ export default function ImageRotatorClient() {
                   <div
                     className="flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
                     style={{ minHeight: '60vh' }}
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
                   >
                     {/* Decorative blobs */}
                     <div
@@ -908,18 +910,17 @@ export default function ImageRotatorClient() {
                       )}
                     </div>
 
-                    {/* ADD / REPLACE IMAGE — PDF-family add-more box in the main
-                        preview area (shared ImageToolAddBox): swap in a new
-                        image without closing the workspace. Same drop handlers
-                        + contract as the pre-upload dropzone; this is the only
-                        mounted input while an image is loaded, so the shared
-                        fileInputRef is safe. */}
-                    <ImageToolAddBox
-                      fileInputRef={fileInputRef}
+                    {/* SWAP-IN FILE INPUT — visible add/replace bar removed by
+                        owner request; hidden input keeps the upload contract
+                        and drag & drop on the pane swaps in a new image. */}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
                       onChange={handleFileChange}
-                      onDrop={handleDrop}
-                      onDragOver={handleDragOver}
-                      onDragLeave={handleDragLeave}
+                      className="hidden"
+                      aria-hidden="true"
+                      tabIndex={-1}
                     />
 
                     {/* Info bar removed — clean preview area */}

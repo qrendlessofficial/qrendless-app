@@ -391,21 +391,30 @@ export default function BulkImageResizerClient() {
   // ── Add files (shared by click + drag + paste) ──
   const addFiles = useCallback((fileList: FileList | File[] | null) => {
     if (!fileList) return;
-    const incoming = Array.from(fileList).filter(
+    const all = Array.from(fileList);
+    const incoming = all.filter(
       (f) => f.type.startsWith('image/') && f.size <= IMAGE_MAX_FILE_BYTES
     );
-    const sizeSkipped = Array.from(fileList).filter(
+    const sizeSkipped = all.filter(
       (f) => f.type.startsWith('image/') && f.size > IMAGE_MAX_FILE_BYTES
     );
-    const sizeMsg = sizeSkipped.length > 0
-      ? `${sizeSkipped.length} image${sizeSkipped.length === 1 ? ' was' : 's were'} skipped — over the 50 MB per-image limit (largest: ${sizeSkipped[0].name}).`
-      : null;
+    const typeSkipped = all.filter(
+      (f) => !f.type.startsWith('image/')
+    );
+    // NO SILENT DROPS — every skipped file is reported (wrong type and/or
+    // over the per-image size limit).
+    const msgs: string[] = [];
+    if (sizeSkipped.length > 0) {
+      msgs.push(`${sizeSkipped.length} image${sizeSkipped.length === 1 ? ' was' : 's were'} skipped — over the 50 MB per-image limit (largest: ${sizeSkipped[0].name}).`);
+    }
+    if (typeSkipped.length > 0) {
+      msgs.push(`${typeSkipped.length} file${typeSkipped.length === 1 ? ' was' : 's were'} skipped — not an image (${typeSkipped[0].name}).`);
+    }
     if (incoming.length === 0) {
-      if (sizeMsg) setError(sizeMsg);
+      if (msgs.length > 0) setError(msgs.join(' '));
       return;
     }
-    setError(null);
-    if (sizeMsg) setError(sizeMsg);
+    setError(msgs.length > 0 ? msgs.join(' ') : null);
 
     void Promise.all(
       incoming.map(

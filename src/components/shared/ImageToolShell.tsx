@@ -47,7 +47,6 @@ import {
 } from '@/components/shared/sprite-icons';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
-import ImageToolAddBox from '@/components/shared/ImageToolAddBox';
 import ImageCarryOverWorkspace from '@/components/shared/ImageCarryOverWorkspace';
 import {
   exitDashboardMode,
@@ -526,30 +525,34 @@ export default function ImageToolShell({
             {/* NOTE: no title/Back header above the preview (removed by design) —
                 the preview section is clean like Image Resizer. Title + Back live
                 only in the settings sidebar (desktop) / settings drawer (mobile). */}
-            {/* LEFT PANE: preview on gradient bg */}
-            <div className="flex-1 min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
+            {/* LEFT PANE: preview on gradient bg — drop handlers live here so
+                a new image can be swapped in by dropping it anywhere on the
+                preview pane (replaces the removed add/replace bar). */}
+            <div
+              className="flex-1 min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
+              onDrop={onDrop}
+              onDragOver={onDragOver}
+              onDragLeave={onDragLeave}
+            >
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl hidden md:block" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl hidden md:block" aria-hidden="true" />
               <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
                 {leftPane}
               </div>
-              {/* ADD / REPLACE IMAGE — compact box in the main preview area,
-                  same-to-same role as the PDF family's "add more" box: the
-                  user swaps in a new image right from the dashboard without
-                  ever closing the workspace. Shared ImageToolAddBox (the exact
-                  same markup, one source of truth for the shell + the custom
-                  layout tools). Reuses the shell's drop handlers + a
-                  dedicated hidden input (this is the only mounted input while
-                  an image is loaded) → same upload contract, zero engine
-                  changes. */}
-              <ImageToolAddBox
-                fileInputRef={fileInputRef}
-                onChange={onFileInput}
-                onDrop={onDrop}
-                onDragOver={onDragOver}
-                onDragLeave={onDragLeave}
+              {/* SWAP-IN FILE INPUT — the visible "Add / replace image" bar was
+                  removed by owner request (extra upload bar). The hidden input
+                  keeps the upload contract (only mounted input while an image
+                  is loaded) and drag & drop on the preview pane still swaps in
+                  a new image via the shell's drop handlers. */}
+              <input
+                ref={fileInputRef}
+                type="file"
                 accept={accept}
                 multiple={multiple}
+                onChange={onFileInput}
+                className="hidden"
+                aria-hidden="true"
+                tabIndex={-1}
               />
               {/* Info bar — hidden on mobile for cleaner canvas (Picsart-style) */}
               <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5 hidden md:block">

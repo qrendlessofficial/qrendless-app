@@ -420,7 +420,13 @@ export default function ImageExifRemoverClient() {
 
         canvas.toBlob(
           (blob) => {
-            if (cancelled || !blob) return;
+            if (cancelled) return;
+            if (!blob) {
+              // NO SILENT FAILURE — the encoder returned nothing (rare browser
+              // failure); keep any previous result and tell the user.
+              toast.error('Could not re-encode the image in this browser. Try a smaller image or another format.');
+              return;
+            }
             const url = URL.createObjectURL(blob);
             resultBlobTypeRef.current = blob.type || mime;
             setResultUrl((prev) => {

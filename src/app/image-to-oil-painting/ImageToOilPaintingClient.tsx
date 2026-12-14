@@ -375,20 +375,32 @@ export default function ImageToOilPaintingClient() {
       return;
     }
     // For PDF: use shared download utility (renders to a fresh canvas first)
+    // Guarded end-to-end — load errors, canvas failures and encode errors all
+    // surface to the user (no silent failure, no uncaught exception).
     if (format === 'pdf') {
       const img = new Image();
       img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        if (formatNeedsBg(format)) {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            setErrorMsg('Could not prepare the PDF download. Please try again.');
+            return;
+          }
+          if (formatNeedsBg(format)) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+          ctx.drawImage(img, 0, 0);
+          downloadCanvasAsFormat(canvas, format, originalFile?.name?.replace(/\.[^.]+$/, '') || 'image', originalFile, originalFile?.type || null);
+        } catch {
+          setErrorMsg('Could not build the PDF (image may be too large). Try a smaller style output or the PNG format.');
         }
-        ctx.drawImage(img, 0, 0);
-        downloadCanvasAsFormat(canvas, format, originalFile?.name?.replace(/\.[^.]+$/, '') || 'image', originalFile, originalFile?.type || null);
+      };
+      img.onerror = () => {
+        setErrorMsg('Could not load the painted image for the PDF. Please try again.');
       };
       img.src = resultUrl;
       return;

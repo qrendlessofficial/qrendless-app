@@ -207,22 +207,6 @@ export default function ImageCombinerClient() {
     return () => document.removeEventListener('paste', onPaste);
   }, [loadFile]);
 
-  // Paste-from-clipboard support (the shared dropzone copy advertises
-  // "paste from your clipboard") — multi-image, mirrors sibling image tools.
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      if (!e.clipboardData) return;
-      Array.from(e.clipboardData.items)
-        .filter((it) => it.type.startsWith('image/'))
-        .forEach((it) => {
-          const f = it.getAsFile();
-          if (f) loadFile(f);
-        });
-    };
-    document.addEventListener('paste', onPaste);
-    return () => document.removeEventListener('paste', onPaste);
-  }, [loadFile]);
-
   const handleFileInput = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = e.target.files;
@@ -476,15 +460,8 @@ export default function ImageCombinerClient() {
     }
   }, [resultUrl, resultDims, format, layout, images, loadFailed]);
 
-  // Revoke resultUrl data URLs on unmount to free memory
-  useEffect(() => {
-    return () => {
-      if (resultUrl && resultUrl.startsWith('data:')) {
-        // data: URLs don't need revocation; this is a no-op placeholder
-        // for symmetry with object URLs (which ARE revoked elsewhere).
-      }
-    };
-  }, [resultUrl]);
+  // NOTE: results are data: URLs — they are garbage-collected with the
+  // component and need no revocation (object URLs ARE revoked elsewhere).
 
   // ─── Shell info props ──────────────────────────────────────────────────────
   const totalSize = images.reduce((sum, i) => sum + i.file.size, 0);
