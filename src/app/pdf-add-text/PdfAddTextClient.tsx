@@ -2517,9 +2517,6 @@ export default function PdfAddTextClient() {
                   place it, and click Add Text. In a few seconds you will have a new PDF with
                   your text burned in. It is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF Add Text tool above ↑</a>
-                </p>
 
               </article>
             </div>

@@ -970,9 +970,6 @@ export default function PdfRotatorClient() {
                 <p>
                   You now know what a PDF rotator is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, rotate all pages at once or just the ones you need, and click Rotate &amp; Download. In a few seconds you will have a new PDF with the chosen pages turned to the new orientation. It is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF rotator above ↑</a>
-                </p>
 
               </article>
             </div>

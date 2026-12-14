@@ -633,7 +633,7 @@ export default function GS1PrefixLookupClient() {
 
                 <h3>Ready to Look Up a Barcode?</h3>
                 <p>
-                  You now know what a GS1 prefix is, how it works, what the special ranges mean, and how to avoid the common mistakes. The lookup tool above is ready whenever you are — type any EAN-13, UPC-A, ISBN-13, GTIN-14, or SSCC-18 and you'll see the country and Member Organization in milliseconds. It's free, private, and never expires. <a href="#tool">Jump back to the lookup tool above ↑</a>
+                  You now know what a GS1 prefix is, how it works, what the special ranges mean, and how to avoid the common mistakes. The lookup tool above is ready whenever you are — type any EAN-13, UPC-A, ISBN-13, GTIN-14, or SSCC-18 and you'll see the country and Member Organization in milliseconds. It's free, private, and never expires.
                 </p>
 
               </article>

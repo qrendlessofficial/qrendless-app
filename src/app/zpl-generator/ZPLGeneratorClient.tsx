@@ -1524,7 +1524,7 @@ export default function ZPLGeneratorClient() {
                   You now know what ZPL is, how ZPL commands work, who uses ZPL labels, and the common mistakes
                   to dodge. Pick a barcode type, type your data, copy the ZPL II code, and print it on your
                   Zebra, Honeywell, or TSC thermal label printer. It is free, private, and takes about ten
-                  seconds. <a href="#tool">Jump back to the generator above ↑</a>
+                  seconds.
                 </p>
 
               </article>

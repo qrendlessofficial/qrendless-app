@@ -3441,9 +3441,6 @@ export default function PdfPageNumbersClient() {
                   have a numbered PDF ready to share or print. It is free, private, and runs
                   fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF Page Numbers tool above ↑</a>
-                </p>
 
               </article>
             </div>

@@ -854,9 +854,6 @@ export default function ImageToPdfClient() {
           with every image as its own page. It is free, private, and runs fully inside your
           browser.
         </p>
-        <p>
-          <a href="#tool">Jump back to the image to PDF converter above ↑</a>
-        </p>
       </>}
       demoImage={
         <ToolDemoImage

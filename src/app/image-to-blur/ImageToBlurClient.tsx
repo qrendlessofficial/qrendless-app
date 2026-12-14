@@ -672,9 +672,6 @@ export default function ImageToBlurClient() {
           <p>
             You now know what an image to blur converter is, how each of the four blur algorithms works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your image onto the upload zone, pick a blur type, drag the radius, and click Download. In a few seconds you will have a blurred image ready to use. It is free, private, and runs entirely inside your browser.
           </p>
-          <p>
-            <a href="#tool">Jump back to the blur tool above ↑</a>
-          </p>
         </>
       )}
       demoImage={

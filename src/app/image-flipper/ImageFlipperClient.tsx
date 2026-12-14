@@ -1452,9 +1452,6 @@ export default function ImageFlipperClient() {
                 <p>
                   Want to go back to the tool now? Click the link below.
                 </p>
-                <p>
-                  <a href="#flip-tool">Jump back to the image flipper above ↑</a>
-                </p>
               </article>
             </div>
           </div>

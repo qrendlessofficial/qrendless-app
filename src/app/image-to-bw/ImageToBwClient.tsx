@@ -535,9 +535,6 @@ export default function ImageToBwClient() {
           <p>
             You now know what an image to black and white converter is, how each of the four modes works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your image onto the upload zone, pick a mode, drag the contrast and intensity sliders, and click Download. In a few seconds you will have a clean black and white image ready to use. It is free, private, and runs entirely inside your browser.
           </p>
-          <p>
-            <a href="#tool">Jump back to the black and white tool above ↑</a>
-          </p>
         </>
       )}
       demoImage={

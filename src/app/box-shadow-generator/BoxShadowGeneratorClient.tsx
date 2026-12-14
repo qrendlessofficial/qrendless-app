@@ -163,7 +163,6 @@ const guideContent = (
 
           <h3>Ready to Create Your Box Shadow?</h3>
           <p>You know what each of the five values does, why low-opacity rgba wins, how inset enables soft-UI effects, and which elevation recipe fits a card versus a dialog. Scroll back up, drag the sliders, and copy a production-ready box-shadow in seconds.</p>
-          <p><a href="#tool">Jump back to the box shadow generator above ↑</a></p>
 
         </article>
       </div>

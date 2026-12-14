@@ -264,7 +264,6 @@ const guideContent = (
 
           <h3>Ready to Convert Units?</h3>
           <p>You know how the base-unit math works, why temperature needs offsets, which US-vs-metric traps to watch, and what 1024-based storage really means. Scroll back up, pick a category, and get an exact conversion as you type — free, private, no signup.</p>
-          <p><a href="#tool">Jump back to the unit converter above ↑</a></p>
 
         </article>
       </div>

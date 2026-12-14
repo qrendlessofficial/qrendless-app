@@ -2517,9 +2517,6 @@ export default function BulkImageResizerClient() {
                   seconds you will have a single ZIP file with every resized image inside. It is free,
                   private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#bulk-tool">Jump back to the bulk resizer above ↑</a>
-                </p>
 
               </article>
             </div>

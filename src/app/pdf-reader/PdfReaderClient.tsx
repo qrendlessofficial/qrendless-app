@@ -1363,9 +1363,6 @@ export default function PdfReaderClient() {
                 <p>
                   You now know what a PDF reader is, which mode and theme fit your document, and how the outline and auto-scroll work. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, pick a mode and theme, and start reading. It is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF reader above ↑</a>
-                </p>
 
               </article>
             </div>

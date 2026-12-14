@@ -864,11 +864,11 @@ export default function AppPageShell({ initialMode, initialCategory, initialType
         <div className="h-dvh overflow-hidden flex flex-col bg-background text-foreground" data-scroll-root>
           <DynamicSEO />
           <AppHeaderMemo />
-          {/* id="qre-main" — target of the layout's skip-to-content link
-              (SAGE a11y fix). tabIndex={-1} lets the skip link move real
-              keyboard focus here — the standard WCAG bypass-blocks pattern.
-              AppPageShell hosts the single <main> landmark for the whole app. */}
-          <main id="qre-main" tabIndex={-1} className="flex-1 min-h-0 flex flex-col outline-none">
+          {/* AppPageShell hosts the single <main> landmark for the whole app.
+              NOTE: the old id="qre-main" skip-link target was permanently
+              removed (owner request — dead hash URLs like /#qre-main must never
+              exist again; see /js/clean-bare-hash.js for legacy-hash cleanup). */}
+          <main className="flex-1 min-h-0 flex flex-col outline-none">
             <ToolContentRouter />
           </main>
           {/* Global persistence drawers (My Designs / History) — always mounted

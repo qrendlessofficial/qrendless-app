@@ -674,9 +674,6 @@ export default function ImageSplitterClient() {
             post on Instagram, print as a poster, or assemble into a puzzle.
             It is free, private, and runs fully inside your browser.
           </p>
-          <p>
-            <a href="#tool">Jump back to the image splitter above ↑</a>
-          </p>
         </>
       }
       demoImage={

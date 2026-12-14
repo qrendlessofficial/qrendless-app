@@ -1028,9 +1028,6 @@ export default function PdfProtectClient() {
                 <p>
                   You now know what a PDF protect tool is, how AES-256 encryption works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, type a strong password, and click Protect PDF. The download opens only with your password — in any viewer, on any device. It is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF protect tool above ↑</a>
-                </p>
 
               </article>
             </div>

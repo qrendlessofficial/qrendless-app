@@ -1363,9 +1363,6 @@ export default function ImageRotatorClient() {
                   You do not need to install anything. The tool does all the work in your browser, and your image
                   never leaves your device.
                 </p>
-                <p>
-                  <a href="#rotator-tool">Jump back to the image rotator above ↑</a>
-                </p>
               </article>
             </div>
           </div>

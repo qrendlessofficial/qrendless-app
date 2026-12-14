@@ -1008,9 +1008,6 @@ export default function PdfUnlockClient() {
                 <p>
                   You now know what a PDF unlock tool is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, type the password if your PDF needs one to open, and click Unlock &amp; Download. In a few seconds you will have an unlocked PDF you can print, copy, and edit — decrypted with real RC4, AES-128, or AES-256 support, entirely in your browser. It is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF unlock tool above ↑</a>
-                </p>
 
               </article>
             </div>

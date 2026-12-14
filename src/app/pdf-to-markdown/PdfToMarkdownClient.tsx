@@ -2408,9 +2408,6 @@ export default function PdfToMarkdownClient() {
                   page of your PDF as clean, structured text. It is free, private, and runs
                   fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF to Markdown converter above ↑</a>
-                </p>
 
               </article>
             </div>

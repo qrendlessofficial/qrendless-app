@@ -1641,9 +1641,6 @@ export default function PdfMetadataClient() {
                   you will have a new PDF with the updated info panel. It is free, private,
                   and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF Metadata Viewer above ↑</a>
-                </p>
 
               </article>
             </div>

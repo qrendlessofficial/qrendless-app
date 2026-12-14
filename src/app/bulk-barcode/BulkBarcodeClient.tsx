@@ -989,9 +989,6 @@ export default function BulkBarcodeClient() {
                   PNGs or a grid PDF with every barcode ready to print. It is free, private, and runs fully
                   inside your browser.
                 </p>
-                <p>
-                  <a href="#bulk-tool">Jump back to the bulk generator above ↑</a>
-                </p>
 
               </article>
             </div>

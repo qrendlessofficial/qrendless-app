@@ -817,9 +817,6 @@ export default function ImageBorderClient() {
             Download. In a second you will have a framed photo ready to share
             anywhere. It is free, private, and runs fully inside your browser.
           </p>
-          <p>
-            <a href="#tool">Jump back to the image border tool above ↑</a>
-          </p>
         </>
       }
       demoImage={

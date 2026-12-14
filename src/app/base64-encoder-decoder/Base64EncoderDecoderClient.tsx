@@ -303,7 +303,6 @@ const guideContent = (
 
           <h3>Ready to Encode or Decode?</h3>
           <p>You know how the 6-bit mapping works, why UTF-8 handling decides whether emoji survive, how to spot URL-safe variants, and what the tool does with binary payloads. Scroll back up, paste your input, and convert it in a keystroke — entirely in your browser, nothing uploaded.</p>
-          <p><a href="#tool">Jump back to the Base64 encoder/decoder above ↑</a></p>
 
         </article>
       </div>

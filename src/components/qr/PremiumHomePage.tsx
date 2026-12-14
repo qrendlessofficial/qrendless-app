@@ -3666,9 +3666,9 @@ export default function PremiumHomePage() {
         <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
           <div className="max-w-3xl mx-auto">
             {/* Editorial header — magazine-style, not templated badge */}
-            {/* SAGE AEO fixes: heading id (deep linking), visible author +
-                <time> freshness signal, and an in-page anchor nav so agents
-                and users can jump between the answer sections. */}
+            {/* NOTE: the old "On this page" in-page anchor nav was permanently
+                removed (owner request — hash URLs like /#qr-code-comparison
+                must never exist again; no crawlable fragment links). */}
             <div className="mb-5 sm:mb-8">
               <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">Learn</div>
               <h2 id="what-is-a-qr-code" className="scroll-mt-24 text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
@@ -3680,16 +3680,6 @@ export default function PremiumHomePage() {
               <p className="mt-2 text-[10px] sm:text-[11px] text-muted-foreground/70">
                 Written by the QREndless team · Last updated: <time dateTime={HOME_LAST_UPDATED}>{HOME_LAST_UPDATED_LABEL}</time>
               </p>
-              <nav aria-label="On this page" className="mt-3 rounded-lg border border-border/40 bg-muted/20 px-3 py-2.5 text-[11px] sm:text-xs">
-                <span className="font-semibold text-foreground">On this page:</span>
-                <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
-                  <li><a href="#how-to-create-a-qr-code" className="text-primary hover:underline">How to create a QR code</a></li>
-                  <li><a href="#qr-code-comparison" className="text-primary hover:underline">QREndless vs other generators</a></li>
-                  <li><a href="#qr-definitions" className="text-primary hover:underline">QR terms defined</a></li>
-                  <li><a href="#faq" className="text-primary hover:underline">FAQ</a></li>
-                  <li><a href="#all-categories" className="text-primary hover:underline">All QR categories</a></li>
-                </ul>
-              </nav>
             </div>
 
             <div className="space-y-4 sm:space-y-6 text-sm sm:text-base text-muted-foreground leading-relaxed">

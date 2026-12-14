@@ -1780,9 +1780,6 @@ export default function PdfOrganizerClient() {
                   Download. In a few seconds you will have a clean new PDF. It is free, private,
                   and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF Organizer above ↑</a>
-                </p>
 
               </article>
             </div>

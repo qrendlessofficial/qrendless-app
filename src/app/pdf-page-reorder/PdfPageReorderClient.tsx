@@ -1177,9 +1177,6 @@ export default function PdfPageReorderClient() {
                   you will have a new PDF with the pages in your chosen order. It is free,
                   private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF Page Reorder tool above ↑</a>
-                </p>
 
               </article>
             </div>

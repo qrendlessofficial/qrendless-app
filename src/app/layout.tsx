@@ -570,18 +570,6 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >
-        {/* ─── Skip-to-content link (SAGE a11y + WCAG 2.4.1 bypass-blocks) ───
-            Keyboard + screen-reader + AI-agent users can jump straight to the
-            main content, skipping the global header. Target #qre-main is set on
-            <main> in AppPageShell. Deliberately NOT "#main-content" — that
-            legacy hash is cleaned by /js/clean-dead-hash.js (owner request), so
-            a fresh id avoids colliding with the dead-hash cleaner. */}
-        <a
-          href="#qre-main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[9999] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:shadow-lg"
-        >
-          Skip to content
-        </a>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {/* Cookie consent (GDPR): owns the banner UI + consent storage.
               gtag consent is updated instantly on user choice (see Provider). */}
@@ -613,6 +601,13 @@ export default async function RootLayout({
               The external file is covered by script-src 'self'. Code is byte-identical
               (public/js/clean-dead-hash.js). */}
           <Script id="clean-dead-hash" src="/js/clean-dead-hash.js" strategy="afterInteractive" />
+          {/* Kill ALL bare in-page hash URLs permanently (owner request, NO.3/NO.4):
+              scrubs legacy fragments (#qre-main, #tool, #qr-code-comparison, ...)
+              from the address bar (no reload, no redirect, no 404) and intercepts
+              clicks on in-page anchors so fragments are never written to the URL.
+              Bare-word fragments only — design=/tool-mode hashes are untouched.
+              External file = covered by CSP script-src 'self'. */}
+          <Script id="clean-bare-hash" src="/js/clean-bare-hash.js" strategy="afterInteractive" />
           <Toaster richColors position="bottom-right" />
           <PWAInstallBanner />
           {/* GDPR cookie banner — mobile: bottom bar; desktop: top-right card.

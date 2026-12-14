@@ -1090,9 +1090,6 @@ export default function ImageCollageClient() {
             click Download. In a few seconds you will have a single composite image ready to post,
             print, or share. It is free, private, and runs fully inside your browser.
           </p>
-          <p>
-            <a href="#tool">Jump back to the collage maker above ↑</a>
-          </p>
         </>
       }
       demoImage={

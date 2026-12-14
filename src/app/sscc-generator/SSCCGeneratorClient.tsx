@@ -1008,7 +1008,7 @@ export default function SSCCGeneratorClient() {
 
                 <h3>Ready to Generate Your SSCC-18 Codes?</h3>
                 <p>
-                  You now know what an SSCC-18 is, how it is built, who uses it, and the mistakes to avoid. The only thing left is to open the tool and start generating. Use your own GS1 Company Prefix, pick a starting serial, choose how many codes you need, and download your batch in seconds. <a href="#tool">Jump back to the generator above ↑</a>
+                  You now know what an SSCC-18 is, how it is built, who uses it, and the mistakes to avoid. The only thing left is to open the tool and start generating. Use your own GS1 Company Prefix, pick a starting serial, choose how many codes you need, and download your batch in seconds.
                 </p>
 
               </article>

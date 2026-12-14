@@ -1918,9 +1918,6 @@ export default function PdfCompareClient() {
                   unchanged line at a glance — and you can download the full report as a single
                   HTML file. It is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF compare tool above ↑</a>
-                </p>
 
               </article>
             </div>

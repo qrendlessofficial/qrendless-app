@@ -1661,9 +1661,6 @@ export default function ImageUpscalerClient() {
           <p>
             You now know what an image upscaler is, how the tiled AI engine works, who uses them, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your image onto the upload zone, watch the live preview react to your settings, then press Start. In a few seconds you will have a larger, sharper image ready to use. It is free, private, and runs entirely inside your browser.
           </p>
-          <p>
-            <a href="#tool">Jump back to the upscaler above ↑</a>
-          </p>
         </>
       )}
       demoImage={

@@ -146,7 +146,6 @@ const guideContent = (
 
           <h3>Ready to Build Your Gradient?</h3>
           <p>You know the three types, how stops and angles steer the blend, why complements turn muddy and how to route around it, and what accessibility demands. Scroll back up, pick your colors, and copy a production-ready gradient declaration in seconds.</p>
-          <p><a href="#tool">Jump back to the CSS gradient generator above ↑</a></p>
 
         </article>
       </div>

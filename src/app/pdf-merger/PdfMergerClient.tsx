@@ -1050,9 +1050,6 @@ export default function PdfMergerClient() {
                 <p>
                   You now know what a PDF merger is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDFs onto the upload zone in the order you want, and click Merge. In a few seconds you will have a single combined PDF ready to send, share, or archive. It is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF merger above ↑</a>
-                </p>
 
               </article>
             </div>

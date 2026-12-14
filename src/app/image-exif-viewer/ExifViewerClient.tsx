@@ -1204,9 +1204,6 @@ export default function ExifViewerClient() {
             clipboard for scripting or archiving. It is free, private, and runs fully inside your
             browser.
           </p>
-          <p>
-            <a href="#tool">Jump back to the EXIF viewer above ↑</a>
-          </p>
         </>
       }
       demoImage={

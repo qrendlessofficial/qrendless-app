@@ -209,7 +209,6 @@ const guideContent = (
 
           <h3>Ready to Generate a Passphrase?</h3>
           <p>You know where Diceware came from, how word entropy is computed, why 6 words beats 8 clever characters, and which settings satisfy which policy. Scroll back up, slide to your word count, and generate a passphrase you can actually remember — securely, offline, in one click.</p>
-          <p><a href="#tool">Jump back to the passphrase generator above ↑</a></p>
 
         </article>
       </div>

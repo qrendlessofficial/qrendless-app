@@ -386,7 +386,6 @@ const guideContent = (
 
           <h3>Ready to Generate Test Data?</h3>
           <p>You know why generated data beats copied production data, what each of the 12 fields produces, which format fits which workflow, and how to think about uniqueness and volume. Scroll back up, pick your fields, and seed your tests in one click.</p>
-          <p><a href="#tool">Jump back to the dummy data generator above ↑</a></p>
 
         </article>
       </div>

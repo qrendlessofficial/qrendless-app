@@ -2273,9 +2273,6 @@ export default function PdfRedactClient() {
                   you will have a new PDF with every match covered by a solid black box. It
                   is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF Redact tool above ↑</a>
-                </p>
 
               </article>
             </div>

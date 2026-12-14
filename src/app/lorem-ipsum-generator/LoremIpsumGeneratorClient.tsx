@@ -214,7 +214,6 @@ const guideContent = (
 
           <h3>Ready to Generate Placeholder Text?</h3>
           <p>You know why the industry standard exists, which unit fits which layout, how much text a hero or a spread needs, and when to keep the classic opening. Scroll back up, slide to your amount, and fill your mockup with realistic dummy text in one click.</p>
-          <p><a href="#tool">Jump back to the lorem ipsum generator above ↑</a></p>
 
         </article>
       </div>

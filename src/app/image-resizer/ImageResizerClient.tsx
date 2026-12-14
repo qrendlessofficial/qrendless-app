@@ -1494,9 +1494,6 @@ export default function ImageResizerClient() {
                       click Download. In a couple of seconds you will have a resized image in the
                       format you picked — free, private, no signup, no watermark, 100% browser-based.
                     </p>
-                    <p>
-                      <a href="#tool">Jump back to the image resizer above ↑</a>
-                    </p>
 
                   </article>
                 </div>

@@ -1803,9 +1803,6 @@ export default function PdfCropClient() {
                 <p>
                   You now know what a PDF cropper is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, slide through the pages, drag the 8 handles to draw each page&rsquo;s crop box, pick a page range, and click Crop PDF. In a few seconds you will have a new PDF with the chosen pages trimmed to the new size. It is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF cropper above ↑</a>
-                </p>
 
               </article>
             </div>

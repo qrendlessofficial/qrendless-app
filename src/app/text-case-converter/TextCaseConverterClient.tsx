@@ -286,7 +286,6 @@ const guideContent = (
 
           <h3>Ready to Convert Your Text?</h3>
           <p>You now know all 9 formats, where each one belongs — camelCase for JS variables, PascalCase for components, snake_case for Python, kebab-case for URLs, CONSTANT_CASE for env vars — and how the word splitter handles acronyms and digits. Scroll back up, paste your text, and convert it in one click.</p>
-          <p><a href="#tool">Jump back to the text case converter above ↑</a></p>
 
         </article>
       </div>

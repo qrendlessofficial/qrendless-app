@@ -1081,9 +1081,6 @@ export default function ImageCombinerClient() {
           will have a single combined PNG, JPG, or WebP that looks exactly the way you want.
           Free, private, and 100% inside your browser.
         </p>
-        <p>
-          <a href="#tool">Jump back to the image combiner above ↑</a>
-        </p>
       </>}
       demoImage={
         <ToolDemoImage

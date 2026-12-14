@@ -735,9 +735,6 @@ export default function ImageToPixelClient() {
           <p>
             You now know what an image to pixel art converter is, how each of the eight styles works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your image onto the upload zone, pick a pixel style, drag the size slider, and click Download. In a few seconds you will have a fully pixelated image ready to use. It is free, private, and runs entirely inside your browser.
           </p>
-          <p>
-            <a href="#tool">Jump back to the pixel art tool above ↑</a>
-          </p>
         </>
       )}
       demoImage={

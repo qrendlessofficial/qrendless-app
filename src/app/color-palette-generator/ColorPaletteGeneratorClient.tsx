@@ -294,7 +294,6 @@ const guideContent = (
 
           <h3>Ready to Generate Your Palette?</h3>
           <p>You know what each harmony mode produces, which format to copy where, how the lock converges a random palette into a deliberate one, and how to apply 60-30-10 and contrast rules. Scroll back up, pick a mode, and lock your way to a palette worth shipping.</p>
-          <p><a href="#tool">Jump back to the color palette generator above ↑</a></p>
 
         </article>
       </div>

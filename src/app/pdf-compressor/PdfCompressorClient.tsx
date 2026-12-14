@@ -1125,9 +1125,6 @@ export default function PdfCompressorClient() {
                 <p>
                   You now know what a PDF compressor is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, pick a compression level, and click Compress. In a few seconds you will see the original size, the compressed size, and the percentage saved — and you can download the leaner copy. It is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF compressor above ↑</a>
-                </p>
 
               </article>
             </div>

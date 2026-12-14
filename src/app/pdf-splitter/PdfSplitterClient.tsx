@@ -2597,9 +2597,6 @@ export default function PdfSplitterClient() {
                 <p>
                   You now know what a PDF splitter is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, pick a split mode, add your ranges or set the N value, and click Split &amp; ZIP. In a few seconds you will have a single ZIP archive containing every split PDF. It is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF splitter above ↑</a>
-                </p>
 
               </article>
             </div>

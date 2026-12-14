@@ -1271,7 +1271,7 @@ export default function GS1DigitalLinkClient() {
 
                 <h3>Ready to Generate Your GS1 Digital Link?</h3>
                 <p>
-                  You now know what a GS1 Digital Link is, why Sunrise 2027 matters, and how to convert a GTIN, SSCC, or GLN into a web-friendly URL. Open the tool above, type your identifier, add your AIs, and watch the live QR preview. When the URL looks right, copy it or download the PNG. <a href="#tool">Jump back to the generator above ↑</a>
+                  You now know what a GS1 Digital Link is, why Sunrise 2027 matters, and how to convert a GTIN, SSCC, or GLN into a web-friendly URL. Open the tool above, type your identifier, add your AIs, and watch the live QR preview. When the URL looks right, copy it or download the PNG.
                 </p>
 
               </article>

@@ -752,9 +752,6 @@ export default function ImageToOilPaintingClient() {
           painted PNG, JPG, or WebP that looks like art — free, private, and 100% inside your
           browser.
         </p>
-        <p>
-          <a href="#tool">Jump back to the oil painting converter above ↑</a>
-        </p>
       </>}
       demoImage={
         <ToolDemoImage

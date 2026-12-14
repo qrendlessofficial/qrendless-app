@@ -1330,9 +1330,6 @@ export default function JpgToPdfClient() {
                   every image as its own page. It is free, private, and runs fully inside
                   your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the JPG to PDF converter above ↑</a>
-                </p>
 
               </article>
             </div>

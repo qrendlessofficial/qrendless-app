@@ -1368,9 +1368,6 @@ export default function HtmlToPdfClient() {
                   the text content of your HTML laid out on standard pages. It is free,
                   private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the HTML to PDF converter above ↑</a>
-                </p>
 
               </article>
             </div>

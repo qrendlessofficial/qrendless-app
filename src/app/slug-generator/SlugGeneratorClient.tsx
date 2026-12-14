@@ -260,7 +260,6 @@ const guideContent = (
 
           <h3>Ready to Generate Clean Slugs?</h3>
           <p>You know why hyphens win for URLs, when to strip stop words and accents, how transliteration handles Cyrillic, and how boundary-safe truncation works. Scroll back up, paste a title, and copy a clean, URL-safe slug in one click — free, private, and entirely in your browser.</p>
-          <p><a href="#tool">Jump back to the slug generator above ↑</a></p>
 
         </article>
       </div>

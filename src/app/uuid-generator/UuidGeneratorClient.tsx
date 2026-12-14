@@ -208,7 +208,6 @@ const guideContent = (
 
           <h3>Ready to Generate UUIDs?</h3>
           <p>You know which version fits your use case, why the cryptographic randomness source matters, why collisions are a non-issue, and how to format IDs for spreadsheets and databases. Scroll back up, pick a count, and copy a batch of cryptographically secure UUIDs in one click.</p>
-          <p><a href="#tool">Jump back to the UUID generator above ↑</a></p>
 
         </article>
       </div>

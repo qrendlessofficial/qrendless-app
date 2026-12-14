@@ -710,9 +710,6 @@ export default function ImageColorPickerClient() {
           instantly — tap any copy button to put them on your clipboard. Free, private, and
           100% inside your browser.
         </p>
-        <p>
-          <a href="#tool">Jump back to the image color picker above ↑</a>
-        </p>
       </>}
       demoImage={
         <ToolDemoImage

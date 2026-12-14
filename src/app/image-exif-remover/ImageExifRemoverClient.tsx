@@ -1135,9 +1135,6 @@ export default function ImageExifRemoverClient() {
             metadata-free photo ready to share anywhere. It is free, private,
             and runs fully inside your browser.
           </p>
-          <p>
-            <a href="#tool">Jump back to the EXIF remover above ↑</a>
-          </p>
         </>
       }
       demoImage={

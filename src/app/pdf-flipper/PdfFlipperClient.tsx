@@ -964,9 +964,6 @@ export default function PdfFlipperClient() {
                 <p>
                   You now know what a PDF flipper is, how mirroring works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, flip all pages at once or just the ones you need, and click Flip PDF. In a few seconds you will have a new PDF with the chosen pages mirrored. It is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF flipper above ↑</a>
-                </p>
 
               </article>
             </div>
