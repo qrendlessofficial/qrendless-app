@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
-import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
@@ -2212,30 +2211,19 @@ export default function PdfSignClient() {
                         {/* Clean preview — page canvas + placement overlay only.
                             Page changer, undo/redo live in the sidebar; zoom
                             floats in the corner; errors float as a pill. */}
-                        <div className="flex-1 min-h-0 overflow-hidden flex">
-                          <div ref={pageBoxRef} className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-start justify-center">
-                            <div className="relative shrink-0 shadow-[0_10px_40px_rgba(0,0,0,0.25)] bg-white">
-                              <canvas ref={canvasRef} className="block bg-white" aria-label={`Page ${pageNum} of the PDF`} />
-                              <canvas
-                                ref={overlayRef}
-                                className="absolute inset-0 touch-none"
-                                style={{ touchAction: 'none', cursor: isDraggingItem ? 'grabbing' : 'copy' }}
-                                onPointerDown={handleOverlayPointerDown}
-                                onPointerMove={handleOverlayPointerMove}
-                                onPointerLeave={handleOverlayPointerLeave}
-                                aria-label={`Signature placement layer for page ${pageNum}. Click to place the selected item, drag a placed item to fine-tune, pinch or scroll on it to resize.`}
-                              />
-                            </div>
-                          </div>
-                          {/* Scrollable page-thumbnail rail — multi-page docs only (ADD-ONLY). */}
-                          {pdfDoc && numPages > 1 ? (
-                            <PdfPageThumbRail
-                              pdfDoc={pdfDoc}
-                              numPages={numPages}
-                              pageNum={pageNum}
-                              onSelect={goToPage}
+                        <div ref={pageBoxRef} className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-start justify-center">
+                          <div className="relative shrink-0 shadow-[0_10px_40px_rgba(0,0,0,0.25)] bg-white">
+                            <canvas ref={canvasRef} className="block bg-white" aria-label={`Page ${pageNum} of the PDF`} />
+                            <canvas
+                              ref={overlayRef}
+                              className="absolute inset-0 touch-none"
+                              style={{ touchAction: 'none', cursor: isDraggingItem ? 'grabbing' : 'copy' }}
+                              onPointerDown={handleOverlayPointerDown}
+                              onPointerMove={handleOverlayPointerMove}
+                              onPointerLeave={handleOverlayPointerLeave}
+                              aria-label={`Signature placement layer for page ${pageNum}. Click to place the selected item, drag a placed item to fine-tune, pinch or scroll on it to resize.`}
                             />
-                          ) : null}
+                          </div>
                         </div>
 
                         {/* Floating status pill — placement errors / rendering.

@@ -9,7 +9,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
-import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
@@ -1846,9 +1845,8 @@ export default function PdfAnnotateClient() {
                             </span>
                           )}
                         </div>
-                        {/* Page canvas + markup overlay + page-thumbnail rail */}
-                        <div className="flex-1 min-h-0 overflow-hidden flex">
-                          <div ref={pageBoxRef} className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-start justify-center">
+                        {/* Page canvas + markup overlay */}
+                        <div ref={pageBoxRef} className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-start justify-center">
                           <div className="relative shrink-0 shadow-[0_10px_40px_rgba(0,0,0,0.25)] bg-white">
                             <canvas ref={canvasRef} className="block bg-white" aria-label={`Page ${pageNum} of the PDF`} />
                             <canvas
@@ -1891,16 +1889,6 @@ export default function PdfAnnotateClient() {
                               </div>
                             )}
                           </div>
-                          </div>
-                          {/* Scrollable page-thumbnail rail — multi-page docs only (ADD-ONLY). */}
-                          {originalFile && numPages > 1 ? (
-                            <PdfPageThumbRail
-                              file={originalFile}
-                              numPages={numPages}
-                              pageNum={pageNum}
-                              onSelect={goToPage}
-                            />
-                          ) : null}
                         </div>
                         {/* Tool hint / inline error */}
                         <div className="shrink-0 px-3 py-1.5 border-t border-white/10 bg-black/10 min-h-[30px] flex items-center justify-center">
