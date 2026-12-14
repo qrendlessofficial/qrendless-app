@@ -47,6 +47,7 @@ import {
 } from './label-sheet-engine';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
+import ContentPageShell from '@/components/shared/ContentPageShell';
 
 // ─── Landing content (truthful to the shipped feature set) ──────────────────
 
@@ -172,11 +173,41 @@ export default function LabelSheetStudioClient() {
   const total = labelsCount(doc);
   const perSheet = cellsPerSheet(preset);
 
-  // Restore the saved project once on mount (browser only).
+  // Restore the saved project once on mount (browser only) + deep-link the
+  // studio: /label-cover-designer/?view=studio reopens the editor directly
+  // (refresh / shared link). Browser Back/Forward stays in sync via popstate.
+  // SSR always renders the marketing landing — SEO markup untouched.
   useLayoutEffect(() => {
     const saved = loadDoc();
     if (saved) setDoc(saved);
     setLoaded(true);
+    const isStudio = () => new URLSearchParams(window.location.search).get('view') === 'studio';
+    if (isStudio()) setView('tool');
+    const onPop = () => setView(isStudio() ? 'tool' : 'marketing');
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // Open the studio: swaps the view and pushes a history entry so the browser
+  // Back button returns to the landing (popstate syncs the view back).
+  const openStudio = useCallback((patch?: Partial<LabelSheetDoc>) => {
+    if (patch) setDoc((d) => ({ ...d, ...patch }));
+    setMobilePane('preview');
+    setView('tool');
+    if (!(window.history.state as { labelStudio?: boolean } | null)?.labelStudio) {
+      window.history.pushState({ labelStudio: true }, '', '/label-cover-designer/?view=studio');
+    }
+  }, []);
+
+  // Back to the landing: if the studio entry was pushed, walk history back
+  // (popstate syncs the view); deep links clear the param in place.
+  const backToLanding = useCallback(() => {
+    if ((window.history.state as { labelStudio?: boolean } | null)?.labelStudio) {
+      window.history.back();
+    } else {
+      window.history.replaceState(null, '', '/label-cover-designer/');
+      setView('marketing');
+    }
   }, []);
 
   // Every doc change: load fonts + code assets, refresh warnings, persist,
@@ -361,7 +392,8 @@ export default function LabelSheetStudioClient() {
   // ─────────────────────────────────────────────────────────────────────────
   if (view === 'marketing') {
     return (
-      <div className="flex min-h-dvh flex-col">
+      <ContentPageShell>
+      <div className="flex min-h-full flex-col">
         <section className="bg-background scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-5 sm:py-8">
             <div className="mx-auto max-w-4xl text-center">
@@ -379,7 +411,7 @@ export default function LabelSheetStudioClient() {
               <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
-                  onClick={() => { setView('tool'); setMobilePane('preview'); }}
+                  onClick={() => openStudio()}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-6 py-2.5 text-sm font-bold text-primary-foreground shadow-lg transition-all hover:bg-primary/90 active:scale-95"
                 >
                   <Sparkles className="h-4 w-4" /> Open Label Sheet Studio
@@ -389,16 +421,19 @@ export default function LabelSheetStudioClient() {
                 </span>
               </div>
 
-              {/* Preset chip strip */}
+              {/* Preset chip strip — every chip is a shortcut: one click picks
+                  that sheet preset and jumps straight into the studio */}
               <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-                {SHEET_PRESETS.slice(0, 10).map((p) => (
-                  <span key={p.id} className="rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                {SHEET_PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => openStudio({ sheetId: p.id })}
+                    className="rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-primary/50 hover:bg-primary/10 hover:text-foreground active:scale-95"
+                  >
                     {p.label}
-                  </span>
+                  </button>
                 ))}
-                <span className="rounded-full border border-dashed border-border px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-                  +6 more presets
-                </span>
               </div>
             </div>
           </div>
@@ -442,7 +477,7 @@ export default function LabelSheetStudioClient() {
             <p className="mx-auto mb-4 max-w-md text-xs text-white/70 sm:text-sm">Free, no signup, no watermark. 100% in your browser.</p>
             <button
               type="button"
-              onClick={() => { setView('tool'); setMobilePane('preview'); }}
+              onClick={() => openStudio()}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-primary shadow-lg transition-transform hover:bg-white/90 active:scale-95 sm:min-h-0 sm:text-sm"
             >
               <Tag className="h-4 w-4" /> Start Designing Labels
@@ -452,6 +487,7 @@ export default function LabelSheetStudioClient() {
 
         <PremiumFooter />
       </div>
+      </ContentPageShell>
     );
   }
 
@@ -460,11 +496,13 @@ export default function LabelSheetStudioClient() {
   // ─────────────────────────────────────────────────────────────────────────
   const design = doc.design;
   return (
-    <div className="flex min-h-dvh flex-col bg-muted/20">
-      {/* Studio top bar */}
-      <div className="sticky top-[57px] z-30 border-b border-border bg-background/95 backdrop-blur-sm">
+    <ContentPageShell>
+    <div className="flex min-h-full flex-col bg-muted/20">
+      {/* Studio top bar — sticky below the site header (inside the shell's
+          scroll container, so top-0 is correct here) */}
+      <div className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-sm">
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 sm:px-5">
-          <Button variant="ghost" size="sm" onClick={() => setView('marketing')} className="gap-1.5 text-xs">
+          <Button variant="ghost" size="sm" onClick={backToLanding} className="gap-1.5 text-xs">
             <ChevronLeft className="h-4 w-4" /> Back
           </Button>
           <div className="flex min-w-0 items-center gap-2">
@@ -555,7 +593,7 @@ export default function LabelSheetStudioClient() {
               </div>
             </PanelSection>
 
-            <PanelSection title="Style" icon={Sparkles}>
+            <PanelSection title="Style" icon={Sparkles} defaultOpen>
               <Field label="Font">
                 <Select value={design.fontFamily} onValueChange={(v) => patchDesign({ fontFamily: v })}>
                   <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
@@ -752,7 +790,7 @@ export default function LabelSheetStudioClient() {
                 {preset.pageW} × {preset.pageH} mm · {perSheet} up · print at 100%
               </span>
             </div>
-            <div className="flex-1 overflow-auto rounded-lg bg-muted/40 p-3" style={{ maxHeight: 'calc(100dvh - 240px)' }}>
+            <div className="flex-1 overflow-auto rounded-lg bg-muted/40 p-3" style={{ maxHeight: 'calc(100dvh - 300px)' }}>
               <canvas
                 ref={previewRef}
                 aria-label="Label sheet preview"
@@ -804,7 +842,7 @@ export default function LabelSheetStudioClient() {
               )}
             </div>
 
-            <div className="space-y-2.5 overflow-y-auto p-3" style={{ maxHeight: 'calc(100dvh - 320px)' }}>
+            <div className="space-y-2.5 overflow-y-auto p-3" style={{ maxHeight: 'calc(100dvh - 380px)' }}>
               {doc.rows.map((row, idx) => (
                 <div key={row.id} className="rounded-xl border border-border bg-background p-2.5">
                   <div className="mb-2 flex items-center justify-between">
@@ -888,5 +926,6 @@ export default function LabelSheetStudioClient() {
         </div>
       </div>
     </div>
+    </ContentPageShell>
   );
 }
