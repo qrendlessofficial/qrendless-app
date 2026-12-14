@@ -13,6 +13,7 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
+import { usePdfPageThumbs } from '@/lib/pdf-thumb-grid';
 import { RotateCw, RotateCcw, Download, Loader2, Settings2, Zap, Shield, ArrowRight, MousePointerClick, FileDown, FileText, Eye, Smartphone, Boxes, CheckCircle2, ArrowLeft } from '@/components/shared/sprite-icons';
 
 
@@ -65,25 +66,17 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-interface Thumb {
-  url: string;
-  pageNum: number;
-}
-
-// Track per-page user-applied rotation deltas (0/90/180/270) keyed by 1-based page number.
+// Per-page user-applied rotation deltas (0/90/180/270) keyed by 1-based page number.
 // These are accumulated in the UI without rebuilding the PDF; a single "Rotate PDF" click
 // applies them all to the source document in one pass.
-const MAX_THUMBS = 16;
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfRotatorClient() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [numPages, setNumPages] = useState<number | null>(null);
-  const [thumbs, setThumbs] = useState<Thumb[]>([]);
   // Per-page rotation deltas the user has queued up: { [pageNum]: 90 | 180 | 270 | 0 }
   const [pageRotations, setPageRotations] = useState<Record<number, number>>({});
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
   const [progressLabel, setProgressLabel] = useState<string>('');
@@ -113,7 +106,6 @@ export default function PdfRotatorClient() {
   };
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
-  const thumbUrlsRef = useRef<string[]>([]);
 
   // Auto-close the mobile settings drawer whenever the workspace leaves the file state
   useEffect(() => {
@@ -121,42 +113,19 @@ export default function PdfRotatorClient() {
   }, [pdfFile, resultBlobUrl]);
 
   useEffect(() => { resultBlobUrlRef.current = resultBlobUrl; }, [resultBlobUrl]);
-  useEffect(() => { thumbUrlsRef.current = thumbs.map((t) => t.url); }, [thumbs]);
   useEffect(() => {
     return () => {
       if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
-      thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     };
   }, []);
 
-  // ─── Render one thumbnail exactly as the viewer displays the page ───
-  // Thumbnails are rendered ONCE per upload. Rotations applied afterwards are
-  // pure CSS transforms on the image (same as Merge PDF), so every click is
-  // instant and the preview can never drift out of sync with the saved file.
-  const renderThumb = useCallback(async (
-    pageNum: number,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    pdfjsLib: any,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    pdfDoc: any,
-  ): Promise<string | null> => {
-    const page = await pdfDoc.getPage(pageNum);
-    const viewport = page.getViewport({ scale: 0.4 });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.floor(viewport.width));
-    canvas.height = Math.max(1, Math.floor(viewport.height));
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Could not get canvas context.');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-    const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
-    try { await page.cleanup(); } catch { /* ignore */ }
-    if (!blob) return null;
-    return URL.createObjectURL(blob);
-  }, []);
+  // ─── Lazy page thumbnails (unlimited pages, sequential queue, capped cache) ──
+  const { thumbs, refFor } = usePdfPageThumbs({ file: pdfFile, numPages: numPages ?? 0 });
 
-  // ─── Load PDF + render thumbnails ───
+  // ─── Load PDF: read the page count instantly ───
+  // Thumbnails are NOT rendered here — the lazy grid (usePdfPageThumbs) renders
+  // each page's preview only when it scrolls into view, so even a 1000-page PDF
+  // is ready the moment the page count is known (super fast, no queue wait).
   const loadPdf = useCallback(async (file: File) => {
     const sizeErr = pdfSizeRejection(file.size, file.name);
     if (sizeErr) {
@@ -170,11 +139,8 @@ export default function PdfRotatorClient() {
     }
     setError(null);
     setIsReading(true);
-    setIsGeneratingThumbs(false);
     // clear previous
-    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
-    setThumbs([]);
     setNumPages(null);
     setResultBlobUrl(null);
     setResultSize(0);
@@ -197,30 +163,19 @@ export default function PdfRotatorClient() {
       const pdf = await loadingTask.promise;
       setNumPages(pdf.numPages);
       setIsReading(false);
-      setIsGeneratingThumbs(true);
-      // Render thumbnails for first N pages
-      const total = Math.min(pdf.numPages, MAX_THUMBS);
-      const newThumbs: Thumb[] = [];
-      for (let i = 1; i <= total; i++) {
-        const url = await renderThumb(i, pdfjsLib, pdf);
-        if (url) {
-          newThumbs.push({ url, pageNum: i });
-          setThumbs([...newThumbs]);
-        }
-      }
-      try { await pdf.cleanup(); } catch { /* ignore */ }
+      // The parse task is done — terminate the worker (the lazy thumb hook
+      // opens its own document from the file when thumbnails are needed).
+      try { await loadingTask.destroy(); } catch { /* ignore */ }
     } catch (err) {
       // eslint-disable-next-line no-console -- intentional developer log: surfaces the real cause for unreadable files
       console.error('loadPdf failed:', err);
       setError(`Could not read that PDF. ${err instanceof Error ? err.message : ''}`);
       setPdfFile(null);
       setNumPages(null);
-      setThumbs([]);
     } finally {
       setIsReading(false);
-      setIsGeneratingThumbs(false);
     }
-  }, [renderThumb]);
+  }, []);
 
   // ─── File input + drag/drop + paste handlers ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -385,11 +340,9 @@ export default function PdfRotatorClient() {
 
   // ─── Reset ───
   const handleReset = useCallback(() => {
-    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     setPdfFile(null);
     setNumPages(null);
-    setThumbs([]);
     setResultBlobUrl(null);
     setResultSize(0);
     setProgress(0);
@@ -574,60 +527,70 @@ export default function PdfRotatorClient() {
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
-                        {numPages && numPages > MAX_THUMBS && (
-                          <span className="block mb-2 text-[10px] sm:text-xs text-muted-foreground text-center">
-                            Showing first {MAX_THUMBS} of {numPages} pages
-                          </span>
-                        )}
-                        {thumbs.length === 0 ? (
+                        {numPages === null ? (
                           <div className="flex items-center justify-center py-6 text-muted-foreground">
-                            {isGeneratingThumbs ? (
-                              <div className="flex items-center gap-2 text-xs">
-                                <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
-                              </div>
-                            ) : (
-                              <span className="text-xs">No thumbnails.</span>
-                            )}
+                            <div className="flex items-center gap-2 text-xs">
+                              <Loader2 className="h-4 w-4 animate-spin" /> Reading PDF…
+                            </div>
                           </div>
                         ) : (
-                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 flex-1 content-start">
-                            {thumbs.map((t) => {
-                              const applied = pageRotations[t.pageNum] || 0;
+                          /* Same-to-same page grid as the Page Reorder tool:
+                              2 / 3 / 4 columns, number badge top-left, page
+                              footer — every page of ANY length PDF (thumbnails
+                              lazy-render on scroll, so nothing lags). */
+                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 flex-1 content-start">
+                            {Array.from({ length: numPages }).map((_, i) => {
+                              const n = i + 1;
+                              const applied = pageRotations[n] || 0;
+                              const thumb = thumbs[n];
                               return (
-                                <div key={t.pageNum} className="rounded-none bg-card dark:bg-slate-900 shadow-sm dark:shadow-md overflow-hidden border border-border dark:border-slate-700 flex flex-col">
-                                  <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
-                                    {/* Rotation is a pure CSS transform on the thumbnail
-                                        (same as Merge PDF) — instant, and always in sync
-                                        with what "Rotate PDF" saves. Square box keeps every
-                                        angle (90/180/270) fully visible. */}
-                                    <img
-                                      src={t.url}
-                                      alt={`Page ${t.pageNum}`}
-                                      className="max-w-full max-h-full object-contain pointer-events-none bg-white border border-slate-200 dark:border-slate-600 shadow-sm"
-                                      draggable={false}
-                                      style={{ transform: `rotate(${applied}deg)`, transition: 'transform 0.3s ease' }}
-                                    />
-                                    {/* Top-right: per-page rotate button (RotateCw) */}
+                                <div key={n} className="rounded-lg bg-card dark:bg-slate-900 shadow-sm dark:shadow-md overflow-hidden border border-border dark:border-slate-700 flex flex-col">
+                                  <div ref={refFor(n)} className="relative aspect-[3/4] bg-muted/30 dark:bg-slate-800 flex items-center justify-center overflow-hidden">
+                                    {/* Rotation is a pure CSS transform on the
+                                        thumbnail — instant, and always in sync
+                                        with what "Rotate PDF" saves. The 3/4
+                                        cell is the SAME shape the Page Reorder
+                                        grid uses; a quarter-turn scales by 3/4
+                                        so the turned page always fits inside. */}
+                                    {thumb ? (
+                                      <img
+                                        src={thumb}
+                                        alt={`Page ${n}`}
+                                        className="w-full h-full object-contain pointer-events-none"
+                                        draggable={false}
+                                        style={{
+                                          transform: `rotate(${applied}deg) scale(${applied % 180 !== 0 ? 0.75 : 1})`,
+                                          transition: 'transform 0.3s ease',
+                                        }}
+                                      />
+                                    ) : (
+                                      <div className="w-full h-full bg-slate-200/70 dark:bg-slate-700/50 animate-pulse" aria-hidden="true" />
+                                    )}
+                                    {/* Top-right: per-page rotate button (always
+                                        visible — works on touch too) */}
                                     <button
                                       type="button"
-                                      onClick={() => handleRotatePage(t.pageNum)}
-                                      className="absolute top-1 right-1 z-10 inline-flex items-center justify-center h-6 w-6 rounded-full bg-card/90 dark:bg-slate-800/90 text-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 transition-colors hover:bg-white hover:text-primary active:scale-90"
-                                      aria-label={`Rotate page ${t.pageNum} 90 degrees clockwise`}
+                                      onClick={() => handleRotatePage(n)}
+                                      className="absolute top-1.5 right-1.5 z-10 inline-flex items-center justify-center h-7 w-7 rounded-md bg-black/60 text-white shadow-sm transition-colors hover:bg-black/80 active:scale-90"
+                                      aria-label={`Rotate page ${n} 90 degrees clockwise`}
                                       title="Rotate 90° clockwise"
                                     >
-                                      <RotateCw className="h-3 w-3" />
+                                      <RotateCw className="h-3.5 w-3.5" />
                                     </button>
-                                    {/* Top-left: applied-rotation badge.
-                                        Signed turns display as their magnitude:
-                                        one turn = 90°, two = 180°, three = 270°. */}
+                                    {/* Top-left: page number badge — same style
+                                        and position as the Reorder grid */}
+                                    <span className="absolute top-1.5 left-1.5 z-10 inline-flex h-6 min-w-6 px-1 items-center justify-center rounded-md bg-black/60 text-white text-[10px] font-bold tabular-nums">
+                                      {n}
+                                    </span>
+                                    {/* Applied-rotation badge (bottom-left) */}
                                     {applied !== 0 && (
-                                      <span className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums shadow-sm">
+                                      <span className="absolute bottom-1.5 left-1.5 z-10 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums shadow-sm">
                                         {Math.abs(applied) % 360}°
                                       </span>
                                     )}
                                   </div>
                                   <div className="px-2 pt-1 pb-1.5 text-center">
-                                    <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200">Page {t.pageNum}</p>
+                                    <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 tabular-nums">Page {n}</p>
                                   </div>
                                 </div>
                               );

@@ -773,26 +773,37 @@ export default function PdfReaderClient() {
                       </button>
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    fullBleed
                     mobileFab={false}
                     leftPane={
                       <div
                         ref={readerPaneRef}
-                        className="reader-leftpane flex flex-col h-full w-full min-h-0"
+                        className="reader-leftpane relative flex flex-col h-full w-full min-h-0"
                         style={{ background: THEME_SURFACE[theme] }}
                       >
-                        {/* ── Reader top bar: page position + fullscreen (settings live in the sidebar only) ── */}
-                        <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/40 bg-background/80 backdrop-blur shrink-0">
-                          <div className="text-[11px] text-muted-foreground tabular-nums font-medium">
-                            {mode === 'scroll' ? (
-                              <span>{numPages ?? '—'} page{(numPages ?? 0) === 1 ? '' : 's'} · {Math.round(progress)}% read</span>
-                            ) : (
-                              <span>Page {pageLabel}{mode === 'spread' && singlePage + 1 <= (numPages ?? 1) ? `–${singlePage + 1}` : ''} of {numPages ?? '—'}</span>
-                            )}
+                        {/* ── Reading surface — fills the ENTIRE left pane
+                            edge-to-edge (fullBleed). Page position + Focus live
+                            as small floating chips INSIDE the surface, so no
+                            white chrome steals space from the preview. ── */}
+                        <div
+                          className={'reader-surface relative flex-1 min-h-0 ' + (mode === 'scroll' ? '' : 'flex items-start justify-center')}
+                          data-theme={theme}
+                        >
+                          {/* Floating page-position chip (top-left) */}
+                          <div className="absolute top-3 left-3 z-20 pointer-events-none" aria-live="polite">
+                            <span className="inline-flex items-center rounded-full bg-black/45 text-white text-[11px] font-semibold tabular-nums px-3 py-1.5 backdrop-blur-sm shadow-sm">
+                              {mode === 'scroll' ? (
+                                <>{numPages ?? '—'} page{(numPages ?? 0) === 1 ? '' : 's'} · {Math.round(progress)}% read</>
+                              ) : (
+                                <>Page {pageLabel}{mode === 'spread' && singlePage + 1 <= (numPages ?? 1) ? `–${singlePage + 1}` : ''} of {numPages ?? '—'}</>
+                              )}
+                            </span>
                           </div>
+                          {/* Floating Focus (fullscreen) button (top-right) */}
                           <button
                             type="button"
                             onClick={toggleFullscreen}
-                            className="inline-flex h-8 items-center gap-1.5 px-2.5 text-[11px] font-semibold border border-border bg-card text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                            className="absolute top-3 right-3 z-20 inline-flex h-8 items-center gap-1.5 px-3 rounded-full bg-black/45 text-white text-[11px] font-semibold backdrop-blur-sm shadow-sm hover:bg-black/60 transition-colors shrink-0"
                             aria-pressed={isFullscreen}
                             aria-label={isFullscreen ? 'Exit fullscreen reading' : 'Fullscreen reading'}
                             title={isFullscreen ? 'Exit fullscreen (Esc)' : 'Distraction-free fullscreen'}
@@ -800,13 +811,7 @@ export default function PdfReaderClient() {
                             {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
                             {isFullscreen ? 'Exit' : 'Focus'}
                           </button>
-                        </div>
 
-                        {/* ── Reading surface ── */}
-                        <div
-                          className={'reader-surface flex-1 min-h-0 ' + (mode === 'scroll' ? '' : 'flex items-start justify-center')}
-                          data-theme={theme}
-                        >
                           {mode === 'scroll' ? (
                             <div
                               ref={scrollRef}
@@ -817,7 +822,7 @@ export default function PdfReaderClient() {
                                 transition: 'background 0.3s ease',
                               }}
                             >
-                              <div ref={slotWrapRef} className="flex flex-col items-center gap-6 px-3 py-6">
+                              <div ref={slotWrapRef} className="flex flex-col items-center gap-6 px-2 sm:px-4 py-4 sm:py-5">
                                 {Array.from({ length: numPages ?? 0 }).map((_, i) => {
                                   const p = i + 1;
                                   const known = pageSizesRef.current[p];
@@ -845,7 +850,7 @@ export default function PdfReaderClient() {
                             </div>
                           ) : mode === 'single' ? (
                             <div
-                              className="h-full w-full overflow-auto flex items-start p-6"
+                              className="h-full w-full overflow-auto flex items-start p-3 sm:p-5"
                               style={{
                                 background: THEME_SURFACE[theme],
                                 transition: 'background 0.3s ease',
@@ -860,7 +865,7 @@ export default function PdfReaderClient() {
                             </div>
                           ) : (
                             <div
-                              className="h-full w-full overflow-auto flex items-start p-6"
+                              className="h-full w-full overflow-auto flex items-start p-3 sm:p-5"
                               style={{
                                 background: THEME_SURFACE[theme],
                                 transition: 'background 0.3s ease',
@@ -876,12 +881,11 @@ export default function PdfReaderClient() {
                               </div>
                             </div>
                           )}
-                        </div>
 
-                        {/* ── Reading progress strip (slim — all controls live in the Settings sidebar) ── */}
-                        <div className="px-3 py-1.5 border-t border-border/40 bg-background/80 backdrop-blur shrink-0">
-                          <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
-                            <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
+                          {/* Reading progress — slim bar ON the surface edge
+                              (no white strip below the preview any more) */}
+                          <div className="absolute bottom-0 left-0 right-0 h-[3px] z-20 bg-black/10">
+                            <div className="h-full bg-primary transition-all duration-300" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
                           </div>
                         </div>
                       </div>
@@ -1040,11 +1044,13 @@ export default function PdfReaderClient() {
                           </div>
                         </div>
 
-                        {/* Outline / Table of contents */}
-                        <div className="border-b border-border/70 py-3 px-3 -mx-1">
-                          <div className="flex items-center justify-between gap-2 mb-2">
-                            <p className="text-sm font-bold uppercase tracking-wide text-foreground">Contents</p>
-                            {outline ? (
+                        {/* Outline / Table of contents — rendered ONLY when the PDF
+                            actually has bookmarks. No placeholder paragraph: a PDF
+                            without an outline just shows nothing here (clean sidebar). */}
+                        {outline ? (
+                          <div className="border-b border-border/70 py-3 px-3 -mx-1">
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <p className="text-sm font-bold uppercase tracking-wide text-foreground">Contents</p>
                               <button
                                 type="button"
                                 onClick={() => setOutlineOpen((o) => !o)}
@@ -1053,10 +1059,8 @@ export default function PdfReaderClient() {
                               >
                                 {outlineOpen ? 'Hide' : 'Show'}
                               </button>
-                            ) : null}
-                          </div>
-                          {outline ? (
-                            outlineOpen ? (
+                            </div>
+                            {outlineOpen ? (
                               <nav aria-label="PDF table of contents" className="max-h-64 overflow-y-auto border border-border rounded-lg bg-background">
                                 <ul className="py-1">
                                   {outline.map((item, i) => (
@@ -1076,13 +1080,9 @@ export default function PdfReaderClient() {
                                   ))}
                                 </ul>
                               </nav>
-                            ) : null
-                          ) : (
-                            <p className="text-[11px] text-muted-foreground leading-snug">
-                              This PDF has no saved bookmarks, so there is no table of contents. You can still read every page and move page by page.
-                            </p>
-                          )}
-                        </div>
+                            ) : null}
+                          </div>
+                        ) : null}
 
                         {/* Progress */}
                         <div className="py-3 px-3 -mx-1">
@@ -1093,15 +1093,6 @@ export default function PdfReaderClient() {
                           <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-muted">
                             <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
                           </div>
-                          {mode === 'scroll' ? (
-                            <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                              Auto-scroll runs from the Auto-scroll section above — press Play, or hit Space. Ultra-slow speeds are ideal for reading along.
-                            </p>
-                          ) : (
-                            <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                              Use the Prev / Next buttons in the Page navigation section above, or the left and right arrow keys.
-                            </p>
-                          )}
                         </div>
                       </div>
                     }

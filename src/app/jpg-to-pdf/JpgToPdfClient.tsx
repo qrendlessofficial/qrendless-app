@@ -4,7 +4,6 @@ import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { Reorder } from 'framer-motion';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
@@ -12,10 +11,11 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { PdfToolWorkspace,  } from '@/components/shared/PdfToolWorkspace';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import ReorderableGrid from '@/components/shared/ReorderableGrid';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
-import { FileImage, UploadCloud, Download, Settings2, Zap, Shield, Globe, ArrowRight, MousePointerClick, FileDown, FileType, Images, Eye, Smartphone, Boxes, RotateCw, FileText, CheckCircle2, ArrowLeft, Loader2 } from '@/components/shared/sprite-icons';
+import { FileImage, UploadCloud, Download, Settings2, Zap, Shield, Globe, ArrowRight, MousePointerClick, FileDown, FileType, Images, Eye, Smartphone, Boxes, RotateCw, FileText, CheckCircle2, ArrowLeft } from '@/components/shared/sprite-icons';
 
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -646,7 +646,7 @@ export default function JpgToPdfClient() {
                                 <button
                                   type="button"
                                   onClick={() => removeItem(imageItems[0].id)}
-                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-none bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 opacity-0 group-hover/card:opacity-100 transition-opacity hover:bg-white hover:text-red-500"
+                                  className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-md bg-black/60 text-white shadow-sm hover:bg-red-600 active:scale-90 transition-all"
                                   aria-label={`Remove ${imageItems[0].file.name}`}
                                 >
                                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
@@ -678,88 +678,111 @@ export default function JpgToPdfClient() {
                             </div>
                           </div>
                         ) : (
-                          /* ── BULK: grid of equal cards — each card has its OWN image + per-card rotate ── */
+                          /* ── BULK: grid of equal cards — every card has its
+                             own image + page number + always-visible Rotate /
+                             Remove / Preview controls (they work on touch too).
+                             Hold-drag a card onto another slot, or tap two
+                             cards, to change the page order. The card with the
+                             eye filled in is the one shown in Output preview. ── */
                           <div className="flex flex-col min-h-0">
-                            {/* Grid of equal image cards — with number badge (matches compressor) */}
-                            <Reorder.Group
-                              axis="y"
-                              values={imageItems}
+                            <ReorderableGrid
+                              items={imageItems}
                               onReorder={setImageItems}
-                              as="div"
-                              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2"
-                            >
-                              {imageItems.map((item, idx) => (
-                                <Reorder.Item
-                                  key={item.id}
-                                  value={item}
-                                  as="div"
-                                  className="group/card relative rounded-none bg-card dark:bg-slate-900 shadow-sm dark:shadow-md overflow-hidden border border-border dark:border-slate-700 flex flex-col cursor-grab active:cursor-grabbing transition-shadow hover:shadow-md"
-                                >
-                                  {/* Thumbnail — real image render for EVERY card */}
-                                  <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
-                                    <img
-                                      src={item.url}
-                                      alt={item.file.name}
-                                      className="bg-white shadow-sm border border-slate-200 dark:border-slate-600 object-contain"
-                                      style={{ maxWidth: '100%', maxHeight: '100%', transform: `rotate(${(rotations[item.id] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
-                                      draggable={false}
-                                    />
-                                    {/* Number badge (top-left) — same as compressor */}
-                                    <span className="absolute top-1 left-1 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
-                                      {idx + 1}
-                                    </span>
-                                    {/* Hover controls: per-card rotate + remove (top-right) */}
-                                    <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/card:opacity-100 transition-opacity">
+                              getKey={(item) => item.id}
+                              disabled={isProcessing}
+                              ariaLabel="Images — each image becomes one PDF page in this order"
+                              renderItem={(item, idx) => {
+                                const isPreviewed = pvIdx === idx;
+                                return (
+                                  <div className="relative rounded-lg bg-card dark:bg-slate-900 shadow-sm dark:shadow-md overflow-hidden border border-border dark:border-slate-700 flex flex-col">
+                                    {/* Thumbnail — real image render for EVERY card */}
+                                    <div className="relative aspect-[3/4] bg-muted/40 dark:bg-slate-800 flex items-center justify-center overflow-hidden">
+                                      <img
+                                        src={item.url}
+                                        alt={item.file.name}
+                                        className="w-full h-full object-contain bg-white shadow-sm"
+                                        style={{
+                                          transform: `rotate(${(rotations[item.id] ?? 0)}deg) scale(${((rotations[item.id] ?? 0) % 180 !== 0) ? 0.75 : 1})`,
+                                          transition: 'transform 0.3s ease',
+                                        }}
+                                        draggable={false}
+                                      />
+                                      {/* Number badge (top-left) — the page number
+                                          this image will become; renumbers live on reorder */}
+                                      <span className="absolute top-1.5 left-1.5 inline-flex items-center justify-center h-6 min-w-6 px-1 rounded-md bg-black/60 text-white text-[10px] font-bold tabular-nums">
+                                        {idx + 1}
+                                      </span>
+                                      {/* Controls (top-right) — ALWAYS visible so they
+                                          work on touch. stopPropagation keeps card taps
+                                          dedicated to pick-and-swap reordering. */}
+                                      <div className="absolute top-1.5 right-1.5 flex gap-1">
+                                        <button
+                                          type="button"
+                                          onClick={(e) => { e.stopPropagation(); setRotations((prev) => ({ ...prev, [item.id]: ((prev[item.id] ?? 0) + 90) % 360 })); }}
+                                          className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-black/60 text-white shadow-sm hover:bg-black/80 active:scale-90 transition-all"
+                                          aria-label={`Rotate ${item.file.name}`}
+                                          title="Rotate 90°"
+                                        >
+                                          <RotateCw className="h-3.5 w-3.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={(e) => { e.stopPropagation(); removeItem(item.id); }}
+                                          className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-black/60 text-white shadow-sm hover:bg-red-600 active:scale-90 transition-all"
+                                          aria-label={`Remove ${item.file.name}`}
+                                          title="Remove"
+                                        >
+                                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                        </button>
+                                      </div>
+                                      {/* Preview eye (bottom-left) — shows THIS page
+                                          in the Output preview box below */}
                                       <button
                                         type="button"
-                                        onClick={(e) => { e.stopPropagation(); setRotations((prev) => ({ ...prev, [item.id]: ((prev[item.id] ?? 0) + 90) % 360 })); }}
-                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 hover:bg-white hover:text-primary"
-                                        aria-label={`Rotate ${item.file.name}`}
+                                        onClick={(e) => { e.stopPropagation(); setPreviewIdx(idx); }}
+                                        aria-pressed={isPreviewed}
+                                        title={isPreviewed ? 'Shown in Output preview' : 'Preview this page'}
+                                        className={'absolute bottom-1.5 left-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md shadow-sm active:scale-90 transition-all ' + (isPreviewed ? 'bg-primary text-primary-foreground' : 'bg-black/60 text-white hover:bg-black/80')}
                                       >
-                                        <RotateCw className="h-3 w-3" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={(e) => { e.stopPropagation(); removeItem(item.id); }}
-                                        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 hover:bg-white hover:text-red-500"
-                                        aria-label={`Remove ${item.file.name}`}
-                                      >
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                        <Eye className="h-3.5 w-3.5" />
+                                        <span className="sr-only">Preview page {idx + 1} in the output preview</span>
                                       </button>
                                     </div>
+                                    {/* Filename footer */}
+                                    <div className="px-2 py-1">
+                                      <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={item.file.name}>{item.file.name}</p>
+                                      <p className="text-[10px] text-slate-400 dark:text-slate-500 tabular-nums">{formatBytes(item.file.size)}{isPreviewed ? ' · in preview' : ''}</p>
+                                    </div>
                                   </div>
-                                  {/* Filename footer */}
+                                );
+                              }}
+                              footer={
+                                /* Add more card — SAME SIZE/structure as image cards */
+                                <button
+                                  type="button"
+                                  onClick={() => fileInputRef.current?.click()}
+                                  className="rounded-lg border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col"
+                                >
+                                  <div className="relative flex items-center justify-center" style={{ aspectRatio: '3/4', overflow: 'hidden' }}>
+                                    <div className="flex flex-col items-center gap-1">
+                                      <UploadCloud className="h-5 w-5" />
+                                      <span className="text-[10px] font-semibold">Add more</span>
+                                    </div>
+                                  </div>
                                   <div className="px-2 py-1">
-                                    <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={item.file.name}>{item.file.name}</p>
-                                    <p className="text-[10px] text-slate-400 dark:text-slate-500">{formatBytes(item.file.size)}</p>
+                                    <p className="text-[11px] font-medium text-transparent select-none">.</p>
+                                    <p className="text-[10px] text-transparent select-none">.</p>
                                   </div>
-                                </Reorder.Item>
-                              ))}
-                              {/* Add more card — box type, SAME SIZE/structure as image cards (thumbnail area + footer) */}
-                              <button
-                                type="button"
-                                onClick={() => fileInputRef.current?.click()}
-                                className="group/card relative rounded-none border-2 border-dashed border-white/30 bg-white/5 hover:bg-white/10 hover:border-white/50 transition-colors text-white/70 hover:text-white flex flex-col"
-                              >
-                                <div className="relative flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
-                                  <div className="flex flex-col items-center gap-1">
-                                    <UploadCloud className="h-5 w-5" />
-                                    <span className="text-[10px] font-semibold">Add more</span>
-                                  </div>
-                                </div>
-                                <div className="px-2 py-1">
-                                  <p className="text-[11px] font-medium text-transparent select-none">.</p>
-                                  <p className="text-[10px] text-transparent select-none">.</p>
-                                </div>
-                              </button>
-                            </Reorder.Group>
+                                </button>
+                              }
+                            />
                           </div>
                         )}
                         {/* ── Live output preview — mirrors the page pdf-lib will build, updates instantly with every setting ── */}
                         {pvItem && pvLayout && (
                           <div className="mt-3 shrink-0 rounded-md border border-border/40 bg-background/60 p-3">
                             <div className="flex items-center justify-between mb-2">
-                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Output preview — page {pvIdx + 1}</span>
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Output preview — page {pvIdx + 1} of {imageItems.length}</span>
                               {imageItems.length > 1 && (
                                 <span className="inline-flex items-center gap-1" role="group" aria-label="Preview another image">
                                   <button
@@ -821,10 +844,11 @@ export default function JpgToPdfClient() {
                               </div>
                             </div>
                             <p className="mt-2 text-center text-[10px] text-muted-foreground leading-snug">
+                              This is exactly how page {pvIdx + 1} ({pvItem.file.name}) is saved with the current settings —{' '}
                               {pageSize === 'fit'
-                                ? `Fit to image · ${Math.round(pvLayout.pageW)} × ${Math.round(pvLayout.pageH)} pt`
-                                : `${pageSize === 'a4' ? 'A4' : 'Letter'} · ${orientation === 'auto' ? 'Auto orientation' : orientation === 'portrait' ? 'Portrait' : 'Landscape'}`}
-                              {' · '}{margin === 'none' ? 'No margin' : margin === 'small' ? 'Small margin' : 'Big margin'}{pvRot !== 0 ? ` · rotated ${pvRot}°` : ''}
+                                ? `fit to image · ${Math.round(pvLayout.pageW)} × ${Math.round(pvLayout.pageH)} pt`
+                                : `${pageSize === 'a4' ? 'A4' : 'Letter'} · ${orientation === 'auto' ? 'auto orientation' : orientation === 'portrait' ? 'portrait' : 'landscape'}`}
+                              {' · '}{margin === 'none' ? 'no margin' : margin === 'small' ? 'small margin' : 'big margin'}{pvRot !== 0 ? ` · rotated ${pvRot}°` : ''}. Tap the eye on any card above to preview that page.
                             </p>
                           </div>
                         )}

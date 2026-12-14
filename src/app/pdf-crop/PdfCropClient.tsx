@@ -51,6 +51,7 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
 import { Crop, Download, Loader2, Settings2, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Eye, Smartphone, Boxes, RotateCw, FileText, CheckCircle2,  } from '@/components/shared/sprite-icons';
 
@@ -1215,9 +1216,14 @@ export default function PdfCropClient() {
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0">
+                      <div className="flex h-full w-full min-h-0">
+                        <div className="flex-1 min-w-0 flex flex-col h-full min-h-0">
                         {/* Source page image + crop overlay (same-to-same as Image Cropper).
-                            Page slider lives in the sidebar, right under Crop Size W/H. */}
+                            Page slider lives in the sidebar, right under Crop Size W/H.
+                            A scrollable page-thumbnail rail sits on the right edge —
+                            same-to-same as the PDF Viewer / PDF Edit tools: every page of
+                            a multi-page PDF is a small, clickable thumbnail (lazy-rendered,
+                            memory-capped), so you can hop between pages without the slider. */}
                         <div className="flex-1 min-h-0 flex items-center justify-center p-2 sm:p-4 lg:p-6 relative">
                           {hasPage && pageImageUrl ? (
                             <div className="relative inline-block max-w-full" style={{ lineHeight: 0 }}>
@@ -1304,6 +1310,17 @@ export default function PdfCropClient() {
                             </div>
                           )}
                         </div>
+                        </div>
+                        {/* Scrollable page-thumbnail rail — same UI as the PDF Viewer:
+                            every page of a multi-page PDF as a small clickable thumbnail
+                            beside the preview (hidden for single-page docs and phones). */}
+                        <PdfPageThumbRail
+                          file={pdfFile}
+                          numPages={pageCount ?? 0}
+                          pageNum={pageNum}
+                          onSelect={goToPage}
+                          ariaLabel="PDF pages"
+                        />
                       </div>
                     }
                     rightPane={

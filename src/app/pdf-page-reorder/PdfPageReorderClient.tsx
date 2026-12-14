@@ -3,7 +3,6 @@
 import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { Reorder } from 'framer-motion';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Card, CardContent } from '@/components/ui/card';
@@ -16,6 +15,8 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
+import ReorderableGrid from '@/components/shared/ReorderableGrid';
+import { usePdfPageThumbs } from '@/lib/pdf-thumb-grid';
 import { MoveVertical, Download, Loader2, Settings2, Zap, Shield, ArrowRight, ArrowLeft, MousePointerClick, FileDown, FileText, Eye, Smartphone, Boxes, FileType, FlipHorizontal, GripVertical, RotateCcw, CheckCircle2, RotateCw,  } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -59,21 +60,13 @@ const FAQ_ITEMS = [
   { q: 'Can I reorder pages from a password-protected PDF?', a: 'No. The tool cannot open password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, then reorder pages from that copy here.' },
 ];
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────
 function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '—';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
-
-interface Thumb {
-  url: string;
-  pageNum: number; // 1-based page number in the source PDF
-}
-
-// Cap how many thumbnails we render (more is slow on big PDFs).
-const MAX_THUMBS = 30;
 
 // PDFCraft page_move / page_reverse take a page list ("1-3, 5"). Parser: single
 // pages and inclusive forward ranges, in the order given; returns the first bad
@@ -107,8 +100,10 @@ function parseReorderPages(input: string, total: number): { pages: number[]; pro
 export default function PdfPageReorderClient() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [numPages, setNumPages] = useState<number | null>(null);
-  const [thumbs, setThumbs] = useState<Thumb[]>([]);
   // order[] holds source page numbers in the user's chosen order (1-based).
+  // EVERY page is in the grid from the start (no 30-page cap): thumbnails are
+  // lazy — a page renders its preview only when it scrolls into view, through
+  // one sequential queue with a capped cache, so 1000-page files stay fast.
   const [order, setOrder] = useState<number[]>([]);
   // PDFCraft page_move parity: move a typed page list so its first page lands at
   // a chosen position (1-based, counted before the move).
@@ -118,7 +113,6 @@ export default function PdfPageReorderClient() {
   // positions they occupy (at least two), leaving every other page in place.
   const [reverseRange, setReverseRange] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
   const [resultBlobUrl, setResultBlobUrl] = useState<string | null>(null);
@@ -147,22 +141,25 @@ export default function PdfPageReorderClient() {
   };
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
-  const thumbUrlsRef = useRef<string[]>([]);
 
   useEffect(() => { resultBlobUrlRef.current = resultBlobUrl; }, [resultBlobUrl]);
   // Auto-close the mobile settings drawer whenever the workspace leaves the files state
   useEffect(() => {
     if (!pdfFile || resultBlobUrl) setSettingsOpen(false);
   }, [pdfFile, resultBlobUrl]);
-  useEffect(() => { thumbUrlsRef.current = thumbs.map((t) => t.url); }, [thumbs]);
   useEffect(() => {
     return () => {
       if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
-      thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     };
   }, []);
 
-  // ─── Load PDF + render thumbnails ───
+  // ─── Lazy page thumbnails (unlimited pages, sequential queue, capped cache) ──
+  const { thumbs, refFor } = usePdfPageThumbs({ file: pdfFile, numPages: numPages ?? 0 });
+
+  // ─── Load PDF: read the page count and build the order instantly ───
+  // Thumbnails are NOT rendered here — the lazy grid (usePdfPageThumbs) renders
+  // each page's preview only when it scrolls into view, so even a 1000-page PDF
+  // is ready the moment the page count is known (super fast, no queue wait).
   const loadPdf = useCallback(async (file: File) => {
     const sizeErr = pdfSizeRejection(file.size, file.name);
     if (sizeErr) {
@@ -176,11 +173,8 @@ export default function PdfPageReorderClient() {
     }
     setError(null);
     setIsReading(true);
-    setIsGeneratingThumbs(false);
     // clear previous
-    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
-    setThumbs([]);
     setNumPages(null);
     setOrder([]);
     setResultBlobUrl(null);
@@ -196,52 +190,20 @@ export default function PdfPageReorderClient() {
       const buf = await file.arrayBuffer();
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
-      setNumPages(pdf.numPages);
+      const total = pdf.numPages;
+      setNumPages(total);
+      setOrder(Array.from({ length: total }, (_, i) => i + 1));
       setIsReading(false);
-      setIsGeneratingThumbs(true);
-      // Render thumbnails for first N pages
-      const total = Math.min(pdf.numPages, MAX_THUMBS);
-      const newThumbs: Thumb[] = [];
-      const newOrder: number[] = [];
-      for (let i = 1; i <= total; i++) {
-        const page = await pdf.getPage(i);
-        const viewport = page.getViewport({ scale: 0.4 });
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.floor(viewport.width));
-        canvas.height = Math.max(1, Math.floor(viewport.height));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('Could not get canvas context.');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-        const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
-        if (blob) {
-          const url = URL.createObjectURL(blob);
-          newThumbs.push({ url, pageNum: i });
-          newOrder.push(i);
-        }
-        try { await page.cleanup(); } catch { /* ignore */ }
-        setThumbs([...newThumbs]);
-        setOrder([...newOrder]);
-      }
-      // If PDF has more pages than we rendered, still include them in the order list
-      // (page numbers only — they'll be moved but won't show a thumbnail).
-      if (pdf.numPages > MAX_THUMBS) {
-        for (let i = MAX_THUMBS + 1; i <= pdf.numPages; i++) {
-          newOrder.push(i);
-        }
-        setOrder([...newOrder]);
-      }
-      try { await pdf.cleanup(); } catch { /* ignore */ }
+      // The parse task is done — terminate the worker (the lazy thumb hook
+      // opens its own document from the file when thumbnails are needed).
+      try { await loadingTask.destroy(); } catch { /* ignore */ }
     } catch {
       setError('Could not read that PDF. It may be damaged or password-protected.');
       setPdfFile(null);
       setNumPages(null);
-      setThumbs([]);
       setOrder([]);
     } finally {
       setIsReading(false);
-      setIsGeneratingThumbs(false);
     }
   }, []);
 
@@ -436,11 +398,9 @@ export default function PdfPageReorderClient() {
 
   // ─── Reset ───
   const handleReset = useCallback(() => {
-    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     setPdfFile(null);
     setNumPages(null);
-    setThumbs([]);
     setOrder([]);
     setMoveRange('');
     setMoveTo(1);
@@ -450,10 +410,6 @@ export default function PdfPageReorderClient() {
     setProgress(0);
     setError(null);
   }, []);
-
-  // Build a lookup of thumb by page number
-  const thumbByPage = new Map<number, Thumb>();
-  thumbs.forEach((t) => thumbByPage.set(t.pageNum, t));
 
   // Detect if order matches the original (1..N)
   const isOriginalOrder = numPages !== null && order.length === numPages && order.every((p, i) => p === i + 1);
@@ -624,9 +580,9 @@ export default function PdfPageReorderClient() {
                     <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                       {order.length === 0 ? (
                         <div className="flex-1 flex items-center justify-center py-12 text-muted-foreground">
-                          {isGeneratingThumbs ? (
+                          {isReading ? (
                             <div className="flex items-center gap-2 text-xs">
-                              <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
+                              <Loader2 className="h-4 w-4 animate-spin" /> Reading PDF…
                             </div>
                           ) : (
                             <span className="text-xs">No pages.</span>
@@ -634,50 +590,42 @@ export default function PdfPageReorderClient() {
                         </div>
                       ) : (
                         <div className="flex-1 overflow-y-auto pr-1 -mr-1">
-                          <Reorder.Group
-                            axis="y"
-                            values={order}
+                          <ReorderableGrid
+                            items={order}
                             onReorder={setOrder}
-                            as="div"
-                            className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3"
-                          >
-                            {order.map((pageNum, index) => {
-                              const thumb = thumbByPage.get(pageNum);
+                            getKey={(pageNum) => String(pageNum)}
+                            disabled={isProcessing}
+                            ariaLabel="PDF pages — drag a page to a new spot, or tap two pages to swap them"
+                            renderItem={(pageNum, index) => {
+                              const thumb = thumbs[pageNum];
                               return (
-                                <Reorder.Item
-                                  key={`slot-${index}`}
-                                  value={pageNum}
-                                  as="div"
-                                  className="shrink-0 cursor-grab active:cursor-grabbing"
-                                  style={{ touchAction: 'none' }}
-                                  drag={!isProcessing}
-                                >
-                                  <div className="relative rounded-lg border border-border/60 bg-card p-1.5 transition-shadow hover:shadow-md">
-                                    <div className="absolute top-1.5 left-1.5 z-10 inline-flex h-6 w-6 items-center justify-center rounded-md bg-black/60 text-white text-[10px] font-bold tabular-nums">
-                                      {index + 1}
-                                    </div>
-                                    <div className="absolute top-1.5 right-1.5 z-10 text-muted-foreground/70">
-                                      <GripVertical className="h-4 w-4" />
-                                    </div>
-                                    <div className="aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border border-border/40 flex items-center justify-center p-1">
-                                      {thumb ? (
-                                        <img src={thumb.url} alt={`Source page ${pageNum}`} className="max-w-full max-h-full object-contain" />
-                                      ) : (
-                                        <FileText className="h-6 w-6 text-muted-foreground/60" />
-                                      )}
-                                    </div>
-                                    <div className="mt-1 text-[10px] text-center font-semibold text-foreground tabular-nums">
-                                      Page {pageNum}
-                                    </div>
+                                <div className="relative rounded-lg border border-border/60 bg-card p-1.5 transition-shadow hover:shadow-md">
+                                  {/* Position badge (top-left) — always shows the
+                                      CURRENT position, renumbering live as pages move */}
+                                  <div className="absolute top-1.5 left-1.5 z-10 inline-flex h-6 w-6 items-center justify-center rounded-md bg-black/60 text-white text-[10px] font-bold tabular-nums">
+                                    {index + 1}
                                   </div>
-                                </Reorder.Item>
+                                  <div className="absolute top-1.5 right-1.5 z-10 text-muted-foreground/70">
+                                    <GripVertical className="h-4 w-4" />
+                                  </div>
+                                  <div ref={refFor(pageNum)} className="aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border border-border/40 flex items-center justify-center p-1">
+                                    {thumb ? (
+                                      <img src={thumb} alt={`Source page ${pageNum}`} className="w-full h-full object-contain" draggable={false} />
+                                    ) : (
+                                      <div className="w-full h-full rounded-sm bg-slate-200/70 dark:bg-slate-700/50 animate-pulse" aria-hidden="true" />
+                                    )}
+                                  </div>
+                                  <div className="mt-1 text-[10px] text-center font-semibold text-foreground tabular-nums">
+                                    Page {pageNum}
+                                  </div>
+                                </div>
                               );
-                            })}
-                          </Reorder.Group>
+                            }}
+                          />
 
-                          {numPages && numPages > MAX_THUMBS && (
+                          {numPages && numPages > 4 && (
                             <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-3 leading-relaxed">
-                              Showing thumbnails for the first {MAX_THUMBS} pages. Pages {MAX_THUMBS + 1} to {numPages} appear in the grid without a thumbnail — drag them the same way. Page numbers shown are source page numbers.
+                              Hold and drag a page to any spot — or tap a page, then tap another, to swap them. Page numbers shown are source page numbers.
                             </p>
                           )}
                         </div>

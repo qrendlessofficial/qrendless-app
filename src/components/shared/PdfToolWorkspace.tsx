@@ -86,6 +86,91 @@ export interface PdfToolWorkspaceProps {
   onBack?: () => void;
   /** Back button label (defaults to "Back to upload") */
   backLabel?: string;
+  /**
+   * Full-bleed left pane — removes the padding frame so the left pane content
+   * fills the ENTIRE workspace edge-to-edge (reader/viewer-style tools whose
+   * page canvas IS the pane). Other tools are untouched (default false).
+   */
+  fullBleed?: boolean;
+}
+
+/* ─── Settings rail size control (Small / Medium / Large) ─────────────────── */
+
+type SidebarSize = 'small' | 'medium' | 'large';
+
+/** Desktop rail widths — Small / Medium / Large (desktop only). */
+const SIDEBAR_WIDTH_PX: Record<SidebarSize, string> = {
+  small: '304px',
+  medium: '344px',
+  large: '416px',
+};
+
+const SIDEBAR_SIZE_KEY = 'pdf-sidebar-size';
+const SIDEBAR_SIZE_EVENT = 'pdf-sidebar-size-change';
+
+/** localStorage-backed rail size — shared across every tool page (one pref). */
+function readSidebarSize(): SidebarSize {
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_SIZE_KEY);
+    return raw === 'small' || raw === 'medium' || raw === 'large' ? raw : 'medium';
+  } catch {
+    return 'medium'; // storage unavailable (private mode) — default
+  }
+}
+
+function subscribeSidebarSize(onChange: () => void) {
+  // Own-tab writes dispatch the custom event; other tabs fire 'storage'.
+  window.addEventListener(SIDEBAR_SIZE_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(SIDEBAR_SIZE_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+function getSidebarSizeSnapshot(): SidebarSize {
+  // Deterministic between events (localStorage never changes silently in-tab).
+  return readSidebarSize();
+}
+
+function getSidebarSizeServerSnapshot(): SidebarSize {
+  return 'medium'; // SSR / first hydration paint — no layout flash, no mismatch
+}
+
+const SIDEBAR_SIZE_META: { id: SidebarSize; label: string; icon: typeof Minimize2 }[] = [
+  { id: 'small', label: 'Compact settings panel', icon: Minimize2 },
+  { id: 'medium', label: 'Default settings panel', icon: Square },
+  { id: 'large', label: 'Wide settings panel', icon: Maximize2 },
+];
+
+function SidebarSizeControl({ size, onChange }: { size: SidebarSize; onChange: (s: SidebarSize) => void }) {
+  return (
+    // Width is meaningless on stacked mobile layouts — desktop-only control.
+    <div
+      className="hidden lg:inline-flex shrink-0 items-center rounded-lg border border-border bg-muted/50 p-0.5"
+      role="group"
+      aria-label="Settings panel size"
+    >
+      {SIDEBAR_SIZE_META.map(({ id, label, icon: Icon }) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => onChange(id)}
+          aria-pressed={size === id}
+          aria-label={label}
+          title={label}
+          className={
+            'inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors ' +
+            (size === id
+              ? 'bg-background text-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground')
+          }
+        >
+          <Icon className="h-3.5 w-3.5" />
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /* ─── Settings rail size control (Small / Medium / Large) ─────────────────── */
@@ -184,6 +269,7 @@ export function PdfToolWorkspace({
   className,
   onBack,
   backLabel = 'Back to upload',
+  fullBleed = false,
 }: PdfToolWorkspaceProps) {
   // Settings rail size (S/M/L) — external localStorage store (useSyncExternalStore).
   // SSR and the first paint render "medium"; the stored preference applies right
@@ -212,7 +298,14 @@ export function PdfToolWorkspace({
       }
     >
       {/* ─── LEFT: file cards / thumbnails / preview ─── */}
-      <div className="relative p-4 sm:p-6 lg:p-8 min-h-[280px] sm:min-h-[360px] flex flex-col">
+      <div
+        className={
+          'relative flex flex-col ' +
+          (fullBleed
+            ? 'p-0 min-h-[240px]'
+            : 'p-4 sm:p-6 lg:p-8 min-h-[280px] sm:min-h-[360px]')
+        }
+      >
         {/* Back button — top-left text link (ilovepdf pattern) */}
         {onBack ? (
           <button
@@ -224,7 +317,7 @@ export function PdfToolWorkspace({
             {backLabel}
           </button>
         ) : null}
-        <div className="flex-1 flex flex-col justify-center">{leftPane}</div>
+        <div className={'flex-1 flex flex-col ' + (fullBleed ? 'min-h-0' : 'justify-center')}>{leftPane}</div>
       </div>
 
       {/* ─── RIGHT: options sidebar + sticky action ─── */}

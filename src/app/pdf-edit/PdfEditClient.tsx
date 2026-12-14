@@ -710,7 +710,10 @@ export default function PdfEditClient() {
   // ─── Pointer interactions on the overlay ───
   const onOverlayPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     if (!pdfFile || editingTextId) return;
-    (e.currentTarget as HTMLDivElement).setPointerCapture?.(e.pointerId);
+    // Capture must never abort the tool action: on some browsers/edge cases
+    // (pointer already released, Safari touch quirks, synthetic events)
+    // setPointerCapture throws NotFoundError.
+    try { (e.currentTarget as HTMLDivElement).setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
     const pt = clientToPt(e.clientX, e.clientY);
     const { w, h } = baseWHRef.current;
 
@@ -1651,7 +1654,7 @@ export default function PdfEditClient() {
                                   style={{ cursor: 'nwse-resize' }}
                                   onPointerDown={(ev) => {
                                     ev.stopPropagation();
-                                    (overlayRef.current as HTMLDivElement)?.setPointerCapture?.(ev.pointerId);
+                                    try { (overlayRef.current as HTMLDivElement)?.setPointerCapture?.(ev.pointerId); } catch { /* ignore */ }
                                     dragStateRef.current = {
                                       kind: 'resize',
                                       startX: selected.x * BASE_W + Math.max(8, selectedBox.w),
